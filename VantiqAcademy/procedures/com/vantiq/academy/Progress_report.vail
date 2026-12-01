@@ -1,0 +1,122 @@
+// Cohort report for administrators and lesson authors: how many learners started and finished each lesson, and for every step
+// how often it was reached, verified, skipped, hinted, demonstrated and asked about, with the average time on it.
+// `stuck` lists the ten steps where learners struggle most (skips and coach questions weigh most, then hints, Show me and time).
+package com.vantiq.academy
+
+STATELESS PROCEDURE Progress.report(days Integer DESCRIPTION "Only count events from the last N days; default 30"): Object
+
+var n = 30
+if (days != null) {
+    if (days > 0) {
+        n = days
+    }
+}
+var since = now().minusMillis(n * 86400000)
+
+// Lessons: learners who started and finished each one.
+var people = []
+var lessonAgg = {}
+for (p in SELECT user, name, lessonId, done FROM LearnerProgress) {
+    if (!people.includes(p.user)) {
+        people = people + [p.user]
+    }
+    var la = lessonAgg[p.lessonId]
+    if (la == null) {
+        la = {lessonId: p.lessonId, started: 0, done: 0}
+    }
+    la.started = la.started + 1
+    if (p.done == true) {
+        la.done = la.done + 1
+    }
+    lessonAgg[p.lessonId] = la
+}
+
+// Steps: event counts per lesson step.
+var stepAgg = {}
+var events = SELECT user, lessonId, stepId, step, event, ms FROM LearnerEvent WITH LIMIT = 10000 WHERE at >= since ORDER BY at DESC
+for (e in events) {
+    if (e.stepId != null) {
+        var k = e.lessonId + "/" + e.stepId
+        var a = stepAgg[k]
+        if (a == null) {
+            a = {lessonId: e.lessonId, stepId: e.stepId, step: e.step, users: [], reached: 0, verified: 0, next: 0, skipped: 0, back: 0,
+                 hints: 0, showMe: 0, asks: 0, msTotal: 0, msCount: 0}
+        }
+        if (e.event == "enter" && !a.users.includes(e.user)) {
+            a.users = a.users + [e.user]
+            a.reached = a.reached + 1
+        } else if (e.event == "verified") {
+            a.verified = a.verified + 1
+        } else if (e.event == "next") {
+            a.next = a.next + 1
+        } else if (e.event == "skip") {
+            a.skipped = a.skipped + 1
+        } else if (e.event == "back") {
+            a.back = a.back + 1
+        } else if (e.event == "hint") {
+            a.hints = a.hints + 1
+        } else if (e.event == "showMe") {
+            a.showMe = a.showMe + 1
+        } else if (e.event == "ask") {
+            a.asks = a.asks + 1
+        }
+        if (e.ms != null && (e.event == "verified" || e.event == "next" || e.event == "skip")) {
+            a.msTotal = a.msTotal + e.ms
+            a.msCount = a.msCount + 1
+        }
+        stepAgg[k] = a
+    }
+}
+
+var steps = []
+for (k in stepAgg.keySet()) {
+    var a = stepAgg[k]
+    var reached = a.reached
+    if (reached == 0) {
+        reached = 1
+    }
+    var avgSeconds = null
+    if (a.msCount > 0) {
+        avgSeconds = toInteger(a.msTotal / a.msCount / 1000)
+    }
+    var timeScore = 0.0
+    if (avgSeconds != null) {
+        timeScore = avgSeconds / 120.0
+        if (timeScore > 2.0) {
+            timeScore = 2.0
+        }
+    }
+    var score = 3.0 * a.skipped / reached + 2.0 * a.asks / reached + 1.0 * a.hints / reached + 0.5 * a.showMe / reached + timeScore
+    var stepNo = 0
+    if (a.step != null) {
+        stepNo = a.step
+    }
+    var order = a.lessonId + "/" + ("00" + stepNo).substring(("00" + stepNo).length() - 3)
+    steps = steps + [{lessonId: a.lessonId, stepId: a.stepId, step: stepNo + 1, reached: a.reached, verified: a.verified, next: a.next,
+                      skipped: a.skipped, back: a.back, hints: a.hints, showMe: a.showMe, asks: a.asks, avgSeconds: avgSeconds,
+                      score: toInteger(score * 100) / 100.0, order: order, rank: 1000000 - toInteger(score * 1000)}]
+}
+steps.sort("order")
+var ranked = []
+for (s in steps) {
+    ranked = ranked + [s]
+}
+ranked.sort("rank")
+var stuck = []
+for (s in ranked) {
+    if (stuck.size() < 10 && s.score > 0) {
+        stuck = stuck + [{lessonId: s.lessonId, stepId: s.stepId, step: s.step, score: s.score, reached: s.reached, skipped: s.skipped,
+                          asks: s.asks, hints: s.hints, showMe: s.showMe, avgSeconds: s.avgSeconds}]
+    }
+}
+var lessons = []
+for (k in lessonAgg.keySet()) {
+    lessons = lessons + [lessonAgg[k]]
+}
+lessons.sort("lessonId")
+var stepsOut = []
+for (s in steps) {
+    stepsOut = stepsOut + [{lessonId: s.lessonId, stepId: s.stepId, step: s.step, reached: s.reached, verified: s.verified, next: s.next,
+                            skipped: s.skipped, back: s.back, hints: s.hints, showMe: s.showMe, asks: s.asks, avgSeconds: s.avgSeconds, score: s.score}]
+}
+return {since: since, days: n, learners: people.size(), events: events.size(), lessons: lessons, steps: stepsOut, stuck: stuck}

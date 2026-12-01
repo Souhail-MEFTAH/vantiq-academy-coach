@@ -1,0 +1,58 @@
+{
+  "role": "standard",
+  "ars_relationships": [],
+  "ars_version": 1,
+  "userAccessLevel": "ars_readOnly",
+  "indexes": [
+    {
+      "keys": [
+        "key"
+      ],
+      "options": {
+        "unique": true
+      }
+    }
+  ],
+  "name": "com.vantiq.academy.LearnerProgress",
+  "naturalKey": [
+    "key"
+  ],
+  "adminAccessLevel": "ars_readWrite",
+  "properties": {
+    "key": {
+      "type": "String",
+      "required": true
+    },
+    "user": {
+      "type": "String"
+    },
+    "name": {
+      "type": "String"
+    },
+    "lessonId": {
+      "type": "String"
+    },
+    "step": {
+      "type": "Integer"
+    },
+    "of": {
+      "type": "Integer"
+    },
+    "done": {
+      "type": "Boolean"
+    },
+    "completed": {
+      "type": "String",
+      "multi": true
+    },
+    "startedAt": {
+      "type": "DateTime"
+    },
+    "updatedAt": {
+      "type": "DateTime"
+    },
+    "finishedAt": {
+      "type": "DateTime"
+    }
+  }
+}

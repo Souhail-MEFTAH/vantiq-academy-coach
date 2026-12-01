@@ -13,6 +13,28 @@ export interface LessonProgress {
   completed: string[]; // step ids
   startedAt: number;
   finishedAt?: number;
+  updatedAt?: number; // last change, to merge with the server's copy
+  restarted?: boolean; // started over since the last sync
+}
+
+/** A lesson event for the cohort report (Progress.record). */
+export interface TrackEvent {
+  lessonId: string;
+  stepId?: string;
+  step?: number;
+  event: 'enter' | 'verified' | 'next' | 'skip' | 'back' | 'hint' | 'showMe' | 'ask' | 'done' | 'restart';
+  ms?: number;
+}
+
+/** The server's copy of one lesson's progress (Progress.mine). */
+export interface RemoteProgress {
+  lessonId: string;
+  step: number;
+  done: boolean;
+  completed?: string[];
+  startedAt?: string;
+  updatedAt?: string;
+  finishedAt?: string;
 }
 
 export type StepStatus = 'active' | 'verified' | 'skipped';
@@ -37,6 +59,9 @@ export class LessonEngine {
   private lastPlatformCheck = 0;
   private advanceTimer = 0;
   private storageKey = '';
+  private enteredAt = 0;
+  private trackFns: ((e: TrackEvent) => void)[] = [];
+  private changeFns: ((lessonId: string) => void)[] = [];
 
   constructor(private content: Content, private ctx: EvalContext) {
     setInterval(() => void this.tick(false), 400);
@@ -63,8 +88,72 @@ export class LessonEngine {
     this.emit();
   }
 
-  private save(): void {
+  /** Persist locally; `changed` marks that lesson's progress as updated (for the server copy). */
+  private save(changed?: string): void {
+    if (changed && this.progress[changed]) {
+      this.progress[changed].updatedAt = Date.now();
+      for (const fn of this.changeFns) fn(changed);
+    }
     if (this.storageKey) localStorage.setItem(this.storageKey, JSON.stringify(this.progress));
+  }
+
+  /** Lesson events (step entered, verified, skipped, hint...) for the cohort report. */
+  onTrack(fn: (e: TrackEvent) => void): void {
+    this.trackFns.push(fn);
+  }
+
+  /** A lesson's progress changed (its id). */
+  onProgressChange(fn: (lessonId: string) => void): void {
+    this.changeFns.push(fn);
+  }
+
+  /** Record an event on the current step; the panel calls this for Show me and coach questions. */
+  track(event: TrackEvent['event'], ms?: number): void {
+    if (!this.lesson) return;
+    const step = this.lesson.steps[this.index];
+    const e: TrackEvent = { lessonId: this.lesson.id, stepId: step?.id, step: this.index, event, ms };
+    for (const fn of this.trackFns) fn(e);
+  }
+
+  progressOf(id: string): LessonProgress | undefined {
+    return this.progress[id];
+  }
+
+  /**
+   * Merge the server's copy (another browser, another machine): a lesson takes whichever copy changed last.
+   * The lesson running right now is left alone. Returns the ids where this browser's copy is the newer one.
+   */
+  mergeRemote(remote: RemoteProgress[]): string[] {
+    const seen = new Set<string>();
+    let changed = false;
+    for (const r of remote) {
+      if (!r || !r.lessonId || !this.lessonById(r.lessonId)) continue;
+      seen.add(r.lessonId);
+      if (this.lesson?.id === r.lessonId) continue;
+      const local = this.progress[r.lessonId];
+      const remoteAt = Date.parse(r.updatedAt || '') || 0;
+      if (!local || (local.updatedAt || 0) < remoteAt) {
+        this.progress[r.lessonId] = {
+          step: r.step || 0,
+          done: !!r.done,
+          completed: r.completed || [],
+          startedAt: Date.parse(r.startedAt || '') || remoteAt,
+          finishedAt: r.finishedAt ? Date.parse(r.finishedAt) : undefined,
+          updatedAt: remoteAt,
+        };
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.save();
+      this.emit();
+    }
+    const newer: string[] = [];
+    for (const [id, p] of Object.entries(this.progress)) {
+      const r = remote.find((x) => x && x.lessonId === id);
+      if (!seen.has(id) || (p.updatedAt || 0) > (Date.parse(r?.updatedAt || '') || 0)) newer.push(id);
+    }
+    return newer;
   }
 
   onChange(fn: (v: EngineView) => void): void {
@@ -99,9 +188,10 @@ export class LessonEngine {
     this.lesson = l;
     const p = this.progress[id];
     if (!p || restart || p.done) {
-      this.progress[id] = { step: 0, done: false, completed: [], startedAt: Date.now() };
+      this.progress[id] = { step: 0, done: false, completed: [], startedAt: Date.now(), restarted: !!p };
+      if (p) this.track('restart');
     }
-    this.save();
+    this.save(id);
     this.enter(this.progress[id].step);
   }
 
@@ -117,9 +207,11 @@ export class LessonEngine {
     this.status = 'active';
     this.hintLevel = 0;
     this.ctx.clicks.clear();
+    this.enteredAt = Date.now();
     if (this.lesson) {
       this.progress[this.lesson.id].step = i;
-      this.save();
+      this.save(this.lesson.id);
+      if (i < this.lesson.steps.length) this.track('enter');
     }
     this.emit();
     void this.tick(true);
@@ -129,12 +221,16 @@ export class LessonEngine {
     if (!this.lesson) return;
     const p = this.progress[this.lesson.id];
     const step = this.lesson.steps[this.index];
+    // How the learner left the step: verified by the IDE, Next on an untested step, or Skip past a test.
+    // Steps skipped by their `when` condition are not the learner's doing and are not recorded.
+    if (step && this.status !== 'skipped') this.track(this.status === 'verified' ? 'verified' : step.verify?.length ? 'skip' : 'next', Date.now() - this.enteredAt);
     if (step && !p.completed.includes(step.id)) p.completed.push(step.id);
     if (this.index + 1 >= this.lesson.steps.length) {
       p.done = true;
       p.finishedAt = Date.now();
       p.step = this.lesson.steps.length;
-      this.save();
+      this.save(this.lesson.id);
+      this.track('done');
       this.index = this.lesson.steps.length;
       this.status = 'verified';
       this.emit();
@@ -144,11 +240,15 @@ export class LessonEngine {
   }
 
   back(): void {
-    if (this.lesson && this.index > 0) this.enter(this.index - 1);
+    if (this.lesson && this.index > 0) {
+      this.track('back', Date.now() - this.enteredAt);
+      this.enter(this.index - 1);
+    }
   }
 
   hint(): void {
     this.hintLevel++;
+    this.track('hint');
     this.emit();
   }
 

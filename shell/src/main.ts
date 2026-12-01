@@ -12,6 +12,7 @@ import { Overlay } from './bridge/overlay';
 import { Actuator } from './bridge/actuator';
 import { Platform } from './bridge/platform';
 import { LessonEngine } from './engine/lesson';
+import { ProgressSync } from './engine/progressSync';
 import { CoachClient } from './coach/client';
 import { Copilot } from './copilot/apply';
 import { Panel, type Gate } from './ui/panel';
@@ -40,6 +41,7 @@ function boot(): void {
   const platform = new Platform(frame);
   const vars: Record<string, string> = { learnerPkg: 'my.app', ns: '', user: '', academyNs: ACADEMY_NS };
   const engine = new LessonEngine(content, { locator, sensor, platform, vars, clicks: new Set() });
+  const progressSync = new ProgressSync(platform, engine);
   const coach = new CoachClient(platform);
   const copilot = new Copilot(platform, frame, actuator, (e) => coach.recordAction(e));
   const panel = new Panel(panelRoot, { content, engine, locator, overlay, actuator, sensor, platform, coach, copilot, vars, reloadIde: () => frame.reload() });
@@ -91,13 +93,16 @@ function boot(): void {
       lastGate = key;
       panel.setGate(gate);
     }
-    if (!gate && s.namespace === ACADEMY_NS) loadConfig();
+    if (!gate && s.namespace === ACADEMY_NS) {
+      loadConfig();
+      if (s.user) void progressSync.bind(s.namespace, s.user);
+    }
   };
   frame.onState(update);
   sensor.onState(update);
 
   // Debug handle for the build's own verification scripts; exposes no credentials.
-  (window as any).__academy = { frame, locator, sensor, overlay, actuator, engine, panel, coach, copilot, version: content.version };
+  (window as any).__academy = { frame, locator, sensor, overlay, actuator, engine, panel, coach, copilot, progressSync, version: content.version };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

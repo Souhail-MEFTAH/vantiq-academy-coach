@@ -1,0 +1,69 @@
+{
+  "name": "com.vantiq.academy.Progress",
+  "active": true,
+  "interface": [
+    {
+      "name": "mine",
+      "description": "The calling learner's own lesson progress (one record per lesson), so the Coach Shell can resume on any browser.",
+      "parameters": [],
+      "returnType": {
+        "type": "Object",
+        "multi": true
+      }
+    },
+    {
+      "name": "record",
+      "description": "Record a learner's lesson progress: step events for the cohort report, and the current state of each lesson they touched\n so they resume on any browser. Called by the Coach Shell in small batches; the user and every time stamp come from the server.",
+      "parameters": [
+        {
+          "name": "name",
+          "type": "String",
+          "multi": false,
+          "required": false,
+          "description": "The learner's display name, shown in reports"
+        },
+        {
+          "name": "events",
+          "type": "Object",
+          "multi": true,
+          "required": false,
+          "description": "[{lessonId, stepId, step, event, ms}], at most 50 per call"
+        },
+        {
+          "name": "lessons",
+          "type": "Object",
+          "multi": true,
+          "required": false,
+          "description": "[{lessonId, step, of, done, completed}], at most 20 per call"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "report",
+      "description": "Cohort report for administrators and lesson authors: how many learners started and finished each lesson, and for every step\n how often it was reached, verified, skipped, hinted, demonstrated and asked about, with the average time on it.\n `stuck` lists the ten steps where learners struggle most (skips and coach questions weigh most, then hints, Show me and time).",
+      "parameters": [
+        {
+          "name": "days",
+          "type": "Integer",
+          "multi": false,
+          "required": false,
+          "description": "Only count events from the last N days; default 30"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    }
+  ],
+  "replicationFactor": 1,
+  "isAgent": false,
+  "ars_version": 2,
+  "agentFrameworkVersion": "1.1",
+  "hasExplicitInterface": true,
+  "ars_relationships": []
+}

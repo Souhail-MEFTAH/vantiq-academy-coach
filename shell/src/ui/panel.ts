@@ -420,6 +420,7 @@ export class Panel {
   private async showMe(step: Step): Promise<void> {
     if (this.busy) return;
     this.busy = true;
+    this.d.engine.track('showMe');
     this.renderMain(this.d.engine.view());
     const demo: UiAction[] = step.demo?.length ? step.demo : step.anchor ? [{ type: 'highlight', target: step.anchor, note: step.title }] : [];
     try {
@@ -584,6 +585,7 @@ export class Panel {
     this.chatInput.value = '';
     this.busy = true;
     this.renderChatAvailability();
+    this.d.engine.track('ask'); // a question asked during a step is a sign the step is hard (no-op outside a lesson)
     this.d.coach.add({ role: 'learner', text: message });
     this.renderChat();
     const thinking = h('div', { class: 'ac-msg coach thinking' }, h('div', { class: 'ac-spinner sm' }), 'Looking into it…');

@@ -1,0 +1,7 @@
+// The calling learner's own lesson progress (one record per lesson), so the Coach Shell can resume on any browser.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Progress.mine(): Object Array
+
+var rows = SELECT lessonId, step, of, done, completed, startedAt, updatedAt, finishedAt FROM LearnerProgress WHERE user == Context.username()
+return rows

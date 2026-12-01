@@ -171,6 +171,10 @@ Finding a handle for a new control: open the IDE's public templates (`/ui/ide/te
 - `node tools/test-policy.mjs`: co-pilot rules, in the browser and on the server (run it after changing either).
 - `node tools/verify.mjs evals [ids]`: the AI coach's golden questions and red-team cases (`evals/questions.yaml`, `evals/injection.yaml`). These call the model and cost money; run single cases while iterating.
 
+## Finding the hard steps
+
+Once learners use a lesson, `node tools/report.mjs` (or `--url … --namespace …` for another installation) lists the steps where they get stuck: skipped, asked the coach about, needed hints or Show me, or took long. Typical fixes: split a step that asks for two things, add a hint that names the exact control, point `anchor` at the control the learner actually needs first, or add a `when` so a step that does not apply is skipped automatically. Step ids are the join key between lessons and the report, so keep a step's `id` when you reword it, and give a step a new id when its meaning changes.
+
 ## Adding a lesson to a track
 
 1. Write `content/lessons/<track>/<id>.yaml`.

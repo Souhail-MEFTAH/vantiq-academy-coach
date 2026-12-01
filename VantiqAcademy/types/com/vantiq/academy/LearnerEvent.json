@@ -1,0 +1,42 @@
+{
+  "role": "standard",
+  "ars_relationships": [],
+  "ars_version": 1,
+  "userAccessLevel": "ars_readOnly",
+  "indexes": [
+    {
+      "keys": [
+        "at"
+      ],
+      "options": {}
+    }
+  ],
+  "name": "com.vantiq.academy.LearnerEvent",
+  "adminAccessLevel": "ars_readWrite",
+  "properties": {
+    "at": {
+      "type": "DateTime"
+    },
+    "user": {
+      "type": "String"
+    },
+    "name": {
+      "type": "String"
+    },
+    "lessonId": {
+      "type": "String"
+    },
+    "stepId": {
+      "type": "String"
+    },
+    "step": {
+      "type": "Integer"
+    },
+    "event": {
+      "type": "String"
+    },
+    "ms": {
+      "type": "Integer"
+    }
+  }
+}

@@ -1,0 +1,116 @@
+// Record a learner's lesson progress: step events for the cohort report, and the current state of each lesson they touched
+// so they resume on any browser. Called by the Coach Shell in small batches; the user and every time stamp come from the server.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Progress.record(name String DESCRIPTION "The learner's display name, shown in reports",
+                                    events Object Array DESCRIPTION "[{lessonId, stepId, step, event, ms}], at most 50 per call",
+                                    lessons Object Array DESCRIPTION "[{lessonId, step, of, done, completed}], at most 20 per call"): Object
+
+var kinds = ["enter", "verified", "next", "skip", "back", "hint", "showMe", "ask", "done", "restart"]
+var user = Context.username()
+var display = user
+if (name != null) {
+    if (name.length() > 0 && name.length() <= 100) {
+        display = name
+    }
+}
+var at = now()
+var recorded = 0
+var ignored = 0
+var eventList = []
+if (events != null) {
+    eventList = events
+}
+for (e in eventList) {
+    var ok = false
+    if (e != null) {
+        if (kinds.includes(e.event) && typeOf(e.lessonId) == "String") {
+            if (e.lessonId.length() > 0 && e.lessonId.length() <= 100) {
+                ok = true
+            }
+        }
+    }
+    if (ok && recorded < 50) {
+        var stepId = null
+        if (typeOf(e.stepId) == "String") {
+            stepId = e.stepId
+            if (stepId.length() > 100) {
+                stepId = stepId.substring(0, 100)
+            }
+        }
+        var step = null
+        if (e.step != null) {
+            step = toInteger(e.step)
+        }
+        // Time on the step, capped at 30 minutes so an idle tab does not swamp the averages.
+        var ms = null
+        if (e.ms != null) {
+            ms = toInteger(e.ms)
+            if (ms < 0) {
+                ms = null
+            } else if (ms > 1800000) {
+                ms = 1800000
+            }
+        }
+        INSERT LearnerEvent(at: at, user: user, name: display, lessonId: e.lessonId, stepId: stepId, step: step, event: e.event, ms: ms)
+        recorded = recorded + 1
+    } else {
+        ignored = ignored + 1
+    }
+}
+
+var saved = 0
+var lessonList = []
+if (lessons != null) {
+    lessonList = lessons
+}
+for (s in lessonList) {
+    var valid = false
+    if (s != null) {
+        if (typeOf(s.lessonId) == "String") {
+            if (s.lessonId.length() > 0 && s.lessonId.length() <= 100) {
+                valid = true
+            }
+        }
+    }
+    if (valid && saved < 20) {
+        var progressKey = user + "|" + s.lessonId
+        var prior = SELECT ONE FROM LearnerProgress WHERE key == progressKey
+        var startedAt = at
+        if (prior != null) {
+            if (prior.startedAt != null && s.restarted != true) {
+                startedAt = prior.startedAt
+            }
+        }
+        var done = (s.done == true)
+        var finishedAt = null
+        if (done) {
+            finishedAt = at
+            if (prior != null) {
+                if (prior.done == true && prior.finishedAt != null) {
+                    finishedAt = prior.finishedAt
+                }
+            }
+        }
+        var completed = []
+        if (s.completed != null) {
+            for (c in s.completed) {
+                if (typeOf(c) == "String" && completed.size() < 200) {
+                    completed = completed + [c]
+                }
+            }
+        }
+        var stepNo = 0
+        if (s.step != null) {
+            stepNo = toInteger(s.step)
+        }
+        var total = null
+        if (s.of != null) {
+            total = toInteger(s.of)
+        }
+        UPSERT LearnerProgress(key: progressKey, user: user, name: display, lessonId: s.lessonId, step: stepNo, of: total, done: done,
+                               completed: completed, startedAt: startedAt, updatedAt: at, finishedAt: finishedAt)
+        saved = saved + 1
+    }
+}
+return {recorded: recorded, ignored: ignored, lessons: saved}

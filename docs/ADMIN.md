@@ -101,6 +101,18 @@ These rules are enforced twice: on the server (`Coach.policy`) and again in the 
 
 Every proposal a learner applies, rejects or undoes, and every proposal the rules block, is a record of `com.vantiq.academy.CoachAction`: time, user, namespace, operation, resource, summary, status (`applied`, `rejected`, `blocked`, `failed`) and error. Query it in the IDE or through the REST API.
 
+## Learner progress and the cohort report
+
+The coach page keeps each learner's progress in this namespace as well as in their browser, so they pick up where they left off on any computer. As they work, it records lesson events: a step reached, verified by the IDE, passed with **Next**, skipped, gone back from, a hint, **Show me**, a question to the coach, a lesson finished. They are stored in `com.vantiq.academy.LearnerEvent`; each learner's position in each lesson is in `com.vantiq.academy.LearnerProgress`.
+
+To see how a cohort is doing:
+
+```
+node tools/report.mjs --url https://your.vantiq.server --namespace <namespace> [--days 30]
+```
+
+It lists how many learners started and finished each lesson, then the steps where learners struggle most. Skips weigh most, then questions to the coach, then hints, Show me and time spent. Add `--json` for every step's numbers. Lesson authors use the stuck list to decide which steps to rewrite, give better hints, or split. The same data is available to other tools through the procedure `com.vantiq.academy.Progress.report`.
+
 ## Data and privacy
 
 What leaves your namespace when a learner asks the coach a question:
@@ -108,7 +120,9 @@ What leaves your namespace when a learner asks the coach a question:
 - **To Anthropic (Claude):** the learner's question, the recent conversation, a description of what the IDE shows (open dialog fields with any password or secret field hidden, open panes, visible controls, project resource names), the current lesson step, and any of the learner's resource definitions the coach chooses to read. Source credentials are shown to the model as `(hidden)`.
 - **To the Vantiq KB server (dev.vantiq.com):** search terms and document reads. The learner's question, the documents read and whether the KB covered it also go to the KB's question log, which Vantiq uses to improve the knowledge base. A random session id is sent with them; the learner's name is not.
 
-Stays in the browser: the conversation (session storage, cleared when the tab closes) and lesson progress (local storage).
+Stays in your namespace: lesson progress and lesson events (user id, the name shown in the IDE, lesson, step, what happened and how long it took), the co-pilot audit log and daily usage counts. Anyone with Developer rights in the namespace can read them.
+
+Stays in the browser: the conversation (session storage, cleared when the tab closes) and a local copy of lesson progress.
 
 Lessons themselves make no AI calls. With `llmEnabled: false`, nothing leaves the namespace.
 
@@ -122,7 +136,7 @@ A typical question uses 7,000 to 14,000 input tokens and well under 1,000 output
 node tools/install.mjs --uninstall --url https://your.vantiq.server --namespace <namespace>
 ```
 
-This lists what it would delete and stops. Add `--yes` to delete: the project, the coach page, the GenAI flow, procedures, services, the KB source, the LLM and the kit's types. The audit log and usage records go with their types. Secrets are kept unless you add `--include-secrets`. Learners' own resources (`my.*`, the tutorial project) are not touched.
+This lists what it would delete and stops. Add `--yes` to delete: the project, the coach page, the GenAI flow, procedures, services, the KB source, the LLM and the kit's types. The audit log, usage records and learner progress go with their types. Secrets are kept unless you add `--include-secrets`. Learners' own resources (`my.*`, the tutorial project) are not touched.
 
 ## Troubleshooting
 
