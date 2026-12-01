@@ -1,0 +1,398 @@
+{
+  "name": "VantiqAcademy",
+  "type": "dev",
+  "options": {
+    "v": 6,
+    "filterBitArray": "ffffffffffffffffffffffffffffffff",
+    "showGrid": true,
+    "isModeloProject": true,
+    "description": "Vantiq Academy Coach: in-IDE, UI-aware training for new Vantiq partners.\n\nThe Coach Shell (document public/academy/coach/index.html, served at /ui/docs/NS/<namespace>/academy/coach/index.html) frames the IDE, runs deterministic lessons, and calls **Coach.turn** for questions. Coach.turn runs the **Coach.reason** GenAI procedure (Claude via **TutorLLM**), which reads the Vantiq KB MCP server through **Kb** / **KbSource**.\n\nAdmin setup: set the secrets **AcademyAnthropicKey** (Anthropic API key) and **AcademyKbToken** (the KB Authorization header value, `Bearer <token>`), then reactivate KbSource.",
+    "dockDimensions": {
+      "right": 220,
+      "bottom": 200,
+      "left": 210,
+      "via": 450,
+      "viewtabs": 0,
+      "top": 0,
+      "debug": [
+        0,
+        0,
+        0
+      ]
+    },
+    "openFolders": [
+      "com.vantiq.academy",
+      "com.vantiq.academy/llm",
+      "com.vantiq.academy/services",
+      "com.vantiq.academy/source",
+      "com.vantiq.academy/type",
+      "services/com.vantiq.academy.Coach",
+      "services/com.vantiq.academy.Kb"
+    ],
+    "viewUUID": "MAINVIEW",
+    "rootViewFlavor": 5,
+    "type": "dev",
+    "dockCollapsed": {
+      "right": false,
+      "bottom": false,
+      "left": false,
+      "viewtabs": false,
+      "top": false,
+      "via": true
+    },
+    "layoutStyle": "flex",
+    "structure": {
+      "fraction": 1,
+      "type": "R[1]"
+    },
+    "partitionsSettings": {}
+  },
+  "resources": [
+    {
+      "resourceReference": "/system.secrets/AcademyAnthropicKey"
+    },
+    {
+      "resourceReference": "/system.secrets/AcademyKbToken"
+    },
+    {
+      "name": "com.vantiq.academy.TutorLLM",
+      "type": 80,
+      "resourceReference": "/system.llms/com.vantiq.academy.TutorLLM",
+      "label": "com.vantiq.academy.TutorLLM",
+      "timestamp": "2026-12-01T05:26:30.638Z"
+    },
+    {
+      "name": "com.vantiq.academy.KbSource",
+      "type": 4,
+      "resourceReference": "/sources/com.vantiq.academy.KbSource",
+      "label": "com.vantiq.academy.KbSource",
+      "timestamp": "2026-12-01T05:34:44.108Z"
+    },
+    {
+      "name": "com.vantiq.academy.KbDoc",
+      "type": 1,
+      "resourceReference": "/types/com.vantiq.academy.KbDoc",
+      "label": "com.vantiq.academy.KbDoc",
+      "timestamp": "2026-12-01T05:26:43.474Z"
+    },
+    {
+      "name": "com.vantiq.academy.Kb",
+      "type": 63,
+      "resourceReference": "/services/com.vantiq.academy.Kb",
+      "label": "com.vantiq.academy.Kb",
+      "timestamp": "2026-12-01T05:41:00.889Z"
+    },
+    {
+      "name": "com.vantiq.academy.Kb.rpc",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Kb.rpc",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Kb",
+      "procedureName": "rpc",
+      "label": "com.vantiq.academy.Kb.rpc",
+      "timestamp": "2026-12-01T05:29:08.506Z"
+    },
+    {
+      "name": "com.vantiq.academy.Kb.fetch",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Kb.fetch",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Kb",
+      "procedureName": "fetch",
+      "label": "com.vantiq.academy.Kb.fetch",
+      "timestamp": "2026-12-01T05:29:22.853Z"
+    },
+    {
+      "name": "com.vantiq.academy.Kb.read",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Kb.read",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Kb",
+      "procedureName": "read",
+      "label": "com.vantiq.academy.Kb.read",
+      "timestamp": "2026-12-01T05:29:23.669Z"
+    },
+    {
+      "name": "com.vantiq.academy.Kb.subjects",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Kb.subjects",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Kb",
+      "procedureName": "subjects",
+      "label": "com.vantiq.academy.Kb.subjects",
+      "timestamp": "2026-12-01T05:29:24.142Z"
+    },
+    {
+      "name": "com.vantiq.academy.Kb.find",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Kb.find",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Kb",
+      "procedureName": "find",
+      "label": "com.vantiq.academy.Kb.find",
+      "timestamp": "2026-12-01T05:29:24.470Z"
+    },
+    {
+      "name": "com.vantiq.academy.Kb.logQuestion",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Kb.logQuestion",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Kb",
+      "procedureName": "logQuestion",
+      "label": "com.vantiq.academy.Kb.logQuestion",
+      "timestamp": "2026-12-01T05:29:25.085Z"
+    },
+    {
+      "name": "com.vantiq.academy.Kb.recommendTraining",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Kb.recommendTraining",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Kb",
+      "procedureName": "recommendTraining",
+      "label": "com.vantiq.academy.Kb.recommendTraining",
+      "timestamp": "2026-12-01T05:29:25.489Z"
+    },
+    {
+      "name": "com.vantiq.academy.Coach",
+      "type": 63,
+      "resourceReference": "/services/com.vantiq.academy.Coach",
+      "label": "com.vantiq.academy.Coach",
+      "timestamp": "2026-12-01T05:30:56.719Z"
+    },
+    {
+      "name": "com.vantiq.academy.Coach:reason",
+      "type": 81,
+      "resourceReference": "/system.genaiflows/com.vantiq.academy.Coach:reason",
+      "label": "com.vantiq.academy.Coach:reason",
+      "timestamp": "2026-12-01T05:30:13.595Z"
+    },
+    {
+      "name": "com.vantiq.academy.Coach.systemPrompt",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Coach.systemPrompt",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Coach",
+      "procedureName": "systemPrompt",
+      "label": "com.vantiq.academy.Coach.systemPrompt",
+      "timestamp": "2026-12-01T05:30:54.950Z"
+    },
+    {
+      "name": "com.vantiq.academy.Coach.turn",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Coach.turn",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Coach",
+      "procedureName": "turn",
+      "label": "com.vantiq.academy.Coach.turn",
+      "timestamp": "2026-12-01T05:30:55.523Z"
+    },
+    {
+      "resourceReference": "/documents/public/academy/coach/index.html"
+    }
+  ],
+  "ars_properties": {
+    "importedProject": true
+  },
+  "ars_version": 8,
+  "links": [
+    {
+      "source": "procedure/com.vantiq.academy.Kb.logQuestion",
+      "target": "procedure/com.vantiq.academy.Kb.rpc"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.logQuestion",
+      "target": "services/com.vantiq.academy.Kb"
+    },
+    {
+      "source": "services/com.vantiq.academy.Kb",
+      "target": "procedure/com.vantiq.academy.Kb.logQuestion"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.rpc",
+      "target": "source/com.vantiq.academy.KbSource"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.rpc",
+      "target": "services/com.vantiq.academy.Kb"
+    },
+    {
+      "source": "services/com.vantiq.academy.Kb",
+      "target": "procedure/com.vantiq.academy.Kb.rpc"
+    },
+    {
+      "source": "genaiflow/com.vantiq.academy.Coach:reason",
+      "target": "llm/com.vantiq.academy.TutorLLM"
+    },
+    {
+      "source": "services/com.vantiq.academy.Kb",
+      "target": "procedure/com.vantiq.academy.Kb.fetch"
+    },
+    {
+      "source": "services/com.vantiq.academy.Kb",
+      "target": "procedure/com.vantiq.academy.Kb.subjects"
+    },
+    {
+      "source": "services/com.vantiq.academy.Kb",
+      "target": "procedure/com.vantiq.academy.Kb.read"
+    },
+    {
+      "source": "services/com.vantiq.academy.Kb",
+      "target": "procedure/com.vantiq.academy.Kb.find"
+    },
+    {
+      "source": "services/com.vantiq.academy.Kb",
+      "target": "procedure/com.vantiq.academy.Kb.recommendTraining"
+    },
+    {
+      "source": "services/com.vantiq.academy.Kb",
+      "target": "document/com.vantiq.academy.Kb.js"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.fetch",
+      "target": "services/com.vantiq.academy.Kb"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.fetch",
+      "target": "procedure/com.vantiq.academy.Kb.rpc"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.fetch",
+      "target": "type/com.vantiq.academy.KbDoc"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.turn",
+      "target": "procedure/com.vantiq.academy.Coach.reason"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.turn",
+      "target": "procedure/com.vantiq.academy.Coach.systemPrompt"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.turn",
+      "target": "procedure/com.vantiq.academy.Kb.logQuestion"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.turn",
+      "target": "services/com.vantiq.academy.Coach"
+    },
+    {
+      "source": "services/com.vantiq.academy.Coach",
+      "target": "procedure/com.vantiq.academy.Coach.turn"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.read",
+      "target": "procedure/com.vantiq.academy.Kb.fetch"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.read",
+      "target": "services/com.vantiq.academy.Kb"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.systemPrompt",
+      "target": "services/com.vantiq.academy.Coach"
+    },
+    {
+      "source": "services/com.vantiq.academy.Coach",
+      "target": "procedure/com.vantiq.academy.Coach.systemPrompt"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.recommendTraining",
+      "target": "procedure/com.vantiq.academy.Kb.rpc"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.recommendTraining",
+      "target": "services/com.vantiq.academy.Kb"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.reason",
+      "target": "services/com.vantiq.academy.Coach"
+    },
+    {
+      "source": "services/com.vantiq.academy.Coach",
+      "target": "procedure/com.vantiq.academy.Coach.reason"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.find",
+      "target": "procedure/com.vantiq.academy.Kb.fetch"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.find",
+      "target": "procedure/com.vantiq.academy.Kb.subjects"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.find",
+      "target": "services/com.vantiq.academy.Kb"
+    },
+    {
+      "source": "services/com.vantiq.academy.Coach",
+      "target": "document/com.vantiq.academy.Coach.js"
+    },
+    {
+      "source": "services/com.vantiq.academy.Coach",
+      "target": "genaiflow/com.vantiq.academy.Coach:reason"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.subjects",
+      "target": "services/com.vantiq.academy.Kb"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.subjects",
+      "target": "procedure/com.vantiq.academy.Kb.rpc"
+    },
+    {
+      "source": "genaiflow/com.vantiq.academy.Coach:reason",
+      "target": "procedure/com.vantiq.academy.Kb.read"
+    },
+    {
+      "source": "genaiflow/com.vantiq.academy.Coach:reason",
+      "target": "procedure/com.vantiq.academy.Kb.find"
+    },
+    {
+      "source": "genaiflow/com.vantiq.academy.Coach:reason",
+      "target": "procedure/com.vantiq.academy.Kb.recommendTraining"
+    }
+  ],
+  "partitions": [],
+  "tools": [
+    {
+      "name": "Errors",
+      "type": 13,
+      "isPinned": false
+    },
+    {
+      "name": "Inactive Panes",
+      "type": 99,
+      "isPinned": false,
+      "dockLocation": "top"
+    },
+    {
+      "name": "Project Contents",
+      "type": 2,
+      "isPinned": false
+    },
+    {
+      "name": "my.souhail.DogSchema",
+      "type": 6,
+      "isPinned": false,
+      "resourceKey": "type/my.souhail.DogSchema",
+      "pane": {
+        "address": "R[0]",
+        "isActive": true,
+        "isActiveTool": true
+      },
+      "state": 8
+    }
+  ],
+  "views": [
+    {
+      "name": "Project Contents",
+      "projectToolKeys": [
+        "errorviewer/Errors",
+        "tiledock/Inactive Panes",
+        "list/Project Contents",
+        "subtypeeditor/my.souhail.DogSchema"
+      ]
+    }
+  ],
+  "ars_relationships": []
+}

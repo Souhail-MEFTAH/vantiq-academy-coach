@@ -1,0 +1,30 @@
+// Recommend Vantiq training classes (Academy courses, labs) for a subject the learner explicitly wants to LEARN, as opposed to an ordinary how-to question.
+// Results are sorted best match first; always include each course's url when presenting them.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Kb.recommendTraining(topic String REQUIRED DESCRIPTION "What the learner wants to learn, in their own words",
+                                         maxResults Integer DESCRIPTION "How many courses you intend to present; default 3"): Object
+
+var args = {topic: topic, maxResults: 3}
+if (maxResults != null) {
+    args.maxResults = maxResults
+}
+var r = Kb.rpc("tools/call", {name: "com_vantiq_KB_Training_recommendTraining", arguments: args})
+var result = null
+if (r.structuredContent != null) {
+    result = r.structuredContent
+} else {
+    var texts = []
+    for (c in r.content) {
+        if (c.text != null) {
+            texts = texts + [c.text]
+        }
+    }
+    var joined = texts.join("\n")
+    try {
+        result = parse(joined)
+    } catch (e) {
+        result = {text: joined}
+    }
+}
+return result

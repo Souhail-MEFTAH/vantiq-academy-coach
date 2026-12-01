@@ -1,0 +1,174 @@
+/**
+ * Actuator: performs UI actions in the IDE on the learner's behalf. The caller decides whether the
+ * current mode allows an action; the actuator only refuses what it cannot do safely.
+ */
+import type { UiAction } from '../types';
+import type { Locator } from './locator';
+import { isVisible } from './locator';
+import type { Overlay } from './overlay';
+import type { IdeFrame } from './frame';
+
+/** Resource kind -> the IDE's ResourceType name, and the project-key prefix seen in the IDE as a fallback. */
+const KINDS: Record<string, { type: string; prefix?: string }> = {
+  services: { type: 'SERVICE', prefix: 'services' },
+  clients: { type: 'CLIENT', prefix: 'client' },
+  designmodels: { type: 'DESIGNMODEL', prefix: 'designmodel' },
+  collaborationtypes: { type: 'APP', prefix: 'app' },
+  types: { type: 'TYPE' },
+  sources: { type: 'SOURCE' },
+  procedures: { type: 'PROCEDURE' },
+};
+
+export interface ActionResult {
+  ok: boolean;
+  action: UiAction;
+  error?: string;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export class Actuator {
+  constructor(private locator: Locator, private overlay: Overlay, private frame: IdeFrame) {}
+
+  /**
+   * Open a resource in a pane the way the IDE does (project controller, keyed by resource), which is
+   * language-independent and works from any screen.
+   */
+  private openResource(kind: string, id: string): string | null {
+    const k = KINDS[kind];
+    const w = this.frame.win as any;
+    const M = this.frame.modeloscope();
+    const root = this.frame.rootScope();
+    const scope = M?.project?.controllerScope;
+    if (!k || !w || !root || !scope || typeof scope.newPaneFromKey !== 'function') return 'the IDE has no open project';
+    let key: string | null = null;
+    try {
+      // The IDE's Project class is a top-level class declaration: a global binding, but not a window property.
+      const P = new w.Function('return typeof Project === "undefined" ? null : Project')();
+      if (P && M.ResourceType && M.ResourceType[k.type] !== undefined) key = P.getKeyForProjectResource(M.ResourceType[k.type], id);
+    } catch {
+      key = null;
+    }
+    if (!key && k.prefix) key = `${k.prefix}/${id}`;
+    if (!key) return `cannot open ${kind}`;
+    root.$evalAsync(() => scope.newPaneFromKey(key));
+    return null;
+  }
+
+  /** Wait until an anchor is visible (dialogs animate in). */
+  private async waitVisible(anchor: string, ms = 2500): Promise<Element | null> {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      const el = this.locator.resolve(anchor);
+      if (isVisible(el)) return el;
+      await sleep(100);
+    }
+    return null;
+  }
+
+  /** Make an anchor reachable: open its parent menu first when needed. */
+  private async reveal(anchor: string): Promise<Element | null> {
+    let el = this.locator.resolve(anchor);
+    if (isVisible(el)) return el;
+    const parent = this.locator.anchor(anchor)?.parent;
+    if (parent && !this.locator.menuOpen(parent)) {
+      const p = await this.waitVisible(parent, 800);
+      if (p) {
+        await this.overlay.ghostTo(p);
+        this.press(p);
+        await sleep(250);
+      }
+    }
+    el = await this.waitVisible(anchor, 1500);
+    return el;
+  }
+
+  async run(action: UiAction): Promise<ActionResult> {
+    try {
+      switch (action.type) {
+        case 'highlight': {
+          if (!action.target || !this.locator.anchor(action.target)) return { ok: false, action, error: `unknown anchor ${action.target}` };
+          this.overlay.spotlight(action.target, action.note);
+          return { ok: true, action };
+        }
+        case 'callout': {
+          this.overlay.toast(action.text || action.note || '');
+          return { ok: true, action };
+        }
+        case 'click': {
+          if (!action.target) return { ok: false, action, error: 'click needs a target' };
+          const el = await this.reveal(action.target);
+          if (!el) return { ok: false, action, error: `${action.target} is not on screen` };
+          this.overlay.spotlight(action.target, action.note);
+          await this.overlay.ghostTo(el);
+          this.press(el);
+          if (action.target === 'pane.save') {
+            // Saving is asynchronous and re-renders the pane. Acting before it finishes edits a stale
+            // copy (renames then come back as duplicates), so wait until the pane is clean again.
+            const end = Date.now() + 8000;
+            while (Date.now() < end && this.locator.visible('pane.save')) await sleep(200);
+            await sleep(900);
+          } else await sleep(450);
+          return { ok: true, action };
+        }
+        case 'fill': {
+          if (!action.target) return { ok: false, action, error: 'fill needs a target' };
+          const el = await this.reveal(action.target);
+          if (!el) return { ok: false, action, error: `${action.target} is not on screen` };
+          await this.overlay.ghostTo(el);
+          this.setValue(el, action.value ?? '');
+          await sleep(150);
+          return { ok: true, action };
+        }
+        case 'openResource': {
+          if (!action.resource || !action.id) return { ok: false, action, error: 'openResource needs resource and id' };
+          const err = this.openResource(action.resource, action.id);
+          await sleep(1200);
+          return err ? { ok: false, action, error: err } : { ok: true, action };
+        }
+        default:
+          return { ok: false, action, error: `${action.type} is not available yet` };
+      }
+    } finally {
+      this.overlay.hideCursor();
+    }
+  }
+
+  /**
+   * Click like a person. HTML elements get element.click(); SVG canvas nodes (Design Model, event
+   * handlers) have no click() and select on mousedown/mouseup, so they get the full mouse sequence.
+   */
+  private press(el: Element): void {
+    const w = el.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+    if (!w) return;
+    if (el instanceof w.HTMLElement) {
+      el.click();
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const init = { bubbles: true, cancelable: true, view: w, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
+    for (const t of ['mousedown', 'mouseup', 'click']) el.dispatchEvent(new w.MouseEvent(t, init));
+  }
+
+  /** Set a field the way a person would, so AngularJS sees the change. */
+  private setValue(el: Element, value: string): void {
+    const w = el.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+    if (!w) return;
+    if (el instanceof w.HTMLSelectElement) {
+      const opt = [...el.options].find((o) => o.value === value || o.value === `string:${value}` || o.textContent?.trim() === value);
+      if (opt) el.value = opt.value;
+      el.dispatchEvent(new w.Event('change', { bubbles: true }));
+      return;
+    }
+    if (el instanceof w.HTMLInputElement || el instanceof w.HTMLTextAreaElement) {
+      el.focus();
+      const proto = el instanceof w.HTMLInputElement ? w.HTMLInputElement.prototype : w.HTMLTextAreaElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+      if (setter) setter.call(el, value);
+      else el.value = value;
+      el.dispatchEvent(new w.Event('input', { bubbles: true }));
+      el.dispatchEvent(new w.Event('change', { bubbles: true }));
+      el.dispatchEvent(new w.Event('blur', { bubbles: true }));
+    }
+  }
+}

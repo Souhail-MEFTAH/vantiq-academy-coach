@@ -1,0 +1,65 @@
+{
+  "name": "com.vantiq.academy.Coach",
+  "description": "Vantiq Academy coach: one stateless turn per learner message. Reads the IDE snapshot, consults the Vantiq KB through com.vantiq.academy.Kb, and returns a reply with citations and UI actions for the Coach Shell to execute.",
+  "interface": [
+    {
+      "name": "reason",
+      "description": "",
+      "parameters": [
+        {
+          "name": "input",
+          "type": null,
+          "multi": false,
+          "required": true,
+          "default": null,
+          "description": "The input value to be processed by the GenAI Flow."
+        },
+        {
+          "name": "config",
+          "type": "Object",
+          "multi": false,
+          "required": false,
+          "default": null,
+          "description": "Runtime configuration value(s) passed to the GenAI Flow."
+        },
+        {
+          "name": "options",
+          "type": "Object",
+          "multi": false,
+          "required": false,
+          "default": "null",
+          "description": "Internal Use Only",
+          "isHidden": true
+        }
+      ],
+      "returnType": null,
+      "stateAccess": "stateless",
+      "isGenerated": true,
+      "isSubscriberAdminRestricted": true
+    },
+    {
+      "name": "turn",
+      "description": "Run one coaching turn. The learner's message, the current IDE snapshot, the active lesson step and the recent transcript go to the coach model,\n which may consult the Vantiq knowledge base and returns {say, cite, coverage, actions, awaitResult} for the Coach Shell to show and perform.\n Stateless: the browser keeps the transcript and sends it back each turn.",
+      "parameters": [
+        {
+          "name": "request",
+          "type": "Object",
+          "multi": false,
+          "required": true,
+          "description": "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, sessionId, debug}"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    }
+  ],
+  "active": true,
+  "replicationFactor": 1,
+  "isAgent": false,
+  "ars_version": 3,
+  "agentFrameworkVersion": "1.1",
+  "hasExplicitInterface": true,
+  "ars_relationships": []
+}

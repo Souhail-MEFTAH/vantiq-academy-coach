@@ -1,0 +1,201 @@
+/**
+ * Locator: resolves UI-map anchor ids to live IDE elements.
+ * Order of strategies is the order authored in the UI map. Label text is never used to find a control;
+ * the only text matched is resource and task names (the learner's data), via `named`.
+ *
+ * Anchors may take an argument: "veh.task:SaveSpeed" uses the base anchor "veh.task" with "$1" = "SaveSpeed".
+ */
+import type { Anchor, Strategy, UiMap } from '../types';
+import type { IdeFrame } from './frame';
+
+/** The pane area: its container id depends on the project's layout style (flex grid, tiled, custom). */
+const WORKSPACE = '#FLEXGRID, #TILEGRID, #CUSTOMGRID';
+
+function attrSel(name: string, value: string): string {
+  return `[${name}="${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`;
+}
+
+export function isVisible(el: Element | null): boolean {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  return !style || (style.visibility !== 'hidden' && style.display !== 'none');
+}
+
+/** The template comment the IDE puts first inside every dialog, e.g. "AddTypePopupController.js"; "bootbox" for alerts and confirms. */
+export function modalTemplate(modal: Element): string | null {
+  if (modal.classList.contains('bootbox')) return 'bootbox';
+  const it = modal.ownerDocument.createNodeIterator(modal, NodeFilter.SHOW_COMMENT);
+  const c = it.nextNode();
+  return c && c.nodeValue ? c.nodeValue.trim() : null;
+}
+
+/** The name shown on a canvas node or list entry: its `.nodeLabel`, else its own trimmed text. */
+function nameOf(el: Element): string {
+  const label = el.querySelector('.nodeLabel, .fancytree-title');
+  return ((label ? label.textContent : el.textContent) || '').trim();
+}
+
+export class Locator {
+  constructor(private frame: IdeFrame, readonly map: UiMap) {}
+
+  private split(id: string): { base: string; arg: string | null } {
+    const i = id.indexOf(':');
+    return i < 0 ? { base: id, arg: null } : { base: id.slice(0, i), arg: id.slice(i + 1) };
+  }
+
+  anchor(id: string): Anchor | undefined {
+    return this.map[this.split(id).base];
+  }
+
+  /**
+   * The pane the learner is working in. With several panes of the same kind open (two services, say),
+   * pane-level anchors must resolve inside this one. Falls back to the workspace.
+   */
+  activePane(): Element | null {
+    const d = this.frame.doc;
+    if (!d) return null;
+    const ap = this.frame.modeloscope()?.project?.activeDashboardPane;
+    const el = ap && typeof ap.name === 'string' ? d.getElementById(ap.name) : null;
+    return el && isVisible(el) ? el : d.querySelector(WORKSPACE);
+  }
+
+  /** Visible dialogs, bottom to top. */
+  openModals(): Element[] {
+    const d = this.frame.doc;
+    if (!d) return [];
+    return [...d.querySelectorAll('.modal')].filter((m) => isVisible(m));
+  }
+
+  modalByTemplate(template: string): Element | null {
+    const ms = this.openModals();
+    for (let i = ms.length - 1; i >= 0; i--) if (modalTemplate(ms[i]) === template) return ms[i];
+    return null;
+  }
+
+  private byStrategy(s: Strategy, arg: string | null): Element | null {
+    const d = this.frame.doc;
+    if (!d) return null;
+    let scope: ParentNode = d;
+    if (s.inModal) {
+      const m = this.modalByTemplate(s.inModal);
+      if (!m) return null;
+      scope = m;
+    }
+    if (s.within) {
+      const w = s.within === '@activePane' ? this.activePane() : scope.querySelector(s.within === '@workspace' ? WORKSPACE : s.within);
+      if (!w) return null;
+      scope = w;
+    }
+    if (s.modal) {
+      const m = this.modalByTemplate(s.modal);
+      return m ? m.querySelector('.modal-content') || m : null;
+    }
+    if (s.ctxKey) {
+      const w = this.frame.win as any;
+      const items = [...d.querySelectorAll('.context-menu-list > li')].filter((li) => isVisible(li));
+      return items.find((li) => w?.jQuery && w.jQuery(li).data('contextMenuKey') === s.ctxKey) || null;
+    }
+    let sel: string | null = null;
+    if (s.id) sel = `#${CSS.escape(s.id)}`;
+    else if (s.vnClick) sel = attrSel('vn-click', s.vnClick);
+    else if (s.ngClick) sel = attrSel('ng-click', s.ngClick);
+    else if (s.ngModel) sel = attrSel('ng-model', s.ngModel);
+    else if (s.css) sel = s.css;
+    if (!sel) return null;
+    let all = [...scope.querySelectorAll(sel)];
+    if (s.named) {
+      const want = s.named === '$1' ? arg : s.named;
+      if (!want) return null;
+      all = all.filter((e) => nameOf(e) === want);
+      // Nested groups can all carry the same first label: keep the innermost match.
+      all = all.filter((e) => !all.some((o) => o !== e && e.contains(o)));
+    }
+    // Prefer a visible match: the IDE keeps hidden duplicates (overflow menus, closed dialogs, inactive panes).
+    return all.find((e) => isVisible(e)) || all[0] || null;
+  }
+
+  resolve(id: string): Element | null {
+    const { base, arg } = this.split(id);
+    const a = this.map[base];
+    if (!a) return null;
+    for (const s of a.find) {
+      const el = this.byStrategy(s, arg);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  visible(id: string): boolean {
+    return isVisible(this.resolve(id));
+  }
+
+  /** The label the learner actually sees (localized), falling back to the authored English label. */
+  label(id: string): string {
+    const { arg } = this.split(id);
+    if (arg) return arg;
+    const el = this.resolve(id);
+    const a = this.map[id];
+    let t = '';
+    if (el) {
+      t = (el.getAttribute('aria-label') || el.getAttribute('title') || (el as HTMLElement).innerText || el.textContent || '').trim();
+      t = t.split('\n')[0].replace(/[\s….]+$/g, '').trim();
+      if (el instanceof HTMLInputElement) t = el.placeholder || '';
+    }
+    if (!t || t.length > 40) t = a?.label || id;
+    return t;
+  }
+
+  /** Which anchor (if any) contains this element; used to name the learner's clicks. Most specific wins. */
+  anchorFor(target: Element): string | null {
+    let best: { id: string; el: Element } | null = null;
+    for (const id of Object.keys(this.map)) {
+      if (this.map[id].find.some((s) => s.named === '$1')) continue; // argument anchors are not enumerable
+      const el = this.resolve(id);
+      if (el && el.contains(target)) {
+        if (!best || best.el.contains(el)) best = { id, el };
+      }
+    }
+    return best ? best.id : null;
+  }
+
+  /** Anchors currently visible: what the coach may point at. */
+  visibleAnchors(limit = 40): string[] {
+    const out: string[] = [];
+    for (const id of Object.keys(this.map)) {
+      if (out.length >= limit) break;
+      if (this.map[id].find.some((s) => s.named === '$1')) continue;
+      if (this.visible(id)) out.push(id);
+    }
+    return out;
+  }
+
+  /** Named canvas nodes on screen (design model nodes, event handler tasks), as "veh.task:Name" style anchors. */
+  visibleNamedNodes(limit = 30): string[] {
+    const out: string[] = [];
+    for (const [id, a] of Object.entries(this.map)) {
+      const s = a.find.find((x) => x.named === '$1' && x.css);
+      if (!s) continue;
+      const d = this.frame.doc;
+      if (!d) break;
+      const scopeEl = !s.within ? d : s.within === '@activePane' ? this.activePane() : d.querySelector(s.within === '@workspace' ? WORKSPACE : s.within);
+      if (!scopeEl) continue;
+      for (const e of scopeEl.querySelectorAll(s.css!)) {
+        if (out.length >= limit) return out;
+        const n = nameOf(e);
+        if (n && isVisible(e)) out.push(`${id}:${n}`);
+      }
+    }
+    return out;
+  }
+
+  /** Is the dropdown opened by this anchor open right now? */
+  menuOpen(id: string): boolean {
+    const el = this.resolve(id);
+    if (!el) return false;
+    const group = el.closest('.btn-group, .dropdown');
+    if (group && group.classList.contains('open')) return true;
+    return el.getAttribute('aria-expanded') === 'true';
+  }
+}

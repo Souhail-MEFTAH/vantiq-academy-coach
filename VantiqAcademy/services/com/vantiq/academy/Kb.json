@@ -1,0 +1,139 @@
+{
+  "name": "com.vantiq.academy.Kb",
+  "ars_properties": {},
+  "active": true,
+  "replicationFactor": 1,
+  "isAgent": false,
+  "ars_version": 4,
+  "agentFrameworkVersion": "1.1",
+  "interface": [
+    {
+      "name": "find",
+      "description": "Find Vantiq knowledge base documents relevant to a question or task. Returns candidate documents (uri, subject, description, score), best match first.\n Then call Kb.read on the most relevant uri. Searches the document descriptions in every subject manifest, so use specific keywords (feature names, IDE menu or builder names).",
+      "parameters": [
+        {
+          "name": "query",
+          "type": "String",
+          "multi": false,
+          "required": true,
+          "description": "Keywords for what you need, e.g. 'schema type add property' or 'design model to do list'"
+        },
+        {
+          "name": "limit",
+          "type": "Integer",
+          "multi": false,
+          "required": false,
+          "description": "Maximum number of results; default 6"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": true
+      }
+    },
+    {
+      "name": "logQuestion",
+      "description": "Record a learner question in the Vantiq knowledge base's question log, with the KB documents consulted and whether the KB covered it. Best effort: never throws.",
+      "parameters": [
+        {
+          "name": "question",
+          "type": "String",
+          "multi": false,
+          "required": true,
+          "description": "The learner's question, verbatim where possible"
+        },
+        {
+          "name": "resourcesRead",
+          "type": "String",
+          "multi": true,
+          "required": false,
+          "description": "Every vantiq://kr/... URI read while answering"
+        },
+        {
+          "name": "coverage",
+          "type": "String",
+          "multi": false,
+          "required": false,
+          "description": "answered, partial or not-covered"
+        },
+        {
+          "name": "sessionId",
+          "type": "String",
+          "multi": false,
+          "required": false,
+          "description": "Opaque id grouping one learner session"
+        }
+      ],
+      "returnType": {
+        "type": "Boolean",
+        "multi": false
+      }
+    },
+    {
+      "name": "read",
+      "description": "Read a document from the Vantiq knowledge base: product docs, the IDE user guide, labs with numbered IDE steps, tutorials, the glossary and video indexes.\n Pass a uri returned by Kb.find or listed in a manifest, for example vantiq://kr/ide/context/ide.md or vantiq://kr/lab/manifest.txt.\n Long documents come back in pages: pass the returned nextOffset as offset to continue. Cite the uri of every document you rely on.",
+      "parameters": [
+        {
+          "name": "uri",
+          "type": "String",
+          "multi": false,
+          "required": true,
+          "description": "A vantiq://kr/... URI from Kb.find or from a manifest"
+        },
+        {
+          "name": "offset",
+          "type": "Integer",
+          "multi": false,
+          "required": false,
+          "description": "Character offset to start reading from; omit to start at the beginning"
+        },
+        {
+          "name": "maxChars",
+          "type": "Integer",
+          "multi": false,
+          "required": false,
+          "description": "Maximum characters to return; default 6000, at most 20000"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "recommendTraining",
+      "description": "Recommend Vantiq training classes (Academy courses, labs) for a subject the learner explicitly wants to LEARN, as opposed to an ordinary how-to question.\n Results are sorted best match first; always include each course's url when presenting them.",
+      "parameters": [
+        {
+          "name": "topic",
+          "type": "String",
+          "multi": false,
+          "required": true,
+          "description": "What the learner wants to learn, in their own words"
+        },
+        {
+          "name": "maxResults",
+          "type": "Integer",
+          "multi": false,
+          "required": false,
+          "description": "How many courses you intend to present; default 3"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "subjects",
+      "description": "List the Vantiq knowledge base subjects. Each subject has a manifest (IDE, Client, Service, AI, VAIL, Source, Type, Test, Lab, Guide, Getting Started, glossary and cross-cutting topics) that lists its documents.",
+      "parameters": [],
+      "returnType": {
+        "type": "Object",
+        "multi": true
+      }
+    }
+  ],
+  "hasExplicitInterface": true,
+  "ars_relationships": []
+}

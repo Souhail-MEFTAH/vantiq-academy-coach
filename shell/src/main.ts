@@ -1,0 +1,86 @@
+/**
+ * Coach Shell entry point: frames the IDE, wires the bridge, lesson engine, coach client and panel,
+ * and decides which gate (sign-in, wrong namespace...) the learner sees.
+ */
+import contentJson from './generated/content.json';
+import type { Content } from './types';
+import { ACADEMY_NS, IDE_PATH } from './config';
+import { IdeFrame } from './bridge/frame';
+import { Locator } from './bridge/locator';
+import { Sensor } from './bridge/sensor';
+import { Overlay } from './bridge/overlay';
+import { Actuator } from './bridge/actuator';
+import { Platform } from './bridge/platform';
+import { LessonEngine } from './engine/lesson';
+import { CoachClient } from './coach/client';
+import { Panel, type Gate } from './ui/panel';
+
+const content = contentJson as unknown as Content;
+
+function learnerPackage(user: string): string {
+  let u = (user || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+  if (!u) return 'my.app';
+  if (!/^[a-z_]/.test(u)) u = `u${u}`;
+  return `my.${u}`;
+}
+
+function boot(): void {
+  const iframe = document.getElementById('ac-ide') as HTMLIFrameElement;
+  const overlayHost = document.getElementById('ac-overlay') as HTMLElement;
+  const panelRoot = document.getElementById('ac-panel') as HTMLElement;
+  iframe.setAttribute('data-src', IDE_PATH);
+  iframe.src = IDE_PATH;
+
+  const frame = new IdeFrame(iframe);
+  const locator = new Locator(frame, content.uiMap);
+  const sensor = new Sensor(frame, locator);
+  const overlay = new Overlay(overlayHost, locator);
+  const actuator = new Actuator(locator, overlay, frame);
+  const platform = new Platform(frame);
+  const vars: Record<string, string> = { learnerPkg: 'my.app', ns: '', user: '', academyNs: ACADEMY_NS };
+  const engine = new LessonEngine(content, { locator, sensor, platform, vars, clicks: new Set() });
+  const coach = new CoachClient(platform);
+  const panel = new Panel(panelRoot, { content, engine, locator, overlay, actuator, sensor, platform, coach, vars, reloadIde: () => frame.reload() });
+
+  // A sign-in completed in another tab writes IDECredentials to localStorage: reload the framed IDE.
+  // Only while the frame sits on the sign-in page; the framed IDE itself writes this key while loading,
+  // and reacting to that would reload it forever.
+  let lastStorageReload = 0;
+  window.addEventListener('storage', (e) => {
+    if (e.key !== 'IDECredentials' || !e.newValue) return;
+    if (frame.state !== 'login' && frame.state !== 'unreachable') return;
+    if (Date.now() - lastStorageReload < 5000) return;
+    lastStorageReload = Date.now();
+    frame.reload();
+  });
+
+  let lastGate = '';
+  const update = () => {
+    const s = sensor.state;
+    let gate: Gate | null = null;
+    if (frame.state === 'loading') gate = { kind: 'loading' };
+    else if (frame.state === 'login') gate = { kind: 'login' };
+    else if (frame.state === 'unreachable') gate = { kind: 'unreachable' };
+    else if (ACADEMY_NS && s.namespace && s.namespace !== ACADEMY_NS) gate = { kind: 'namespace', ns: s.namespace };
+    if (s.user) {
+      vars.user = s.user;
+      vars.ns = s.namespace;
+      vars.learnerPkg = learnerPackage(s.user);
+      engine.bindLearner(s.namespace, s.user);
+      coach.bind(s.namespace, s.user);
+    }
+    const key = JSON.stringify(gate);
+    if (key !== lastGate) {
+      lastGate = key;
+      panel.setGate(gate);
+    }
+  };
+  frame.onState(update);
+  sensor.onState(update);
+
+  // Debug handle for the build's own verification scripts; exposes no credentials.
+  (window as any).__academy = { frame, locator, sensor, overlay, actuator, engine, panel, version: content.version };
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();

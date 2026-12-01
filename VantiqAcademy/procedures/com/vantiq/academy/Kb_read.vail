@@ -1,0 +1,49 @@
+// Read a document from the Vantiq knowledge base: product docs, the IDE user guide, labs with numbered IDE steps, tutorials, the glossary and video indexes.
+// Pass a uri returned by Kb.find or listed in a manifest, for example vantiq://kr/ide/context/ide.md or vantiq://kr/lab/manifest.txt.
+// Long documents come back in pages: pass the returned nextOffset as offset to continue. Cite the uri of every document you rely on.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Kb.read(uri String REQUIRED DESCRIPTION "A vantiq://kr/... URI from Kb.find or from a manifest",
+                            offset Integer DESCRIPTION "Character offset to start reading from; omit to start at the beginning",
+                            maxChars Integer DESCRIPTION "Maximum characters to return; default 6000, at most 20000"): Object
+
+var start = 0
+if (offset != null) {
+    if (offset > 0) {
+        start = offset
+    }
+}
+var limit = 6000
+if (maxChars != null) {
+    if (maxChars > 0) {
+        limit = maxChars
+    }
+}
+if (limit > 20000) {
+    limit = 20000
+}
+var valid = false
+if (uri != null) {
+    if (uri.startsWith("vantiq://kr/")) {
+        valid = true
+    }
+}
+var result = null
+if (!valid) {
+    result = {uri: uri, error: "Only vantiq://kr/ knowledge base URIs can be read. Use Kb.find to locate a document."}
+} else {
+    var text = Kb.fetch(uri)
+    var total = text.length()
+    if (start > total) {
+        start = total
+    }
+    var stop = start + limit
+    if (stop > total) {
+        stop = total
+    }
+    result = {uri: uri, offset: start, totalChars: total, truncated: stop < total, text: text.substring(start, stop)}
+    if (stop < total) {
+        result.nextOffset = stop
+    }
+}
+return result

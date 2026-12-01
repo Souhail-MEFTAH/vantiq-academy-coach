@@ -1,0 +1,75 @@
+id: t1-7-schema-types
+title: "Intro 7 · Give the events a shape"
+track: track1
+minutes: 8
+summary: Create schema types from live events and attach them to the outbound events, so tools like the Client Builder know their properties.
+sources:
+  - vantiq://kr/gettingstarted/context/tutorial.md
+  - vantiq://kr/type/manifest.txt
+requires:
+  developer: true
+reset:
+  - { kind: types, id: com.vantiq.engines.StatusEvent }
+  - { kind: types, id: com.vantiq.engines.SpeedEvent }
+steps:
+  - id: watch
+    title: Watch the temperature handler run
+    text: |
+      Open **EngineMonitor** in the Service Builder, **{{label:svc.tab.implement}}** tab, handler **SensorReading1**. Let it run for a minute. The badges on **OverheatCheck** and **NoAlert** add up to the badge on **SensorReading**, and **PublishStatus** matches it: every reading produces exactly one status.
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.engines.EngineMonitor.SensorReading1 }
+
+  - id: status-type
+    title: Create StatusEvent from a real event
+    anchor: "veh.task:PublishStatus"
+    text: |
+      Click **PublishStatus** and expand **View Task Events** in its configuration. Click one of the events, then **Create Data Type**: name it `StatusEvent` in package `com.vantiq.engines` and **Save**.
+    verify:
+      - resource:
+          kind: types
+          id: com.vantiq.engines.StatusEvent
+          expect:
+            properties.alertMsg: "*"
+            properties.systemId: "*"
+            properties.temperature: "*"
+
+  - id: speed-type
+    title: Create SpeedEvent the same way
+    text: |
+      Open handler **SensorReading0**, click **PublishSpeed**, and create the type `com.vantiq.engines.SpeedEvent` from one of its events.
+    verify:
+      - resource:
+          kind: types
+          id: com.vantiq.engines.SpeedEvent
+          expect:
+            properties.speed: "*"
+            properties.systemId: "*"
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.engines.EngineMonitor.SensorReading0 }
+
+  - id: attach
+    title: Attach the schemas to the outbound events
+    anchor: svc.iface.outbound
+    text: |
+      On the **{{label:svc.tab.interface}}** tab, expand **Outbound**:
+      1. **EngineSpeed** → **Event Schema** `com.vantiq.engines.SpeedEvent`
+      2. **EngineStatus** → **Event Schema** `com.vantiq.engines.StatusEvent`
+
+      Save the service.
+    verify:
+      - resource:
+          kind: services
+          id: com.vantiq.engines.EngineMonitor
+          expect:
+            eventTypes.EngineSpeed.eventSchema: com.vantiq.engines.SpeedEvent
+            eventTypes.EngineStatus.eventSchema: com.vantiq.engines.StatusEvent
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.engines.EngineMonitor }
+      - { type: click, target: svc.tab.interface }
+      - { type: click, target: svc.iface.outbound }
+      - { type: click, target: "svc.iface.event:EngineSpeed" }
+      - { type: fill, target: svc.iface.eventSchema, value: com.vantiq.engines.SpeedEvent }
+      - { type: click, target: pane.save }
+      - { type: click, target: "svc.iface.event:EngineStatus" }
+      - { type: fill, target: svc.iface.eventSchema, value: com.vantiq.engines.StatusEvent }
+      - { type: click, target: pane.save }

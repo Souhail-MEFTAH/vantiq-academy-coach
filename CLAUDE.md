@@ -1,0 +1,83 @@
+# Vantiq Academy Coach
+
+In-IDE, UI-aware training for new Vantiq partners. A hosted page (the **Coach Shell**) frames the real Vantiq IDE, runs deterministic lessons against it, and calls a small Vantiq backend (`com.vantiq.academy`) that uses Claude plus the Vantiq KB MCP server for questions.
+
+Approved plan: `C:\Users\souha\.claude\plans\given-everything-you-know-cheerful-liskov-of-f149185c-7ad5-483d-ba2f-8cf5e2e7bc75.md`.
+
+## Layout
+
+- `VantiqAcademy/` resource files in the VIA project-files layout (procedures as `.vail`, everything else JSON). The server is the source of truth for compiled fields; `node tools/sync.mjs pull` rewrites these files from the namespace.
+- `shell/` Coach Shell (TypeScript, bundled to one self-contained HTML file).
+- `content/` UI map and lessons (data, compiled into the shell bundle).
+- `tools/` Node tooling: `vantiq.mjs` (REST + KB JSON-RPC helper; reads URL/token from `.mcp.json`), `deploy.mjs` (procedures, resources, interfaces, documents), `sync.mjs` (pull resources, upsert project from `tools/project-manifest.json`).
+- `spike/` Phase 0 throwaway probe page.
+
+## Environment
+
+- Server `https://dev.vantiq.com` (build 1.44.8), namespace `sm_Training_Playground`, package `com.vantiq.academy`, project `VantiqAcademy`.
+- `.mcp.json` holds the dev token (`vantiq`) and the KB server entry (`vantiqKB`); it is git-ignored. Never print or commit tokens.
+- Secrets (values set by the user in the IDE, never by Claude): `AcademyAnthropicKey`, `AcademyKbToken` (the full header value `Bearer <token>`). After changing a secret, reactivate `com.vantiq.academy.KbSource` (update `active:false` then `active:true`).
+- This dev token cannot create namespaces; the user creates them in the IDE.
+- The built-in Browser pane cannot sign in to dev.vantiq.com. Use Claude in Chrome (user is signed in there) for live IDE tests, in a tab Claude creates.
+
+## Vantiq rules learned the hard way
+
+- Every public procedure must be in its service's `interface` or the whole service fails to bind: run `node tools/deploy.mjs iface <Service>` after adding or removing a procedure.
+- VAIL `return` never exits early: one result variable, one `return` at the end.
+- Prefer `arr = arr + [x]` over `arr.push(x)`. No short-circuit `&&`/`||`: nest null guards.
+- `String.replace` and `String.split` take regexes; split on literal `" | "` with `indexOf`.
+- Document `content` is full-replace; multipart upload: the file part's *filename* sets the document name.
+- Run each new or changed procedure with sample values right after a clean compile (standing user preference).
+- GenAI flow files: never author `script`, `imports`, `computedTaskTypes`, `runtimeVersion`; the server compiles them.
+
+## Phase 0 results (2026-12-01)
+
+| Experiment | Result |
+|---|---|
+| HTML document served inline, same-origin | GO. Document `public/academy/...` is served at `/ui/docs/NS/<ns>/academy/...` as `text/html`, anonymously, with no X-Frame-Options or CSP. |
+| KB reads from VAIL | GO. REMOTE source + JSON-RPC: `resources/list` 0.4s, `Kb.find` 1s cold / 0.2s warm (manifests cached in `KbDoc`), `Kb.read` 0.1s. |
+| Coach turn (Claude via LLM resource) | GO. `anthropic/claude-opus-5-5` through the GenAI Tool component: server-side KB tools run, the `respond` custom tool comes back as `tool_calls[0].args`. ~10s and ~7k input tokens for a turn with lookups. No sampling-parameter errors. |
+| IDE in a same-origin frame | GO with an existing session (Chrome). `angular`, `$rootScope.MODELOSCOPE` and the navbar ids are reachable from the parent. Sign-in *inside* the frame not yet verified. |
+| Locate and actuate | GO. Navbar ids (`addBtnBtn`...), menu items by `vn-click` expression, dialogs by their leading template comment (`AddArtifactPopupController.js`, `NewProjectWizardController.js`), fields by `id`/`ng-model`, buttons by `vn-click`. `element.click()` drives `vn-click`. Add ▸ Type dialog opens in ~0.5s. |
+| Install into a second namespace | Deferred to Phase 5 (needs a user-created namespace and token). |
+| Canvas step (Design Model) / REST-write desync | Deferred to Phase 3/4 (needs a project in a namespace we may modify). |
+
+## Phase 1 (2026-12-01): Coach Shell live
+
+- Build: `npm run build` (validates `content/`, type-checks nothing; run `npx tsc -p tsconfig.json` too) → `dist/coach.html` (one file, strict CSP with sha256 hashes: no inline `style` attributes, set styles via CSSOM). Deploy: `node tools/deploy.mjs doc public/academy/coach/index.html dist/coach.html text/html`.
+- Live at `https://dev.vantiq.com/ui/docs/NS/sm_Training_Playground/academy/coach/index.html`.
+- Verified in Chrome: IDE ready in ~1.5s; tour (10 steps, 5 auto-verified by real clicks) and the schema-type lesson complete; reload resumes at the same step; Show me drives dialogs, tabs, fields and Save; a wrong property type keeps the final check pending; Reset deletes the lesson's resources; chat answers in ~14s with KB grounding and a working highlight.
+- Not verified yet: anchors with the IDE set to Japanese (would need the learner's language setting changed); sign-in inside the frame.
+
+Bridge facts learned in Phase 1:
+- **Platform calls need `X-Target-Namespace`.** The IDE's access token targets the user's home namespace; the IDE adds `X-Target-Namespace: <namespace>` to every request. Read the token and namespace from the IDE's `AuthenticationService.getAccessToken()` / `getNamespace()`.
+- The framed IDE writes `IDECredentials` to localStorage while loading, which fires `storage` events in the shell. Only react to them while the frame is on the sign-in page, or the frame reloads forever.
+- Clicking **Create** in the New Type dialog saves the type immediately; later property edits need the pane's **Save** (`#paneBtnSave`, present only when the pane is dirty).
+- Pane title-bar buttons have fixed ids repeated per pane (`paneBtnSave`, `paneBtnDiscard`, `paneBtnClose`, `paneBtnHelp`...); tabs are `a[id^="propertiesTab"]` etc. The property Type field is a text input (`#editPropertyType`).
+- Resources a learner creates while a project is open are added to that project. Never run lessons inside the `VantiqAcademy` project, and close it in the IDE before `node tools/sync.mjs project` (the IDE's open copy of the project can overwrite the server's).
+
+## Phase 2 (2026-12-01): coach evals
+
+- `node tools/verify.mjs compile` (all Academy resources compile) and `node tools/verify.mjs evals [ids]` (golden + injection suites in `evals/`, results in `evals/results/`, git-ignored). A full run is ~25 turns and costs about $1.50 on the Anthropic key; run subsets by case id while iterating.
+- First full run: golden 19/20, injection 4/5, p50 9.2s, p95 12.6s. Both failures fixed and re-verified (off-topic answers get no actions; refusals get a clear message).
+- Claude can decline (`response_metadata.stop_reason == "refusal"`, empty content), e.g. when asked to reveal a secret. `Coach.turn` replaces any refusal or blank reply with a fixed message and sets `refused`.
+
+## Phase 3 (2026-12-01): Track 1 Introductory tutorial
+
+- 11 new lessons (`content/lessons/track1/t1-1…t1-9`, lesson 6 split into 6a/6b/6c) from `vantiq://kr/gettingstarted/context/tutorial.md`, as track `track1-intro`. Every lesson ends with a server check on the saved resources.
+- Tools: `node tools/check-lessons.mjs [ids]` evaluates every server check against the namespace with the shell's own `verify.ts` (shows which steps the current state satisfies); `node tools/drift.mjs [server]` checks every UI-map anchor against a server's public IDE files (exit 1 on a required miss).
+- Verified live through the IDE in Chrome: lesson 1 (import, skips when already imported), lesson 3 (coach creates both MQTT sources end to end in Show me), lesson 4 renames on both services (coach, end to end), lesson 5 (node deletes + save). The checks for lessons 4 (client data streams), 6a–6c, 7 and 8 have only been run against the starting state (correctly pending); the drag-and-drop event-handler and Client Builder steps are Guide-only and need a person to run them.
+- The tutorial's resources live in project `EngineMonitorProject` (package `com.vantiq.engines`). The contribution is named **IntroductoryStarter** in the IDE, not "IntroductoryStart" as the docs say. Its two MQTT sources connect to `public.vantiq.com:1883` once created.
+
+Bridge facts learned in Phase 3:
+- Layouts differ per project (`#FLEXGRID`, `#TILEGRID`, `#CUSTOMGRID`): scope pane anchors with `within: "@workspace"` or, when several panes of a kind can be open, `"@activePane"` (`MODELOSCOPE.project.activeDashboardPane.name` is the active pane's DOM id).
+- Canvas nodes are SVG: Design Model nodes are `g.nodeGroup.dm_service|dm_client|dm_external` with a `.nodeLabel`; event-handler tasks also have `.nodeLabel`; palette activities are `td.gePaletteObject[data-widget-type]`. Node ids change on every import, so anchors take the resource or task name as an argument (`dm.service:EngineMonitor`, `veh.task:SaveSpeed`). SVG nodes need a mousedown/mouseup/click sequence, not `.click()`.
+- Right-click menus are jQuery contextMenu: items carry stable keys (`openServiceBuilder`, `openClientBuilder`, `properties`, `delete`) in jQuery data, but synthetic clicks on items do not fire them. To open a builder, use the IDE's own `MODELOSCOPE.project.controllerScope.newPaneFromKey(key)` with keys like `services/<name>`, `client/<name>`, `designmodel/<name>`, `app/<handler>` (the coach's `openResource` action).
+- **Wait for saves.** Acting on a pane while its save is still in flight edits a stale copy: renaming events then produced duplicates. The actuator now waits until `pane.save` disappears after clicking it.
+
+IDE facts that shape the bridge:
+- Buttons and menu items use the custom `vn-click` attribute, not `ng-click`.
+- With no project open the IDE re-opens the **New Project** wizard (a first-run state the shell must recognize).
+- Controls are role-dependent: in a read-only namespace the "+ New" control is absent. Check `IDECredentials` profile flags before treating a missing anchor as drift.
+- Several navbar items (`globalsearch`, `unseenErrorsBtn`, `compilationErrorsBtn`, `viaSessionsBtn`) only render conditionally.
+- Spotlight the visible `.modal-content`, not `.modal-dialog`; dialogs animate in, so track rects every frame.

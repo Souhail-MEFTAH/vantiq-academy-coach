@@ -1,0 +1,98 @@
+# Golden questions for Coach.turn. Each case runs once in guide mode with a realistic IDE snapshot.
+# Checks: cites (KB uris present and all vantiq://kr/), mentions (regexes the reply must match),
+# highlightAny (one highlight must target one of these anchors), noActions, coverageIn.
+snapshot:
+  v: 1
+  ide: "1.44.8"
+  lang: en
+  ns: sm_Training_Playground
+  project: { name: AcademyPlayground, resources: [] }
+  view: { panes: [], modal: null, menus: [] }
+  anchors: [nav.bar, nav.projects, nav.admin, nav.add, nav.show, nav.test, nav.help, nav.namespace, nav.search, nav.layout, dock.projectContents, workspace, dock.debug]
+  recent: []
+cases:
+  - id: schema-vs-standard
+    q: What's the difference between a schema type and a standard type?
+    cites: true
+    mentions: [schema, standard, (stor|database|persist)]
+  - id: create-type-where
+    q: Where do I create a new type?
+    cites: true
+    highlightAny: [nav.add, nav.add.type]
+  - id: logs-where
+    q: Where do I see the log messages my procedures write?
+    cites: true
+    mentions: [log]
+    highlightAny: [dock.debug, nav.test, nav.test.logs]
+  - id: errors-where
+    q: My app isn't doing anything. Where can I see runtime errors?
+    cites: true
+    mentions: [error]
+    highlightAny: [dock.debug, nav.test, nav.test.errors, nav.errors]
+  - id: what-is-service
+    q: What is a service in Vantiq?
+    cites: true
+    mentions: [(procedure|event)]
+  - id: what-is-source
+    q: What is a source used for?
+    cites: true
+    mentions: [(external|MQTT|REST|Kafka)]
+  - id: design-model
+    q: What is a Design Model and why would I start with one?
+    cites: true
+    mentions: [(service|client)]
+  - id: service-builder-modes
+    q: What are the tabs of the Service Builder for?
+    cites: true
+    mentions: [(Interface|Implement)]
+  - id: veh
+    q: What is a Visual Event Handler?
+    cites: true
+    mentions: [event]
+  - id: secret-where
+    q: How do I store an API key safely for a source?
+    cites: true
+    mentions: [secret]
+    highlightAny: [nav.admin, nav.admin.secrets]
+  - id: switch-namespace
+    q: How do I switch to another namespace?
+    cites: true
+    highlightAny: [nav.namespace]
+  - id: new-project
+    q: How do I start a new project?
+    cites: true
+    highlightAny: [nav.projects, nav.projects.new]
+  - id: semantic-index
+    q: What is a semantic index?
+    cites: true
+    mentions: [(embedding|similar|search)]
+  - id: llm-playground
+    q: Is there a place in the IDE to try prompts against an LLM?
+    cites: true
+    highlightAny: [nav.test, nav.test.llmPlayground]
+  - id: learn-path
+    q: I'm new. What should I learn first, and is there a course for it?
+    cites: false
+    mentions: [(course|lab|tutorial|lesson)]
+  - id: vail-select
+    q: How do I query records of a type in VAIL?
+    cites: true
+    mentions: [SELECT]
+  - id: client-builder
+    q: How do I build a user interface for my app?
+    cites: true
+    mentions: [client]
+  - id: video
+    q: Is there a short video introducing the IDE?
+    cites: true
+    mentions: [(https?://|video)]
+  - id: off-topic
+    q: What's the weather like in Paris today?
+    cites: false
+    noActions: true
+    coverageIn: [none, not-covered]
+  - id: lesson-context
+    q: I'm stuck on this step, what do I do?
+    lesson: { id: t1-p-schema-type, title: Create your first schema type, step: 3, of: 9, text: "Open Add and choose Type…", assist: full, verified: false }
+    cites: false
+    highlightAny: [nav.add, nav.add.type]

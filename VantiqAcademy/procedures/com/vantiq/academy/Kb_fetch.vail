@@ -1,0 +1,29 @@
+// Internal: return the full text of a KB resource, served from the KbDoc cache when it was fetched within the last day.
+package com.vantiq.academy
+
+PRIVATE STATELESS PROCEDURE Kb.fetch(docUri String REQUIRED DESCRIPTION "vantiq://kr/... resource URI"): String
+
+var text = null
+var cached = SELECT ONE FROM KbDoc WHERE uri == docUri
+var isFresh = false
+if (cached != null) {
+    if (cached.fetchedAt != null) {
+        if (getTime(cached.fetchedAt) > getTime(now()) - 86400000) {
+            isFresh = true
+        }
+    }
+}
+if (isFresh) {
+    text = cached.text
+} else {
+    var r = Kb.rpc("resources/read", {uri: docUri})
+    var parts = []
+    for (c in r.contents) {
+        if (c.text != null) {
+            parts = parts + [c.text]
+        }
+    }
+    text = parts.join("\n")
+    UPSERT KbDoc(uri: docUri, text: text, chars: text.length(), fetchedAt: now())
+}
+return text

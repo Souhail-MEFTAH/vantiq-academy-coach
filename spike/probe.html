@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-src 'self'">
+<title>Academy spike probe</title>
+<style>
+  html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, sans-serif; }
+  #bar { height: 34px; display: flex; gap: 12px; align-items: center; padding: 0 10px; background: #12324f; color: #fff; }
+  #bar b { font-weight: 600; }
+  #log { position: fixed; right: 8px; bottom: 8px; width: 420px; max-height: 40vh; overflow: auto; background: rgba(0,0,0,.82); color: #cfe; font: 11px/1.35 ui-monospace, monospace; padding: 8px; border-radius: 6px; white-space: pre-wrap; }
+  #ide { position: absolute; top: 34px; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100% - 34px); border: 0; }
+  #spot { position: fixed; pointer-events: none; border: 3px solid #ffb400; border-radius: 6px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); transition: all .2s; display: none; z-index: 10; }
+</style>
+</head>
+<body>
+<div id="bar"><b>Academy spike</b><span id="status">loading IDE...</span></div>
+<iframe id="ide" src="/ui/ide/index.html"></iframe>
+<div id="spot"></div>
+<div id="log"></div>
+<script>
+(function () {
+  const logEl = document.getElementById('log');
+  const statusEl = document.getElementById('status');
+  const frame = document.getElementById('ide');
+  const spot = document.getElementById('spot');
+  const out = [];
+  function log(...a) {
+    const line = new Date().toISOString().slice(11, 19) + ' ' + a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ');
+    out.push(line); logEl.textContent = out.slice(-60).join('\n'); logEl.scrollTop = 1e9;
+  }
+  function probe() {
+    const r = { at: Date.now() };
+    try {
+      const w = frame.contentWindow, d = frame.contentDocument;
+      r.href = w.location.href;
+      r.title = d.title;
+      r.sameOrigin = true;
+      r.angular = !!w.angular && w.angular.version && w.angular.version.full;
+      r.navbar = ['addBtn', 'showBtn', 'testingBtn', 'adminBtn', 'projectsBtn', 'helpBtn', 'compilationErrorsBtn', 'ideNamespaceName']
+        .filter(id => d.getElementById(id)).length;
+      const creds = w.sessionStorage.getItem('IDECredentials') || w.localStorage.getItem('IDECredentials');
+      r.hasToken = !!(creds && JSON.parse(creds).access_token);
+      if (w.angular && d.documentElement) {
+        const inj = w.angular.element(d.documentElement).injector();
+        if (inj) {
+          const root = inj.get('$rootScope');
+          const M = root.MODELOSCOPE;
+          r.modeloscope = !!M;
+          if (M) {
+            r.project = M.project && M.project.name;
+            r.loading = !!M.loading;
+          }
+          r.ns = root.loginNamespace || null;
+        }
+      }
+    } catch (e) {
+      r.sameOrigin = false; r.error = String(e).slice(0, 160);
+    }
+    window.__probe = r;
+    statusEl.textContent = r.error ? ('frame not readable: ' + r.error) :
+      `${r.title} | angular ${r.angular || '-'} | navbar ${r.navbar}/8 | token ${r.hasToken} | MODELOSCOPE ${r.modeloscope ? 'yes' : 'no'} | project ${r.project || '-'} | ns ${r.ns || '-'}`;
+    return r;
+  }
+  function highlight(id) {
+    const el = frame.contentDocument.getElementById(id);
+    if (!el) { spot.style.display = 'none'; return false; }
+    const fr = frame.getBoundingClientRect(), b = el.getBoundingClientRect();
+    Object.assign(spot.style, { display: 'block', left: (fr.left + b.left - 4) + 'px', top: (fr.top + b.top - 4) + 'px', width: (b.width + 8) + 'px', height: (b.height + 8) + 'px' });
+    return true;
+  }
+  window.__spike = { probe, highlight, log, frame };
+  frame.addEventListener('load', () => { log('iframe load', (() => { try { return frame.contentWindow.location.pathname; } catch (e) { return 'cross-origin'; } })()); });
+  setInterval(probe, 2000);
+  log('probe page', location.pathname, 'origin', location.origin);
+})();
+</script>
+</body>
+</html>

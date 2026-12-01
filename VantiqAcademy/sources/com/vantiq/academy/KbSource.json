@@ -1,0 +1,21 @@
+{
+  "name": "com.vantiq.academy.KbSource",
+  "type": "REMOTE",
+  "config": {
+    "uri": "https://dev.vantiq.com/mcp/com.vantiq.KB.KB",
+    "requestDefaults": {
+      "method": "POST",
+      "contentType": "application/json",
+      "headers": {
+        "Accept": "application/json, text/event-stream",
+        "Authorization": "@secrets(AcademyKbToken)"
+      },
+      "requestTimeout": "30 seconds"
+    }
+  },
+  "isUnavailable": false,
+  "active": true,
+  "autoUnwind": false,
+  "ars_version": 6,
+  "ars_relationships": []
+}

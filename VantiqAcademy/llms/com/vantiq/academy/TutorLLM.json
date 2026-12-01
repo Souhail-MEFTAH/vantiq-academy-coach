@@ -1,0 +1,12 @@
+{
+  "name": "com.vantiq.academy.TutorLLM",
+  "type": "generative",
+  "modelName": "anthropic/claude-opus-5-5",
+  "description": "Reasoning model for the Vantiq Academy coach (Coach.reason). Model id is configuration; change modelName to switch models.",
+  "config": {
+    "apiKeySecret": "AcademyAnthropicKey",
+    "max_tokens": 8000
+  },
+  "distanceFunction": "Cosine",
+  "ars_version": 1
+}

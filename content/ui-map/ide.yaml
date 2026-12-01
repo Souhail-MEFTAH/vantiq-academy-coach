@@ -1,0 +1,407 @@
+# UI map: semantic anchors for Vantiq IDE controls.
+# Find strategies never use visible text (the IDE is localized). Order = preference.
+# Verified against dev.vantiq.com build 1.44.8 (2026-12-01). Run `npm run drift` against a new build.
+ide: "1.44.8"
+anchors:
+  # ----- navigation bar -----
+  nav.bar:
+    find: [{ id: NavBarControls }]
+    label: Navigation bar
+    about: Project name field and Save on the left of the top bar
+  nav.projectName:
+    find: [{ id: nameInput }]
+    label: Project name
+  nav.projects:
+    find: [{ id: projectsBtnBtn }]
+    menu: projectsBtnBtnList
+    label: Projects
+    about: Create, open, import and export projects
+  nav.admin:
+    find: [{ id: adminBtnBtn }]
+    menu: adminBtnBtnList
+    label: Administer
+    about: Users, namespaces, secrets, LLMs, semantic indexes, MCP servers, deployment
+  nav.add:
+    find: [{ id: addBtnBtn }]
+    menu: addBtnBtnList
+    label: Add
+    about: Create any resource (service, client, type, source, LLM, design model...)
+  nav.show:
+    find: [{ id: showBtnBtn }]
+    menu: showBtnBtnList
+    label: Show
+    about: Find records, compilation errors, resource graph, documents
+  nav.test:
+    find: [{ id: testingBtnBtn }]
+    menu: testingBtnBtnList
+    label: Test
+    about: Tests, event generators, captures, autopsies, errors, logs, LLM playground
+  nav.help:
+    find: [{ id: helpBtnBtn }]
+    menu: helpBtnBtnList
+    label: Help
+  nav.namespace:
+    find: [{ id: ideNamespaceName }]
+    label: Current namespace
+    about: Shows the current namespace; click to switch namespaces
+  nav.search:
+    find: [{ id: ideSearchButton }]
+    label: Search
+  nav.layout:
+    find: [{ id: layoutOptionsBtn }]
+    label: Project settings
+  nav.errors:
+    find: [{ id: unseenErrorsBtn }]
+    label: Unseen errors
+    optional: true
+  nav.compileErrors:
+    find: [{ id: compilationErrorsBtn }]
+    label: Compilation errors
+    optional: true
+
+  # ----- Projects menu -----
+  nav.projects.new:
+    find: [{ vnClick: "MODELOSCOPE.onCreateProjectClicked(false)", within: "#projectsBtnBtnList" }]
+    parent: nav.projects
+    label: New Project…
+  nav.projects.manage:
+    find: [{ vnClick: "MODELOSCOPE.onManageProjects()", within: "#projectsBtnBtnList" }]
+    parent: nav.projects
+    label: Manage Projects…
+  nav.projects.import:
+    find: [{ vnClick: "MODELOSCOPE.onImportProject()", within: "#projectsBtnBtnList" }]
+    parent: nav.projects
+    label: Import…
+
+  # ----- Add menu -----
+  nav.add.service:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.SERVICE)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Service…
+  nav.add.client:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.CLIENT)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Client…
+  nav.add.type:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.TYPE)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Type…
+  nav.add.source:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.SOURCE)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Source…
+  nav.add.procedure:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.PROCEDURE)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Procedure…
+  nav.add.designModel:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.DESIGNMODEL)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Design Model…
+  nav.add.llm:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.LLM)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: LLM…
+  nav.add.semanticIndex:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.SEMANTICINDEX)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Semantic Index…
+  nav.add.genai:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.GENAIFLOW)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: GenAI Component…
+
+  # ----- Show / Test / Administer menu items -----
+  nav.show.compileErrors:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onCompilationErrors()", within: "#showBtnBtnList" }]
+    parent: nav.show
+    label: Compilation Errors
+  nav.show.resourceGraph:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onAddGraphPaneClicked()", within: "#showBtnBtnList" }]
+    parent: nav.show
+    label: Resource Graph
+  nav.test.errors:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onErrors()", within: "#testingBtnBtnList" }]
+    parent: nav.test
+    label: Errors
+  nav.test.logs:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onLogs()", within: "#testingBtnBtnList" }]
+    parent: nav.test
+    label: Logs
+  nav.test.llmPlayground:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onLLMPlayground()", within: "#testingBtnBtnList" }]
+    parent: nav.test
+    label: LLM Playground
+  nav.admin.namespaces:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onNamespaces()", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Namespaces
+  nav.admin.secrets:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onSecrets()", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Secrets
+
+  # ----- workspace -----
+  dock.projectContents:
+    find: [{ id: LEFTDOCK }]
+    label: Project Contents
+    about: Left dock listing every resource in the open project, grouped by type
+  dock.projectContents.tree:
+    find: [{ id: projectContentsTree }]
+    label: Project Contents list
+  dock.projectContents.search:
+    find: [{ id: searchinput }]
+    label: Project Contents search
+  workspace:
+    find: [{ id: FLEXGRID }]
+    label: Workspace
+    about: Where resource panes open
+  dock.debug:
+    find: [{ id: BOTTOMDOCK }]
+    label: Debug Dock
+    about: Bottom dock with Errors, Log Messages and Autopsies
+
+  # ----- dialogs: Add ▸ <resource> chooser -----
+  dialog.addResource:
+    find: [{ modal: AddArtifactPopupController.js }]
+    label: Add dialog
+  dialog.addResource.new:
+    find: [{ vnClick: "onNewArtifactClicked()", inModal: AddArtifactPopupController.js }]
+    label: New
+    about: The "+ New ..." button in the Add dialog (hidden without Developer rights)
+  dialog.addResource.cancel:
+    find: [{ vnClick: "onCancelClicked()", inModal: AddArtifactPopupController.js }]
+    label: Cancel
+
+  # ----- dialog: New Type -----
+  dialog.newType:
+    find: [{ modal: AddTypePopupController.js }]
+    label: New Type dialog
+  dialog.newType.name:
+    find: [{ ngModel: model.name, inModal: AddTypePopupController.js }]
+    label: Name
+  dialog.newType.package:
+    find: [{ id: package, inModal: AddTypePopupController.js }]
+    label: Package
+  dialog.newType.description:
+    find: [{ ngModel: model.description, inModal: AddTypePopupController.js }]
+    label: Description
+  dialog.newType.role:
+    find: [{ id: addTypeRole, inModal: AddTypePopupController.js }]
+    label: Type
+    about: Schema (structure only) or Standard (also stores records)
+  dialog.newType.create:
+    find: [{ vnClick: "onOkClicked()", inModal: AddTypePopupController.js }]
+    label: Create
+
+  # ----- resource panes (ids repeat per pane; the locator takes the visible one) -----
+  pane.save:
+    find: [{ id: paneBtnSave, within: "@activePane" }]
+    label: Save
+    about: Pane title-bar Save button; appears when the pane has unsaved changes
+    optional: true
+  pane.discard:
+    find: [{ id: paneBtnDiscard, within: "@activePane" }]
+    label: Discard
+    optional: true
+  pane.close:
+    find: [{ id: paneBtnClose, within: "@activePane" }]
+    label: Close pane
+  pane.help:
+    find: [{ id: paneBtnHelp, within: "@activePane" }]
+    label: Help for this pane
+
+  # ----- type pane and property dialog -----
+  typePane.generalTab:
+    find: [{ css: "a[id^='generalTab']", within: "@activePane" }]
+    label: General
+  typePane.propertiesTab:
+    find: [{ css: "a[id^='propertiesTab']", within: "@activePane" }]
+    label: Properties
+  typePane.addProperty:
+    find: [{ vnClick: "onEditPropertyClicked(null)", within: "@activePane" }]
+    parent: typePane.propertiesTab
+    label: Add Property
+  typePane.editProperty:
+    find: [{ vnClick: "onEditPropertyClicked(p.name)", within: "@activePane" }]
+    parent: typePane.propertiesTab
+    label: Edit property
+    about: The pencil icon on a property row
+  dialog.property:
+    find: [{ modal: EditPropertyController.js }]
+    label: Property dialog
+  dialog.property.name:
+    find: [{ id: editPropertyName, inModal: EditPropertyController.js }]
+    label: Name
+  dialog.property.description:
+    find: [{ id: editDescription, inModal: EditPropertyController.js }]
+    label: Description
+  dialog.property.type:
+    find: [{ id: editPropertyType, inModal: EditPropertyController.js }]
+    label: Type
+  dialog.property.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditPropertyController.js }]
+    label: OK
+
+  # ----- dialog: New Project wizard -----
+  dialog.newProject:
+    find: [{ modal: NewProjectWizardController.js }]
+    label: New Project dialog
+  dialog.newProject.cancel:
+    find: [{ vnClick: "onCancelClicked()", inModal: NewProjectWizardController.js }]
+    label: Cancel
+  dialog.newProject.continue:
+    find: [{ vnClick: "onOkClicked()", inModal: NewProjectWizardController.js }]
+    label: Continue
+
+  # ----- Projects ▸ Import… -----
+  nav.projects.importDialog:
+    find: [{ modal: ImportProjectPopupController.js }]
+    label: Import dialog
+  dialog.import.type:
+    find: [{ ngModel: importType, inModal: ImportProjectPopupController.js }]
+    label: Select Import Type
+  dialog.import.contribution:
+    find: [{ ngModel: model.gitProject, inModal: ImportProjectPopupController.js }]
+    label: Select From Contributions
+  dialog.import.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: ImportProjectPopupController.js }]
+    label: Import
+  dialog.confirm.accept:
+    find: [{ css: ".bootbox-accept", inModal: bootbox }]
+    label: Reload
+    about: The primary button of an IDE confirmation box (for example Reload after an import)
+
+  # ----- Change Namespace dialog -----
+  dialog.namespace:
+    find: [{ modal: SwitchNamespaceController.js }]
+    label: Change Namespace dialog
+  dialog.namespace.filter:
+    find: [{ ngModel: model.filterText, inModal: SwitchNamespaceController.js }]
+    label: Search namespaces
+
+  # ----- Design Model canvas (nodes are found by kind + resource name) -----
+  dm.service:
+    find: [{ css: "g.nodeGroup.dm_service", named: "$1", within: "@workspace" }]
+    about: A Service node in the Design Model (green title bar), by service simple name
+  dm.client:
+    find: [{ css: "g.nodeGroup.dm_client", named: "$1", within: "@workspace" }]
+    about: A Client node in the Design Model (purple title bar), by client simple name
+  dm.external:
+    find: [{ css: "g.nodeGroup.dm_external", named: "$1", within: "@workspace" }]
+    about: An External System node in the Design Model, by label
+  dm.todo:
+    find: [{ css: "tr[vn-click='errorClicked($index)']", within: "@workspace" }]
+    label: To Do List
+    about: The first item of the Design Model's To Do List (lower left of the Design Model pane)
+    optional: true
+
+  # ----- right-click menus (jQuery contextMenu keys, language-independent) -----
+  ctx.openServiceBuilder:
+    find: [{ ctxKey: openServiceBuilder }]
+    label: Edit in Service Builder
+  ctx.openClientBuilder:
+    find: [{ ctxKey: openClientBuilder }]
+    label: Edit in Client Builder
+  ctx.removeFromModel:
+    find: [{ ctxKey: delete }]
+    label: Remove From Model
+
+  # ----- Service Builder -----
+  svc.tab.interface:
+    find: [{ css: "#interfaceTabCtrl a", within: "@activePane" }]
+    label: Interface
+  svc.tab.implement:
+    find: [{ css: "#implementTabCtrl a", within: "@activePane" }]
+    label: Implement
+  svc.tab.test:
+    find: [{ css: "#testTabCtrl a", within: "@activePane" }]
+    label: Test
+  svc.iface.inbound:
+    find: [{ css: "[id^='inboundInterfaceHeader']", within: "@activePane" }]
+    label: Inbound
+  svc.iface.outbound:
+    find: [{ css: "[id^='outboundInterfaceHeader']", within: "@activePane" }]
+    label: Outbound
+  svc.impl.public:
+    find: [{ css: "[id^='publicEHImplementHeader']", within: "@activePane" }]
+    label: Public
+  svc.impl.source:
+    find: [{ css: "[id^='sourceEventHandlersImplementHeader']", within: "@activePane" }]
+    label: Source
+  svc.impl.unconfigured:
+    find: [{ css: "[id^='unconfiguredEventHandlersImplementHeader']", within: "@activePane" }]
+    label: Unconfigured
+    optional: true
+  svc.canvas:
+    find: [{ id: ServiceBuilderCanvas, within: "@activePane" }]
+    label: Event handler canvas
+
+  # ----- Visual Event Handler: palette activities and tasks on the canvas -----
+  veh.palette:
+    find: [{ css: "td.gePaletteObject", named: "$1", within: "@activePane" }]
+    about: An activity in the event handler palette, by its name (AccumulateState, Filter, Transformation...)
+  veh.task:
+    find: [{ css: "svg g", named: "$1", within: "@activePane" }]
+    about: A task on the event handler canvas, by task name
+
+  # ----- Source pane (new or existing source) -----
+  sourcePane.name:
+    find: [{ ngModel: model.name, within: "@activePane" }]
+    label: Source Name
+  sourcePane.package:
+    find: [{ ngModel: model.packageName, within: "@activePane" }]
+    label: Package
+  sourcePane.type:
+    find: [{ ngModel: arsSource.type, within: "@activePane" }]
+    label: Source Type
+  sourcePane.serverUriTab:
+    find: [{ css: "a[id^='serveruriTab']", within: "@activePane" }]
+    label: Server URI
+  sourcePane.topicTab:
+    find: [{ css: "a[id^='topicTab']", within: "@activePane" }]
+    label: Topic
+  sourcePane.addServerUri:
+    find: [{ vnClick: "onEditServerURIClicked(-1)", within: "@activePane" }]
+    parent: sourcePane.serverUriTab
+    label: Add Server URI
+  sourcePane.addTopic:
+    find: [{ vnClick: "onEditTopicClicked(-1)", within: "@activePane" }]
+    parent: sourcePane.topicTab
+    label: Add Topic
+  sourcePane.testReceipt:
+    find: [{ id: testButton, within: "@activePane" }]
+    label: Test Data Receipt
+  dialog.serverUri.value:
+    find: [{ id: serverURI, inModal: EditServerURIsController.js }]
+    label: Server URI
+  dialog.serverUri.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditServerURIsController.js }]
+    label: OK
+  dialog.topic.value:
+    find: [{ id: topic, inModal: EditTopicsController.js }]
+    label: Topic
+  dialog.topic.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditTopicsController.js }]
+    label: OK
+
+  # ----- Design Model toolbar -----
+  dm.editMenu:
+    find: [{ id: editBtn, within: "@workspace" }]
+    label: Edit
+    about: Design Model toolbar menu with Undo, Redo and Delete
+  dm.editMenu.delete:
+    find: [{ css: "[id^='editMenu'] li:nth-child(3) a", within: "@workspace" }]
+    parent: dm.editMenu
+    label: Delete
+
+  # ----- Service Builder: Interface tab event editor -----
+  svc.iface.event:
+    find: [{ css: "[vn-click='onInterfaceEventSelectionChanged(eventType)']", named: "$1", within: "@activePane" }]
+    about: An inbound or outbound event in the Interface tab, by event name
+  svc.iface.eventName:
+    find: [{ ngModel: model.selectedEventType.name, within: "@activePane" }]
+    label: Name
+  svc.iface.eventSchema:
+    find: [{ ngModel: model.selectedEventTypeSchema, within: "@activePane" }]
+    label: Event Schema

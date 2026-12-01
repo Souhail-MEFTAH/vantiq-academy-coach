@@ -1,0 +1,48 @@
+{
+  "name": "reason",
+  "serviceName": "com.vantiq.academy.Coach",
+  "isComponent": false,
+  "isPrivate": false,
+  "description": "One coaching turn: the coach model may look things up in the Vantiq KB (Kb.find, Kb.read, Kb.recommendTraining) and must finish by calling the respond custom tool, which comes back to the caller unexecuted as the structured reply.",
+  "returnType": null,
+  "disableTracing": false,
+  "assembly": {
+    "Input": {
+      "component": "io.vantiq.ai.components.InitialInput",
+      "configuration": {},
+      "children": [
+        "Coach"
+      ]
+    },
+    "Coach": {
+      "component": "io.vantiq.ai.components.Tool",
+      "configuration": {
+        "llm": "com.vantiq.academy.TutorLLM",
+        "tools": [
+          {
+            "type": "Union",
+            "value": "procedures/com.vantiq.academy.Kb.find"
+          },
+          {
+            "type": "Union",
+            "value": "procedures/com.vantiq.academy.Kb.read"
+          },
+          {
+            "type": "Union",
+            "value": "procedures/com.vantiq.academy.Kb.recommendTraining"
+          }
+        ],
+        "mode": "Execute",
+        "customTools": {
+          "language": "python",
+          "code": "class respond(BaseModel):\n    \"\"\"Deliver your reply to the learner. Call this exactly once at the end of every turn, after any knowledge base lookups, and never in the same step as another tool.\"\"\"\n    say: str = Field(..., description=\"What to tell the learner: short, plain language, Markdown allowed. Use the IDE's own labels.\")\n    cite: list[str] = Field(default_factory=list, description=\"The vantiq://kr/... URIs of every knowledge base document you relied on.\")\n    coverage: str = Field(\"none\", description=\"How well the knowledge base covered the learner's question: answered, partial, not-covered, or none when the turn needed no lookup.\")\n    actions: list[dict] = Field(default_factory=list, description='UI actions for the coach panel to perform, in order. Each is an object such as {\"type\": \"highlight\", \"target\": \"nav.add\", \"note\": \"Open the Add menu\"}. Allowed types and targets are given in the instructions; target must be one of the anchor ids listed in the snapshot.')\n    awaitResult: bool = Field(False, description=\"True only if you need to see the outcome of your actions before you can continue.\")\n"
+        },
+        "invocationLimit": 4,
+        "outputType": "None"
+      },
+      "children": []
+    }
+  },
+  "ars_version": 1,
+  "ars_relationships": []
+}

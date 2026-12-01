@@ -1,0 +1,19 @@
+{
+  "name": "vantiq-academy-coach",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "In-IDE, UI-aware training coach for new Vantiq partners",
+  "scripts": {
+    "build": "node shell/build.mjs",
+    "deploy": "node tools/deploy.mjs",
+    "verify": "node tools/verify.mjs",
+    "drift": "node tools/drift.mjs"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "esbuild": "^0.25.12",
+    "js-yaml": "^4.3.2",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,32 @@
+id: t1-9-next
+title: "Intro 9 · Test it and keep going"
+track: track1
+minutes: 4
+summary: Where testing lives in the IDE, how to check a running app for problems, and what to learn next.
+sources:
+  - vantiq://kr/gettingstarted/context/tutorial.md
+  - vantiq://kr/test/manifest.txt
+steps:
+  - id: congrats
+    title: You built a Vantiq app
+    text: |
+      Sensors feed events through two services, state is kept in memory, and a live dashboard shows the result. You used the Design Model, the Service Builder's visual event handlers, sources, schema types and the Client Builder.
+
+  - id: errors
+    title: Check for runtime errors
+    anchor: dock.debug
+    text: |
+      A running app can still fail quietly. The **Debug Dock** at the bottom lists runtime errors as they happen; **{{label:nav.test}} ▸ {{label:nav.test.errors}}** shows older ones.
+
+  - id: tests
+    title: Make sure it keeps working
+    anchor: nav.test
+    text: |
+      **{{label:nav.test}}** is where you build **Tests** and **Test Suites** that replay events into a service and check its output, plus event generators and captures to record real traffic. Open **{{label:nav.test}}** to see them.
+    verify:
+      - menuOpen: nav.test
+
+  - id: next
+    title: What next?
+    text: |
+      Ask the coach below, for example *"Walk me through testing the Intro tutorial app"* or *"What should I learn after the Introductory tutorial?"* The coach can also recommend Vantiq Academy courses.

@@ -1,0 +1,11 @@
+// List the Vantiq knowledge base subjects. Each subject has a manifest (IDE, Client, Service, AI, VAIL, Source, Type, Test, Lab, Guide, Getting Started, glossary and cross-cutting topics) that lists its documents.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Kb.subjects(): Object Array
+
+var r = Kb.rpc("resources/list", {})
+var out = []
+for (res in r.resources) {
+    out = out + [{uri: res.uri, name: res.name, description: res.description}]
+}
+return out

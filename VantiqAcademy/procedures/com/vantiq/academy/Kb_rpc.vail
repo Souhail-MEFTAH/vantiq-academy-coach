@@ -1,0 +1,21 @@
+// Internal: send one JSON-RPC 2.0 request to the Vantiq KB MCP server through KbSource and return its result.
+package com.vantiq.academy
+
+PRIVATE STATELESS PROCEDURE Kb.rpc(rpcMethod String REQUIRED DESCRIPTION "JSON-RPC method, e.g. resources/read",
+                                   rpcParams Object DESCRIPTION "JSON-RPC params object"): Object
+
+var params = rpcParams
+if (params == null) {
+    params = {}
+}
+var request = {jsonrpc: "2.0", id: uuid(), method: rpcMethod, params: params}
+var response = SELECT ONE FROM SOURCE KbSource WITH body = request
+var result = null
+if (response == null) {
+    exception("com.vantiq.academy.kb.noResponse", "The knowledge base returned no response to {0}", [rpcMethod])
+} else if (response.error != null) {
+    exception("com.vantiq.academy.kb.rpcError", "The knowledge base rejected {0}: {1}", [rpcMethod, stringify(response.error)])
+} else {
+    result = response.result
+}
+return result

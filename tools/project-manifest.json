@@ -1,0 +1,23 @@
+{
+  "description": "Vantiq Academy Coach: in-IDE, UI-aware training for new Vantiq partners.\n\nThe Coach Shell (document public/academy/coach/index.html, served at /ui/docs/NS/<namespace>/academy/coach/index.html) frames the IDE, runs deterministic lessons, and calls **Coach.turn** for questions. Coach.turn runs the **Coach.reason** GenAI procedure (Claude via **TutorLLM**), which reads the Vantiq KB MCP server through **Kb** / **KbSource**.\n\nAdmin setup: set the secrets **AcademyAnthropicKey** (Anthropic API key) and **AcademyKbToken** (the KB Authorization header value, `Bearer <token>`), then reactivate KbSource.",
+  "resources": [
+    "/system.secrets/AcademyAnthropicKey",
+    "/system.secrets/AcademyKbToken",
+    "/system.llms/com.vantiq.academy.TutorLLM",
+    "/sources/com.vantiq.academy.KbSource",
+    "/types/com.vantiq.academy.KbDoc",
+    "/services/com.vantiq.academy.Kb",
+    "/procedures/com.vantiq.academy.Kb.rpc",
+    "/procedures/com.vantiq.academy.Kb.fetch",
+    "/procedures/com.vantiq.academy.Kb.read",
+    "/procedures/com.vantiq.academy.Kb.subjects",
+    "/procedures/com.vantiq.academy.Kb.find",
+    "/procedures/com.vantiq.academy.Kb.logQuestion",
+    "/procedures/com.vantiq.academy.Kb.recommendTraining",
+    "/services/com.vantiq.academy.Coach",
+    "/system.genaiflows/com.vantiq.academy.Coach:reason",
+    "/procedures/com.vantiq.academy.Coach.systemPrompt",
+    "/procedures/com.vantiq.academy.Coach.turn",
+    "/documents/public/academy/coach/index.html"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "role": "standard",
+  "ars_relationships": [],
+  "ars_version": 1,
+  "userAccessLevel": "ars_readOnly",
+  "indexes": [
+    {
+      "keys": [
+        "uri"
+      ],
+      "options": {
+        "unique": true
+      }
+    }
+  ],
+  "name": "com.vantiq.academy.KbDoc",
+  "naturalKey": [
+    "uri"
+  ],
+  "adminAccessLevel": "ars_readWrite",
+  "properties": {
+    "uri": {
+      "type": "String",
+      "required": true,
+      "description": "vantiq://kr/... resource URI"
+    },
+    "text": {
+      "type": "String",
+      "description": "Full document text"
+    },
+    "chars": {
+      "type": "Integer",
+      "description": "Length of text in characters"
+    },
+    "fetchedAt": {
+      "type": "DateTime",
+      "description": "When the document was fetched from the KB"
+    }
+  }
+}

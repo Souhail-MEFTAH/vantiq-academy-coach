@@ -1,0 +1,10 @@
+# Secrets: both files hold bearer tokens
+.mcp.json
+tools/.env
+
+node_modules/
+dist/
+spike/out/
+*.log
+shell/src/generated/
+evals/results/

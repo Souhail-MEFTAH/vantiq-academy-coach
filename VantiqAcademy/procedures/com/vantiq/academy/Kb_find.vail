@@ -1,0 +1,97 @@
+// Find Vantiq knowledge base documents relevant to a question or task. Returns candidate documents (uri, subject, description, score), best match first.
+// Then call Kb.read on the most relevant uri. Searches the document descriptions in every subject manifest, so use specific keywords (feature names, IDE menu or builder names).
+package com.vantiq.academy
+
+STATELESS PROCEDURE Kb.find(query String REQUIRED DESCRIPTION "Keywords for what you need, e.g. 'schema type add property' or 'design model to do list'",
+                            limit Integer DESCRIPTION "Maximum number of results; default 6"): Object Array
+
+var maxResults = 6
+if (limit != null) {
+    if (limit > 0) {
+        maxResults = limit
+    }
+}
+var stopWords = ["the", "and", "for", "with", "how", "what", "does", "can", "you", "are", "that", "this", "into",
+                 "from", "use", "using", "vantiq", "is", "in", "of", "to", "an", "on", "my", "me", "it", "be",
+                 "when", "where", "which", "why", "do", "i", "a", "or", "not", "there", "about", "should"]
+var terms = []
+var cleaned = ""
+if (query != null) {
+    cleaned = query.toLowerCase().replace("[^a-z0-9]+", " ").trim()
+}
+if (cleaned.length() > 0) {
+    for (w in cleaned.split(" ")) {
+        if (w.length() > 1) {
+            if (!stopWords.includes(w)) {
+                if (!terms.includes(w)) {
+                    terms = terms + [w]
+                }
+            }
+        }
+    }
+}
+
+var best = {}
+if (terms.size() > 0) {
+    for (s in Kb.subjects()) {
+        var manifest = Kb.fetch(s.uri)
+        for (line in manifest.split("\n")) {
+            var t = line.trim()
+            if (t.startsWith("- vantiq://kr/")) {
+                var body = t.substring(2)
+                var docUri = body
+                var desc = ""
+                var sep = body.indexOf(" | ")
+                var sepLen = 3
+                if (sep < 0) {
+                    sep = body.indexOf(" — ")
+                }
+                if (sep > 0) {
+                    docUri = body.substring(0, sep).trim()
+                    desc = body.substring(sep + sepLen).trim()
+                } else {
+                    var sp = body.indexOf(" ")
+                    if (sp > 0) {
+                        docUri = body.substring(0, sp)
+                        desc = body.substring(sp + 1).trim()
+                    }
+                }
+                var hay = (docUri + " " + desc).toLowerCase()
+                var score = 0
+                for (term in terms) {
+                    if (hay.includes(term)) {
+                        score = score + 1
+                    }
+                }
+                if (score > 0) {
+                    var prior = best[docUri]
+                    var keep = true
+                    if (prior != null) {
+                        if (prior.score >= score) {
+                            keep = false
+                        }
+                    }
+                    if (keep) {
+                        if (desc.length() > 280) {
+                            desc = desc.substring(0, 277) + "..."
+                        }
+                        best[docUri] = {uri: docUri, subject: s.name, description: desc, score: score, sortKey: 1000 - score}
+                    }
+                }
+            }
+        }
+    }
+}
+
+var hits = []
+for (k in best.keySet()) {
+    hits = hits + [best[k]]
+}
+hits.sort("sortKey")
+var out = []
+for (h in hits) {
+    if (out.size() < maxResults) {
+        out = out + [{uri: h.uri, subject: h.subject, description: h.description, score: h.score}]
+    }
+}
+return out

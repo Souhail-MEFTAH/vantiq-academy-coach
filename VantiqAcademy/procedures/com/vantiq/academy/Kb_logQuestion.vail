@@ -1,0 +1,26 @@
+// Record a learner question in the Vantiq knowledge base's question log, with the KB documents consulted and whether the KB covered it. Best effort: never throws.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Kb.logQuestion(question String REQUIRED DESCRIPTION "The learner's question, verbatim where possible",
+                                   resourcesRead String ARRAY DESCRIPTION "Every vantiq://kr/... URI read while answering",
+                                   coverage String DESCRIPTION "answered, partial or not-covered",
+                                   sessionId String DESCRIPTION "Opaque id grouping one learner session"): Boolean
+
+var args = {question: question}
+if (resourcesRead != null) {
+    args.resourcesRead = resourcesRead
+}
+if (coverage != null) {
+    args.coverage = coverage
+}
+if (sessionId != null) {
+    args.sessionId = sessionId
+}
+var ok = false
+try {
+    Kb.rpc("tools/call", {name: "com_vantiq_KB_KBTools_logQuestion", arguments: args})
+    ok = true
+} catch (e) {
+    log.warn("Kb.logQuestion failed: {}", [e.message])
+}
+return ok
