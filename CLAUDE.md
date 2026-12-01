@@ -126,6 +126,25 @@ Bridge facts learned in Phase 4:
 - Verified in Japanese on `sm_Academy_Install`: "Switch for me", the IDE tour 10/10, and the schema-type lesson's dialog steps (Add ▸ Type, + New Type, all four fields filled by Show me, then cancelled). The IDE's translation is partial: navbar "Projects"/"Test" and the New Type field labels stay English, the dialog title is 新規 Type, Create is 作成.
 - Fixed: lessons typed 26 control names in English ("click **Create**"); they now use `**{{label:<anchor>}}**` (left alone: "OK" in the event-handler lessons, whose dialog is not mapped, and concept words). `Locator.label` used `instanceof HTMLInputElement` across frames (always false), so fields never got their own label; it now uses tag names and reads `label[for]` or the label of the nearest enclosing table row or form group (walking out of nested tables), then the placeholder.
 
+## CEO deck (2026-12-01)
+
+- `deck/`: `build-deck.js` (pptxgenjs, own `package.json`; theme from the coach's colors, amber numbered markers as the motif, speaker notes on every slide) → `Vantiq-Academy-Coach.pptx`. `screens/` are live captures from `sm_Academy_Install`: the coach page zoomed 1.35x inside a 16:9 box (`document.documentElement.style.zoom`, body and `#ac-root` sized to the viewport), captured with the Chrome extension's region zoom at 1456x820. Visual QA: export slides with PowerPoint over COM (`Slide.Export(..., 'PNG', 1600, 900)`); LibreOffice is not installed here.
+- Fix found while capturing: `Coach.reason` fails outright when one tool exceeds `invocationLimit` (seen with 7 `Kb.read` calls). `Coach.turn` now catches "invocation count exceeded", retries once with an instruction to answer without tools, and sets `lookupLimitHit`; the prompt asks for one `Kb.find` and at most three `Kb.read` calls per answer.
+- Also seen: re-installing while a learner's IDE has the `VantiqAcademy` project in its recent list makes the IDE ask "Project was updated unexpectedly; switch to it?". Answer No.
+
+## Walkthrough video (2026-12-01)
+
+- `deck/video/`: `storyboard.json` (frames, captions, seconds, narration) → `build-video.js` (pptxgenjs: each frame centered on navy above a caption strip, title and closing cards, narration in the notes) → `export-video.ps1` (PowerPoint COM: fades, a 103% Grow/Shrink push-in on each frame, per-slide timings, `CreateVideo` at 1080p; also saves `walkthrough-timed.pptx` for recording a voiceover) → re-encoded with the ffmpeg bundled in the `imageio-ffmpeg` pip package to `Vantiq-Academy-Coach-walkthrough.mp4` (2:00, 39 MB) and a 720p copy (16 MB). No system ffmpeg or screen recorder on this machine; frames are live captures, not a continuous recording.
+- Fix found while recording: after Apply, the IDE sometimes merges the server's new text into the open procedure editor itself and marks the pane edited; the refresh step then clicked Close and the IDE asked "The procedure text has changed. Would you like to save?". `refreshPane` now leaves a pane alone once it is dirty. Not re-run live after the fix.
+- Fitting the Design Model view to the window marks the pane unsaved (a view change only).
+
+## Live demo video (2026-12-01)
+
+- `deck/video/Vantiq-Academy-Coach-live-demo.mp4` (2:20, 1080p 6.6 MB, + `-720p` 3.2 MB): a real screen recording, not stills, taken in one run (about 2.5 min, two model waits sped up). The demo resources (`my.partner.DogSchema`, `my.partner.averageOf`) were deleted afterwards (`reset.mjs --clean`); `reset.mjs` recreates the starting state. How it is made: `deck/video/live/README.md` (`driver.js` in the page, `reset.mjs`, `record.py` with ffmpeg gdigrab, `edit.py`).
+- Chrome on this machine is on the 3440x1440 monitor at virtual x 1920; the page's 1745x982 CSS px at the browser's 110% zoom is exactly 1920x1080, at y 121 with no infobar.
+- Every Claude in Chrome call shows Chrome's "started debugging this browser" bar (pushes the page down 60 px for about 25 s) and a "Claude is working here" pill: schedule the run and do not call the extension while recording. A background tab still reports `document.hidden == false` while the extension is attached, so dry runs work without the tab in front.
+- Bug found by the dry run and fixed: after Show me, the chat stayed disabled (the IDE changed while the panel was busy) until the next IDE change. `showMe` now calls `renderChatAvailability()` when it finishes.
+
 IDE facts that shape the bridge:
 - Buttons and menu items use the custom `vn-click` attribute, not `ng-click`.
 - With no project open the IDE re-opens the **New Project** wizard (a first-run state the shell must recognize).

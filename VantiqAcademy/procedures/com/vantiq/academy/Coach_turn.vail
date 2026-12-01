@@ -89,7 +89,26 @@ if (runModel) {
         {type: "system", content: Coach.systemPrompt(mode)},
         {type: "human", content: human}
     ]
-    out = Coach.reason(input: messages)
+    // Each tool may be called at most invocationLimit times per turn; past that the flow fails. Retry once and
+    // tell the model to answer from what it already has rather than leaving the learner with an error.
+    var reasonError = null
+    try {
+        out = Coach.reason(input: messages)
+    } catch (e) {
+        reasonError = e.message
+    }
+    if (reasonError != null) {
+        if (reasonError.includes("invocation count exceeded")) {
+            var retry = [
+                {type: "system", content: Coach.systemPrompt(mode) + "\n\nYou already used every lookup allowed for this question. Do not call any tool except respond: answer now from what you know and the snapshot, and say briefly what you could not check."},
+                {type: "human", content: human}
+            ]
+            out = Coach.reason(input: retry)
+            reply.lookupLimitHit = true
+        } else {
+            exception("com.vantiq.academy.coach.failed", "{0}", [reasonError])
+        }
+    }
 
     // Find the respond call. Tool calls may sit on the message itself or in ars_properties depending on the runtime.
     var calls = null

@@ -8,3 +8,8 @@ spike/out/
 *.log
 shell/src/generated/
 evals/results/
+__pycache__/
+
+# Rendered videos and intermediate decks: rebuilt by the deck/video scripts, too large for git
+deck/video/*.mp4
+deck/video/walkthrough*.pptx

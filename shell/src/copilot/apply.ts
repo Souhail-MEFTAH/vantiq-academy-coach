@@ -194,6 +194,9 @@ export class Copilot {
     for (let attempt = 0; attempt < 3; attempt++) {
       const pane = this.pane(id);
       if (pane) {
+        // The IDE sometimes merges the server's new text into an open editor by itself, which marks the pane as
+        // edited; closing it would then ask the learner whether to save. Such a pane already shows the change.
+        if (this.dirty(pane)) return;
         (pane.querySelector('[id="paneBtnClose"]') as HTMLElement | null)?.click();
         const end = Date.now() + 2500;
         while (Date.now() < end && this.pane(id)) await sleep(150);

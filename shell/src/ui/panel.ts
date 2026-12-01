@@ -491,6 +491,8 @@ export class Panel {
       this.busy = false;
       if (step.anchor) this.d.overlay.spotlight(step.anchor, step.title);
       this.renderMain(this.d.engine.view());
+      // The IDE changed while we were busy, which disabled the chat; enable it again now.
+      this.renderChatAvailability();
     }
   }
 
