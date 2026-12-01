@@ -106,9 +106,9 @@ steps:
   - id: rename-streams
     title: Point the data streams at the new events
     text: |
-      In the Client Builder, click the **Edit** tab and expand **Data Streams**.
-      1. Click **AnomalyDetected0**: set **Data Stream Name** `EngineStatus`, **Service** `com.vantiq.engines.EngineMonitor`, **Event** `EngineStatus`, then **Save**.
-      2. Click **AnomalyDetected1**: name `EngineSpeed`, same service, **Event** `EngineSpeed`, then **Save**.
+      In the Client Builder, click the **{{label:dm.editMenu}}** tab and expand **Data Streams**.
+      1. Click **AnomalyDetected0**: set **Data Stream Name** `EngineStatus`, **Service** `com.vantiq.engines.EngineMonitor`, **Event** `EngineStatus`, then **{{label:pane.save}}**.
+      2. Click **AnomalyDetected1**: name `EngineSpeed`, same service, **Event** `EngineSpeed`, then **{{label:pane.save}}**.
 
       Save the client with **Save Changes** in the pane's title bar.
     verify:

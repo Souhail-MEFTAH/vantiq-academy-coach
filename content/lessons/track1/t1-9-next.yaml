@@ -18,7 +18,7 @@ steps:
     title: Check for runtime errors
     anchor: dock.debug
     text: |
-      A running app can still fail quietly. The **Debug Dock** at the bottom lists runtime errors as they happen; **{{label:nav.test}} ▸ {{label:nav.test.errors}}** shows older ones.
+      A running app can still fail quietly. The **{{label:dock.debug}}** at the bottom lists runtime errors as they happen; **{{label:nav.test}} ▸ {{label:nav.test.errors}}** shows older ones.
 
   - id: tests
     title: Make sure it keeps working

@@ -15,7 +15,7 @@ steps:
     title: Open the speed event handler
     anchor: dm.todo
     text: |
-      In the Design Model, click the first item of the **To Do List**. It opens **EngineMonitor** on the **{{label:svc.tab.implement}}** tab, showing the handler **SensorReading0**, which listens for `SpeedEvent`.
+      In the Design Model, click the first item of the **{{label:dm.todo}}**. It opens **EngineMonitor** on the **{{label:svc.tab.implement}}** tab, showing the handler **SensorReading0**, which listens for `SpeedEvent`.
 
       The orange **SensorReading** task is where each event enters; the blue boxes are *task contexts* that group related tasks.
     verify:

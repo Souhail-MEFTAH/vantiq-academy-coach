@@ -144,12 +144,28 @@ export class Locator {
     const a = this.map[id];
     let t = '';
     if (el) {
-      t = (el.getAttribute('aria-label') || el.getAttribute('title') || (el as HTMLElement).innerText || el.textContent || '').trim();
-      t = t.split('\n')[0].replace(/[\s….]+$/g, '').trim();
-      if (el instanceof HTMLInputElement) t = el.placeholder || '';
+      // Elements live in the IDE frame, so check tag names: `instanceof` against this page's classes is always false.
+      const field = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
+      t = field ? this.fieldLabel(el) : (el.getAttribute('aria-label') || el.getAttribute('title') || (el as HTMLElement).innerText || el.textContent || '').trim();
+      t = t.split('\n')[0].replace(/[\s….:：]+$/g, '').trim();
     }
     if (!t || t.length > 40) t = a?.label || id;
     return t;
+  }
+
+  /** A field's visible label in the IDE's language: label[for], else the label in its table row or form group, else its placeholder. */
+  private fieldLabel(el: Element): string {
+    const own = el.getAttribute('aria-label') || el.getAttribute('title');
+    if (own) return own.trim();
+    const id = el.getAttribute('id');
+    const forLabel = id ? el.ownerDocument.querySelector(`label[for="${CSS.escape(id)}"]`) : null;
+    if (forLabel?.textContent?.trim()) return forLabel.textContent.trim();
+    // Fields can sit in nested tables (a dropdown inside the row): walk out until a row or group has a label.
+    for (let group = el.closest('tr, .form-group'); group; group = group.parentElement ? group.parentElement.closest('tr, .form-group') : null) {
+      const label = [...group.querySelectorAll('label')].find((l) => !l.contains(el) && (l.textContent || '').trim());
+      if (label) return (label.textContent || '').trim();
+    }
+    return (el.getAttribute('placeholder') || '').trim();
   }
 
   /** Which anchor (if any) contains this element; used to name the learner's clicks. Most specific wins. */

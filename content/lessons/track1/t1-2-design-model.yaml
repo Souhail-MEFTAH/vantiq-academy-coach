@@ -16,7 +16,7 @@ steps:
       not:
         anchorVisible: "dm.service:EngineMonitor"
     text: |
-      Open **com.vantiq.engines.EngineMonitor** under *Design Model* in **Project Contents** (double-click it).
+      Open **com.vantiq.engines.EngineMonitor** under *Design Model* in **{{label:dock.projectContents}}** (double-click it).
     verify:
       - anchorVisible: "dm.service:EngineMonitor"
     demo:
@@ -58,7 +58,7 @@ steps:
     when:
       anchorVisible: dm.todo
     text: |
-      The **To Do List** in the lower left lists what is still unfinished in the services, such as event handlers that aren't configured yet. Clicking an item takes you straight to the problem. It's empty when the app is complete.
+      The **{{label:dm.todo}}** in the lower left lists what is still unfinished in the services, such as event handlers that aren't configured yet. Clicking an item takes you straight to the problem. It's empty when the app is complete.
 
   - id: why-memory
     title: Why process events in memory?

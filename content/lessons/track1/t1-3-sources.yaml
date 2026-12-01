@@ -42,10 +42,10 @@ steps:
       1. **Source Name:** `SpeedSensor`
       2. **Package:** `com.vantiq.engines`
       3. **Source Type:** *MQTT*
-      4. On the **Server URI** tab, add `tcp://public.vantiq.com:1883`
-      5. On the **Topic** tab, add `com.vantiq.mqtt.enginespeed`
+      4. On the **{{label:dialog.serverUri.value}}** tab, add `tcp://public.vantiq.com:1883`
+      5. On the **{{label:dialog.topic.value}}** tab, add `com.vantiq.mqtt.enginespeed`
 
-      Then **Save** the source.
+      Then **{{label:pane.save}}** the source.
     verify:
       - resource:
           kind: sources
@@ -72,7 +72,7 @@ steps:
     title: See the data arrive
     anchor: sourcePane.testReceipt
     text: |
-      Click **Test Data Receipt** in the source pane's toolbar. The pane switches to show messages as they arrive, about one per second, each a JSON object with `systemId` and `speed`.
+      Click **{{label:sourcePane.testReceipt}}** in the source pane's toolbar. The pane switches to show messages as they arrive, about one per second, each a JSON object with `systemId` and `speed`.
 
       Seeing data here proves the connection works before you write any logic.
 
@@ -85,7 +85,7 @@ steps:
       2. **Server URI:** `tcp://public.vantiq.com:1883`
       3. **Topic:** `com.vantiq.mqtt.enginetemp`
 
-      Then **Save** it.
+      Then **{{label:pane.save}}** it.
     verify:
       - resource:
           kind: sources

@@ -91,7 +91,7 @@ steps:
     when:
       projectOpen: true
     text: |
-      The **Project Contents** dock lists every resource in the open project, grouped by type. Double-click a resource to open it in a pane; the panes fill the workspace to the right.
+      The **{{label:dock.projectContents}}** dock lists every resource in the open project, grouped by type. Double-click a resource to open it in a pane; the panes fill the workspace to the right.
 
   - id: debug
     title: The Debug Dock

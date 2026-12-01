@@ -17,7 +17,7 @@ steps:
       not:
         anchorVisible: "dm.service:EngineMonitor"
     text: |
-      Open **com.vantiq.engines.EngineMonitor** under *Design Model* in **Project Contents**.
+      Open **com.vantiq.engines.EngineMonitor** under *Design Model* in **{{label:dock.projectContents}}**.
     verify:
       - anchorVisible: "dm.service:EngineMonitor"
     demo:

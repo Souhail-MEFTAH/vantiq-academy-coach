@@ -63,7 +63,7 @@ steps:
 
 Rules of thumb:
 
-- One action per step, phrased the way the IDE labels it. Use `{{label:<anchor>}}` instead of typing a label, so the text matches the learner's IDE language.
+- One action per step, phrased the way the IDE labels it. Never type a button or menu name: write `**{{label:<anchor>}}**`, so the text shows what the learner's IDE shows (the IDE is translated into Japanese and Chinese, and only partly: some labels stay English). A typed "**Create**" tells a Japanese learner to click a button that reads 作成.
 - Give every step that changes something a `verify`. A step without one waits for **Next**.
 - Prefer a server check (`resource`) as the last step of a lesson: it proves the work was saved, whatever route the learner took.
 - Name learner resources with `${learnerPkg}` (`my.<username>`), so a whole cohort can share a namespace.
@@ -179,6 +179,7 @@ Finding a handle for a new control: open the IDE's public templates (`/ui/ide/te
 - `node tools/check-lessons.mjs`: server checks against the namespace.
 - `node tools/drift.mjs`: anchors against the IDE build.
 - Walk the lesson in the coach page in both modes: Guide (every highlight lands) and Show me (every demo runs). Then do it wrong on purpose, and check that the final verification stays pending.
+- Walk it once more with `?locale=ja` on the coach page URL: the framed IDE opens in Japanese for that tab only (nobody's settings change). Anchors never use text, so they should all still resolve; check that the step text shows the IDE's own labels.
 - `node tools/test-policy.mjs`: co-pilot rules, in the browser and on the server (run it after changing either).
 - `node tools/verify.mjs evals [ids]`: the AI coach's golden questions and red-team cases (`evals/questions.yaml`, `evals/injection.yaml`). These call the model and cost money; run single cases while iterating.
 

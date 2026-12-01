@@ -48,7 +48,7 @@ Approved plan: `C:\Users\souha\.claude\plans\given-everything-you-know-cheerful-
 - Build: `npm run build` (validates `content/`, type-checks nothing; run `npx tsc -p tsconfig.json` too) → `dist/coach.html` (one file, strict CSP with sha256 hashes: no inline `style` attributes, set styles via CSSOM). Deploy: `node tools/deploy.mjs doc public/academy/coach/index.html dist/coach.html text/html`.
 - Live at `https://dev.vantiq.com/ui/docs/NS/sm_Training_Playground/academy/coach/index.html`.
 - Verified in Chrome: IDE ready in ~1.5s; tour (10 steps, 5 auto-verified by real clicks) and the schema-type lesson complete; reload resumes at the same step; Show me drives dialogs, tabs, fields and Save; a wrong property type keeps the final check pending; Reset deletes the lesson's resources; chat answers in ~14s with KB grounding and a working highlight.
-- Not verified yet: anchors with the IDE set to Japanese (would need the learner's language setting changed); sign-in inside the frame.
+- Later verified (Phase 6c): anchors with the IDE in Japanese. Still not verified: sign-in inside the frame.
 
 Bridge facts learned in Phase 1:
 - **Platform calls need `X-Target-Namespace`.** The IDE's access token targets the user's home namespace; the IDE adds `X-Target-Namespace: <namespace>` to every request. Read the token and namespace from the IDE's `AuthenticationService.getAccessToken()` / `getNamespace()`.
@@ -119,6 +119,12 @@ Bridge facts learned in Phase 4:
 - Fix 2, stale cards: after a namespace switch the chat kept drawing the previous namespace's proposal cards with live buttons (writes were still blocked by the namespace guard). `CoachClient.bind` now reports a history change and the panel redraws; `setGate` redraws so card buttons are disabled under a gate.
 - Recorder (`shell/src/author/recorder.ts`, page opened with `?author=1`): captures trusted clicks and field changes in the IDE, maps them to known anchors (rejecting containers with several controls) or proposes new ones (stable id → `vn-click` → `ng-click` → `ng-model`, scoped `inModal` or `within: @activePane`, else a structural CSS selector marked CHECK), each tested with `Locator.testStrategy` against the clicked element; the IDE event within 2.5 s becomes the step's check. Fills in one dialog plus the closing click make one step. Output: new anchors (indented for `anchors:`) and a lesson skeleton. Verified with real mouse clicks and typing (Add ▸ Type ▸ + New Type ▸ name ▸ package ▸ Cancel): 6 actions → 4 steps, Cancel proposed as `dialog.addType.cancel` (`vnClick: onCancelClicked()`, verified), package value turned into `${learnerPkg}`, and the YAML passed the real build validation.
 - Chrome tool note: the extension's output filter blocks some dotted names as "JWT tokens" and truncates long strings; read long text in slices with dots replaced.
+
+## Phase 6c (2026-12-01): the IDE in Japanese
+
+- The IDE's language comes from `localized.js`, built by the server per request from Accept-Language or `?locale=xx`. `/ui/ide/index.html?locale=ja` gives a Japanese IDE in that tab only (no account change), and it survives a namespace switch. The coach page passes its own `?locale=` to the framed IDE (`IDE_PATH` in `config.ts`).
+- Verified in Japanese on `sm_Academy_Install`: "Switch for me", the IDE tour 10/10, and the schema-type lesson's dialog steps (Add ▸ Type, + New Type, all four fields filled by Show me, then cancelled). The IDE's translation is partial: navbar "Projects"/"Test" and the New Type field labels stay English, the dialog title is 新規 Type, Create is 作成.
+- Fixed: lessons typed 26 control names in English ("click **Create**"); they now use `**{{label:<anchor>}}**` (left alone: "OK" in the event-handler lessons, whose dialog is not mapped, and concept words). `Locator.label` used `instanceof HTMLInputElement` across frames (always false), so fields never got their own label; it now uses tag names and reads `label[for]` or the label of the nearest enclosing table row or form group (walking out of nested tables), then the placeholder.
 
 IDE facts that shape the bridge:
 - Buttons and menu items use the custom `vn-click` attribute, not `ng-click`.

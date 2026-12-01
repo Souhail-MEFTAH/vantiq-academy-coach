@@ -15,7 +15,7 @@ steps:
     title: Open the temperature handler
     anchor: dm.todo
     text: |
-      Click the next **To Do List** item. It opens **SensorReading1**, the handler for `TemperatureEvent`. It starts out like the speed handler did.
+      Click the next **{{label:dm.todo}}** item. It opens **SensorReading1**, the handler for `TemperatureEvent`. It starts out like the speed handler did.
     verify:
       - anchorVisible: "veh.task:SensorReading"
     demo:

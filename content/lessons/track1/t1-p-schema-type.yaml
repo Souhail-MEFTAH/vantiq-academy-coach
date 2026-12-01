@@ -71,7 +71,7 @@ steps:
       3. **Description:** `The schema for the dog entity role`
       4. **Type:** leave it on *schema*
 
-      Then click **Create**.
+      Then click **{{label:dialog.newType.create}}**.
     verify:
       - modalClosed: AddTypePopupController.js
       - paneOpen: DogSchema
@@ -106,7 +106,7 @@ steps:
       2. **Description:** `Used to keep track of a collaboration`
       3. **Type:** choose **Integer** from the list
 
-      Then click **OK**.
+      Then click **{{label:dialog.property.ok}}**.
     verify:
       - clicked: dialog.property.ok
       - modalClosed: EditPropertyController.js
@@ -120,7 +120,7 @@ steps:
     title: Oops, make it a String
     anchor: typePane.editProperty
     text: |
-      On second thought, `DogId` would be better as a **String**. Click the pencil icon on the DogId row, change **Type** to **String**, then **OK**.
+      On second thought, `DogId` would be better as a **String**. Click the pencil icon on the DogId row, change **{{label:dialog.property.type}}** to **String**, then **{{label:dialog.property.ok}}**.
 
       Changing a property is that easy.
     verify:
@@ -135,7 +135,7 @@ steps:
     title: Save the type
     anchor: pane.save
     text: |
-      Your property changes are only in the pane so far. Click **Save** in the pane's title bar.
+      Your property changes are only in the pane so far. Click **{{label:pane.save}}** in the pane's title bar.
 
       This step checks the saved type on the server: a schema type `${learnerPkg}.DogSchema` with a **String** property `DogId`.
     demo:

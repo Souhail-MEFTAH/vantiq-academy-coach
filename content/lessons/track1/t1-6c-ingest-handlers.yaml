@@ -14,7 +14,7 @@ steps:
     title: Open the speed ingest handler
     anchor: dm.todo
     text: |
-      Click the next **To Do List** item. It opens **EngineMonitorSensors** on the handler **IngestSensor0**.
+      Click the next **{{label:dm.todo}}** item. It opens **EngineMonitorSensors** on the handler **IngestSensor0**.
     verify:
       - any:
           - anchorVisible: "veh.task:Ingest"
@@ -84,4 +84,4 @@ steps:
   - id: todo-empty
     title: The To Do List is gone
     text: |
-      Back on the Design Model, the **To Do List** has disappeared: every handler is configured, and events are flowing from the sensors through both services.
+      Back on the Design Model, the **{{label:dm.todo}}** has disappeared: every handler is configured, and events are flowing from the sensors through both services.

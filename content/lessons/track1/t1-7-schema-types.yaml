@@ -25,7 +25,7 @@ steps:
     title: Create StatusEvent from a real event
     anchor: "veh.task:PublishStatus"
     text: |
-      Click **PublishStatus** and expand **View Task Events** in its configuration. Click one of the events, then **Create Data Type**: name it `StatusEvent` in package `com.vantiq.engines` and **Save**.
+      Click **PublishStatus** and expand **View Task Events** in its configuration. Click one of the events, then **Create Data Type**: name it `StatusEvent` in package `com.vantiq.engines` and **{{label:pane.save}}**.
     verify:
       - resource:
           kind: types
