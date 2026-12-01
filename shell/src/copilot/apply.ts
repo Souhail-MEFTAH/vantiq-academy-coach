@@ -157,14 +157,56 @@ export class Copilot {
     return null;
   }
 
-  /** Close the resource's pane if it is open, and reopen it so it shows the server's new version. */
-  private async refreshPane(p: Proposal, reopen: boolean): Promise<void> {
-    const pane = this.pane(this.id(p));
-    if (!pane) return;
-    (pane.querySelector('[id="paneBtnClose"]') as HTMLElement | null)?.click();
-    const end = Date.now() + 2500;
-    while (Date.now() < end && this.pane(this.id(p))) await sleep(150);
-    if (reopen && REOPENABLE.has(this.kind(p))) await this.actuator.run({ type: 'openResource', resource: this.kind(p), id: this.id(p) });
+  /**
+   * The lowest ars_version among the pane's AngularJS models for this resource (e.g. a type pane's `arsType`),
+   * or null when the pane exposes none.
+   */
+  private paneVersion(pane: HTMLElement, id: string): number | null {
+    const ng = (this.frame.win as any)?.angular;
+    if (!ng) return null;
+    let min: number | null = null;
+    const matches = (o: any) => o && typeof o === 'object' && typeof o.ars_version === 'number' && (o.name === id || (o.serviceName && `${o.serviceName}.${o.name}` === id));
+    for (const el of [pane, ...pane.querySelectorAll('[ng-model]')].slice(0, 60)) {
+      let scope: any;
+      try {
+        scope = ng.element(el).scope();
+      } catch {
+        continue;
+      }
+      if (!scope) continue;
+      for (const k of Object.keys(scope)) {
+        if (k.startsWith('$')) continue;
+        const v = scope[k];
+        if (matches(v)) min = min === null ? v.ars_version : Math.min(min, v.ars_version);
+      }
+    }
+    return min;
+  }
+
+  /**
+   * Close the resource's pane if it is open, and reopen it so it shows the server's version `expect`.
+   * Reopening right after a write can hand back the IDE's previous copy, so the reopened pane's own model
+   * version is checked and the pane reopened again (up to three times) until it has caught up.
+   */
+  private async refreshPane(p: Proposal, reopen: boolean, expect?: number | null): Promise<void> {
+    const id = this.id(p);
+    if (!this.pane(id)) return;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const pane = this.pane(id);
+      if (pane) {
+        (pane.querySelector('[id="paneBtnClose"]') as HTMLElement | null)?.click();
+        const end = Date.now() + 2500;
+        while (Date.now() < end && this.pane(id)) await sleep(150);
+      }
+      if (!reopen || !REOPENABLE.has(this.kind(p))) return;
+      await sleep(attempt === 0 ? 800 : 1500);
+      await this.actuator.run({ type: 'openResource', resource: this.kind(p), id });
+      if (expect === undefined || expect === null) return;
+      await sleep(700);
+      const again = this.pane(id);
+      const v = again ? this.paneVersion(again, id) : null;
+      if (v === null || v >= expect) return;
+    }
   }
 
   private async write(kind: string, def: any, ns: string): Promise<void> {
@@ -210,7 +252,7 @@ export class Copilot {
       this.audit(p, 'applied', p.compileErrors.length ? p.compileErrors.join('; ') : undefined);
       // Show the result: a new resource opens in a pane (when a project is open); an open pane is refreshed.
       if (op === 'create' && REOPENABLE.has(kind)) await this.actuator.run({ type: 'openResource', resource: kind, id });
-      else await this.refreshPane(p, op !== 'delete');
+      else await this.refreshPane(p, op !== 'delete', p.appliedVersion);
     } catch (e) {
       p.status = 'failed';
       p.message = (e as Error).message;
@@ -245,7 +287,8 @@ export class Copilot {
       p.status = 'undone';
       p.message = `Undone: ${id} is back to how it was.`;
       this.audit(p, 'applied', undefined, 'undo-');
-      await this.refreshPane(p, p.action.op !== 'create');
+      const restored = p.action.op === 'create' ? null : await this.platform.get(kind, id, p.ns).catch(() => null);
+      await this.refreshPane(p, p.action.op !== 'create', restored ? restored.ars_version ?? null : null);
     } catch (e) {
       p.message = (e as Error).message;
     }

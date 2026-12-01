@@ -46,9 +46,10 @@ export class CoachClient {
     sessionStorage.setItem(k, this.sessionId);
   }
 
-  bind(ns: string, user: string): void {
+  /** Switch to this namespace's and user's conversation. Returns true when it changed (the panel redraws). */
+  bind(ns: string, user: string): boolean {
     const key = `${STORAGE_PREFIX}.chat.${ns}.${user}`;
-    if (key === this.key) return;
+    if (key === this.key) return false;
     this.key = key;
     try {
       this.history = JSON.parse(sessionStorage.getItem(this.key) || '[]');
@@ -57,6 +58,7 @@ export class CoachClient {
     }
     // A proposal that was mid-apply when the page went away is shown as failed, never re-run.
     for (const t of this.history) for (const p of t.proposals || []) if (p.status === 'applying') Object.assign(p, { status: 'failed', message: 'The page was reloaded while this was being applied. Check the resource in the IDE.' });
+    return true;
   }
 
   save(): void {

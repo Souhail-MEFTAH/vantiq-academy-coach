@@ -4,7 +4,8 @@
  */
 import contentJson from './generated/content.json';
 import type { Content } from './types';
-import { ACADEMY_NS, IDE_PATH } from './config';
+import { ACADEMY_NS, AUTHOR_MODE, IDE_PATH } from './config';
+import { Recorder } from './author/recorder';
 import { IdeFrame } from './bridge/frame';
 import { Locator } from './bridge/locator';
 import { Sensor } from './bridge/sensor';
@@ -44,7 +45,8 @@ function boot(): void {
   const progressSync = new ProgressSync(platform, engine);
   const coach = new CoachClient(platform);
   const copilot = new Copilot(platform, frame, actuator, (e) => coach.recordAction(e));
-  const panel = new Panel(panelRoot, { content, engine, locator, overlay, actuator, sensor, platform, coach, copilot, vars, reloadIde: () => frame.reload() });
+  const recorder = AUTHOR_MODE ? new Recorder(frame, locator, sensor, vars) : undefined;
+  const panel = new Panel(panelRoot, { content, engine, locator, overlay, actuator, sensor, platform, coach, copilot, recorder, vars, reloadIde: () => frame.reload() });
 
   // Academy settings (AI coach on/off, co-pilot on/off), read once the IDE is in the Academy namespace.
   let configLoaded = false;
@@ -86,7 +88,7 @@ function boot(): void {
       vars.ns = s.namespace;
       vars.learnerPkg = learnerPackage(s.user);
       engine.bindLearner(s.namespace, s.user);
-      coach.bind(s.namespace, s.user);
+      if (coach.bind(s.namespace, s.user)) panel.refreshChat();
     }
     const key = JSON.stringify(gate);
     if (key !== lastGate) {
@@ -102,7 +104,7 @@ function boot(): void {
   sensor.onState(update);
 
   // Debug handle for the build's own verification scripts; exposes no credentials.
-  (window as any).__academy = { frame, locator, sensor, overlay, actuator, engine, panel, coach, copilot, progressSync, version: content.version };
+  (window as any).__academy = { frame, locator, sensor, overlay, actuator, engine, panel, coach, copilot, progressSync, recorder, version: content.version };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

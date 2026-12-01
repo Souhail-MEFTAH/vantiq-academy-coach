@@ -12,7 +12,8 @@ import type { Sensor } from '../bridge/sensor';
 import type { Platform } from '../bridge/platform';
 import type { AcademyConfig, CoachClient, Turn } from '../coach/client';
 import { renderMarkdown } from './markdown';
-import { ACADEMY_NS, STORAGE_PREFIX } from '../config';
+import { ACADEMY_NS, AUTHOR_MODE, STORAGE_PREFIX } from '../config';
+import type { Recorder } from '../author/recorder';
 import { screen, type CoachMode } from '../copilot/policy';
 import type { Copilot, Proposal } from '../copilot/apply';
 import { diffStats, hunks, lineDiff } from '../copilot/diff';
@@ -52,6 +53,7 @@ export interface PanelDeps {
   platform: Platform;
   coach: CoachClient;
   copilot: Copilot;
+  recorder?: Recorder; // only with ?author=1
   vars: Record<string, string>;
   reloadIde: () => void;
 }
@@ -97,6 +99,9 @@ export class Panel {
       this.statusEl,
     );
     d.engine.onChange((v) => this.renderMain(v));
+    d.recorder?.onChange(() => {
+      if (!this.d.engine.view().lesson) this.renderMain(this.d.engine.view());
+    });
     d.sensor.onState(() => {
       this.renderStatus();
       this.renderChatAvailability();
@@ -201,7 +206,13 @@ export class Panel {
       if (g.kind === 'namespace') this.d.overlay.spotlight('nav.namespace', `Switch to ${ACADEMY_NS}`);
     } else if (this.lastSpotStep === '') this.d.overlay.clear();
     this.renderMain(this.d.engine.view());
+    this.renderChat(); // proposal buttons are disabled while a gate is up
     this.renderChatAvailability();
+  }
+
+  /** Redraw the conversation (the coach client switched to another namespace's or user's history). */
+  refreshChat(): void {
+    this.renderChat();
   }
 
   private gateCard(g: Gate): HTMLElement {
@@ -275,9 +286,46 @@ export class Panel {
     return `Step ${Math.min(p.step + 1, l.steps.length)} of ${l.steps.length}`;
   }
 
+  /** Author tools (?author=1): record a task in the IDE and get anchors plus a lesson skeleton as YAML. */
+  private recorderCard(): HTMLElement | null {
+    const r = this.d.recorder;
+    if (!AUTHOR_MODE || !r) return null;
+    const card = h('div', { class: 'ac-card ac-author' }, h('h3', {}, 'Lesson recorder'));
+    if (r.recording) {
+      card.append(
+        h('p', {}, `Recording: ${r.actions.length} action${r.actions.length === 1 ? '' : 's'}. Do the task in the IDE, then stop.`),
+        h('ol', { class: 'ac-rec-list' }, ...r.actions.slice(-6).map((a) => h('li', {}, `${a.kind === 'fill' ? `Fill ${a.anchor} = ${a.value}` : `Click ${a.anchor}`}${a.outcome.length ? ` → ${a.outcome.map((o) => Object.entries(o)[0].join(' ')).join(', ')}` : ''}`))),
+        h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', onclick: () => r.stop() }, 'Stop')),
+      );
+    } else if (r.actions.length) {
+      const yaml = r.yaml();
+      const area = h('textarea', { class: 'ac-yaml', readonly: 'readonly', rows: '14' }) as HTMLTextAreaElement;
+      area.value = yaml;
+      const unverified = r.newAnchors.filter((n) => !n.verified || n.note).length;
+      card.append(
+        h('p', {}, `${r.actions.length} actions → ${r.steps().length} steps, ${r.newAnchors.length} new anchor${r.newAnchors.length === 1 ? '' : 's'}${unverified ? ` (${unverified} to check)` : ''}.`),
+        area,
+        h(
+          'div',
+          { class: 'ac-row' },
+          h('button', { class: 'ac-btn ac-primary', onclick: () => void navigator.clipboard.writeText(yaml).then(() => this.d.overlay.toast('Copied the YAML')) }, 'Copy YAML'),
+          h('button', { class: 'ac-btn', onclick: () => r.start() }, 'Record again'),
+        ),
+      );
+    } else {
+      card.append(
+        h('p', {}, 'Click Record, do a task in the IDE the way a learner should, then Stop. Each click and field becomes a step with its check and Show me action. New controls get a proposed anchor.'),
+        h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate, onclick: () => r.start() }, 'Record')),
+      );
+    }
+    return card;
+  }
+
   private homeView(v: EngineView): HTMLElement {
     const c = this.d.content;
     const wrap = h('div', { class: 'ac-home' });
+    const rec = this.recorderCard();
+    if (rec) wrap.append(rec);
     const anyProgress = Object.keys(v.progress).length > 0;
     wrap.append(
       h(

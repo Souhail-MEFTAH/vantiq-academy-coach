@@ -116,6 +116,11 @@ export class Locator {
     return all.find((e) => isVisible(e)) || all[0] || null;
   }
 
+  /** Resolve one strategy on its own (the recorder checks that a proposed anchor finds the control it was made for). */
+  testStrategy(s: Strategy, arg: string | null = null): Element | null {
+    return this.byStrategy(s, arg);
+  }
+
   resolve(id: string): Element | null {
     const { base, arg } = this.split(id);
     const a = this.map[base];

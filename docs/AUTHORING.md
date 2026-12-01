@@ -13,6 +13,17 @@ How to write lessons, point them at IDE controls, check the learner's work, and 
 
 Workflow: edit YAML, run `npm run build` (it validates every lesson against the UI map and stops on errors), run `npx tsc -p tsconfig.json` if you touched code, deploy with `node tools/deploy.mjs doc public/academy/coach/index.html dist/coach.html text/html` (or re-run `tools/install.mjs`), reload the coach page.
 
+## Record a lesson first
+
+The fastest start is the recorder. Open the coach page with `?author=1` added to its URL (for example `…/academy/coach/index.html?author=1`), click **Record** in the *Lesson recorder* card, do the task in the IDE the way a learner should, and click **Stop**.
+
+- Every click becomes a step. Its check comes from what the IDE did next: a menu opened (`menuOpen`), a dialog opened or closed (`modalOpen`/`modalClosed`), a pane opened (`paneOpen`). With none of those, the check is `clicked`.
+- Field changes in one dialog, plus the click that closes it, become one "Fill in the dialog" step with `fill` demo actions. Your learner package in a value becomes `${learnerPkg}`. Password and secret fields are never captured.
+- Controls the UI map already knows use their anchor. For others, the recorder proposes a new anchor from the same text-free handles the locator uses (a stable id, `vn-click`, `ng-click` or `ng-model`, scoped to the dialog or the active pane), and checks it finds exactly the control you clicked. Anything it could not verify, or that needs a structural selector or a canvas node, is marked `# CHECK`.
+- **Copy YAML** gives you the new anchors (already indented to paste under `anchors:` in `content/ui-map/ide.yaml`) and a lesson skeleton.
+
+Then write the real text, hints and title, add a server `resource` check as the last step, and build. The recorder gets the mechanics right; the teaching is still yours.
+
 ## A lesson
 
 ```yaml
