@@ -5,6 +5,9 @@
  * Credentials come from, in order: process.env (VANTIQ_URL, VANTIQ_TOKEN,
  * KB_URL, KB_TOKEN), tools/.env, then the project's .mcp.json (servers
  * "vantiq" and "vantiqKB"). Tokens are never printed.
+ *
+ * The module-level functions use that default server; createClient() builds a
+ * client for any other server and token (tools/install.mjs uses it).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,46 +59,6 @@ export const KB_TOKEN = process.env.KB_TOKEN || kbCfg.token || '';
 export const PACKAGE_ROOT = process.env.ACADEMY_PACKAGE || 'com.vantiq.academy';
 export const PROJECT_NAME = process.env.ACADEMY_PROJECT || 'VantiqAcademy';
 
-function requireConfig() {
-  if (!VANTIQ_URL || !VANTIQ_TOKEN) {
-    console.error('Missing Vantiq URL/token. Set VANTIQ_URL/VANTIQ_TOKEN, tools/.env, or the "vantiq" entry in .mcp.json.');
-    process.exit(1);
-  }
-}
-
-export async function request(method, urlPath, { body, query, headers, raw } = {}) {
-  requireConfig();
-  const url = new URL(`${VANTIQ_URL}/api/v1/${urlPath.replace(/^\//, '')}`);
-  for (const [k, v] of Object.entries(query || {})) {
-    url.searchParams.set(k, typeof v === 'string' ? v : JSON.stringify(v));
-  }
-  const isText = typeof body === 'string';
-  const res = await fetch(url, {
-    method,
-    headers: {
-      Authorization: `Bearer ${VANTIQ_TOKEN}`,
-      'Content-Type': isText ? 'text/plain' : 'application/json',
-      ...(headers || {}),
-    },
-    body: body === undefined ? undefined : isText ? body : JSON.stringify(body),
-  });
-  if (raw) return res;
-  const text = await res.text();
-  let parsed;
-  try {
-    parsed = text ? JSON.parse(text) : null;
-  } catch {
-    parsed = text;
-  }
-  if (!res.ok) {
-    const err = new Error(`${method} ${url.pathname} -> ${res.status} ${typeof parsed === 'string' ? parsed.slice(0, 300) : JSON.stringify(parsed).slice(0, 600)}`);
-    err.status = res.status;
-    err.body = parsed;
-    throw err;
-  }
-  return parsed;
-}
-
 // Reserved system resources are addressed as /resources/<name>; other system
 // resources as /resources/system.<name> -> /resources/<name>; user types under
 // /resources/custom/<type>.
@@ -111,68 +74,108 @@ export function resourcePath(resource) {
   return `custom/${resource}`;
 }
 
-export function select(resource, { where, props, sort, limit } = {}) {
-  const query = {};
-  if (where) query.where = where;
-  if (props) query.props = props;
-  if (sort) query.sort = sort;
-  if (limit) query.limit = String(limit);
-  return request('GET', `resources/${resourcePath(resource)}`, { query });
-}
+/** A REST client for one Vantiq server and access token. The token is never printed. */
+export function createClient(baseUrl, token) {
+  const base = String(baseUrl || '').replace(/\/$/, '');
+  const check = () => {
+    if (!base || !token) {
+      console.error('Missing Vantiq URL/token. Set VANTIQ_URL/VANTIQ_TOKEN, tools/.env, or the "vantiq" entry in .mcp.json.');
+      process.exit(1);
+    }
+  };
 
-export function selectOne(resource, id) {
-  return request('GET', `resources/${resourcePath(resource)}/${encodeURIComponent(id)}`).catch((e) => {
-    const notFound = e.status === 404 || (Array.isArray(e.body) && e.body.some((x) => /not\.found/.test(x.code || '')));
-    if (notFound) return null;
-    throw e;
-  });
-}
-
-export function insert(resource, body) {
-  return request('POST', `resources/${resourcePath(resource)}`, { body });
-}
-
-export function upsert(resource, body) {
-  return request('POST', `resources/${resourcePath(resource)}`, { body, query: { upsert: 'true' } });
-}
-
-export function update(resource, id, body) {
-  return request('PUT', `resources/${resourcePath(resource)}/${encodeURIComponent(id)}`, { body });
-}
-
-export function remove(resource, where) {
-  return request('DELETE', `resources/${resourcePath(resource)}`, { query: { where } });
-}
-
-export function removeOne(resource, id) {
-  return request('DELETE', `resources/${resourcePath(resource)}/${encodeURIComponent(id)}`);
-}
-
-export function execute(procedureName, params = {}) {
-  return request('POST', `resources/procedures/${procedureName}`, { body: params });
-}
-
-/**
- * Upload a document's bytes. The multipart file part's *filename* sets the
- * document name (a separate path= field is ignored and creates a stray copy).
- */
-export async function uploadDocument(docName, content, fileType) {
-  requireConfig();
-  const form = new FormData();
-  form.append('file', new Blob([content], { type: fileType }), docName);
-  const res = await fetch(`${VANTIQ_URL}/api/v1/resources/documents`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${VANTIQ_TOKEN}` },
-    body: form,
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`upload ${docName} -> ${res.status} ${text.slice(0, 400)}`);
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
+  async function request(method, urlPath, { body, query, headers, raw } = {}) {
+    check();
+    const url = new URL(`${base}/api/v1/${urlPath.replace(/^\//, '')}`);
+    for (const [k, v] of Object.entries(query || {})) {
+      url.searchParams.set(k, typeof v === 'string' ? v : JSON.stringify(v));
+    }
+    const isText = typeof body === 'string';
+    const res = await fetch(url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': isText ? 'text/plain' : 'application/json',
+        ...(headers || {}),
+      },
+      body: body === undefined ? undefined : isText ? body : JSON.stringify(body),
+    });
+    if (raw) return res;
+    const text = await res.text();
+    let parsed;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      parsed = text;
+    }
+    if (!res.ok) {
+      const err = new Error(`${method} ${url.pathname} -> ${res.status} ${typeof parsed === 'string' ? parsed.slice(0, 300) : JSON.stringify(parsed).slice(0, 600)}`);
+      err.status = res.status;
+      err.body = parsed;
+      throw err;
+    }
+    return parsed;
   }
+
+  return {
+    url: base,
+    request,
+    select(resource, { where, props, sort, limit } = {}) {
+      const query = {};
+      if (where) query.where = where;
+      if (props) query.props = props;
+      if (sort) query.sort = sort;
+      if (limit) query.limit = String(limit);
+      return request('GET', `resources/${resourcePath(resource)}`, { query });
+    },
+    selectOne(resource, id) {
+      return request('GET', `resources/${resourcePath(resource)}/${encodeURIComponent(id)}`).catch((e) => {
+        const notFound = e.status === 404 || (Array.isArray(e.body) && e.body.some((x) => /not\.found/.test(x.code || '')));
+        if (notFound) return null;
+        throw e;
+      });
+    },
+    insert: (resource, body) => request('POST', `resources/${resourcePath(resource)}`, { body }),
+    upsert: (resource, body) => request('POST', `resources/${resourcePath(resource)}`, { body, query: { upsert: 'true' } }),
+    update: (resource, id, body) => request('PUT', `resources/${resourcePath(resource)}/${encodeURIComponent(id)}`, { body }),
+    remove: (resource, where) => request('DELETE', `resources/${resourcePath(resource)}`, { query: { where } }),
+    removeOne: (resource, id) => request('DELETE', `resources/${resourcePath(resource)}/${encodeURIComponent(id)}`),
+    execute: (procedureName, params = {}) => request('POST', `resources/procedures/${procedureName}`, { body: params }),
+    /**
+     * Upload a document's bytes. The multipart file part's *filename* sets the
+     * document name (a separate path= field is ignored and creates a stray copy).
+     */
+    async uploadDocument(docName, content, fileType) {
+      check();
+      const form = new FormData();
+      form.append('file', new Blob([content], { type: fileType }), docName);
+      const res = await fetch(`${base}/api/v1/resources/documents`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`upload ${docName} -> ${res.status} ${text.slice(0, 400)}`);
+      try {
+        return JSON.parse(text);
+      } catch {
+        return text;
+      }
+    },
+  };
 }
+
+const DEFAULT = createClient(VANTIQ_URL, VANTIQ_TOKEN);
+export const request = DEFAULT.request;
+export const select = DEFAULT.select;
+export const selectOne = DEFAULT.selectOne;
+export const insert = DEFAULT.insert;
+export const upsert = DEFAULT.upsert;
+export const update = DEFAULT.update;
+export const remove = DEFAULT.remove;
+export const removeOne = DEFAULT.removeOne;
+export const execute = DEFAULT.execute;
+export const uploadDocument = DEFAULT.uploadDocument;
 
 /** One JSON-RPC call to the KB MCP server (stateless HTTP transport). */
 export async function kbRpc(method, params = {}) {

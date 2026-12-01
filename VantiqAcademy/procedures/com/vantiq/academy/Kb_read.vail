@@ -32,18 +32,25 @@ var result = null
 if (!valid) {
     result = {uri: uri, error: "Only vantiq://kr/ knowledge base URIs can be read. Use Kb.find to locate a document."}
 } else {
-    var text = Kb.fetch(uri)
-    var total = text.length()
-    if (start > total) {
-        start = total
+    var text = null
+    try {
+        text = Kb.fetch(uri)
+    } catch (e) {
+        result = {uri: uri, error: "The knowledge base could not be reached (" + e.message + "). Answer from the IDE snapshot if you can, say that the documentation could not be checked, and set coverage to not-covered."}
     }
-    var stop = start + limit
-    if (stop > total) {
-        stop = total
-    }
-    result = {uri: uri, offset: start, totalChars: total, truncated: stop < total, text: text.substring(start, stop)}
-    if (stop < total) {
-        result.nextOffset = stop
+    if (text != null) {
+        var total = text.length()
+        if (start > total) {
+            start = total
+        }
+        var stop = start + limit
+        if (stop > total) {
+            stop = total
+        }
+        result = {uri: uri, offset: start, totalChars: total, truncated: stop < total, text: text.substring(start, stop)}
+        if (stop < total) {
+            result.nextOffset = stop
+        }
     }
 }
 return result

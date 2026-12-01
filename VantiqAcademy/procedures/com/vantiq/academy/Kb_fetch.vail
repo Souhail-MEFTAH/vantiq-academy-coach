@@ -1,4 +1,5 @@
 // Internal: return the full text of a KB resource, served from the KbDoc cache when it was fetched within the last day.
+// When the KB cannot be reached, an older cached copy is returned instead; with no copy at all it throws com.vantiq.academy.kb.unavailable.
 package com.vantiq.academy
 
 PRIVATE STATELESS PROCEDURE Kb.fetch(docUri String REQUIRED DESCRIPTION "vantiq://kr/... resource URI"): String
@@ -16,14 +17,27 @@ if (cached != null) {
 if (isFresh) {
     text = cached.text
 } else {
-    var r = Kb.rpc("resources/read", {uri: docUri})
-    var parts = []
-    for (c in r.contents) {
-        if (c.text != null) {
-            parts = parts + [c.text]
+    var fetched = null
+    var failure = null
+    try {
+        var r = Kb.rpc("resources/read", {uri: docUri})
+        var parts = []
+        for (c in r.contents) {
+            if (c.text != null) {
+                parts = parts + [c.text]
+            }
         }
+        fetched = parts.join("\n")
+    } catch (e) {
+        failure = e.message
     }
-    text = parts.join("\n")
-    UPSERT KbDoc(uri: docUri, text: text, chars: text.length(), fetchedAt: now())
+    if (fetched != null) {
+        text = fetched
+        UPSERT KbDoc(uri: docUri, text: text, chars: text.length(), fetchedAt: now())
+    } else if (cached != null) {
+        text = cached.text
+    } else {
+        exception("com.vantiq.academy.kb.unavailable", "The knowledge base is unavailable: {0}", [failure])
+    }
 }
 return text

@@ -9,7 +9,8 @@ Approved plan: `C:\Users\souha\.claude\plans\given-everything-you-know-cheerful-
 - `VantiqAcademy/` resource files in the VIA project-files layout (procedures as `.vail`, everything else JSON). The server is the source of truth for compiled fields; `node tools/sync.mjs pull` rewrites these files from the namespace.
 - `shell/` Coach Shell (TypeScript, bundled to one self-contained HTML file).
 - `content/` UI map and lessons (data, compiled into the shell bundle).
-- `tools/` Node tooling: `vantiq.mjs` (REST + KB JSON-RPC helper; reads URL/token from `.mcp.json`), `deploy.mjs` (procedures, resources, interfaces, documents), `sync.mjs` (pull resources, upsert project from `tools/project-manifest.json`).
+- `tools/` Node tooling: `vantiq.mjs` (REST + KB JSON-RPC helper; reads URL/token from `.mcp.json`; `createClient(url, token)` for other servers), `deploy.mjs` (procedures, resources, interfaces, documents), `sync.mjs` (pull resources, upsert project from `tools/project-manifest.json`), `install.mjs` (install, upgrade or uninstall the kit in any namespace).
+- `docs/ADMIN.md` (install, settings, data and privacy, uninstall) and `docs/AUTHORING.md` (lessons, conditions, UI map, testing). Keep them in step with the code.
 - `spike/` Phase 0 throwaway probe page.
 
 ## Environment
@@ -92,6 +93,17 @@ Bridge facts learned in Phase 4:
 - The procedure editor is CodeMirror (the `.CodeMirror` element's `.CodeMirror` property). Undoing an edit leaves the pane flagged dirty.
 - The namespace dialog lists each name as `a[vn-click="onNamespaceSelected(obj.name)"]` (anchor `dialog.namespace.pick:<ns>`).
 - `deploy.mjs` prints 1-based lines (`vailErrors[].location.startPosition.line` is 0-based).
+
+## Phase 5 (2026-12-01): packaging
+
+- `node tools/install.mjs --url <server> --namespace <ns> [--dry-run] [--smoke] [--model id] [--kb-url url]`. Token from `VANTIQ_INSTALL_TOKEN` (env or `tools/.env`); `--use-dev-token` uses `.mcp.json` (maintainers; refused for `--uninstall`).
+- Preflight: `/api/v1/_status` (version, GenAI support), the token's namespace and profiles from the `/authenticate` ID token claims (`namespace`, `profiles`; stops on a mismatch), drift check, fresh vs upgrade.
+- Order: secrets (created empty, never overwritten) → types → LLM (model kept on upgrade) → KB source (URL kept on upgrade) → services without interface if missing → procedures except `Coach.turn` → the `Coach:reason` flow → `Coach.turn` → second pass for procedures with errors → services with interfaces → build and upload the page → project (with a kit version stamp). Verify: compile, `Coach.config`, `Coach.policy`, `Kb.subjects`, anonymous page fetch, optional real coach turn.
+- `--uninstall --yes [--include-secrets]` deletes the kit (types take the audit log and usage records with them).
+- Verified on `sm_Training_Playground`: dry run and upgrade (all green, coach turn 7.9 s); a wrong `--namespace` stops before any write.
+- Verified on `sm_Academy_Install` (user-created; token in `tools/.env` as `VANTIQ_INSTALL_TOKEN`): fresh install, upgrade over it, uninstall (27 resources; secrets, `my.souhail.DogSchema` and the tutorial project kept; page 404), reinstall. In Chrome: "Switch for me" from `vantiqSandbox` (over the New Project wizard), the IDE tour (10/10), the pilot lesson in Show me (9/9, server check passed) and Intro lesson 1 importing IntroductoryStarter into an empty namespace.
+- Found and fixed there: (1) a KB failure made the whole coach turn fail; `Kb.fetch` now falls back to its cache and `Kb.read`/`Kb.find` return an error the model answers around ("I couldn't reach the documentation…", 5.4 s). (2) Lesson 1 skipped its Reload step because the IDE's "Import finished, reload?" dialog appears seconds after the resources exist; the import step now also waits for that dialog. Not re-run live after the fix (the namespace already has the project). (3) The actuator refuses to click anything inside `.btn-danger`/`.btn-dangerRight` (destructive confirms such as "Discard Changes"); verified with an injected dialog. The IDE's close-pane prompt ("save the type? Yes/No") has a non-danger Yes = save.
+- The KB in `sm_Academy_Install` first answered 401 ("Authentication failed"); after the user set `AcademyKbToken` as `Bearer <token>` and KbSource was reactivated (full definition upserted with `active:false`, then `active:true`), the full `--smoke` run is green: KB 24 subjects, coach turn 8.5 s. Phase 5 exit test passed on a second namespace; another server not tried.
 
 IDE facts that shape the bridge:
 - Buttons and menu items use the custom `vn-click` attribute, not `ng-click`.

@@ -46,6 +46,11 @@ steps:
     verify:
       - resource: { kind: services, id: com.vantiq.engines.EngineMonitor }
       - resource: { kind: designmodels, id: com.vantiq.engines.EngineMonitor }
+      # The resources exist a few seconds before the IDE shows its "Import finished, reload?" dialog.
+      # Wait for that dialog (or for the import dialog to be gone) so the Reload step below is not skipped.
+      - any:
+          - modalOpen: bootbox
+          - modalClosed: ImportProjectPopupController.js
     demo:
       - { type: fill, target: dialog.import.type, value: Contributions }
       - { type: fill, target: dialog.import.contribution, value: IntroductoryStarter }

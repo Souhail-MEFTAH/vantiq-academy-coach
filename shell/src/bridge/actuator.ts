@@ -99,6 +99,12 @@ export class Actuator {
           if (!action.target) return { ok: false, action, error: 'click needs a target' };
           const el = await this.reveal(action.target);
           if (!el) return { ok: false, action, error: `${action.target} is not on screen` };
+          // Destructive confirmations ("Discard Changes", "Leave without saving") are styled btn-danger in the IDE.
+          // The learner makes those decisions; the coach never clicks them, whatever the IDE's language.
+          if (el.closest('.btn-danger, .btn-dangerRight')) {
+            this.overlay.spotlight(action.target, action.note);
+            return { ok: false, action, error: 'that button discards or deletes something, so you decide' };
+          }
           this.overlay.spotlight(action.target, action.note);
           await this.overlay.ghostTo(el);
           this.press(el);

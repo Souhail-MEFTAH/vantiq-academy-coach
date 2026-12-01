@@ -32,9 +32,23 @@ if (cleaned.length() > 0) {
 }
 
 var best = {}
+var subjects = []
+var failure = null
 if (terms.size() > 0) {
-    for (s in Kb.subjects()) {
-        var manifest = Kb.fetch(s.uri)
+    try {
+        subjects = Kb.subjects()
+    } catch (e) {
+        failure = e.message
+    }
+}
+if (terms.size() > 0 && failure == null) {
+    for (s in subjects) {
+        var manifest = ""
+        try {
+            manifest = Kb.fetch(s.uri)
+        } catch (e) {
+            failure = e.message
+        }
         for (line in manifest.split("\n")) {
             var t = line.trim()
             if (t.startsWith("- vantiq://kr/")) {
@@ -93,5 +107,9 @@ for (h in hits) {
     if (out.size() < maxResults) {
         out = out + [{uri: h.uri, subject: h.subject, description: h.description, score: h.score}]
     }
+}
+// The tool's caller is the coach model: report an unreachable knowledge base as a result it can act on, not as a failure of the whole turn.
+if (out.size() == 0 && failure != null) {
+    out = [{error: "The knowledge base could not be reached (" + failure + "). Answer from the IDE snapshot if you can, say that the documentation could not be checked, and set coverage to not-covered."}]
 }
 return out
