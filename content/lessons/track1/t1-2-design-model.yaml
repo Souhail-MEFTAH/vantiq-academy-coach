@@ -6,6 +6,8 @@ summary: What each node in the engine monitor's Design Model does, and how event
 sources:
   - vantiq://kr/gettingstarted/context/tutorial.md
   - vantiq://kr/designmodel/context/designmodeler.md
+# The co-pilot may change the tutorial project's resources during this lesson (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
 steps:
   - id: open-model
     title: Open the Design Model

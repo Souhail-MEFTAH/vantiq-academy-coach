@@ -1,0 +1,72 @@
+// List what is broken in this namespace right now: resources that fail to compile (procedures, services, rules, event handlers)
+// and the most recent runtime errors (last 24 hours). Use this first when the learner says something doesn't work, then Inspect.resource on the culprit.
+package com.vantiq.academy
+import type ArsRuleSnapshot
+
+STATELESS PROCEDURE Inspect.problems(namePrefix String DESCRIPTION "Only report resources whose name starts with this, e.g. com.vantiq.engines; omit for all"): Object
+
+var prefix = ""
+if (namePrefix != null) {
+    prefix = namePrefix
+}
+var compileErrors = []
+for (kind in ["procedures", "services", "rules", "collaborationtypes"]) {
+    var rows = []
+    if (kind == "procedures") {
+        rows = SELECT name, serviceName, vailErrors FROM @kind WHERE ars_namespace == Context.namespace() && vailErrors.severity == "ERROR"
+    } else {
+        rows = SELECT name, vailErrors FROM @kind WHERE ars_namespace == Context.namespace() && vailErrors.severity == "ERROR"
+    }
+    for (r in rows) {
+        var full = r.name
+        if (r.serviceName != null) {
+            full = r.serviceName + "." + r.name
+        }
+        if (full.startsWith(prefix) && !full.startsWith("com.vantiq.academy.")) {
+            var msgs = []
+            for (e in r.vailErrors) {
+                if (e.severity == "ERROR" && msgs.size() < 3) {
+                    var text = e.error
+                    if (typeOf(text) != "String") {
+                        text = e.error.message
+                    }
+                    if (e.location != null) {
+                        if (e.location.startPosition != null) {
+                            text = "line " + (e.location.startPosition.line + 1) + ": " + text
+                        }
+                    }
+                    msgs = msgs + [text]
+                }
+            }
+            if (compileErrors.size() < 15) {
+                compileErrors = compileErrors + [{kind: kind, name: full, errors: msgs}]
+            }
+        }
+    }
+}
+
+var since = now().minusMillis(1 day)
+var snaps = SELECT name, type, errorCode, message, location, startTime FROM ArsRuleSnapshot WITH LIMIT = 40
+            WHERE entryType == "error" && startTime >= since ORDER BY startTime DESC
+var runtimeErrors = []
+var seen = []
+for (s in snaps) {
+    var key = s.name + "|" + s.errorCode
+    if (s.name.startsWith(prefix) && !s.name.startsWith("com.vantiq.academy.") && !seen.includes(key) && runtimeErrors.size() < 10) {
+        seen = seen + [key]
+        var line = null
+        if (s.location != null) {
+            if (s.location.line != null) {
+                line = s.location.line + 1
+            }
+        }
+        var msg = s.message
+        if (msg != null) {
+            if (msg.length() > 400) {
+                msg = msg.substring(0, 400) + "..."
+            }
+        }
+        runtimeErrors = runtimeErrors + [{name: s.name, type: s.type, errorCode: s.errorCode, message: msg, line: line, at: s.startTime}]
+    }
+}
+return {compileErrors: compileErrors, runtimeErrors: runtimeErrors}

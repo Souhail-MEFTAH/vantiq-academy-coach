@@ -6,7 +6,7 @@
     "filterBitArray": "ffffffffffffffffffffffffffffffff",
     "showGrid": true,
     "isModeloProject": true,
-    "description": "Vantiq Academy Coach: in-IDE, UI-aware training for new Vantiq partners.\n\nThe Coach Shell (document public/academy/coach/index.html, served at /ui/docs/NS/<namespace>/academy/coach/index.html) frames the IDE, runs deterministic lessons, and calls **Coach.turn** for questions. Coach.turn runs the **Coach.reason** GenAI procedure (Claude via **TutorLLM**), which reads the Vantiq KB MCP server through **Kb** / **KbSource**.\n\nAdmin setup: set the secrets **AcademyAnthropicKey** (Anthropic API key) and **AcademyKbToken** (the KB Authorization header value, `Bearer <token>`), then reactivate KbSource.",
+    "description": "Vantiq Academy Coach: in-IDE, UI-aware training for new Vantiq partners.\n\nThe Coach Shell (document public/academy/coach/index.html, served at /ui/docs/NS/<namespace>/academy/coach/index.html) frames the IDE, runs deterministic lessons, and calls **Coach.turn** for questions. Coach.turn runs the **Coach.reason** GenAI procedure (Claude via **TutorLLM**), which reads the Vantiq KB MCP server through **Kb** / **KbSource**.\n\nCo-pilot mode: the coach can propose changes to the learner's own resources (procedures, services, types, sources, collaboration types, clients, design models, rules) inside the lesson's scope; the learner approves each one in the panel, the shell writes it with the learner's session, and every outcome lands in **CoachAction**. Inspect.problems / Inspect.resource / Inspect.list let the coach read compile and runtime errors.\n\nAdmin setup: set the secrets **AcademyAnthropicKey** (Anthropic API key) and **AcademyKbToken** (the KB Authorization header value, `Bearer <token>`), then reactivate KbSource. To turn the AI coach or co-pilot off, or change the daily per-learner turn limit, insert an **AcademyConfig** record with id \"default\" ({llmEnabled, copilotEnabled, dailyTurnLimit}).",
     "dockDimensions": {
       "right": 220,
       "bottom": 200,
@@ -43,7 +43,7 @@
     "layoutStyle": "flex",
     "structure": {
       "fraction": 1,
-      "type": "R[1]"
+      "type": "R[0]"
     },
     "partitionsSettings": {}
   },
@@ -74,6 +74,15 @@
       "resourceReference": "/types/com.vantiq.academy.KbDoc",
       "label": "com.vantiq.academy.KbDoc",
       "timestamp": "2026-12-01T05:26:43.474Z"
+    },
+    {
+      "resourceReference": "/types/com.vantiq.academy.AcademyConfig"
+    },
+    {
+      "resourceReference": "/types/com.vantiq.academy.CoachUsage"
+    },
+    {
+      "resourceReference": "/types/com.vantiq.academy.CoachAction"
     },
     {
       "name": "com.vantiq.academy.Kb",
@@ -153,6 +162,18 @@
       "timestamp": "2026-12-01T05:29:25.489Z"
     },
     {
+      "resourceReference": "/services/com.vantiq.academy.Inspect"
+    },
+    {
+      "resourceReference": "/procedures/com.vantiq.academy.Inspect.problems"
+    },
+    {
+      "resourceReference": "/procedures/com.vantiq.academy.Inspect.resource"
+    },
+    {
+      "resourceReference": "/procedures/com.vantiq.academy.Inspect.list"
+    },
+    {
       "name": "com.vantiq.academy.Coach",
       "type": 63,
       "resourceReference": "/services/com.vantiq.academy.Coach",
@@ -174,7 +195,7 @@
       "serviceName": "Coach",
       "procedureName": "systemPrompt",
       "label": "com.vantiq.academy.Coach.systemPrompt",
-      "timestamp": "2026-12-01T05:30:54.950Z"
+      "timestamp": "2026-12-01T06:07:56.730Z"
     },
     {
       "name": "com.vantiq.academy.Coach.turn",
@@ -184,16 +205,29 @@
       "serviceName": "Coach",
       "procedureName": "turn",
       "label": "com.vantiq.academy.Coach.turn",
-      "timestamp": "2026-12-01T05:30:55.523Z"
+      "timestamp": "2026-12-01T06:08:40.463Z"
     },
     {
-      "resourceReference": "/documents/public/academy/coach/index.html"
+      "resourceReference": "/procedures/com.vantiq.academy.Coach.config"
+    },
+    {
+      "resourceReference": "/procedures/com.vantiq.academy.Coach.policy"
+    },
+    {
+      "resourceReference": "/procedures/com.vantiq.academy.Coach.recordAction"
+    },
+    {
+      "name": "public/academy/coach/index.html",
+      "type": 19,
+      "resourceReference": "/documents/public/academy/coach/index.html",
+      "label": "public/academy/coach/index.html",
+      "timestamp": "2026-12-01T06:02:59.121Z"
     }
   ],
   "ars_properties": {
     "importedProject": true
   },
-  "ars_version": 8,
+  "ars_version": 11,
   "links": [
     {
       "source": "procedure/com.vantiq.academy.Kb.logQuestion",
@@ -369,18 +403,6 @@
       "name": "Project Contents",
       "type": 2,
       "isPinned": false
-    },
-    {
-      "name": "my.souhail.DogSchema",
-      "type": 6,
-      "isPinned": false,
-      "resourceKey": "type/my.souhail.DogSchema",
-      "pane": {
-        "address": "R[0]",
-        "isActive": true,
-        "isActiveTool": true
-      },
-      "state": 8
     }
   ],
   "views": [
@@ -389,8 +411,7 @@
       "projectToolKeys": [
         "errorviewer/Errors",
         "tiledock/Inactive Panes",
-        "list/Project Contents",
-        "subtypeeditor/my.souhail.DogSchema"
+        "list/Project Contents"
       ]
     }
   ],

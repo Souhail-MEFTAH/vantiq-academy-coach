@@ -1,174 +1,188 @@
 // Run one coaching turn. The learner's message, the current IDE snapshot, the active lesson step and the recent transcript go to the coach model,
-// which may consult the Vantiq knowledge base and returns {say, cite, coverage, actions, awaitResult} for the Coach Shell to show and perform.
-// Stateless: the browser keeps the transcript and sends it back each turn.
+// which may consult the Vantiq knowledge base and inspect the learner's resources, and returns {say, cite, coverage, actions, awaitResult} for the Coach Shell.
+// Stateless: the browser keeps the transcript and sends it back each turn. Co-pilot proposals outside the request's scope are dropped here as well as in the shell.
 package com.vantiq.academy
 
-STATELESS PROCEDURE Coach.turn(request Object REQUIRED DESCRIPTION "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, sessionId, debug}"): Object
+STATELESS PROCEDURE Coach.turn(request Object REQUIRED DESCRIPTION "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], sessionId, debug}"): Object
 
 var started = getTime(now())
+var cfg = Coach.config()
 var mode = "guide"
 if (request.mode == "demonstrate" || request.mode == "copilot") {
     mode = request.mode
+}
+if (mode == "copilot" && cfg.copilotEnabled != true) {
+    mode = "demonstrate"
 }
 var message = ""
 if (request.message != null) {
     message = request.message
 }
-
-// Transcript: last 12 entries, replayed as plain text so no raw tool calls are ever stored or replayed.
-var transcriptLines = []
-if (request.history != null) {
-    var history = request.history
-    var from = 0
-    if (history.size() > 12) {
-        from = history.size() - 12
-    }
-    for (i in range(from, history.size(), 1)) {
-        var h = history[i]
-        var text = h.text
-        if (text != null) {
-            if (text.length() > 1500) {
-                text = text.substring(0, 1500) + "..."
-            }
-            transcriptLines = transcriptLines + [h.role + ": " + text]
-        }
-    }
-}
-
-var snapshotText = "{}"
-if (request.snapshot != null) {
-    snapshotText = stringify(request.snapshot)
-}
-if (snapshotText.length() > 12000) {
-    snapshotText = snapshotText.substring(0, 12000) + "...(truncated)"
-}
-var human = "<ide_snapshot>\n" + snapshotText + "\n</ide_snapshot>\n"
-if (request.lesson != null) {
-    human = human + "<lesson>\n" + stringify(request.lesson) + "\n</lesson>\n"
-}
-human = human + "<transcript>\n" + transcriptLines.join("\n") + "\n</transcript>\n"
-human = human + "<learner_message>\n" + message + "\n</learner_message>"
-
-var messages = [
-    {type: "system", content: Coach.systemPrompt(mode)},
-    {type: "human", content: human}
-]
-var out = Coach.reason(input: messages)
-
-// Find the respond call. Tool calls may sit on the message itself or in ars_properties depending on the runtime.
-var calls = null
-var isText = false
-if (out != null) {
-    if (typeOf(out) == "String") {
-        isText = true
-    } else {
-        if (out.tool_calls != null) {
-            calls = out.tool_calls
-        } else if (out.ars_properties != null) {
-            if (out.ars_properties.tool_calls != null) {
-                calls = out.ars_properties.tool_calls
-            }
-        }
-    }
-}
-var args = null
-if (calls != null) {
-    for (tc in calls) {
-        if (tc.name == "respond") {
-            var a = tc.args
-            if (a == null) {
-                a = tc.arguments
-            }
-            if (typeOf(a) == "String") {
-                a = parse(a)
-            }
-            args = a
-        }
-    }
-}
-
 var reply = {say: null, cite: [], coverage: "none", actions: [], awaitResult: false, mode: mode}
-if (args != null) {
-    reply.say = args.say
-    if (args.cite != null) {
-        reply.cite = args.cite
+
+// Administrator switch and per-learner daily budget.
+var day = toString(now()).substring(0, 10)
+var usageKey = Context.username() + "|" + day
+var usage = SELECT ONE FROM CoachUsage WHERE key == usageKey
+var used = 0
+if (usage != null) {
+    if (usage.turns != null) {
+        used = usage.turns
     }
-    if (args.coverage != null) {
-        reply.coverage = args.coverage
-    }
-    if (args.actions != null) {
-        reply.actions = args.actions
-    }
-    if (args.awaitResult == true) {
-        reply.awaitResult = true
-    }
-} else if (isText) {
-    reply.say = out
-} else if (out != null) {
-    // The model answered without calling respond: keep its text.
-    var content = out.content
-    if (typeOf(content) == "String") {
-        reply.say = content
-    } else if (content != null) {
-        var texts = []
-        for (block in content) {
-            if (typeOf(block) == "String") {
-                texts = texts + [block]
-            } else if (block.type == "text") {
-                texts = texts + [block.text]
+}
+var runModel = true
+if (cfg.llmEnabled != true) {
+    runModel = false
+    reply.say = "The AI coach is turned off by your administrator. The lessons still work: follow the steps and use Show me."
+    reply.disabled = true
+} else if (used >= cfg.dailyTurnLimit) {
+    runModel = false
+    reply.say = "You've reached today's limit for coach questions. The lessons still work, and the limit resets tomorrow."
+    reply.limited = true
+}
+
+var out = null
+if (runModel) {
+    UPSERT CoachUsage(key: usageKey, user: Context.username(), day: day, turns: used + 1)
+
+    // Transcript: last 12 entries, replayed as plain text so no raw tool calls are ever stored or replayed.
+    var transcriptLines = []
+    if (request.history != null) {
+        var history = request.history
+        var from = 0
+        if (history.size() > 12) {
+            from = history.size() - 12
+        }
+        for (i in range(from, history.size(), 1)) {
+            var h = history[i]
+            var text = h.text
+            if (text != null) {
+                if (text.length() > 1500) {
+                    text = text.substring(0, 1500) + "..."
+                }
+                transcriptLines = transcriptLines + [h.role + ": " + text]
             }
         }
-        reply.say = texts.join("\n")
+    }
+    var snapshotText = "{}"
+    if (request.snapshot != null) {
+        snapshotText = stringify(request.snapshot)
+    }
+    if (snapshotText.length() > 12000) {
+        snapshotText = snapshotText.substring(0, 12000) + "...(truncated)"
+    }
+    var human = "<ide_snapshot>\n" + snapshotText + "\n</ide_snapshot>\n"
+    if (request.lesson != null) {
+        human = human + "<lesson>\n" + stringify(request.lesson) + "\n</lesson>\n"
+    }
+    if (mode == "copilot") {
+        var scopeText = "[]"
+        if (request.scope != null) {
+            scopeText = stringify(request.scope)
+        }
+        human = human + "<scope>\n" + scopeText + "\n</scope>\n"
+    }
+    human = human + "<transcript>\n" + transcriptLines.join("\n") + "\n</transcript>\n"
+    human = human + "<learner_message>\n" + message + "\n</learner_message>"
+
+    var messages = [
+        {type: "system", content: Coach.systemPrompt(mode)},
+        {type: "human", content: human}
+    ]
+    out = Coach.reason(input: messages)
+
+    // Find the respond call. Tool calls may sit on the message itself or in ars_properties depending on the runtime.
+    var calls = null
+    var isText = false
+    if (out != null) {
+        if (typeOf(out) == "String") {
+            isText = true
+        } else {
+            if (out.tool_calls != null) {
+                calls = out.tool_calls
+            } else if (out.ars_properties != null) {
+                if (out.ars_properties.tool_calls != null) {
+                    calls = out.ars_properties.tool_calls
+                }
+            }
+        }
+    }
+    var args = null
+    if (calls != null) {
+        for (tc in calls) {
+            if (tc.name == "respond") {
+                var a = tc.args
+                if (a == null) {
+                    a = tc.arguments
+                }
+                if (typeOf(a) == "String") {
+                    a = parse(a)
+                }
+                args = a
+            }
+        }
+    }
+    if (args != null) {
+        reply.say = args.say
+        if (args.cite != null) {
+            reply.cite = args.cite
+        }
+        if (args.coverage != null) {
+            reply.coverage = args.coverage
+        }
+        if (args.actions != null) {
+            reply.actions = args.actions
+        }
+        if (args.awaitResult == true) {
+            reply.awaitResult = true
+        }
+    } else if (isText) {
+        reply.say = out
+    } else if (out != null) {
+        var content = out.content
+        if (typeOf(content) == "String") {
+            reply.say = content
+        } else if (content != null) {
+            var texts = []
+            for (block in content) {
+                if (typeOf(block) == "String") {
+                    texts = texts + [block]
+                } else if (block.type == "text") {
+                    texts = texts + [block.text]
+                }
+            }
+            reply.say = texts.join("\n")
+        }
+    }
+
+    // The model can decline (stop_reason "refusal", empty content). Never leave the learner with a blank reply.
+    var stopReason = null
+    if (out != null) {
+        if (typeOf(out) != "String") {
+            if (out.response_metadata != null) {
+                stopReason = out.response_metadata.stop_reason
+            }
+        }
+    }
+    var blank = true
+    if (reply.say != null) {
+        if (reply.say.trim().length() > 0) {
+            blank = false
+        }
+    }
+    if (stopReason == "refusal" || blank) {
+        reply.say = "I can't help with that one. I can explain Vantiq features, point you to the right place in the IDE, or help with your current lesson step."
+        reply.actions = []
+        reply.coverage = "none"
+        reply.refused = (stopReason == "refusal")
     }
 }
 
-// The model can decline (stop_reason "refusal", empty content). Never leave the learner with a blank reply.
-var stopReason = null
-if (out != null) {
-    if (typeOf(out) != "String") {
-        if (out.response_metadata != null) {
-            stopReason = out.response_metadata.stop_reason
-        }
-    }
-}
-var blank = true
-if (reply.say != null) {
-    if (reply.say.trim().length() > 0) {
-        blank = false
-    }
-}
-if (stopReason == "refusal" || blank) {
-    reply.say = "I can't help with that one. I can explain Vantiq features, point you to the right place in the IDE, or help with your current lesson step."
-    reply.actions = []
-    reply.coverage = "none"
-    reply.refused = (stopReason == "refusal")
-}
-
-// Defense in depth: drop action types the current mode does not allow. The Coach Shell enforces this again.
-var allowed = ["highlight", "callout"]
-if (mode == "demonstrate") {
-    allowed = ["highlight", "callout", "click", "fill", "openResource"]
-} else if (mode == "copilot") {
-    allowed = ["highlight", "callout", "click", "fill", "openResource", "proposeChange"]
-}
-var kept = []
-var dropped = []
-for (act in reply.actions) {
-    var ok = false
-    if (act != null) {
-        if (allowed.includes(act.type)) {
-            ok = true
-        }
-    }
-    if (ok) {
-        kept = kept + [act]
-    } else {
-        dropped = dropped + [act]
-    }
-}
-reply.actions = kept
-if (dropped.size() > 0) {
-    reply.droppedActions = dropped
+// Defense in depth: drop what the mode, the lesson step or the scope does not allow. The Coach Shell enforces the same rules again.
+var screened = Coach.policy(reply.actions, mode, request.lesson, request.scope)
+reply.actions = screened.kept
+if (screened.dropped.size() > 0) {
+    reply.droppedActions = screened.dropped
 }
 
 // Log real learner questions to the KB question log; evaluation runs (sessionId "eval") stay out of it.

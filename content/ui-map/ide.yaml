@@ -279,6 +279,10 @@ anchors:
   dialog.namespace.filter:
     find: [{ ngModel: model.filterText, inModal: SwitchNamespaceController.js }]
     label: Search namespaces
+  dialog.namespace.pick:
+    find: [{ css: 'a[vn-click="onNamespaceSelected(obj.name)"]', named: "$1", inModal: SwitchNamespaceController.js }]
+    label: Namespace in the list
+    about: One namespace in the Change Namespace dialog, by name (switches to it)
 
   # ----- Design Model canvas (nodes are found by kind + resource name) -----
   dm.service:

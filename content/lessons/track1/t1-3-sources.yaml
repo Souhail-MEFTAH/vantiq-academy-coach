@@ -11,6 +11,8 @@ requires:
 reset:
   - { kind: sources, id: com.vantiq.engines.SpeedSensor }
   - { kind: sources, id: com.vantiq.engines.TemperatureSensor }
+# The co-pilot may change the tutorial project's resources during this lesson (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
 steps:
   - id: about
     title: What a source is

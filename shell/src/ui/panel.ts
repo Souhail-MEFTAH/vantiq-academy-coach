@@ -10,11 +10,15 @@ import type { Overlay } from '../bridge/overlay';
 import type { Actuator } from '../bridge/actuator';
 import type { Sensor } from '../bridge/sensor';
 import type { Platform } from '../bridge/platform';
-import type { CoachClient } from '../coach/client';
+import type { AcademyConfig, CoachClient, Turn } from '../coach/client';
 import { renderMarkdown } from './markdown';
 import { ACADEMY_NS, STORAGE_PREFIX } from '../config';
+import { screen, type CoachMode } from '../copilot/policy';
+import type { Copilot, Proposal } from '../copilot/apply';
+import { diffStats, hunks, lineDiff } from '../copilot/diff';
 
-export type Mode = 'guide' | 'demonstrate';
+export type Mode = CoachMode;
+const CONSENT_KEY = `${STORAGE_PREFIX}.copilotConsent`;
 
 export interface Gate {
   kind: 'loading' | 'login' | 'unreachable' | 'namespace' | 'notDeveloper';
@@ -47,12 +51,16 @@ export interface PanelDeps {
   sensor: Sensor;
   platform: Platform;
   coach: CoachClient;
+  copilot: Copilot;
   vars: Record<string, string>;
   reloadIde: () => void;
 }
 
 export class Panel {
   mode: Mode = (localStorage.getItem(`${STORAGE_PREFIX}.mode`) as Mode) || 'guide';
+  config: AcademyConfig | null = null;
+  private consenting = false;
+  private copilotSeg: HTMLElement | null = null;
   private gate: Gate | null = { kind: 'loading' };
   private gateEl: HTMLElement;
   private mainEl: HTMLElement;
@@ -66,6 +74,8 @@ export class Panel {
   private confirming: null | (() => void) = null;
 
   constructor(private root: HTMLElement, private d: PanelDeps) {
+    // Co-pilot needs the learner's consent and the administrator's switch (checked again in setConfig).
+    if (this.mode === 'copilot' && !localStorage.getItem(CONSENT_KEY)) this.mode = 'demonstrate';
     this.gateEl = h('section', { class: 'ac-gate' });
     this.mainEl = h('section', { class: 'ac-main' });
     this.chatLog = h('div', { class: 'ac-chat-log', 'aria-live': 'polite' });
@@ -97,6 +107,8 @@ export class Panel {
   private header(): HTMLElement {
     const seg = (m: Mode, label: string, title: string) =>
       h('button', { class: `ac-seg${this.mode === m ? ' on' : ''}`, 'data-mode': m, title, onclick: () => this.setMode(m) }, label);
+    this.copilotSeg = seg('copilot', 'Co-pilot', 'The coach may also propose changes to your resources; you approve each one');
+    this.copilotSeg.hidden = true;
     return h(
       'header',
       { class: 'ac-head' },
@@ -106,15 +118,77 @@ export class Panel {
         { class: 'ac-modes', role: 'group', 'aria-label': 'Coach mode' },
         seg('guide', 'Guide', 'The coach points; you do every click'),
         seg('demonstrate', 'Show me', 'The coach may click and type in the IDE to demonstrate a step'),
+        this.copilotSeg,
       ),
       h('button', { class: 'ac-icon', title: 'Collapse the coach', onclick: () => document.body.classList.toggle('ac-collapsed') }, '⇥'),
     );
   }
 
+  private copilotAvailable(): boolean {
+    return !!this.config && this.config.llmEnabled && this.config.copilotEnabled;
+  }
+
   private setMode(m: Mode): void {
+    if (m === 'copilot' && !this.copilotAvailable()) return;
+    if (m === 'copilot' && !localStorage.getItem(CONSENT_KEY)) {
+      this.consenting = true;
+      this.renderMain(this.d.engine.view());
+      return;
+    }
+    this.consenting = false;
     this.mode = m;
     localStorage.setItem(`${STORAGE_PREFIX}.mode`, m);
     this.root.querySelectorAll('.ac-seg').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.mode === m));
+    this.renderMain(this.d.engine.view());
+  }
+
+  /** Academy settings from the server: hide Co-pilot when it is off, disable chat when the AI coach is off. */
+  setConfig(cfg: AcademyConfig): void {
+    this.config = cfg;
+    if (this.copilotSeg) this.copilotSeg.hidden = !this.copilotAvailable();
+    if (this.mode === 'copilot' && !this.copilotAvailable()) this.setMode('demonstrate');
+    this.renderChatAvailability();
+  }
+
+  private consentCard(): HTMLElement {
+    return h(
+      'div',
+      { class: 'ac-card ac-consent' },
+      h('h3', {}, 'Turn on Co-pilot?'),
+      h(
+        'div',
+        {
+          html: renderMarkdown(
+            [
+              'In Co-pilot mode the coach can also **propose changes to your own resources**, for example fixing a procedure that does not compile.',
+              '',
+              '- You see every change as a diff, and nothing is written until you click **Apply**. You can undo an applied change.',
+              `- The coach can only change resources named \`${this.d.vars.learnerPkg}.*\` and those of the lesson you are in, never the Academy itself, secrets or users.`,
+              '- Every change you apply or reject is logged in this namespace.',
+              '- To answer you, your question, what the IDE shows and the resources the coach looks at are sent to Anthropic’s Claude model.',
+            ].join('\n'),
+          ),
+        },
+      ),
+      h(
+        'div',
+        { class: 'ac-row' },
+        h('button', { class: 'ac-btn ac-primary', onclick: () => {
+          localStorage.setItem(CONSENT_KEY, new Date().toISOString());
+          this.setMode('copilot');
+        } }, 'Turn on Co-pilot'),
+        h('button', { class: 'ac-btn', onclick: () => {
+          this.consenting = false;
+          this.renderMain(this.d.engine.view());
+        } }, 'Not now'),
+      ),
+    );
+  }
+
+  /** Resource names the co-pilot may change right now: the learner's package plus the active lesson's. */
+  scope(): string[] {
+    const l = this.d.engine.view().lesson;
+    return [`${this.d.vars.learnerPkg}.*`, ...(l?.writes || []).map((w) => expand(w, this.d.vars))];
   }
 
   setGate(g: Gate | null): void {
@@ -156,16 +230,30 @@ export class Panel {
           { class: 'ac-card' },
           h('h3', {}, 'Switch namespace'),
           h('p', { html: renderMarkdown(`The Academy is installed in **${ACADEMY_NS}**, and your IDE is in **${g.ns || 'another namespace'}**. Click the namespace name in the top-right corner of the IDE (highlighted) and switch to **${ACADEMY_NS}**.`) }),
+          h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', onclick: () => void this.switchNamespace() }, 'Switch for me')),
         );
       case 'notDeveloper':
         return h('div', { class: 'ac-card' }, h('h3', {}, 'Developer access needed'), h('p', {}, `You can read this namespace but not create resources in it. Ask an administrator of ${ACADEMY_NS} to give you Developer access.`));
     }
   }
 
+  /** Open the IDE's Change Namespace dialog and pick the Academy namespace, the way the learner would. */
+  private async switchNamespace(): Promise<void> {
+    const run = (a: UiAction) => this.d.actuator.run(a);
+    let r = await run({ type: 'click', target: 'nav.namespace' });
+    if (r.ok) r = await run({ type: 'fill', target: 'dialog.namespace.filter', value: ACADEMY_NS });
+    if (r.ok) {
+      await sleep(500);
+      r = await run({ type: 'click', target: `dialog.namespace.pick:${ACADEMY_NS}` });
+    }
+    if (!r.ok) this.d.overlay.toast(`I couldn't switch for you (${r.error}). Pick ${ACADEMY_NS} in the Change Namespace dialog.`);
+  }
+
   // ----- lessons -----
 
   private renderMain(v: EngineView): void {
     this.mainEl.replaceChildren(v.lesson ? this.lessonView(v) : this.homeView(v));
+    if (this.consenting) this.mainEl.prepend(this.consentCard());
     if (!v.lesson) {
       if (this.lastSpotStep && !this.gate) this.d.overlay.clear();
       this.lastSpotStep = '';
@@ -278,7 +366,7 @@ export class Panel {
       h(
         'div',
         { class: 'ac-row' },
-        canShow ? h('button', { class: 'ac-btn', disabled: !!this.gate || this.busy, onclick: () => void this.showMe(step) }, this.mode === 'demonstrate' ? 'Show me (do it)' : 'Show me where') : null,
+        canShow ? h('button', { class: 'ac-btn', disabled: !!this.gate || this.busy, onclick: () => void this.showMe(step) }, this.mode !== 'guide' ? 'Show me (do it)' : 'Show me where') : null,
         step.hints?.length && v.hintLevel < step.hints.length ? h('button', { class: 'ac-btn', onclick: () => this.d.engine.hint() }, 'Hint') : null,
         h('span', { class: 'ac-grow' }),
         v.index > 0 ? h('button', { class: 'ac-btn ac-ghost', onclick: () => this.d.engine.back() }, 'Back') : null,
@@ -369,12 +457,99 @@ export class Panel {
     for (const t of hist) {
       if (t.role === 'observed') continue;
       if (t.role === 'learner') this.chatLog.append(h('div', { class: 'ac-msg me' }, t.text));
-      else
+      else {
         this.chatLog.append(
           h('div', { class: 'ac-msg coach' }, h('div', { html: renderMarkdown(t.text) }), t.cite?.length ? h('div', { class: 'ac-sources' }, 'Sources: ', ...t.cite.map((u) => h('span', { class: 'ac-chip', title: u }, u.split('/').pop() || u))) : null),
         );
+        for (const p of t.proposals || []) this.chatLog.append(this.proposalCard(p));
+      }
     }
     this.chatLog.scrollTop = this.chatLog.scrollHeight;
+  }
+
+  // ----- co-pilot proposals -----
+
+  private proposalCard(p: Proposal): HTMLElement {
+    const a = p.action;
+    const op = a.op || 'update';
+    const verb = op === 'create' ? 'Create' : op === 'delete' ? 'Delete' : 'Change';
+    const card = h(
+      'div',
+      { class: `ac-proposal ${p.status}` },
+      h('div', { class: 'ac-proposal-head' }, h('span', { class: `ac-pill op-${op}` }, verb), h('code', { title: a.resource }, a.id || '?'), h('span', { class: 'ac-meta' }, a.resource || '')),
+      a.summary ? h('div', { class: 'ac-proposal-sum', html: renderMarkdown(a.summary) }) : null,
+    );
+    if (p.prepared && op !== 'delete') {
+      const lines = lineDiff(p.before || '', p.after || '');
+      if (lines) {
+        const shown = hunks(lines);
+        const st = diffStats(lines);
+        const pre = h('pre', { class: 'ac-diff' });
+        for (const l of shown) pre.append(h('div', { class: l.kind === '+' ? 'add' : l.kind === '-' ? 'del' : l.kind === '…' ? 'gap' : 'ctx' }, `${l.kind === '…' ? '  ' : `${l.kind} `}${l.text}`));
+        card.append(h('div', { class: 'ac-meta' }, p.before ? `+${st.added} −${st.removed} lines` : 'New resource'), pre);
+      } else card.append(h('pre', { class: 'ac-diff' }, p.after || ''));
+    } else if (!p.prepared && p.status === 'pending' && !p.message) card.append(h('div', { class: 'ac-meta' }, 'Loading the current version…'));
+    const statusText: Record<string, string> = { applying: 'Applying…', applied: 'Applied ✓', rejected: 'Rejected', failed: 'Not applied', blocked: 'Blocked', undone: 'Undone' };
+    if (p.status !== 'pending') card.append(h('div', { class: `ac-proposal-status ${p.status}` }, statusText[p.status] || p.status));
+    if (p.message) card.append(h('div', { class: 'ac-proposal-msg' }, p.message));
+    if (p.compileErrors?.length && p.status === 'applied') card.append(h('ul', { class: 'ac-proposal-errs' }, ...p.compileErrors.map((e) => h('li', {}, e))));
+    const locked = !!this.gate || this.busy;
+    if (p.status === 'pending')
+      card.append(
+        h(
+          'div',
+          { class: 'ac-row' },
+          h('button', { class: `ac-btn ${op === 'delete' ? 'ac-danger' : 'ac-primary'}`, disabled: locked || !p.prepared, onclick: () => void this.applyProposal(p) }, op === 'delete' ? 'Delete' : 'Apply'),
+          h('button', { class: 'ac-btn', disabled: locked, onclick: () => this.rejectProposal(p) }, 'Reject'),
+        ),
+      );
+    if (p.status === 'applied') card.append(h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-ghost', disabled: locked, onclick: () => void this.undoProposal(p) }, 'Undo')));
+    return card;
+  }
+
+  /** Tell the coach what happened, so its next turn knows (replayed as an "observed" transcript line). */
+  private observe(p: Proposal, what: string): void {
+    const errs = p.compileErrors?.length ? ` Remaining compile errors: ${p.compileErrors.join('; ')}.` : '';
+    this.d.coach.add({ role: 'observed', text: `Learner ${what} the proposed ${p.action.op || 'update'} of ${p.action.resource} ${p.action.id}.${p.message ? ` ${p.message}` : ''}${errs}` });
+  }
+
+  private async applyProposal(p: Proposal): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    this.renderChat();
+    try {
+      await this.d.copilot.apply(p, this.scope());
+    } finally {
+      this.busy = false;
+      this.d.coach.save();
+      if (p.status === 'applied' || p.status === 'failed' || p.status === 'blocked') this.observe(p, p.status === 'applied' ? 'applied' : `tried to apply (${p.status})`);
+      if (p.message) this.d.overlay.toast(p.message);
+      this.renderChat();
+      this.renderChatAvailability();
+    }
+  }
+
+  private rejectProposal(p: Proposal): void {
+    this.d.copilot.reject(p);
+    this.d.coach.save();
+    this.observe(p, 'rejected');
+    this.renderChat();
+  }
+
+  private async undoProposal(p: Proposal): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    this.renderChat();
+    try {
+      await this.d.copilot.undo(p, this.scope());
+    } finally {
+      this.busy = false;
+      this.d.coach.save();
+      if (p.status === 'undone') this.observe(p, 'undid');
+      if (p.message) this.d.overlay.toast(p.message);
+      this.renderChat();
+      this.renderChatAvailability();
+    }
   }
 
   private clearChat(): void {
@@ -384,17 +559,23 @@ export class Panel {
 
   private renderChatAvailability(): void {
     const s = this.d.sensor.state;
-    const ok = s.frame === 'ready' && s.namespace === ACADEMY_NS;
+    const off = this.config?.llmEnabled === false;
+    const ok = s.frame === 'ready' && s.namespace === ACADEMY_NS && !off;
     this.chatInput.disabled = !ok || this.busy;
     this.chatSend.disabled = !ok || this.busy;
-    this.chatNote.textContent = ok ? '' : s.frame !== 'ready' ? 'The coach is available once the IDE is signed in.' : `The coach runs in ${ACADEMY_NS}; switch the IDE there to chat.`;
+    this.chatNote.textContent = ok
+      ? ''
+      : s.frame !== 'ready'
+        ? 'The coach is available once the IDE is signed in.'
+        : s.namespace !== ACADEMY_NS
+          ? `The coach runs in ${ACADEMY_NS}; switch the IDE there to chat.`
+          : 'The AI coach is turned off by your administrator. The lessons still work.';
   }
 
-  private allowed(a: UiAction): boolean {
-    if (a.type === 'highlight' || a.type === 'callout') return true;
-    const step = this.d.engine.view().step;
-    if (step?.assist === 'none') return false;
-    return this.mode === 'demonstrate' && (a.type === 'click' || a.type === 'fill' || a.type === 'openResource');
+  /** Record a proposal that policy blocked (here or on the server), for the audit log. */
+  private auditBlocked(a: UiAction & { droppedBecause?: string }): void {
+    if (a.type !== 'proposeChange') return;
+    this.d.coach.recordAction({ op: a.op || '', kind: a.resource || '', resourceId: a.id || '', summary: a.summary, status: 'blocked', error: a.droppedBecause });
   }
 
   async send(text?: string): Promise<void> {
@@ -408,23 +589,43 @@ export class Panel {
     const thinking = h('div', { class: 'ac-msg coach thinking' }, h('div', { class: 'ac-spinner sm' }), 'Looking into it…');
     this.chatLog.append(thinking);
     this.chatLog.scrollTop = this.chatLog.scrollHeight;
+    // Everything in this exchange happens in the namespace it started in; a switch stops it.
+    const startNs = this.d.sensor.state.namespace;
     try {
       let msg = message;
       for (let hop = 0; hop < 3; hop++) {
         const v = this.d.engine.view();
-        const lesson = v.lesson && v.step ? { id: v.lesson.id, title: v.lesson.title, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), assist: v.step.assist || 'full', verified: v.status === 'verified' } : null;
-        const reply = await this.d.coach.turn(msg, this.d.sensor.snapshot({ mode: this.mode }), lesson, this.mode);
-        if (reply.say) this.d.coach.add({ role: 'coach', text: reply.say, cite: reply.cite });
+        const assist = v.step?.assist || 'full';
+        const lesson = v.lesson && v.step ? { id: v.lesson.id, title: v.lesson.title, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), assist, verified: v.status === 'verified' } : null;
+        const mode = this.mode;
+        const scope = this.scope();
+        const reply = await this.d.coach.turn(msg, this.d.sensor.snapshot({ mode }), lesson, mode, scope);
+        if (this.d.sensor.state.namespace !== startNs) {
+          this.d.coach.add({ role: 'coach', text: `You switched to ${this.d.sensor.state.namespace || 'another namespace'}, so I stopped here and changed nothing.` });
+          break;
+        }
+        // The server already screened the reply; screen again here with the same rules before anything runs.
+        const { kept, dropped } = screen(reply.actions, mode, lesson ? assist : undefined, scope);
+        for (const a of [...(reply.droppedActions || []), ...dropped]) this.auditBlocked(a);
+        const proposals: Proposal[] = kept
+          .filter((a) => a.type === 'proposeChange')
+          .map((a) => ({ pid: crypto.randomUUID(), action: a, ns: startNs, status: 'pending' }));
+        let turn: Turn | null = null;
+        if (reply.say || proposals.length) turn = this.d.coach.add({ role: 'coach', text: reply.say || 'Here is what I propose:', cite: reply.cite, proposals: proposals.length ? proposals : undefined });
         this.renderChat();
         this.chatLog.append(thinking);
-        const did: string[] = [];
-        for (const a of reply.actions || []) {
-          if (!this.allowed(a)) {
-            did.push(`${a.type} ${a.target || ''}: not allowed in ${this.mode} mode`);
-            continue;
-          }
+        const did: string[] = [...dropped, ...(reply.droppedActions || [])].map((a) => `${a.type} ${a.target || a.id || ''}: blocked (${a.droppedBecause})`);
+        for (const a of kept) {
+          if (a.type === 'proposeChange') continue;
           const r = await this.d.actuator.run(a);
-          did.push(`${a.type} ${a.target || ''}: ${r.ok ? 'done' : r.error}`);
+          did.push(`${a.type} ${a.target || a.id || ''}: ${r.ok ? 'done' : r.error}`);
+        }
+        if (proposals.length) {
+          await Promise.all(proposals.map((p) => this.d.copilot.prepare(p)));
+          this.d.coach.save();
+          this.renderChat();
+          this.chatLog.append(thinking);
+          if (turn) did.push(`${proposals.length} change(s) shown to the learner for approval`);
         }
         if (!reply.awaitResult || hop === 2) break;
         await sleep(600);

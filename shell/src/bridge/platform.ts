@@ -21,12 +21,13 @@ export class Platform {
     if (!ns) throw new PlatformError('The IDE has no current namespace yet', 409, null);
     const url = new URL(`/api/v1/${path}`, location.origin);
     for (const [k, v] of Object.entries(query || {})) url.searchParams.set(k, v);
+    const isText = typeof body === 'string';
     const res = await fetch(url.toString(), {
       method,
       credentials: 'omit',
       // Same headers the IDE sends: without X-Target-Namespace the token targets the home namespace.
-      headers: { Authorization: `Bearer ${token}`, 'X-Target-Namespace': ns, 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { Authorization: `Bearer ${token}`, 'X-Target-Namespace': ns, 'Content-Type': isText ? 'text/plain' : 'application/json' },
+      body: body === undefined ? undefined : isText ? body : JSON.stringify(body),
     });
     const text = await res.text();
     let parsed: unknown = null;
@@ -43,9 +44,9 @@ export class Platform {
   }
 
   /** One resource instance, or null when it does not exist. */
-  async get(kind: string, id: string): Promise<any | null> {
+  async get(kind: string, id: string, namespace?: string): Promise<any | null> {
     try {
-      return await this.req('GET', `resources/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`);
+      return await this.req('GET', `resources/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, undefined, undefined, namespace);
     } catch (e) {
       if (e instanceof PlatformError && (e.status === 404 || (e.status === 400 && /not be found|not found/i.test(e.message)))) return null;
       throw e;
@@ -57,10 +58,27 @@ export class Platform {
     return this.req('POST', `resources/procedures/${procedure}`, params, undefined, namespace);
   }
 
+  /** Writes target `ns` explicitly, and only while the IDE is still in `ns`. */
+  private guard(ns: string, verb: string): void {
+    const now = this.frame.namespace();
+    if (!ns || now !== ns) throw new PlatformError(`The IDE switched to ${now || 'another namespace'}; nothing was ${verb}`, 409, null);
+  }
+
   /** Delete one resource instance in the namespace the IDE is in now, and only there. */
-  remove(kind: string, id: string, expectNamespace: string): Promise<any> {
-    const ns = this.frame.namespace();
-    if (ns !== expectNamespace) return Promise.reject(new PlatformError(`The IDE switched to ${ns}; nothing was deleted`, 409, null));
-    return this.req('DELETE', `resources/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, undefined, undefined, ns);
+  async remove(kind: string, id: string, expectNamespace: string): Promise<any> {
+    this.guard(expectNamespace, 'deleted');
+    return this.req('DELETE', `resources/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, undefined, undefined, expectNamespace);
+  }
+
+  /** Create or replace a resource from its JSON definition. */
+  async upsert(kind: string, definition: unknown, expectNamespace: string): Promise<any> {
+    this.guard(expectNamespace, 'changed');
+    return this.req('POST', `resources/${encodeURIComponent(kind)}`, definition, { upsert: 'true' }, expectNamespace);
+  }
+
+  /** Create or replace a procedure from its VAIL source (the server compiles it and records vailErrors). */
+  async saveProcedure(script: string, expectNamespace: string): Promise<any> {
+    this.guard(expectNamespace, 'changed');
+    return this.req('POST', 'resources/procedures', script, { upsert: 'true' }, expectNamespace);
   }
 }

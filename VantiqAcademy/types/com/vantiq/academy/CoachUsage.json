@@ -1,0 +1,36 @@
+{
+  "role": "standard",
+  "ars_relationships": [],
+  "ars_version": 1,
+  "userAccessLevel": "ars_readOnly",
+  "indexes": [
+    {
+      "keys": [
+        "key"
+      ],
+      "options": {
+        "unique": true
+      }
+    }
+  ],
+  "name": "com.vantiq.academy.CoachUsage",
+  "naturalKey": [
+    "key"
+  ],
+  "adminAccessLevel": "ars_readWrite",
+  "properties": {
+    "key": {
+      "type": "String",
+      "required": true
+    },
+    "user": {
+      "type": "String"
+    },
+    "day": {
+      "type": "String"
+    },
+    "turns": {
+      "type": "Integer"
+    }
+  }
+}

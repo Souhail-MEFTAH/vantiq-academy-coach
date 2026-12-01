@@ -1,0 +1,26 @@
+// Append one co-pilot action to the audit log: a change the coach proposed and what the learner did with it
+// (applied, rejected, blocked by policy, or failed). Called by the Coach Shell; the user and time are taken from the server.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Coach.recordAction(action Object REQUIRED DESCRIPTION "{op, kind, resourceId, summary, status, error, sessionId}"): Object
+
+var statuses = ["applied", "rejected", "blocked", "failed"]
+var status = "failed"
+if (statuses.includes(action.status)) {
+    status = action.status
+}
+var summary = action.summary
+if (summary != null) {
+    if (summary.length() > 500) {
+        summary = summary.substring(0, 500)
+    }
+}
+var err = action.error
+if (err != null) {
+    if (err.length() > 500) {
+        err = err.substring(0, 500)
+    }
+}
+INSERT CoachAction(at: now(), user: Context.username(), namespace: Context.namespace(), sessionId: action.sessionId,
+                   op: action.op, kind: action.kind, resourceId: action.resourceId, summary: summary, status: status, error: err)
+return {recorded: true, status: status}

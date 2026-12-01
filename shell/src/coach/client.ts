@@ -1,10 +1,12 @@
 /**
  * Coach client: one stateless call to Coach.turn per learner message. The browser keeps the
- * transcript and replays it as plain text (said / did / observed).
+ * transcript and replays it as plain text (said / did / observed). Co-pilot proposals live on the
+ * coach turn that made them, so the cards survive a reload of the page.
  */
 import { ACADEMY_NS, COACH_PROC, STORAGE_PREFIX } from '../config';
 import type { Platform } from '../bridge/platform';
 import type { UiAction } from '../types';
+import type { AuditEntry, Proposal } from '../copilot/apply';
 
 export interface CoachReply {
   say: string | null;
@@ -13,13 +15,23 @@ export interface CoachReply {
   actions: UiAction[];
   awaitResult: boolean;
   latencyMs?: number;
-  droppedActions?: UiAction[];
+  droppedActions?: (UiAction & { droppedBecause?: string })[];
+  mode?: string;
+  disabled?: boolean;
+  limited?: boolean;
+}
+
+export interface AcademyConfig {
+  llmEnabled: boolean;
+  copilotEnabled: boolean;
+  dailyTurnLimit: number;
 }
 
 export interface Turn {
   role: 'learner' | 'coach' | 'observed';
   text: string;
   cite?: string[];
+  proposals?: Proposal[];
   at: number;
 }
 
@@ -35,21 +47,27 @@ export class CoachClient {
   }
 
   bind(ns: string, user: string): void {
-    this.key = `${STORAGE_PREFIX}.chat.${ns}.${user}`;
+    const key = `${STORAGE_PREFIX}.chat.${ns}.${user}`;
+    if (key === this.key) return;
+    this.key = key;
     try {
       this.history = JSON.parse(sessionStorage.getItem(this.key) || '[]');
     } catch {
       this.history = [];
     }
+    // A proposal that was mid-apply when the page went away is shown as failed, never re-run.
+    for (const t of this.history) for (const p of t.proposals || []) if (p.status === 'applying') Object.assign(p, { status: 'failed', message: 'The page was reloaded while this was being applied. Check the resource in the IDE.' });
   }
 
-  private save(): void {
+  save(): void {
     if (this.key) sessionStorage.setItem(this.key, JSON.stringify(this.history.slice(-40)));
   }
 
-  add(t: Omit<Turn, 'at'>): void {
-    this.history.push({ ...t, at: Date.now() });
+  add(t: Omit<Turn, 'at'>): Turn {
+    const turn = { ...t, at: Date.now() };
+    this.history.push(turn);
     this.save();
+    return turn;
   }
 
   clear(): void {
@@ -57,9 +75,18 @@ export class CoachClient {
     this.save();
   }
 
-  async turn(message: string, snapshot: Record<string, unknown>, lesson: unknown, mode: string): Promise<CoachReply> {
+  async turn(message: string, snapshot: Record<string, unknown>, lesson: unknown, mode: string, scope: string[]): Promise<CoachReply> {
     const history = this.history.slice(-12).map((h) => ({ role: h.role, text: h.text }));
-    const request = { message, history, snapshot, lesson, mode, sessionId: this.sessionId };
+    const request = { message, history, snapshot, lesson, mode, scope, sessionId: this.sessionId };
     return (await this.platform.execute(COACH_PROC, { request }, ACADEMY_NS || undefined)) as CoachReply;
+  }
+
+  async config(): Promise<AcademyConfig> {
+    return (await this.platform.execute('com.vantiq.academy.Coach.config', {}, ACADEMY_NS || undefined)) as AcademyConfig;
+  }
+
+  /** Audit log entry for a co-pilot action. Best effort: a logging failure never blocks the learner. */
+  recordAction(e: AuditEntry): void {
+    this.platform.execute('com.vantiq.academy.Coach.recordAction', { action: { ...e, sessionId: this.sessionId } }, ACADEMY_NS || undefined).catch(() => undefined);
   }
 }

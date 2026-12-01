@@ -1,0 +1,151 @@
+// Screen the coach's actions against the mode, the lesson step and the write scope. Returns {kept, dropped}; each dropped action carries droppedBecause.
+// Coach.turn applies it to every reply, and the Coach Shell applies the same rules again before anything runs. Pure function: reads and writes nothing.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Coach.policy(actions Object Array, mode String, lesson Object, scope String Array): Object
+
+var allowed = ["highlight", "callout"]
+if (mode == "demonstrate") {
+    allowed = ["highlight", "callout", "click", "fill", "openResource"]
+} else if (mode == "copilot") {
+    allowed = ["highlight", "callout", "click", "fill", "openResource", "proposeChange"]
+}
+var assessment = false
+if (lesson != null) {
+    if (lesson.assist == "none") {
+        assessment = true
+        allowed = ["highlight", "callout"]
+    }
+}
+var writeKinds = ["procedures", "services", "types", "sources", "collaborationtypes", "clients", "designmodels", "rules"]
+var ops = ["create", "update", "delete"]
+var patterns = []
+if (scope != null) {
+    patterns = scope
+}
+var list = []
+if (actions != null) {
+    list = actions
+}
+var kept = []
+var dropped = []
+var proposals = 0
+for (act in list) {
+    var why = null
+    if (act == null) {
+        why = "empty action"
+    } else if (!allowed.includes(act.type)) {
+        why = act.type + " is not allowed in " + mode + " mode"
+        if (assessment) {
+            why = "this step is an assessment"
+        }
+    } else if (act.type == "proposeChange") {
+        var id = act.id
+        var idOk = false
+        if (typeOf(id) == "String") {
+            if (id.length() > 0 && id.length() <= 200 && id.indexOf("*") < 0 && id.indexOf("/") < 0) {
+                idOk = true
+            }
+        }
+        var inScope = false
+        if (idOk) {
+            for (pattern in patterns) {
+                if (typeOf(pattern) == "String") {
+                    if (pattern.endsWith(".*")) {
+                        if (id.startsWith(pattern.substring(0, pattern.length() - 1))) {
+                            inScope = true
+                        }
+                    } else if (id == pattern) {
+                        inScope = true
+                    }
+                }
+            }
+        }
+        var isObj = false
+        var defName = null
+        var secretRef = false
+        var script = null
+        if (act.definition != null) {
+            if (typeOf(act.definition) == "Object") {
+                isObj = true
+                defName = act.definition.name
+                script = act.definition.script
+                secretRef = stringify(act.definition).toLowerCase().indexOf("@secrets(") >= 0
+            }
+        }
+        // The procedure a script really declares: first PROCEDURE outside a // line, qualified by the package line.
+        var declared = null
+        if (typeOf(script) == "String") {
+            var pkg = null
+            var decl = null
+            for (raw in script.split("\n")) {
+                var t = raw.trim()
+                if (pkg == null && t.startsWith("package ")) {
+                    pkg = t.substring(8).trim()
+                }
+                if (decl == null && !t.startsWith("//")) {
+                    var p = t.indexOf("PROCEDURE ")
+                    if (p >= 0) {
+                        var rest = t.substring(p + 10)
+                        var paren = rest.indexOf("(")
+                        if (paren > 0) {
+                            decl = rest.substring(0, paren).trim()
+                        }
+                    }
+                }
+            }
+            if (decl != null) {
+                declared = decl
+                if (pkg != null) {
+                    if (!decl.startsWith(pkg + ".")) {
+                        declared = pkg + "." + decl
+                    }
+                }
+            }
+        }
+        var defWhy = null
+        if (act.op != "delete") {
+            if (!isObj) {
+                defWhy = "proposal has no definition"
+            } else if (secretRef) {
+                defWhy = "definition references a secret"
+            } else if (act.resource == "procedures") {
+                if (typeOf(script) != "String") {
+                    defWhy = "procedure proposal has no script"
+                } else if (declared != id) {
+                    defWhy = "the script declares a different procedure than the id"
+                }
+            } else if (defName != id) {
+                defWhy = "definition name does not match the id"
+            }
+        }
+        if (!ops.includes(act.op)) {
+            why = "unknown operation " + act.op
+        } else if (!writeKinds.includes(act.resource)) {
+            why = "resource kind " + act.resource + " cannot be changed by the coach"
+        } else if (!idOk) {
+            why = "proposal has no valid id"
+        } else if (id.startsWith("com.vantiq.academy.")) {
+            why = "the Academy's own resources cannot be changed"
+        } else if (!inScope) {
+            why = id + " is outside what this lesson may change"
+        } else if (defWhy != null) {
+            why = defWhy
+        } else if (proposals >= 2) {
+            why = "at most 2 proposals per turn"
+        } else {
+            proposals = proposals + 1
+        }
+    }
+    if (why == null) {
+        kept = kept + [act]
+    } else {
+        var d = {}
+        if (act != null) {
+            d = Object.clone(act)
+        }
+        d.droppedBecause = why
+        dropped = dropped + [d]
+    }
+}
+return {kept: kept, dropped: dropped}

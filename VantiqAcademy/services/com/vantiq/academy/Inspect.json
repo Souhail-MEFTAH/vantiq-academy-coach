@@ -1,0 +1,78 @@
+{
+  "name": "com.vantiq.academy.Inspect",
+  "ars_properties": {},
+  "active": true,
+  "replicationFactor": 1,
+  "isAgent": false,
+  "ars_version": 2,
+  "agentFrameworkVersion": "1.1",
+  "interface": [
+    {
+      "name": "list",
+      "description": "List the names of the learner's resources of one kind whose name starts with a prefix, e.g. kind \"procedures\", prefix \"com.vantiq.engines\".\n Use it to find what exists before inspecting or proposing a change. At most 50 names.",
+      "parameters": [
+        {
+          "name": "kind",
+          "type": "String",
+          "multi": false,
+          "required": true,
+          "description": "procedures, services, types, sources, collaborationtypes, clients, designmodels or rules"
+        },
+        {
+          "name": "prefix",
+          "type": "String",
+          "multi": false,
+          "required": false,
+          "description": "Name prefix, e.g. com.vantiq.engines or my.app"
+        }
+      ],
+      "returnType": {
+        "type": "String",
+        "multi": true
+      }
+    },
+    {
+      "name": "problems",
+      "description": "List what is broken in this namespace right now: resources that fail to compile (procedures, services, rules, event handlers)\n and the most recent runtime errors (last 24 hours). Use this first when the learner says something doesn't work, then Inspect.resource on the culprit.",
+      "parameters": [
+        {
+          "name": "namePrefix",
+          "type": "String",
+          "multi": false,
+          "required": false,
+          "description": "Only report resources whose name starts with this, e.g. com.vantiq.engines; omit for all"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "resource",
+      "description": "Read the current definition of one of the learner's resources so you can explain it or propose a fix.\n kind is one of: procedures, services, types, sources, collaborationtypes (visual event handlers), clients, designmodels, rules.\n id is the full name, e.g. com.vantiq.engines.EngineMonitor or my.app.Calc.add for a procedure. Credentials in sources are hidden.",
+      "parameters": [
+        {
+          "name": "kind",
+          "type": "String",
+          "multi": false,
+          "required": true,
+          "description": "procedures, services, types, sources, collaborationtypes, clients, designmodels or rules"
+        },
+        {
+          "name": "id",
+          "type": "String",
+          "multi": false,
+          "required": true,
+          "description": "Full resource name; for a procedure, <service>.<procedure>"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    }
+  ],
+  "hasExplicitInterface": true,
+  "ars_relationships": []
+}

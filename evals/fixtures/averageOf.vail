@@ -1,0 +1,12 @@
+// Average of a list of sensor readings, rounded to two decimals. Seeded with a JavaScript habit
+// (`let`) that VAIL does not accept, for the co-pilot repair test.
+package my.souhail
+
+PROCEDURE averageOf(values Real Array): Real
+
+let total = 0
+for (v in values) {
+    total = total + v
+}
+var avg = total / values.size()
+return avg.round(2)

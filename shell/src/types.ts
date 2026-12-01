@@ -63,6 +63,7 @@ export interface UiAction {
   value?: string;
   resource?: string;
   id?: string;
+  op?: string; // proposeChange: create | update | delete
   summary?: string;
   definition?: unknown;
 }
@@ -89,6 +90,7 @@ export interface Lesson {
   sources?: string[];
   requires?: { project?: boolean; developer?: boolean };
   reset?: ResourceCheck[]; // resources this lesson creates, deleted by "Reset lesson"
+  writes?: string[]; // resource names (exact or "prefix.*") the co-pilot may change during this lesson, besides ${learnerPkg}.*
   steps: Step[];
 }
 

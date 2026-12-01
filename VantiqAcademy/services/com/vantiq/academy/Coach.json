@@ -3,6 +3,53 @@
   "description": "Vantiq Academy coach: one stateless turn per learner message. Reads the IDE snapshot, consults the Vantiq KB through com.vantiq.academy.Kb, and returns a reply with citations and UI actions for the Coach Shell to execute.",
   "interface": [
     {
+      "name": "config",
+      "description": "Academy settings the Coach Shell reads at start-up: whether the AI coach and co-pilot mode are on, and the daily per-learner turn limit.\n An administrator changes them by editing the AcademyConfig record with id \"default\".",
+      "parameters": [],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "policy",
+      "description": "Screen the coach's actions against the mode, the lesson step and the write scope. Returns {kept, dropped}; each dropped action carries droppedBecause.\n Coach.turn applies it to every reply, and the Coach Shell applies the same rules again before anything runs. Pure function: reads and writes nothing.",
+      "parameters": [
+        {
+          "name": "actions",
+          "type": "Object",
+          "multi": true,
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "mode",
+          "type": "String",
+          "multi": false,
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "lesson",
+          "type": "Object",
+          "multi": false,
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "scope",
+          "type": "String",
+          "multi": true,
+          "required": false,
+          "description": ""
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
       "name": "reason",
       "description": "",
       "parameters": [
@@ -38,15 +85,32 @@
       "isSubscriberAdminRestricted": true
     },
     {
+      "name": "recordAction",
+      "description": "Append one co-pilot action to the audit log: a change the coach proposed and what the learner did with it\n (applied, rejected, blocked by policy, or failed). Called by the Coach Shell; the user and time are taken from the server.",
+      "parameters": [
+        {
+          "name": "action",
+          "type": "Object",
+          "multi": false,
+          "required": true,
+          "description": "{op, kind, resourceId, summary, status, error, sessionId}"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
       "name": "turn",
-      "description": "Run one coaching turn. The learner's message, the current IDE snapshot, the active lesson step and the recent transcript go to the coach model,\n which may consult the Vantiq knowledge base and returns {say, cite, coverage, actions, awaitResult} for the Coach Shell to show and perform.\n Stateless: the browser keeps the transcript and sends it back each turn.",
+      "description": "Run one coaching turn. The learner's message, the current IDE snapshot, the active lesson step and the recent transcript go to the coach model,\n which may consult the Vantiq knowledge base and inspect the learner's resources, and returns {say, cite, coverage, actions, awaitResult} for the Coach Shell.\n Stateless: the browser keeps the transcript and sends it back each turn. Co-pilot proposals outside the request's scope are dropped here as well as in the shell.",
       "parameters": [
         {
           "name": "request",
           "type": "Object",
           "multi": false,
           "required": true,
-          "description": "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, sessionId, debug}"
+          "description": "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], sessionId, debug}"
         }
       ],
       "returnType": {
@@ -58,7 +122,7 @@
   "active": true,
   "replicationFactor": 1,
   "isAgent": false,
-  "ars_version": 3,
+  "ars_version": 6,
   "agentFrameworkVersion": "1.1",
   "hasExplicitInterface": true,
   "ars_relationships": []

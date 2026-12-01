@@ -1,0 +1,20 @@
+// Academy settings the Coach Shell reads at start-up: whether the AI coach and co-pilot mode are on, and the daily per-learner turn limit.
+// An administrator changes them by editing the AcademyConfig record with id "default".
+package com.vantiq.academy
+
+STATELESS PROCEDURE Coach.config(): Object
+
+var result = {llmEnabled: true, copilotEnabled: true, dailyTurnLimit: 200}
+var c = SELECT ONE FROM AcademyConfig WHERE id == "default"
+if (c != null) {
+    if (c.llmEnabled != null) {
+        result.llmEnabled = c.llmEnabled
+    }
+    if (c.copilotEnabled != null) {
+        result.copilotEnabled = c.copilotEnabled
+    }
+    if (c.dailyTurnLimit != null) {
+        result.dailyTurnLimit = c.dailyTurnLimit
+    }
+}
+return result

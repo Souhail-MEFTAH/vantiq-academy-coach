@@ -108,6 +108,33 @@ code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; font-size: 12.
 .ac-chat-input { flex: 1; resize: none; border: 1px solid var(--ac-line); border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 13.5px; }
 .ac-status { padding: 5px 12px; font-size: 11px; color: var(--ac-muted); border-top: 1px solid var(--ac-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Co-pilot */
+.ac-consent { border-color: #b9d3f3; box-shadow: 0 0 0 3px rgba(31,111,209,.1); margin-bottom: 10px; }
+.ac-consent ul { padding-left: 18px; margin: 6px 0; }
+.ac-consent li { margin: 3px 0; line-height: 1.4; font-size: 13px; }
+.ac-proposal { margin: 6px 0 10px; padding: 9px 10px; border: 1px solid #b9d3f3; border-left: 4px solid var(--ac-blue); border-radius: 9px; background: #fff; font-size: 13px; }
+.ac-proposal.applied { border-left-color: var(--ac-green); }
+.ac-proposal.rejected, .ac-proposal.undone { border-left-color: #9aa7b4; opacity: .8; }
+.ac-proposal.failed, .ac-proposal.blocked { border-left-color: #c0392b; }
+.ac-proposal-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ac-proposal-head code { font-weight: 600; word-break: break-all; }
+.ac-pill.op-create { background: #e3f5eb; color: var(--ac-green); font-weight: 600; }
+.ac-pill.op-update { background: var(--ac-blue-soft); color: #22528c; font-weight: 600; }
+.ac-pill.op-delete { background: #fbe9e7; color: #c0392b; font-weight: 600; }
+.ac-proposal-sum p { margin: 5px 0; line-height: 1.4; }
+.ac-diff { margin: 6px 0 0; max-height: 260px; overflow: auto; background: #f7f9fb; border: 1px solid var(--ac-line); border-radius: 6px; padding: 4px 0; font: 11.5px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; }
+.ac-diff > div { padding: 0 8px; min-height: 1.45em; }
+.ac-diff .add { background: #e6f6ec; color: #155d34; }
+.ac-diff .del { background: #fdecea; color: #8e2a1f; }
+.ac-diff .gap { color: var(--ac-muted); font-style: italic; }
+.ac-proposal-status { margin-top: 7px; font-weight: 600; font-size: 12.5px; }
+.ac-proposal-status.applied { color: var(--ac-green); }
+.ac-proposal-status.failed, .ac-proposal-status.blocked { color: #c0392b; }
+.ac-proposal-status.rejected, .ac-proposal-status.undone, .ac-proposal-status.applying { color: var(--ac-muted); }
+.ac-proposal-msg { margin-top: 3px; color: var(--ac-ink); line-height: 1.4; }
+.ac-proposal-errs { margin: 4px 0 0; padding-left: 18px; color: #8e2a1f; font-size: 12px; }
+.ac-danger { background: #c0392b; border-color: #c0392b; color: #fff; }
+
 .ac-spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #d5dee8; border-top-color: var(--ac-blue); animation: ac-spin .8s linear infinite; margin: 6px auto; }
 .ac-spinner.sm { width: 14px; height: 14px; border-width: 2px; margin: 0; }
 @keyframes ac-spin { to { transform: rotate(360deg); } }

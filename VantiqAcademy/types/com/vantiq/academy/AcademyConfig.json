@@ -1,0 +1,39 @@
+{
+  "role": "standard",
+  "ars_relationships": [],
+  "ars_version": 1,
+  "userAccessLevel": "ars_readOnly",
+  "indexes": [
+    {
+      "keys": [
+        "id"
+      ],
+      "options": {
+        "unique": true
+      }
+    }
+  ],
+  "name": "com.vantiq.academy.AcademyConfig",
+  "naturalKey": [
+    "id"
+  ],
+  "adminAccessLevel": "ars_readWrite",
+  "properties": {
+    "id": {
+      "type": "String",
+      "required": true
+    },
+    "llmEnabled": {
+      "type": "Boolean",
+      "default": true
+    },
+    "copilotEnabled": {
+      "type": "Boolean",
+      "default": true
+    },
+    "dailyTurnLimit": {
+      "type": "Integer",
+      "default": 200
+    }
+  }
+}

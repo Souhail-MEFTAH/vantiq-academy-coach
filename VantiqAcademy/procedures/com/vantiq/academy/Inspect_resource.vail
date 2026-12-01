@@ -1,0 +1,53 @@
+// Read the current definition of one of the learner's resources so you can explain it or propose a fix.
+// kind is one of: procedures, services, types, sources, collaborationtypes (visual event handlers), clients, designmodels, rules.
+// id is the full name, e.g. com.vantiq.engines.EngineMonitor or my.app.Calc.add for a procedure. Credentials in sources are hidden.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Inspect.resource(kind String REQUIRED DESCRIPTION "procedures, services, types, sources, collaborationtypes, clients, designmodels or rules",
+                                     id String REQUIRED DESCRIPTION "Full resource name; for a procedure, <service>.<procedure>"): Object
+
+var allowed = ["procedures", "services", "types", "sources", "collaborationtypes", "clients", "designmodels", "rules"]
+var result = null
+if (!allowed.includes(kind)) {
+    result = {error: "Only these kinds can be inspected: " + allowed.join(", ")}
+} else if (id.startsWith("com.vantiq.academy.")) {
+    result = {error: "The Academy's own resources are not part of the lesson."}
+} else {
+    var rows = []
+    if (kind == "procedures") {
+        var dot = id.lastIndexOf(".")
+        var svc = id.substring(0, dot)
+        var simple = id.substring(dot + 1)
+        rows = SELECT name, serviceName, script, vailErrors, parameters, returnType FROM @kind WHERE serviceName == svc && name == simple
+        if (rows.size() == 0) {
+            rows = SELECT name, serviceName, script, vailErrors, parameters, returnType FROM @kind WHERE name == id
+        }
+    } else {
+        rows = SELECT * FROM @kind WHERE name == id
+    }
+    if (rows.size() == 0) {
+        result = {error: kind + " " + id + " does not exist in this namespace."}
+    } else {
+        var obj = rows[0]
+        var clean = {}
+        for (k in obj.keySet()) {
+            if (!k.startsWith("ars_") && k != "_id" && k != "resourceBinding" && k != "compilerOCC" && k != "rules" && k != "storageName" && k != "events") {
+                clean[k] = obj[k]
+            }
+        }
+        if (kind == "sources") {
+            if (clean.config != null) {
+                var text = stringify(clean.config)
+                text = text.replace("(\"(password|accessToken|apiKey|apiKeySecret|clientSecret|secret|token|Authorization)\"\\s*:\\s*\")[^\"]*\"", "$1(hidden)\"")
+                clean.config = parse(text)
+            }
+        }
+        var json = stringify(clean)
+        if (json.length() > 12000) {
+            result = {kind: kind, id: id, truncated: true, definition: json.substring(0, 12000)}
+        } else {
+            result = {kind: kind, id: id, definition: clean}
+        }
+    }
+}
+return result

@@ -13,6 +13,7 @@ import { Actuator } from './bridge/actuator';
 import { Platform } from './bridge/platform';
 import { LessonEngine } from './engine/lesson';
 import { CoachClient } from './coach/client';
+import { Copilot } from './copilot/apply';
 import { Panel, type Gate } from './ui/panel';
 
 const content = contentJson as unknown as Content;
@@ -40,7 +41,23 @@ function boot(): void {
   const vars: Record<string, string> = { learnerPkg: 'my.app', ns: '', user: '', academyNs: ACADEMY_NS };
   const engine = new LessonEngine(content, { locator, sensor, platform, vars, clicks: new Set() });
   const coach = new CoachClient(platform);
-  const panel = new Panel(panelRoot, { content, engine, locator, overlay, actuator, sensor, platform, coach, vars, reloadIde: () => frame.reload() });
+  const copilot = new Copilot(platform, frame, actuator, (e) => coach.recordAction(e));
+  const panel = new Panel(panelRoot, { content, engine, locator, overlay, actuator, sensor, platform, coach, copilot, vars, reloadIde: () => frame.reload() });
+
+  // Academy settings (AI coach on/off, co-pilot on/off), read once the IDE is in the Academy namespace.
+  let configLoaded = false;
+  let configTried = 0;
+  const loadConfig = () => {
+    if (configLoaded || Date.now() - configTried < 15000) return;
+    configTried = Date.now();
+    coach
+      .config()
+      .then((cfg) => {
+        configLoaded = true;
+        panel.setConfig(cfg);
+      })
+      .catch(() => undefined);
+  };
 
   // A sign-in completed in another tab writes IDECredentials to localStorage: reload the framed IDE.
   // Only while the frame sits on the sign-in page; the framed IDE itself writes this key while loading,
@@ -74,12 +91,13 @@ function boot(): void {
       lastGate = key;
       panel.setGate(gate);
     }
+    if (!gate && s.namespace === ACADEMY_NS) loadConfig();
   };
   frame.onState(update);
   sensor.onState(update);
 
   // Debug handle for the build's own verification scripts; exposes no credentials.
-  (window as any).__academy = { frame, locator, sensor, overlay, actuator, engine, panel, version: content.version };
+  (window as any).__academy = { frame, locator, sensor, overlay, actuator, engine, panel, coach, copilot, version: content.version };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

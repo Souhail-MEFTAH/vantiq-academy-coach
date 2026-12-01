@@ -26,9 +26,12 @@ function printErrors(label, script, errs) {
   failed = true;
   console.log(`  ✗ ${label}: ${errs.length} compile error(s)`);
   for (const e of errs) {
-    const start = e.location?.start ?? 0;
-    const line = script ? script.slice(0, start).split('\n').length : '?';
-    console.log(`    line ${line}: ${e.error || e.message || JSON.stringify(e)}`);
+    const start = e.location?.start ?? null;
+    // startPosition.line is 0-based; print 1-based lines like the IDE.
+    const zero = e.location?.startPosition?.line;
+    const line = typeof zero === 'number' ? zero + 1 : script && start !== null ? script.slice(0, start).split('\n').length : '?';
+    const msg = typeof e.error === 'object' && e.error ? e.error.message : e.error || e.message || JSON.stringify(e);
+    console.log(`    line ${line}: ${msg}`);
   }
 }
 

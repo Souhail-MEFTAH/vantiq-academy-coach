@@ -1,0 +1,40 @@
+{
+  "role": "standard",
+  "ars_relationships": [],
+  "ars_version": 1,
+  "userAccessLevel": "ars_readOnly",
+  "name": "com.vantiq.academy.CoachAction",
+  "adminAccessLevel": "ars_readWrite",
+  "properties": {
+    "at": {
+      "type": "DateTime"
+    },
+    "user": {
+      "type": "String"
+    },
+    "namespace": {
+      "type": "String"
+    },
+    "sessionId": {
+      "type": "String"
+    },
+    "op": {
+      "type": "String"
+    },
+    "kind": {
+      "type": "String"
+    },
+    "resourceId": {
+      "type": "String"
+    },
+    "summary": {
+      "type": "String"
+    },
+    "status": {
+      "type": "String"
+    },
+    "error": {
+      "type": "String"
+    }
+  }
+}

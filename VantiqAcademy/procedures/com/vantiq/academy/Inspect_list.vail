@@ -1,0 +1,31 @@
+// List the names of the learner's resources of one kind whose name starts with a prefix, e.g. kind "procedures", prefix "com.vantiq.engines".
+// Use it to find what exists before inspecting or proposing a change. At most 50 names.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Inspect.list(kind String REQUIRED DESCRIPTION "procedures, services, types, sources, collaborationtypes, clients, designmodels or rules",
+                                 prefix String DESCRIPTION "Name prefix, e.g. com.vantiq.engines or my.app"): String Array
+
+var allowed = ["procedures", "services", "types", "sources", "collaborationtypes", "clients", "designmodels", "rules"]
+var names = []
+var p = ""
+if (prefix != null) {
+    p = prefix
+}
+if (allowed.includes(kind)) {
+    var rows = []
+    if (kind == "procedures") {
+        rows = SELECT name, serviceName FROM @kind WHERE ars_namespace == Context.namespace()
+    } else {
+        rows = SELECT name FROM @kind WHERE ars_namespace == Context.namespace()
+    }
+    for (r in rows) {
+        var full = r.name
+        if (r.serviceName != null) {
+            full = r.serviceName + "." + r.name
+        }
+        if (full.startsWith(p) && !full.startsWith("com.vantiq.academy.") && names.size() < 50) {
+            names = names + [full]
+        }
+    }
+}
+return names

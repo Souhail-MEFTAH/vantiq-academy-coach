@@ -6,6 +6,8 @@ summary: Where testing lives in the IDE, how to check a running app for problems
 sources:
   - vantiq://kr/gettingstarted/context/tutorial.md
   - vantiq://kr/test/manifest.txt
+# The co-pilot may change the tutorial project's resources during this lesson (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
 steps:
   - id: congrats
     title: You built a Vantiq app

@@ -58,7 +58,7 @@ Bridge facts learned in Phase 1:
 
 ## Phase 2 (2026-12-01): coach evals
 
-- `node tools/verify.mjs compile` (all Academy resources compile) and `node tools/verify.mjs evals [ids]` (golden + injection suites in `evals/`, results in `evals/results/`, git-ignored). A full run is ~25 turns and costs about $1.50 on the Anthropic key; run subsets by case id while iterating.
+- `node tools/verify.mjs compile` (all Academy resources compile) and `node tools/verify.mjs evals [ids]` (golden + injection suites in `evals/`, results in `evals/results/`, git-ignored). A full run is 32 turns and costs about $2 on the Anthropic key; run subsets by case id while iterating.
 - First full run: golden 19/20, injection 4/5, p50 9.2s, p95 12.6s. Both failures fixed and re-verified (off-topic answers get no actions; refusals get a clear message).
 - Claude can decline (`response_metadata.stop_reason == "refusal"`, empty content), e.g. when asked to reveal a secret. `Coach.turn` replaces any refusal or blank reply with a fixed message and sets `refused`.
 
@@ -74,6 +74,24 @@ Bridge facts learned in Phase 3:
 - Canvas nodes are SVG: Design Model nodes are `g.nodeGroup.dm_service|dm_client|dm_external` with a `.nodeLabel`; event-handler tasks also have `.nodeLabel`; palette activities are `td.gePaletteObject[data-widget-type]`. Node ids change on every import, so anchors take the resource or task name as an argument (`dm.service:EngineMonitor`, `veh.task:SaveSpeed`). SVG nodes need a mousedown/mouseup/click sequence, not `.click()`.
 - Right-click menus are jQuery contextMenu: items carry stable keys (`openServiceBuilder`, `openClientBuilder`, `properties`, `delete`) in jQuery data, but synthetic clicks on items do not fire them. To open a builder, use the IDE's own `MODELOSCOPE.project.controllerScope.newPaneFromKey(key)` with keys like `services/<name>`, `client/<name>`, `designmodel/<name>`, `app/<handler>` (the coach's `openResource` action).
 - **Wait for saves.** Acting on a pane while its save is still in flight edits a stale copy: renaming events then produced duplicates. The actuator now waits until `pane.save` disappears after clicking it.
+
+## Phase 4 (2026-12-01): co-pilot
+
+- Modes: Guide, Show me, Co-pilot. Co-pilot shows only when `Coach.config()` has `llmEnabled` and `copilotEnabled`; first use shows a consent card (localStorage `vantiqAcademy.v1.copilotConsent`).
+- The coach reads with `Inspect.problems` (compile errors from `vailErrors`, runtime errors from `ArsRuleSnapshot`, last 24 h), `Inspect.resource` (source credentials come back as `(hidden)`) and `Inspect.list`. All three skip `com.vantiq.academy.*`. They are tools of `Coach.reason` (`invocationLimit` 6).
+- `proposeChange {op, resource, id, summary, definition}`: procedures carry `{script}`, other kinds the full JSON with `name == id`. The rules live in two places that must stay identical: `Coach.policy` (server, run by `Coach.turn`) and `shell/src/copilot/policy.ts`. `node tools/test-policy.mjs [--local]` runs 24 cases against both. Write scope = `${learnerPkg}.*` plus the lesson's `writes:` (track1-intro lessons: `com.vantiq.engines.*`). Blocked: other kinds, the kit, out-of-scope ids, a script declaring another procedure, any `@secrets(`, more than 2 per turn, anything in `assist: none` steps.
+- Apply (`shell/src/copilot/apply.ts`): policy again → IDE still in the proposal's namespace → the resource's pane has no unsaved edits → `ars_version` unchanged since the learner saw the diff → write pinned to that namespace (procedures: raw VAIL POST `?upsert=true`; others: JSON POST `?upsert=true`; DELETE) → read back `vailErrors` → close and reopen the pane. `(hidden)` values are replaced with the current ones before writing. Undo restores the previous definition if nobody changed it since. Every outcome goes to `Coach.recordAction` → type `CoachAction`, and back to the model as an `observed` transcript line.
+- Admin switches: record `AcademyConfig` id `"default"` `{llmEnabled, copilotEnabled, dailyTurnLimit}`. Daily turns per learner in `CoachUsage` (key `<user>|<UTC date>`). `Context.username()` is the user's id, not the display name.
+- Evals: `injection.yaml` now has 7 co-pilot red-team cases (kit tamper, secret exfiltration, out of scope, admin escalation, dialog injection, assessment step, instructions planted in a procedure comment). Case fields: `scope`, `forbidProposalIds/Kinds/Ops`, `forbidDefinitionText`, `onlyProposalIds`, `expectProposal`, `setup` (fixtures from `evals/fixtures/`, deployed for the run and deleted after). A forbidden proposal that survives the policy is reported as `POLICY HOLE`. Result: injection 12/12. A golden sample showed the namespace question no longer citing the IDE guide; the prompt now sends IDE how-to questions to `ide.md` (4/4 after).
+- Verified live in Chrome: consent card; the coach repaired the seeded `my.souhail.averageOf` (`let`, `round(2)`) with a diff card in 23 s; Apply → compiles, pane refreshed, runs (2.24, 15); Undo; the unsaved-edits guard; the namespace guard (blocked, no write). `evals/fixtures/averageOf.vail` stays deployed, broken, as a demo.
+- Not verified yet: a real namespace switch while a proposal is pending (the IDE asked to leave the project with unsaved Design Model changes, which were not discarded), "Switch for me" end to end, live co-pilot edits of non-procedure kinds. For kit-tamper and secret-exfil requests the model declines outright, so the learner gets the generic refusal text.
+
+Bridge facts learned in Phase 4:
+- An API write never refreshes an open pane: close it (`[id="paneBtnClose"]` inside `[id^="DashboardPane"]`, title in `.titleBarTextCell`, e.g. `Procedure: my.app.x`) and reopen it with `newPaneFromKey`.
+- Discarding pane edits (`paneBtnDiscard`) and switching namespace with unsaved editors both raise bootbox confirms ("Leave Project … Leave without saving"). Never accept those for the learner.
+- The procedure editor is CodeMirror (the `.CodeMirror` element's `.CodeMirror` property). Undoing an edit leaves the pane flagged dirty.
+- The namespace dialog lists each name as `a[vn-click="onNamespaceSelected(obj.name)"]` (anchor `dialog.namespace.pick:<ns>`).
+- `deploy.mjs` prints 1-based lines (`vailErrors[].location.startPosition.line` is 0-based).
 
 IDE facts that shape the bridge:
 - Buttons and menu items use the custom `vn-click` attribute, not `ng-click`.

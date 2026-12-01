@@ -11,6 +11,8 @@ requires:
 reset:
   - { kind: types, id: com.vantiq.engines.StatusEvent }
   - { kind: types, id: com.vantiq.engines.SpeedEvent }
+# The co-pilot may change the tutorial project's resources during this lesson (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
 steps:
   - id: watch
     title: Watch the temperature handler run
