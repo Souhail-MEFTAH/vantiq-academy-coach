@@ -4,7 +4,7 @@
 
 marks.json is window.__demo.marks from the page: [{t: epoch ms, label}]. The recording is synced to the page clock
 by finding the first frame where the intro slate is fully on screen (mark "slate:Vantiq Academy Coach"). The video
-starts at the intro slate, waits between "ff-start" and "ff-end" are sped up to about 3.5 seconds each, and it ends
+starts at the intro slate, waits between "ff-start" and "ff-end" are sped up to about 5 seconds each, and it ends
 shortly after the outro slate ("end"). Also writes a 720p copy.
 """
 import json
@@ -15,6 +15,7 @@ import imageio_ffmpeg
 import numpy as np
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
+WAIT_SECONDS = 5.0  # each model wait is sped up to about this long: short, but the coach's progress lines stay readable
 raw, marks_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
 marks = json.load(open(marks_path, encoding='utf-8'))
 meta = json.load(open(raw + '.json'))
@@ -85,7 +86,7 @@ pieces, cursor = [], start
 for a, b in ffs:
     if a > cursor:
         pieces.append((cursor, a, 1.0))
-    factor = max(1.0, (b - a) / 3.5)
+    factor = max(1.0, (b - a) / WAIT_SECONDS)
     pieces.append((a, b, factor))
     cursor = b
 pieces.append((cursor, end, 1.0))

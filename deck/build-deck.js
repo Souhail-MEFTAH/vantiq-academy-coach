@@ -250,8 +250,8 @@ async function build() {
   {
     const s = pres.addSlide({ masterName: 'SECTION', sectionTitle: 'Walkthrough' });
     s.addText('How a partner uses it', { placeholder: 'title' });
-    s.addText('Six screens captured live on dev.vantiq.com, Vantiq IDE 1.44.8', { placeholder: 'body' });
-    s.addNotes('The next six slides are live captures from the coach running against the real IDE.');
+    s.addText('Seven screens captured live on dev.vantiq.com, Vantiq IDE 1.44.8', { placeholder: 'body' });
+    s.addNotes('The next seven slides are live captures from the coach running against the real IDE.');
   }
 
   // ===== 6-9, 11. Screens =====
@@ -311,7 +311,45 @@ async function build() {
     notes: 'Partners can ask anything. The coach answers from our own knowledge base, not from memory, cites the documents it used and links videos when they exist. It also highlights the control it is talking about, and it knows what is on the partner\'s screen.',
   });
 
-  // ===== 10. Co-pilot =====
+  // ===== 10. The coach shows its work =====
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT', sectionTitle: 'Walkthrough' });
+    s.addText('While it works, the partner sees what it is doing', { placeholder: 'title' });
+    // Live captures of the coach panel (zoomed for legibility): the suggested questions, the progress list while the
+    // coach works, then its answer. Left column: chips over progress; middle: the answer; right: the legend.
+    const img = async (file) => {
+      const m = await sharp(SHOT(file)).metadata();
+      return { file, iw: m.width, ih: m.height };
+    };
+    const chipsImg = await img('08-chips-crop.png');
+    const progImg = await img('08-progress-crop.png');
+    const ansImg = await img('09-answer-code-crop.png');
+    const top = 1.5;
+    const w1 = 4.4;
+    const hChips = (w1 * chipsImg.ih) / chipsImg.iw;
+    const hProg = (w1 * progImg.ih) / progImg.iw;
+    const yProg = top + hChips + 0.32;
+    shot(s, SHOT(chipsImg.file), 0.6, top, w1, 'Suggested questions above the chat box, starting with: Why doesn\'t averageOf compile?', 'Suggestions', chipsImg.ih / chipsImg.iw);
+    shot(s, SHOT(progImg.file), 0.6, yProg, w1, 'The coach working on the question: checking the resources for errors, reading the procedure, searching the docs twice, with elapsed seconds', 'Progress', progImg.ih / progImg.iw);
+    const hAns = 5.0;
+    const wAns = (hAns * ansImg.iw) / ansImg.ih;
+    const xAns = 0.6 + w1 + 0.4;
+    shot(s, SHOT(ansImg.file), xAns, top, wAns, 'The answer: two numbered mistakes explained in plain language, the corrected VAIL in a code block with a Copy button', 'Answer', ansImg.ih / ansImg.iw);
+    // Markers, placed in image pixels: the suggested question, the progress list, the code block.
+    marker(s, 1, 0.6 - 0.24, top + (30 / chipsImg.ih) * hChips); // in the margin, beside the suggested question
+    marker(s, 2, 0.6 + (705 / progImg.iw) * w1, yProg + (260 / progImg.ih) * hProg);
+    marker(s, 3, xAns + (478 / ansImg.iw) * wAns, top + (560 / ansImg.ih) * hAns);
+    const lx = xAns + wAns + 0.45;
+    legend(s, [
+      { head: 'Suggests the right question', body: 'It notices the compile errors on screen and offers to explain them.' },
+      { head: 'Shows each step, live', body: 'Checking the errors, reading the code, searching the docs: no black box.' },
+      { head: 'Code to copy', body: 'Each mistake in plain language; the fix in a block with a Copy button.' },
+    ], lx, 1.6, 12.73 - lx);
+    text(s, 'Live captures · dev.vantiq.com · the coach panel, zoomed', { x: 0.6, y: top + hAns + 0.14, w: xAns + wAns - 0.6, h: 0.3, fontSize: 11, italic: true, color: C.accent4 });
+    s.addNotes('Three small things that make the coach feel trustworthy. It suggests the right question for what is on screen: here it noticed the partner\'s procedure does not compile. While it works, it shows what it is doing, checking the errors, reading the code and searching our documentation, so a ten-second wait never feels like a black box. And the answer explains each mistake in plain language, with the corrected code in a block the partner can copy.');
+  }
+
+  // ===== 11. Co-pilot =====
   {
     const s = pres.addSlide({ masterName: 'CONTENT', sectionTitle: 'Walkthrough' });
     s.addText('Co-pilot fixes the partner\'s work, only with approval', { placeholder: 'title' });

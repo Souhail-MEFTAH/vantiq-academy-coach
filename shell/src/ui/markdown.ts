@@ -47,16 +47,18 @@ export function renderMarkdown(src: string): string {
       continue;
     }
     const line = raw.trimEnd();
-    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    const ol = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
     const ul = line.match(/^\s*[-*•]\s+(.*)$/);
     if (ol || ul) {
       const kind = ol ? 'ol' : 'ul';
       if (list !== kind) {
         close();
-        out.push(`<${kind}>`);
+        // A numbered list split by a code block continues: keep the number the reply gave ("2. …").
+        const n = ol ? parseInt(ol[1], 10) : 1;
+        out.push(kind === 'ol' && n > 1 ? `<ol start="${n}">` : `<${kind}>`);
         list = kind;
       }
-      out.push(`<li>${inline((ol || ul)![1])}</li>`);
+      out.push(`<li>${inline(ol ? ol[2] : ul![1])}</li>`);
       continue;
     }
     close();

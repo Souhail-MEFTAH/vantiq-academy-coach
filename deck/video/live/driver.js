@@ -2,7 +2,8 @@
 // record.py captures the screen. It draws a presenter pointer, clicks real controls, types character by character,
 // shows captions and title slates, and marks the model waits (window.__demo.marks) so the edit can speed them up.
 // The page's CSP forbids inline styles and style elements, so every style is set through CSSOM or el.animate.
-// Usage: see README.md. Paste this file, `await __demo.prep()`, then schedule `__demo.run()` and leave the tab alone:
+// Usage: see README.md. Paste this file, `await __demo.prep()`, then schedule `__demo.run()` and leave the tab alone
+// (`__demo.run(['ask', 'copilot'])` runs only those scenes, for dry runs):
 // every extension call shows Chrome's "started debugging this browser" bar, which pushes the page down for ~25 s.
 (() => {
   const A = window.__academy;
@@ -207,10 +208,19 @@
       mark('ff-end');
     }
   }
-  D.api = { moveTo, moveOver, click, type, caption, showSlate, hideSlate, waitFor, button, anchor, seg, ripple, scrollChat };
+  const chip = (re) => [...document.querySelectorAll('.ac-suggest button')].find((b) => re.test(b.textContent) && visible(b));
+  const coachMessages = () => document.querySelectorAll('.ac-msg.coach:not(.thinking)').length;
+  const editor = () => [...document.querySelector('iframe').contentDocument.querySelectorAll('.CodeMirror')].find(visible);
+  D.api = { moveTo, moveOver, click, clickFrameAt, type, caption, showSlate, hideSlate, waitFor, button, anchor, seg, ripple, scrollChat, lessonButton, place, chip };
 
   // ---------- starting state (run before the recording) ----------
   D.prep = async () => {
+    // The learner is shown as my.partner; the co-pilot may change my.partner.* only.
+    Object.defineProperty(A.panel['d'].vars, 'learnerPkg', { get: () => PKG, set: () => {}, configurable: true });
+    A.panel.scope = () => [`${PKG}.*`];
+    // A scripted click carries no user activation, so the real clipboard would refuse it. Let Copy succeed as it
+    // does for a person (verified separately with a real click); nothing else changes.
+    Object.defineProperty(navigator.clipboard, 'writeText', { value: async () => undefined, configurable: true });
     A.engine.exit();
     A.panel.setMode('guide');
     A.panel.clearChat();
@@ -229,157 +239,172 @@
     place(1060, 470);
     caption('Vantiq Academy', 'Live demo');
     D.state = 'ready';
-    return { mode: A.panel.mode, tour: A.engine.progress['t1-0-ide-tour'], schema: A.engine.progress['t1-p-schema-type'] };
+    return { mode: A.panel.mode, tour: A.engine.progress['t1-0-ide-tour'].step, schema: A.engine.progress['t1-p-schema-type'].step };
   };
 
   // ---------- the demo ----------
-  async function scene(name, fn) {
-    D.state = name;
-    mark(`scene:${name}`);
-    log(`scene ${name}`);
-    await fn();
-  }
+  const SCENES = [
+    ['intro', async () => {
+      mark('start');
+      await showSlate('VANTIQ ACADEMY', 'Vantiq Academy Coach', 'Live demo: partner training inside the real Vantiq IDE', 3600);
+      await caption('One page', 'Partners open one link: the real Vantiq IDE, signed in as them, with the coach beside it.');
+      await hideSlate();
+      await sleep(600);
+      await moveTo(620, 420);
+      await sleep(500);
+      await moveTo(1500, 300);
+      await sleep(1400);
+    }],
+    ['tour', async () => {
+      await caption('Guided lessons', "Each lesson step points at the exact control it is about, in the partner's own IDE.");
+      await click(lessonButton('Tour the Vantiq IDE'), 1600);
+      await caption('Guide mode', 'The partner does every click. This step asks them to open Add…');
+      await sleep(900);
+      await click(anchor('nav.add'), 300);
+      await caption('Guide mode', '…and the step ticks itself the moment they do. Nobody has to check the work.');
+      await waitFor(() => stepIndex() === 3, 8000, 'tour step show');
+      await sleep(1300);
+      await click(anchor('nav.show'), 300);
+      await waitFor(() => stepIndex() === 4, 8000, 'tour step test');
+      await sleep(900);
+      await clickFrameAt(820, 560);
+      await click(button('← All lessons'), 900);
+    }],
+    ['guide-task', async () => {
+      await caption('A real task', "Next lesson: create a schema type, for real, in the partner's namespace.");
+      await click(lessonButton('Create your first schema type'), 1700);
+      await click(anchor('nav.add'), 450);
+      await click(await waitFor(() => anchor('nav.add.type'), 3000, 'Add > Type'), 300);
+      await waitFor(() => stepIndex() === 3, 8000, 'step new-type');
+      await sleep(1000);
+      await click(await waitFor(() => anchor('dialog.addResource.new'), 4000, '+ New Type'), 300);
+      await waitFor(() => stepIndex() === 4, 8000, 'step fill-type');
+      await caption('A real task', "The partner fills in the IDE's own dialog, following the step.");
+      await sleep(700);
+      await type(await waitFor(() => anchor('dialog.newType.name'), 4000, 'name field'), 'DogSchema');
+      await type(anchor('dialog.newType.package'), PKG);
+      await type(anchor('dialog.newType.description'), 'The schema for the dog entity role');
+      await sleep(400);
+      await click(anchor('dialog.newType.create'), 300);
+      await caption('A real task', "Created and verified: the type now exists in the partner's namespace.");
+      await waitFor(() => stepIndex() === 5, 10000, 'step add-property');
+      await sleep(1200);
+    }],
+    ['show-me', async () => {
+      await caption('Show me', 'Stuck? Switch to Show me, and the coach does the step in front of the partner.');
+      await click(seg('demonstrate'), 900);
+      await click(button('Show me (do it)'), 200);
+      await moveTo(D.pos.x - 120, D.pos.y + 70);
+      await caption('Show me', "The coach's pointer opens the Properties tab and adds a property…");
+      await waitFor(() => stepIndex() === 6, 12000, 'step property-fill');
+      await sleep(900);
+      await click(button('Show me (do it)'), 200);
+      await moveTo(D.pos.x - 120, D.pos.y + 70);
+      await caption('Show me', '…types each value, then clicks OK, so the partner sees every action.');
+      await waitFor(() => stepIndex() === 7, 15000, 'step change-type');
+      await sleep(900);
+      await click(button('Show me (do it)'), 200);
+      await moveTo(D.pos.x - 120, D.pos.y + 70);
+      await waitFor(() => stepIndex() === 8, 15000, 'step save');
+      await sleep(900);
+      await caption('Show me', 'It saves, and the lesson checks the saved type on the server.');
+      await click(button('Show me (do it)'), 200);
+      await moveTo(D.pos.x - 120, D.pos.y + 70);
+      await waitFor(() => A.engine.index >= A.engine.lesson.steps.length, 20000, 'lesson done');
+      await caption('Verified', 'Lesson complete: the server confirms a schema type with a String property.');
+      await sleep(2600);
+    }],
+    ['ask', async () => {
+      await click(seg('guide'), 500);
+      const all = button('All lessons');
+      if (all) await click(all, 700);
+      await caption('Ask the coach', 'Meanwhile, a procedure the partner wrote does not compile.');
+      await A.actuator.run({ type: 'openResource', resource: 'procedures', id: `${PKG}.averageOf` });
+      await moveOver(await waitFor(editor, 6000, 'editor'), 160, 10);
+      const ask = await waitFor(() => chip(/compile/), 9000, 'compile chip');
+      await caption('Suggestions', 'The coach notices the compile errors and suggests the question to ask.');
+      await moveOver(ask);
+      await sleep(1600);
+      const before = coachMessages();
+      await click(ask, 300);
+      await caption('Ask the coach', 'While it works, it shows each step: checking the errors, reading the code, searching the docs…');
+      await sleep(1200);
+      await fastForward(() => !document.querySelector('.ac-msg.thinking') && coachMessages() > before, 90000, 'coach answer');
+      await caption('Ask the coach', 'It explains each mistake in plain language and highlights where the errors show in the IDE.');
+      const msg = [...document.querySelectorAll('.ac-msg.coach:not(.thinking)')].pop();
+      await scrollChat(msg.offsetTop - 12);
+      await sleep(2800);
+      const code = msg.querySelector('.ac-code');
+      if (code) {
+        await caption('Ask the coach', 'Code comes in a block with a Copy button.');
+        await scrollChat(code.offsetTop - 60);
+        await sleep(900);
+        await click(code.querySelector('.ac-copy'), 1600);
+      }
+      const src = msg.querySelector('.ac-sources');
+      if (src) {
+        await caption('Ask the coach', 'Every answer cites the Vantiq documents it used.');
+        await scrollChat(chatLog().scrollHeight);
+        await moveOver(src.querySelector('.ac-chip') || src);
+        await sleep(2200);
+      }
+    }],
+    ['copilot', async () => {
+      await caption('Co-pilot', 'Co-pilot can fix it, with the partner’s consent.');
+      await click(seg('copilot'), 900);
+      const on = await waitFor(() => button('Turn on Co-pilot'), 4000, 'consent card');
+      await moveOver(on, 0, -60);
+      await sleep(2800);
+      await click(on, 800);
+      await caption('Co-pilot', 'The partner asks in plain words.');
+      let before = coachMessages();
+      await type(document.querySelector('.ac-chat-input'), 'Can you fix it for me?');
+      await sleep(300);
+      await click(button('Ask'), 300);
+      await caption('Co-pilot', 'The coach checks the errors and the current code again…');
+      const answered = () => !document.querySelector('.ac-msg.thinking') && coachMessages() > before;
+      await fastForward(() => button('Apply') || answered(), 150000, 'proposal');
+      if (!button('Apply')) {
+        // The model explained instead of proposing: ask once more, explicitly.
+        before = coachMessages();
+        await type(document.querySelector('.ac-chat-input'), 'Please propose the fix as a change I can apply.');
+        await click(button('Ask'), 300);
+        await fastForward(() => button('Apply'), 150000, 'proposal');
+      }
+      await caption('Co-pilot', 'It proposes the fix as a diff. Nothing changes until the partner clicks Apply.');
+      const card = [...document.querySelectorAll('.ac-proposal')].pop();
+      await scrollChat(card.offsetTop - 40);
+      await sleep(1200);
+      await moveOver(card.querySelector('pre') || card, 40, 0);
+      await sleep(3600);
+      await click(button('Apply'), 300);
+      await waitFor(() => document.querySelector('.ac-proposal.applied'), 30000, 'applied');
+      await caption('Co-pilot', 'Applied: saved, compiled and refreshed in the editor. Undo is one click, and every change is logged.');
+      await sleep(1500);
+      const cm2 = editor();
+      if (cm2) await moveOver(cm2, 160, 30);
+      await sleep(3500);
+    }],
+    ['outro', async () => {
+      await showSlate('RECOMMENDATION', 'Pilot with one partner cohort', 'Everything shown runs today on dev.vantiq.com.', 4200);
+      mark('end');
+    }],
+  ];
 
-  D.run = async () => {
+  /** Run the demo; `only` limits it to some scenes (dry runs). */
+  D.run = async (only) => {
     D.t0 = Date.now();
     D.marks = [];
     D.log = [];
+    D.error = null;
     try {
-      await scene('intro', async () => {
-        mark('start');
-        await showSlate('VANTIQ ACADEMY', 'Vantiq Academy Coach', 'Live demo: partner training inside the real Vantiq IDE', 3600);
-        await caption('One page', 'Partners open one link: the real Vantiq IDE, signed in as them, with the coach beside it.');
-        await hideSlate();
-        await sleep(600);
-        await moveTo(620, 420);
-        await sleep(500);
-        await moveTo(1500, 300);
-        await sleep(1400);
-      });
-
-      await scene('tour', async () => {
-        await caption('Guided lessons', 'Each lesson step points at the exact control it is about, in the partner\'s own IDE.');
-        await click(lessonButton('Tour the Vantiq IDE'), 1600);
-        await caption('Guide mode', 'The partner does every click. This step asks them to open Add…');
-        await sleep(900);
-        await click(anchor('nav.add'), 300);
-        await caption('Guide mode', '…and the step ticks itself the moment they do. Nobody has to check the work.');
-        await waitFor(() => stepIndex() === 3, 8000, 'tour step show');
-        await sleep(1300);
-        await click(anchor('nav.show'), 300);
-        await waitFor(() => stepIndex() === 4, 8000, 'tour step test');
-        await sleep(900);
-        await clickFrameAt(820, 560);
-        await click(button('← All lessons'), 900);
-      });
-
-      await scene('guide-task', async () => {
-        await caption('A real task', 'Next lesson: create a schema type, for real, in the partner\'s namespace.');
-        await click(lessonButton('Create your first schema type'), 1700);
-        await click(anchor('nav.add'), 450);
-        await click(await waitFor(() => anchor('nav.add.type'), 3000, 'Add > Type'), 300);
-        await waitFor(() => stepIndex() === 3, 8000, 'step new-type');
-        await sleep(1000);
-        await click(await waitFor(() => anchor('dialog.addResource.new'), 4000, '+ New Type'), 300);
-        await waitFor(() => stepIndex() === 4, 8000, 'step fill-type');
-        await caption('A real task', 'The partner fills in the IDE\'s own dialog, following the step.');
-        await sleep(700);
-        await type(await waitFor(() => anchor('dialog.newType.name'), 4000, 'name field'), 'DogSchema');
-        await type(anchor('dialog.newType.package'), PKG);
-        await type(anchor('dialog.newType.description'), 'The schema for the dog entity role');
-        await sleep(400);
-        await click(anchor('dialog.newType.create'), 300);
-        await caption('A real task', 'Created and verified: the type now exists in the partner\'s namespace.');
-        await waitFor(() => stepIndex() === 5, 10000, 'step add-property');
-        await sleep(1200);
-      });
-
-      await scene('show-me', async () => {
-        await caption('Show me', 'Stuck? Switch to Show me, and the coach does the step in front of the partner.');
-        await click(seg('demonstrate'), 900);
-        await click(button('Show me (do it)'), 200);
-        await moveTo(D.pos.x - 120, D.pos.y + 70);
-        await caption('Show me', 'The coach\'s pointer opens the Properties tab and adds a property…');
-        await waitFor(() => stepIndex() === 6, 12000, 'step property-fill');
-        await sleep(900);
-        await click(button('Show me (do it)'), 200);
-        await moveTo(D.pos.x - 120, D.pos.y + 70);
-        await caption('Show me', '…fills in every field and clicks OK, so the partner sees each action.');
-        await waitFor(() => stepIndex() === 7, 15000, 'step change-type');
-        await sleep(900);
-        await click(button('Show me (do it)'), 200);
-        await moveTo(D.pos.x - 120, D.pos.y + 70);
-        await waitFor(() => stepIndex() === 8, 15000, 'step save');
-        await sleep(900);
-        await caption('Show me', 'It saves, and the lesson checks the saved type on the server.');
-        await click(button('Show me (do it)'), 200);
-        await moveTo(D.pos.x - 120, D.pos.y + 70);
-        await waitFor(() => A.engine.index >= A.engine.lesson.steps.length, 20000, 'lesson done');
-        await caption('Verified', 'Lesson complete: the server confirms a schema type with a String property.');
-        await sleep(2600);
-      });
-
-      await scene('ask', async () => {
-        await click(seg('guide'), 500);
-        await click(button('All lessons'), 700);
-        await caption('Ask the coach', 'Partners can ask the coach anything, in their own words.');
-        await type(document.querySelector('.ac-chat-input'), 'How do I see the records stored in a type?');
-        await sleep(300);
-        await click(button('Ask'), 300);
-        await caption('Ask the coach', 'The coach looks the answer up in the Vantiq knowledge base…');
-        await fastForward(() => !document.querySelector('.ac-msg.thinking') && document.querySelector('.ac-msg.coach'), 90000, 'coach answer');
-        await caption('Ask the coach', '…answers step by step, and highlights the control it is talking about in the IDE.');
-        await sleep(1200);
-        const spot = document.querySelector('.ac-spot');
-        if (visible(spot)) await moveOver(spot, 0, 26);
-        await sleep(2500);
-        await caption('Ask the coach', 'Every answer cites the Vantiq documents it used.');
-        await scrollChat(chatLog().scrollHeight);
-        const src = [...document.querySelectorAll('.ac-msg.coach .ac-sources .ac-chip')].pop();
-        if (src) await moveOver(src);
-        await sleep(2600);
-      });
-
-      await scene('copilot', async () => {
-        await caption('Co-pilot', 'The coach can also fix the partner\'s work. This procedure does not compile.');
-        await A.actuator.run({ type: 'openResource', resource: 'procedures', id: `${PKG}.averageOf` });
-        await sleep(1500);
-        const cm = await waitFor(() => [...document.querySelector('iframe').contentDocument.querySelectorAll('.CodeMirror')].find(visible), 6000, 'editor');
-        await moveOver(cm, 120, 10);
-        await sleep(1800);
-        await click(seg('copilot'), 900);
-        await caption('Co-pilot', 'Co-pilot asks for consent first, and says exactly what it can and cannot change.');
-        const on = await waitFor(() => button('Turn on Co-pilot'), 4000, 'consent card');
-        await moveOver(on, 0, -60);
-        await sleep(3200);
-        await click(on, 800);
-        await A.panel.clearChat();
-        await caption('Co-pilot', 'The partner asks for help in plain words.');
-        await type(document.querySelector('.ac-chat-input'), "My averageOf procedure doesn't compile. Can you fix it?");
-        await sleep(300);
-        await click(button('Ask'), 300);
-        await caption('Co-pilot', 'The coach reads the compiler errors and the procedure…');
-        await fastForward(() => button('Apply'), 150000, 'proposal');
-        await caption('Co-pilot', 'It explains the mistakes and proposes the fix as a diff. Nothing changes until the partner clicks Apply.');
-        const card = document.querySelector('.ac-proposal');
-        await scrollChat(card.offsetTop - 40);
-        await sleep(1200);
-        const diff = card.querySelector('pre') || card;
-        await moveOver(diff, 40, 0);
-        await sleep(3800);
-        await click(button('Apply'), 300);
-        await waitFor(() => document.querySelector('.ac-proposal.applied'), 30000, 'applied');
-        await caption('Co-pilot', 'Applied: saved, compiled and refreshed in the editor. Undo is one click, and every change is logged.');
-        await sleep(1500);
-        const cm2 = [...document.querySelector('iframe').contentDocument.querySelectorAll('.CodeMirror')].find(visible);
-        if (cm2) await moveOver(cm2, 160, 30);
-        await sleep(3500);
-      });
-
-      await scene('outro', async () => {
-        await showSlate('RECOMMENDATION', 'Pilot with one partner cohort', 'Everything shown runs today on dev.vantiq.com.', 4200);
-        mark('end');
-      });
+      for (const [name, fn] of SCENES) {
+        if (only && !only.includes(name)) continue;
+        D.state = name;
+        mark(`scene:${name}`);
+        log(`scene ${name}`);
+        await fn();
+      }
       D.state = 'done';
     } catch (err) {
       D.error = String(err && err.message ? err.message : err);
