@@ -5,6 +5,14 @@ package com.vantiq.academy
 STATELESS PROCEDURE Kb.find(query String REQUIRED DESCRIPTION "Keywords for what you need, e.g. 'schema type add property' or 'design model to do list'",
                             limit Integer DESCRIPTION "Maximum number of results; default 6"): Object Array
 
+// Progress line for the learner while the coach works (Coach.note; no effect outside a coach turn).
+var noteText = "Searching the docs for \"" + query + "\""
+try {
+    Coach.note(noteText)
+} catch (noteError) {
+    noteText = null
+}
+
 var maxResults = 6
 if (limit != null) {
     if (limit > 0) {

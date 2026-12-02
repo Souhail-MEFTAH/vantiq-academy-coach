@@ -1,5 +1,5 @@
 {
-  "description": "Vantiq Academy Coach: in-IDE, UI-aware training for new Vantiq partners.\n\nThe Coach Shell (document public/academy/coach/index.html, served at /ui/docs/NS/<namespace>/academy/coach/index.html) frames the IDE, runs deterministic lessons, and calls **Coach.turn** for questions. Coach.turn runs the **Coach.reason** GenAI procedure (Claude via **TutorLLM**), which reads the Vantiq KB MCP server through **Kb** / **KbSource**.\n\nCo-pilot mode: the coach can propose changes to the learner's own resources (procedures, services, types, sources, collaboration types, clients, design models, rules) inside the lesson's scope; the learner approves each one in the panel, the shell writes it with the learner's session, and every outcome lands in **CoachAction**. Inspect.problems / Inspect.resource / Inspect.list let the coach read compile and runtime errors.\n\nProgress: the shell records lesson events and per-lesson state (**LearnerEvent**, **LearnerProgress**) through **Progress.record**, resumes learners on any browser with **Progress.mine**, and **Progress.report** summarizes a cohort and its stuck steps (node tools/report.mjs).\n\nAdmin setup: set the secrets **AcademyAnthropicKey** (Anthropic API key) and **AcademyKbToken** (the KB Authorization header value, `Bearer <token>`), then reactivate KbSource. To turn the AI coach or co-pilot off, or change the daily per-learner turn limit, insert an **AcademyConfig** record with id \"default\" ({llmEnabled, copilotEnabled, dailyTurnLimit}).",
+  "description": "Vantiq Academy Coach: in-IDE, UI-aware training for new Vantiq partners.\n\nThe Coach Shell (document public/academy/coach/index.html, served at /ui/docs/NS/<namespace>/academy/coach/index.html) frames the IDE, runs deterministic lessons, and calls **Coach.turn** for questions; while a turn runs, the coach's tools add progress lines (**Coach.note** → **CoachProgress**) that the shell polls with **Coach.progress**. Coach.turn runs the **Coach.reason** GenAI procedure (Claude via **TutorLLM**), which reads the Vantiq KB MCP server through **Kb** / **KbSource**.\n\nCo-pilot mode: the coach can propose changes to the learner's own resources (procedures, services, types, sources, collaboration types, clients, design models, rules) inside the lesson's scope; the learner approves each one in the panel, the shell writes it with the learner's session, and every outcome lands in **CoachAction**. Inspect.problems / Inspect.resource / Inspect.list let the coach read compile and runtime errors.\n\nProgress: the shell records lesson events and per-lesson state (**LearnerEvent**, **LearnerProgress**) through **Progress.record**, resumes learners on any browser with **Progress.mine**, and **Progress.report** summarizes a cohort and its stuck steps (node tools/report.mjs).\n\nAdmin setup: set the secrets **AcademyAnthropicKey** (Anthropic API key) and **AcademyKbToken** (the KB Authorization header value, `Bearer <token>`), then reactivate KbSource. To turn the AI coach or co-pilot off, or change the daily per-learner turn limit, insert an **AcademyConfig** record with id \"default\" ({llmEnabled, copilotEnabled, dailyTurnLimit}).",
   "resources": [
     "/system.secrets/AcademyAnthropicKey",
     "/system.secrets/AcademyKbToken",
@@ -9,6 +9,7 @@
     "/types/com.vantiq.academy.AcademyConfig",
     "/types/com.vantiq.academy.CoachUsage",
     "/types/com.vantiq.academy.CoachAction",
+    "/types/com.vantiq.academy.CoachProgress",
     "/types/com.vantiq.academy.LearnerEvent",
     "/types/com.vantiq.academy.LearnerProgress",
     "/services/com.vantiq.academy.Kb",
@@ -30,6 +31,8 @@
     "/procedures/com.vantiq.academy.Coach.config",
     "/procedures/com.vantiq.academy.Coach.policy",
     "/procedures/com.vantiq.academy.Coach.recordAction",
+    "/procedures/com.vantiq.academy.Coach.note",
+    "/procedures/com.vantiq.academy.Coach.progress",
     "/services/com.vantiq.academy.Progress",
     "/procedures/com.vantiq.academy.Progress.record",
     "/procedures/com.vantiq.academy.Progress.mine",

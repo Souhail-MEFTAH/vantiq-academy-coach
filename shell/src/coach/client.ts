@@ -4,7 +4,7 @@
  * coach turn that made them, so the cards survive a reload of the page.
  */
 import { ACADEMY_NS, COACH_PROC, STORAGE_PREFIX } from '../config';
-import type { Platform } from '../bridge/platform';
+import { PlatformError, type Platform } from '../bridge/platform';
 import type { UiAction } from '../types';
 import type { AuditEntry, Proposal } from '../copilot/apply';
 
@@ -19,6 +19,11 @@ export interface CoachReply {
   mode?: string;
   disabled?: boolean;
   limited?: boolean;
+}
+
+export interface CoachProgress {
+  active: boolean;
+  steps: { ms: number; text: string }[];
 }
 
 export interface AcademyConfig {
@@ -77,10 +82,25 @@ export class CoachClient {
     this.save();
   }
 
-  async turn(message: string, snapshot: Record<string, unknown>, lesson: unknown, mode: string, scope: string[]): Promise<CoachReply> {
+  /** `turnId` lets the panel follow the turn with progress(); the server keeps the lines until the learner's next turn. */
+  async turn(message: string, snapshot: Record<string, unknown>, lesson: unknown, mode: string, scope: string[], turnId?: string): Promise<CoachReply> {
     const history = this.history.slice(-12).map((h) => ({ role: h.role, text: h.text }));
-    const request = { message, history, snapshot, lesson, mode, scope, sessionId: this.sessionId };
+    const request = { message, history, snapshot, lesson, mode, scope, sessionId: this.sessionId, turnId };
     return (await this.platform.execute(COACH_PROC, { request }, ACADEMY_NS || undefined)) as CoachReply;
+  }
+
+  private noProgress = false;
+
+  /** What the coach has done so far in a turn ("Searching the docs…"). Null when unknown or the kit predates it. */
+  async progress(turnId: string): Promise<CoachProgress | null> {
+    if (this.noProgress) return null;
+    try {
+      return (await this.platform.execute('com.vantiq.academy.Coach.progress', { turnId }, ACADEMY_NS || undefined)) as CoachProgress;
+    } catch (e) {
+      // An older kit has no Coach.progress: stop asking. Anything else (a slow server) just skips this poll.
+      if (e instanceof PlatformError && (e.status === 404 || e.status === 400 || e.status === 403)) this.noProgress = true;
+      return null;
+    }
   }
 
   async config(): Promise<AcademyConfig> {

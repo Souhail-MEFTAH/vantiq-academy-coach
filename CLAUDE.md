@@ -23,7 +23,7 @@ Approved plan: `C:\Users\souha\.claude\plans\given-everything-you-know-cheerful-
 
 ## Vantiq rules learned the hard way
 
-- Every public procedure must be in its service's `interface` or the whole service fails to bind: run `node tools/deploy.mjs iface <Service>` after adding or removing a procedure.
+- Every public procedure must be in its service's `interface` or the whole service fails to bind: run `node tools/deploy.mjs iface <full service name>` (e.g. `com.vantiq.academy.Coach`; a short name creates a new empty service) after adding or removing a procedure.
 - VAIL `return` never exits early: one result variable, one `return` at the end.
 - Prefer `arr = arr + [x]` over `arr.push(x)`. No short-circuit `&&`/`||`: nest null guards.
 - `String.replace` and `String.split` take regexes; split on literal `" | "` with `indexOf`.
@@ -144,6 +144,14 @@ Bridge facts learned in Phase 4:
 - Chrome on this machine is on the 3440x1440 monitor at virtual x 1920; the page's 1745x982 CSS px at the browser's 110% zoom is exactly 1920x1080, at y 121 with no infobar.
 - Every Claude in Chrome call shows Chrome's "started debugging this browser" bar (pushes the page down 60 px for about 25 s) and a "Claude is working here" pill: schedule the run and do not call the extension while recording. A background tab still reports `document.hidden == false` while the extension is attached, so dry runs work without the tab in front.
 - Bug found by the dry run and fixed: after Show me, the chat stayed disabled (the IDE changed while the panel was busy) until the next IDE change. `showMe` now calls `renderChatAvailability()` when it finishes.
+
+## Show-and-tell features (2026-12-02)
+
+- **Progress while the coach thinks.** The shell sends `turnId` with `Coach.turn`, which resets the learner's `CoachProgress` records and adds a `kind: "turn"` record (`active` until the turn ends). Each tool (`Kb.find`, `Kb.read`, `Inspect.*`) calls `Coach.note(text)` first (best effort, try/catch); `Coach.note` keeps a line only during an active turn younger than 3 min. The panel polls `Coach.progress(turnId)` every second and lists the lines with elapsed time. Tools called by the GenAI flow run as the learner (`Context.username()` is the caller), which is what makes this per-user. `Kb.read` titles documents with the start of their manifest description, read from the `KbDoc` cache (no fetch). An older kit without `Coach.progress` turns polling off. Verified live: lines arrive during the turn ("Checking your resources…", "Reading your procedure…", "Searching the docs for …").
+- **Code blocks.** `renderMarkdown` renders ``` fences as `.ac-code` blocks with a Copy button (one delegated listener in the panel; the CSP forbids inline handlers; falls back to selecting the code). The prompt asks for fenced VAIL/JSON. The clipboard API needs a real click: a scripted call hangs.
+- **Context chips** above the chat box (max 3): "Why doesn't X compile?" when the active pane is a procedure with compile errors (read from the server, 10 s cache, cleared after Apply/Undo), "What do the fields in this dialog mean?", "Explain this step another way", "Explain <resource>". Starters fill in while the chat is empty; questions just asked are skipped. The active pane is not in the sensor state, so the panel re-checks every 1.5 s (redraws only on change). Pane titles are parsed in English ("Procedure: my.app.x").
+- **Show me types**: `fill` types into text fields a character at a time (18–45 ms per character, about a second at most), at once for selects, long values or reduced motion. Verified: the whole schema-type lesson passes in Show me, including the property type field with suggestions.
+- **Inline CSS must be LF.** Browsers hash an inline `<style>` after turning CRLF into LF; a CRLF `styles.css` (Python on Windows writes CRLF in text mode) made the page unstyled under its own CSP. `build.mjs` now normalizes the CSS. Write files with Python in binary mode or with the Edit tool.
 
 IDE facts that shape the bridge:
 - Buttons and menu items use the custom `vn-click` attribute, not `ng-click`.

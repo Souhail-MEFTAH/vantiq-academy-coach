@@ -7,6 +7,68 @@ STATELESS PROCEDURE Kb.read(uri String REQUIRED DESCRIPTION "A vantiq://kr/... U
                             offset Integer DESCRIPTION "Character offset to start reading from; omit to start at the beginning",
                             maxChars Integer DESCRIPTION "Maximum characters to return; default 6000, at most 20000"): Object
 
+// Progress line for the learner while the coach works (Coach.note; no effect outside a coach turn).
+var noteText = "Reading " + uri
+if (uri != null) {
+    var noteParts = uri.split("/")
+    var noteName = noteParts[noteParts.size() - 1]
+    if (noteName == "manifest.txt") {
+        if (noteParts.size() > 1) {
+            noteName = "the " + noteParts[noteParts.size() - 2] + " topic list"
+        }
+    }
+    // A readable title: the start of the document's description in its subject's manifest (cache only, no fetch).
+    if (noteParts.size() > 5) {
+        if (noteParts[4] == "context") {
+            try {
+                var noteManifest = SELECT ONE FROM KbDoc WHERE uri == "vantiq://kr/" + noteParts[3] + "/manifest.txt"
+                if (noteManifest != null) {
+                    var noteAt = noteManifest.text.indexOf("- " + uri + " ")
+                    if (noteAt >= 0) {
+                        var noteLine = noteManifest.text.substring(noteAt + uri.length() + 3)
+                        var noteEnd = noteLine.indexOf("\n")
+                        if (noteEnd > 0) {
+                            noteLine = noteLine.substring(0, noteEnd)
+                        }
+                        noteLine = noteLine.replace("[*]", "").trim()
+                        if (noteLine.startsWith("| ") || noteLine.startsWith("— ")) {
+                            noteLine = noteLine.substring(2).trim()
+                        }
+                        for (stop in [": ", "; ", " — ", ". ", " | "]) {
+                            var noteCut = noteLine.indexOf(stop)
+                            if (noteCut > 0) {
+                                noteLine = noteLine.substring(0, noteCut)
+                            }
+                        }
+                        if (noteLine.startsWith("The ")) {
+                            noteLine = "the " + noteLine.substring(4)
+                        }
+                        if (noteLine.length() > 60) {
+                            noteLine = noteLine.substring(0, 57).trim() + "..."
+                        }
+                        if (noteLine.length() > 3) {
+                            noteName = noteLine
+                        }
+                    }
+                }
+            } catch (titleError) {
+                noteName = noteName
+            }
+        }
+    }
+    noteText = "Reading " + noteName
+    if (offset != null) {
+        if (offset > 0) {
+            noteText = "Reading more of " + noteName
+        }
+    }
+}
+try {
+    Coach.note(noteText)
+} catch (noteError) {
+    noteText = null
+}
+
 var start = 0
 if (offset != null) {
     if (offset > 0) {

@@ -3,7 +3,7 @@
 // Stateless: the browser keeps the transcript and sends it back each turn. Co-pilot proposals outside the request's scope are dropped here as well as in the shell.
 package com.vantiq.academy
 
-STATELESS PROCEDURE Coach.turn(request Object REQUIRED DESCRIPTION "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], sessionId, debug}"): Object
+STATELESS PROCEDURE Coach.turn(request Object REQUIRED DESCRIPTION "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], sessionId, turnId (progress for Coach.progress), debug}"): Object
 
 var started = getTime(now())
 var cfg = Coach.config()
@@ -42,8 +42,20 @@ if (cfg.llmEnabled != true) {
 }
 
 var out = null
+// Progress for the shell while this turn runs (Coach.progress): the tools add lines with Coach.note.
+var progressOn = false
+var me = Context.username()
 if (runModel) {
     UPSERT CoachUsage(key: usageKey, user: Context.username(), day: day, turns: used + 1)
+    if (request.turnId != null) {
+        try {
+            DELETE CoachProgress WHERE user == me
+            INSERT CoachProgress(user: me, turnId: request.turnId, kind: "turn", active: true, at: getTime(now()))
+            progressOn = true
+        } catch (e) {
+            progressOn = false
+        }
+    }
 
     // Transcript: last 12 entries, replayed as plain text so no raw tool calls are ever stored or replayed.
     var transcriptLines = []
@@ -99,6 +111,13 @@ if (runModel) {
     }
     if (reasonError != null) {
         if (reasonError.includes("invocation count exceeded")) {
+            if (progressOn) {
+                try {
+                    Coach.note("Answering with what it found so far")
+                } catch (noteError) {
+                    progressOn = true
+                }
+            }
             var retry = [
                 {type: "system", content: Coach.systemPrompt(mode) + "\n\nYou already used every lookup allowed for this question. Do not call any tool except respond: answer now from what you know and the snapshot, and say briefly what you could not check."},
                 {type: "human", content: human}
@@ -209,6 +228,9 @@ if (message.length() > 0 && request.sessionId != "eval") {
     if (["answered", "partial", "not-covered"].includes(reply.coverage)) {
         Kb.logQuestion(message, reply.cite, reply.coverage, request.sessionId)
     }
+}
+if (progressOn) {
+    UPDATE CoachProgress(active: false) WHERE user == me AND kind == "turn"
 }
 reply.latencyMs = getTime(now()) - started
 if (out != null) {

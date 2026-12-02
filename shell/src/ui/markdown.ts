@@ -17,15 +17,35 @@ function inline(s: string): string {
   return t;
 }
 
+/** A fenced code block. The Copy button is wired by one delegated listener in the panel (the CSP allows no inline handlers). */
+function codeBlock(lines: string[]): string {
+  return `<div class="ac-code"><button type="button" class="ac-copy" title="Copy to the clipboard">Copy</button><pre><code>${esc(lines.join('\n'))}</code></pre></div>`;
+}
+
+const FENCE = /^\s*```/;
+
 export function renderMarkdown(src: string): string {
   const lines = src.replace(/\r\n/g, '\n').split('\n');
   const out: string[] = [];
   let list: 'ol' | 'ul' | null = null;
+  let code: string[] | null = null;
   const close = () => {
     if (list) out.push(`</${list}>`);
     list = null;
   };
   for (const raw of lines) {
+    if (code) {
+      if (FENCE.test(raw)) {
+        out.push(codeBlock(code));
+        code = null;
+      } else code.push(raw.trimEnd());
+      continue;
+    }
+    if (FENCE.test(raw)) {
+      close();
+      code = [];
+      continue;
+    }
     const line = raw.trimEnd();
     const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
     const ul = line.match(/^\s*[-*•]\s+(.*)$/);
@@ -44,6 +64,7 @@ export function renderMarkdown(src: string): string {
     const h = line.match(/^#{1,4}\s+(.*)$/);
     out.push(h ? `<p><strong>${inline(h[1])}</strong></p>` : `<p>${inline(line)}</p>`);
   }
+  if (code) out.push(codeBlock(code)); // an unclosed fence (a cut-off reply) still shows as code
   close();
   return out.join('');
 }

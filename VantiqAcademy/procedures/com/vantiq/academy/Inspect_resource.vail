@@ -6,6 +6,19 @@ package com.vantiq.academy
 STATELESS PROCEDURE Inspect.resource(kind String REQUIRED DESCRIPTION "procedures, services, types, sources, collaborationtypes, clients, designmodels or rules",
                                      id String REQUIRED DESCRIPTION "Full resource name; for a procedure, <service>.<procedure>"): Object
 
+// Progress line for the learner while the coach works (Coach.note; no effect outside a coach turn).
+var noteKinds = {procedures: "procedure", services: "service", types: "type", sources: "source", collaborationtypes: "event handler", clients: "client", designmodels: "design model", rules: "rule"}
+var noteKind = kind
+if (noteKinds[kind] != null) {
+    noteKind = noteKinds[kind]
+}
+var noteText = "Reading your " + noteKind + " " + id
+try {
+    Coach.note(noteText)
+} catch (noteError) {
+    noteText = null
+}
+
 var allowed = ["procedures", "services", "types", "sources", "collaborationtypes", "clients", "designmodels", "rules"]
 var result = null
 if (!allowed.includes(kind)) {

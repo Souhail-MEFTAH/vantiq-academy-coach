@@ -122,7 +122,7 @@ export class Actuator {
           const el = await this.reveal(action.target);
           if (!el) return { ok: false, action, error: `${action.target} is not on screen` };
           await this.overlay.ghostTo(el);
-          this.setValue(el, action.value ?? '');
+          await this.typeValue(el, action.value ?? '');
           await sleep(150);
           return { ok: true, action };
         }
@@ -154,6 +154,35 @@ export class Actuator {
     const r = el.getBoundingClientRect();
     const init = { bubbles: true, cancelable: true, view: w, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
     for (const t of ['mousedown', 'mouseup', 'click']) el.dispatchEvent(new w.MouseEvent(t, init));
+  }
+
+  /**
+   * Type into a text field one character at a time (about a second for a long value), so a demonstration reads like
+   * someone typing. Lists, check boxes, very long values and reduced-motion settings get the value at once.
+   */
+  private async typeValue(el: Element, value: string): Promise<void> {
+    const w = el.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+    if (!w) return;
+    const textField = (el instanceof w.HTMLInputElement && !['checkbox', 'radio', 'file', 'range', 'color'].includes(el.type)) || el instanceof w.HTMLTextAreaElement;
+    if (!textField || value.length > 200 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.setValue(el, value);
+      return;
+    }
+    const field = el as HTMLInputElement | HTMLTextAreaElement;
+    const proto = el instanceof w.HTMLInputElement ? w.HTMLInputElement.prototype : w.HTMLTextAreaElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+    const set = (v: string) => (setter ? setter.call(field, v) : (field.value = v));
+    const delay = Math.max(18, Math.min(45, Math.round(900 / Math.max(1, value.length))));
+    field.focus();
+    set('');
+    field.dispatchEvent(new w.Event('input', { bubbles: true }));
+    for (let i = 1; i <= value.length; i++) {
+      set(value.slice(0, i));
+      field.dispatchEvent(new w.Event('input', { bubbles: true }));
+      await sleep(delay);
+    }
+    field.dispatchEvent(new w.Event('change', { bubbles: true }));
+    field.dispatchEvent(new w.Event('blur', { bubbles: true }));
   }
 
   /** Set a field the way a person would, so AngularJS sees the change. */

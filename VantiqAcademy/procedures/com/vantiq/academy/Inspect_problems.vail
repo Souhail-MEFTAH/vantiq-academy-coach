@@ -5,6 +5,14 @@ import type ArsRuleSnapshot
 
 STATELESS PROCEDURE Inspect.problems(namePrefix String DESCRIPTION "Only report resources whose name starts with this, e.g. com.vantiq.engines; omit for all"): Object
 
+// Progress line for the learner while the coach works (Coach.note; no effect outside a coach turn).
+var noteText = "Checking your resources for compile and runtime errors"
+try {
+    Coach.note(noteText)
+} catch (noteError) {
+    noteText = null
+}
+
 var prefix = ""
 if (namePrefix != null) {
     prefix = namePrefix

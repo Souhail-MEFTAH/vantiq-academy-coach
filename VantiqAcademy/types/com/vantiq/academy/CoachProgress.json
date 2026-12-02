@@ -1,0 +1,37 @@
+{
+  "role": "standard",
+  "ars_relationships": [],
+  "ars_version": 1,
+  "userAccessLevel": "ars_readOnly",
+  "indexes": [
+    {
+      "keys": [
+        "user"
+      ],
+      "options": {}
+    }
+  ],
+  "name": "com.vantiq.academy.CoachProgress",
+  "adminAccessLevel": "ars_readWrite",
+  "properties": {
+    "user": {
+      "type": "String",
+      "required": true
+    },
+    "turnId": {
+      "type": "String"
+    },
+    "kind": {
+      "type": "String"
+    },
+    "active": {
+      "type": "Boolean"
+    },
+    "at": {
+      "type": "Integer"
+    },
+    "text": {
+      "type": "String"
+    }
+  }
+}

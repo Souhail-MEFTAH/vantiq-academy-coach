@@ -125,7 +125,8 @@ const result = await esbuild.build({
   logLevel: 'warning',
 });
 const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-const css = fs.readFileSync(path.join(HERE, 'src', 'styles.css'), 'utf8');
+// Browsers hash inline blocks after turning CRLF into LF, so hash (and inline) the LF form whatever the editor saved.
+const css = fs.readFileSync(path.join(HERE, 'src', 'styles.css'), 'utf8').replace(/\r\n?/g, '\n');
 const sha = (s) => `'sha256-${crypto.createHash('sha256').update(s, 'utf8').digest('base64')}'`;
 const tpl = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
 const html = tpl

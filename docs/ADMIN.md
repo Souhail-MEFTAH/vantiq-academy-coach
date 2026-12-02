@@ -83,7 +83,7 @@ To change the model, edit `com.vantiq.academy.TutorLLM` (`modelName`) or re-run 
 ## Modes
 
 - **Guide**: the coach only highlights controls and shows tips. The learner does every click.
-- **Show me**: the coach may click, type and open panes in the IDE to demonstrate a step.
+- **Show me**: the coach may click, type and open panes in the IDE to demonstrate a step. It types each value a character at a time so the learner can follow (at once when the browser asks for reduced motion).
 - **Co-pilot**: the coach may also propose changes to the learner's own resources, for example a fix for a procedure that does not compile. Each proposal appears as a card with a line-by-line diff. Nothing is written until the learner clicks **Apply**, and an applied change can be undone. The first time a learner turns co-pilot on, they see a consent notice.
 
 Steps marked as assessments (`assist: none`) allow highlights and tips only, in every mode.
@@ -121,6 +121,8 @@ What leaves your namespace when a learner asks the coach a question:
 - **To the Vantiq KB server (dev.vantiq.com):** search terms and document reads. The learner's question, the documents read and whether the KB covered it also go to the KB's question log, which Vantiq uses to improve the knowledge base. A random session id is sent with them; the learner's name is not.
 
 Stays in your namespace: lesson progress and lesson events (user id, the name shown in the IDE, lesson, step, what happened and how long it took), the co-pilot audit log and daily usage counts. Anyone with Developer rights in the namespace can read them.
+
+While the coach answers, the chat shows what it is doing ("Searching the docs for …", "Reading your procedure …"). Those lines are kept in `com.vantiq.academy.CoachProgress`: one record per line with the user id, the search terms, document titles and resource names, replaced at the learner's next question. A learner can only read their own (`Coach.progress`).
 
 Stays in the browser: the conversation (session storage, cleared when the tab closes) and a local copy of lesson progress.
 

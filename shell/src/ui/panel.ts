@@ -43,6 +43,9 @@ function h(tag: string, attrs: Record<string, any> = {}, ...children: Child[]): 
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Starter questions while the chat is empty. */
+const STARTERS = ['What is a schema type?', 'Where do I create a service?', 'What should I learn next?'];
+
 export interface PanelDeps {
   content: Content;
   engine: LessonEngine;
@@ -70,6 +73,10 @@ export class Panel {
   private chatInput: HTMLTextAreaElement;
   private chatSend: HTMLButtonElement;
   private chatNote: HTMLElement;
+  private suggestEl: HTMLElement;
+  private lastSuggest: string | null = null;
+  private compileChecks = new Map<string, { errors: number; at: number }>();
+  private compileChecking = '';
   private statusEl: HTMLElement;
   private busy = false;
   private lastSpotStep = '';
@@ -84,7 +91,28 @@ export class Panel {
     this.chatInput = h('textarea', { class: 'ac-chat-input', rows: '2', placeholder: 'Ask the coach about Vantiq or this step…' }) as HTMLTextAreaElement;
     this.chatSend = h('button', { class: 'ac-btn ac-primary', onclick: () => void this.send() }, 'Ask') as HTMLButtonElement;
     this.chatNote = h('div', { class: 'ac-chat-note' });
+    this.suggestEl = h('div', { class: 'ac-suggest', 'aria-label': 'Suggested questions' });
     this.statusEl = h('footer', { class: 'ac-status' });
+    // Copy buttons on code blocks (rendered as HTML by renderMarkdown, so they cannot carry their own handlers).
+    root.addEventListener('click', (e) => {
+      const b = (e.target as Element | null)?.closest('.ac-copy') as HTMLElement | null;
+      const el = b?.parentElement?.querySelector('code');
+      if (!b || !el) return;
+      void navigator.clipboard.writeText(el.textContent || '').then(
+        () => {
+          b.textContent = 'Copied';
+          setTimeout(() => (b.textContent = 'Copy'), 1500);
+        },
+        () => {
+          // No clipboard access (browser policy): select the code so Ctrl+C copies it.
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          document.getSelection()?.removeAllRanges();
+          document.getSelection()?.addRange(range);
+          this.d.overlay.toast('Code selected: press Ctrl+C to copy it.');
+        },
+      );
+    });
     this.chatInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
@@ -95,10 +123,15 @@ export class Panel {
       this.header(),
       this.gateEl,
       this.mainEl,
-      h('section', { class: 'ac-chat' }, h('div', { class: 'ac-chat-head' }, 'Ask the coach', h('button', { class: 'ac-link', onclick: () => this.clearChat() }, 'Clear')), this.chatLog, this.chatNote, h('div', { class: 'ac-chat-row' }, this.chatInput, this.chatSend)),
+      h('section', { class: 'ac-chat' }, h('div', { class: 'ac-chat-head' }, 'Ask the coach', h('button', { class: 'ac-link', onclick: () => this.clearChat() }, 'Clear')), this.chatLog, this.suggestEl, this.chatNote, h('div', { class: 'ac-chat-row' }, this.chatInput, this.chatSend)),
       this.statusEl,
     );
-    d.engine.onChange((v) => this.renderMain(v));
+    d.engine.onChange((v) => {
+      this.renderMain(v);
+      this.renderSuggestions();
+    });
+    // The active pane is not part of the sensor's state, so look again now and then (cheap: redrawn only on change).
+    setInterval(() => this.renderSuggestions(), 1500);
     d.recorder?.onChange(() => {
       if (!this.d.engine.view().lesson) this.renderMain(this.d.engine.view());
     });
@@ -501,10 +534,6 @@ export class Panel {
   private renderChat(): void {
     this.chatLog.replaceChildren();
     const hist = this.d.coach.history;
-    if (!hist.length) {
-      const ex = ['What is a schema type?', 'Where do I create a service?', 'What should I learn next?'];
-      this.chatLog.append(h('div', { class: 'ac-suggest' }, ...ex.map((q) => h('button', { class: 'ac-chip ac-q', onclick: () => void this.send(q) }, q))));
-    }
     for (const t of hist) {
       if (t.role === 'observed') continue;
       if (t.role === 'learner') this.chatLog.append(h('div', { class: 'ac-msg me' }, t.text));
@@ -516,6 +545,58 @@ export class Panel {
       }
     }
     this.chatLog.scrollTop = this.chatLog.scrollHeight;
+    this.renderSuggestions();
+  }
+
+  /**
+   * Up to three questions above the chat box. Context first: a procedure open with compile errors, an open dialog,
+   * the current lesson step, the resource open in the active pane. With an empty chat, general starters fill the rest.
+   */
+  private renderSuggestions(): void {
+    const ready = !this.chatSend.disabled && !this.busy;
+    // Not the questions the learner just asked.
+    const asked = new Set(this.d.coach.history.filter((t) => t.role === 'learner').slice(-3).map((t) => t.text.trim()));
+    const qs = ready ? this.contextQuestions().filter((q) => !asked.has(q)) : [];
+    if (ready && !this.d.coach.history.length) for (const q of STARTERS) if (qs.length < 3 && !qs.includes(q)) qs.push(q);
+    const shown = qs.slice(0, 3);
+    const key = shown.join('\n');
+    if (key === this.lastSuggest) return;
+    this.lastSuggest = key;
+    this.suggestEl.replaceChildren(...shown.map((q) => h('button', { class: 'ac-chip ac-q', onclick: () => void this.send(q) }, q)));
+    this.suggestEl.hidden = !shown.length;
+  }
+
+  private contextQuestions(): string[] {
+    const out: string[] = [];
+    const title = ((this.d.locator.activePane()?.querySelector('.titleBarTextCell') as HTMLElement | null)?.innerText || '').trim();
+    // Resource panes are titled "<Kind>: <full name>", e.g. "Procedure: my.app.averageOf" (English IDE).
+    const m = title.match(/^([A-Za-z][A-Za-z ]*):\s*([\w.$-]+)$/);
+    const kind = m?.[1] || '';
+    const name = m?.[2] || '';
+    const short = name.split('.').pop() || name;
+    if (kind === 'Procedure' && name && this.compileErrorsOf(name) > 0) out.push(`Why doesn't ${short} compile?`);
+    if (this.d.sensor.state.modals.length) out.push('What do the fields in this dialog mean?');
+    const v = this.d.engine.view();
+    if (v.lesson && v.step && v.status !== 'verified') out.push('Explain this step another way');
+    if (name && !out.some((q) => q.includes(short))) out.push(`Explain ${short}`);
+    return out;
+  }
+
+  /** Compile errors of a procedure, from the server; 0 until known. Re-read after 10 s, one request at a time. */
+  private compileErrorsOf(name: string): number {
+    const c = this.compileChecks.get(name);
+    if ((!c || Date.now() - c.at > 10000) && !this.compileChecking) {
+      this.compileChecking = name;
+      void this.d.platform
+        .get('procedures', name)
+        .then((p) => this.compileChecks.set(name, { errors: ((p?.vailErrors || []) as { severity?: string }[]).filter((e) => (e.severity || 'ERROR') === 'ERROR').length, at: Date.now() }))
+        .catch(() => this.compileChecks.set(name, { errors: 0, at: Date.now() }))
+        .finally(() => {
+          this.compileChecking = '';
+          this.renderSuggestions();
+        });
+    }
+    return c?.errors ?? 0;
   }
 
   // ----- co-pilot proposals -----
@@ -572,6 +653,7 @@ export class Panel {
       await this.d.copilot.apply(p, this.scope());
     } finally {
       this.busy = false;
+      this.compileChecks.clear(); // the fix may have changed what compiles
       this.d.coach.save();
       if (p.status === 'applied' || p.status === 'failed' || p.status === 'blocked') this.observe(p, p.status === 'applied' ? 'applied' : `tried to apply (${p.status})`);
       if (p.message) this.d.overlay.toast(p.message);
@@ -595,6 +677,7 @@ export class Panel {
       await this.d.copilot.undo(p, this.scope());
     } finally {
       this.busy = false;
+      this.compileChecks.clear();
       this.d.coach.save();
       if (p.status === 'undone') this.observe(p, 'undid');
       if (p.message) this.d.overlay.toast(p.message);
@@ -621,6 +704,7 @@ export class Panel {
         : s.namespace !== ACADEMY_NS
           ? `The coach runs in ${ACADEMY_NS}; switch the IDE there to chat.`
           : 'The AI coach is turned off by your administrator. The lessons still work.';
+    this.renderSuggestions();
   }
 
   /** Record a proposal that policy blocked (here or on the server), for the audit log. */
@@ -638,7 +722,8 @@ export class Panel {
     this.d.engine.track('ask'); // a question asked during a step is a sign the step is hard (no-op outside a lesson)
     this.d.coach.add({ role: 'learner', text: message });
     this.renderChat();
-    const thinking = h('div', { class: 'ac-msg coach thinking' }, h('div', { class: 'ac-spinner sm' }), 'Looking into it…');
+    const think = this.thinkingBubble();
+    const thinking = think.el;
     this.chatLog.append(thinking);
     this.chatLog.scrollTop = this.chatLog.scrollHeight;
     // Everything in this exchange happens in the namespace it started in; a switch stops it.
@@ -651,7 +736,9 @@ export class Panel {
         const lesson = v.lesson && v.step ? { id: v.lesson.id, title: v.lesson.title, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), assist, verified: v.status === 'verified' } : null;
         const mode = this.mode;
         const scope = this.scope();
-        const reply = await this.d.coach.turn(msg, this.d.sensor.snapshot({ mode }), lesson, mode, scope);
+        const turnId = crypto.randomUUID();
+        think.follow(turnId);
+        const reply = await this.d.coach.turn(msg, this.d.sensor.snapshot({ mode }), lesson, mode, scope, turnId);
         if (this.d.sensor.state.namespace !== startNs) {
           this.d.coach.add({ role: 'coach', text: `You switched to ${this.d.sensor.state.namespace || 'another namespace'}, so I stopped here and changed nothing.` });
           break;
@@ -688,11 +775,62 @@ export class Panel {
     } catch (e) {
       this.d.coach.add({ role: 'coach', text: `Sorry, I couldn't reach the coach (${(e as Error).message}). The lessons still work without it.` });
     } finally {
+      think.stop();
       thinking.remove();
       this.busy = false;
       this.renderChat();
       this.renderChatAvailability();
     }
+  }
+
+  /**
+   * The bubble shown while the coach works: elapsed time and what it is doing ("Searching the docs…", "Reading the
+   * IDE guide"), polled from Coach.progress once a second. Lines from earlier hops of the same question stay listed.
+   */
+  private thinkingBubble(): { el: HTMLElement; follow: (turnId: string) => void; stop: () => void } {
+    const time = h('span', { class: 'ac-think-time' });
+    const list = h('ol', { class: 'ac-think-steps' });
+    const el = h('div', { class: 'ac-msg coach thinking' }, h('div', { class: 'ac-think-head' }, h('div', { class: 'ac-spinner sm' }), h('span', {}, 'Looking into it…'), time), list);
+    const started = Date.now();
+    let turnId = '';
+    let earlier: string[] = [];
+    let current: string[] = [];
+    let polling = false;
+    const draw = () => {
+      const all = [...earlier, ...current];
+      if (list.childElementCount === all.length) return;
+      const atBottom = this.chatLog.scrollHeight - this.chatLog.scrollTop - this.chatLog.clientHeight < 40;
+      list.replaceChildren(...all.map((t, i) => h('li', { class: i === all.length - 1 ? 'now' : 'done' }, t)));
+      if (atBottom) this.chatLog.scrollTop = this.chatLog.scrollHeight;
+    };
+    const timer = setInterval(() => {
+      const s = Math.round((Date.now() - started) / 1000);
+      time.textContent = s >= 2 ? `${s} s` : '';
+      if (!turnId || polling) return;
+      polling = true;
+      const id = turnId;
+      void this.d.coach
+        .progress(id)
+        .then((p) => {
+          if (p && id === turnId) {
+            current = p.steps.map((x) => x.text);
+            draw();
+          }
+        })
+        .finally(() => (polling = false));
+    }, 1000);
+    return {
+      el,
+      follow: (id) => {
+        earlier = [...earlier, ...current];
+        current = [];
+        turnId = id;
+      },
+      stop: () => {
+        clearInterval(timer);
+        turnId = '';
+      },
+    };
   }
 
   private renderStatus(): void {

@@ -1,0 +1,24 @@
+// Add one line to the learner's progress for the coach turn that is running ("Searching the docs for …"), so the
+// Coach Shell can show what the coach is doing while it thinks. Called by the coach's tools. Does nothing outside a
+// turn that asked for progress, or more than three minutes after it started. Returns whether the line was kept.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Coach.note(text String REQUIRED DESCRIPTION "What the coach is doing, in a few words"): Boolean
+
+var kept = false
+var me = Context.username()
+var turn = SELECT ONE FROM CoachProgress WHERE user == me AND kind == "turn"
+if (turn != null) {
+    if (turn.active == true) {
+        var nowMs = getTime(now())
+        if (nowMs - turn.at < 180000) {
+            var line = text
+            if (line.length() > 120) {
+                line = line.substring(0, 117) + "..."
+            }
+            INSERT CoachProgress(user: me, turnId: turn.turnId, kind: "step", at: nowMs, text: line)
+            kept = true
+        }
+    }
+}
+return kept

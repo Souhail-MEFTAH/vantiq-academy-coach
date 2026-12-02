@@ -1,0 +1,20 @@
+// What the coach has done so far in one of the learner's turns: {active, steps: [{ms, text}]}, ms counted from the
+// start of the turn. The Coach Shell polls this while it waits for Coach.turn. Only the caller's own turn is visible.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Coach.progress(turnId String REQUIRED DESCRIPTION "The turnId the shell sent with Coach.turn"): Object
+
+var me = Context.username()
+var tid = turnId
+var result = {active: false, steps: []}
+var turn = SELECT ONE FROM CoachProgress WHERE user == me AND kind == "turn" AND turnId == tid
+if (turn != null) {
+    result.active = (turn.active == true)
+    var rows = SELECT at, text FROM CoachProgress WHERE user == me AND kind == "step" AND turnId == tid ORDER BY at
+    var steps = []
+    for (r in rows) {
+        steps = steps + [{ms: r.at - turn.at, text: r.text}]
+    }
+    result.steps = steps
+}
+return result

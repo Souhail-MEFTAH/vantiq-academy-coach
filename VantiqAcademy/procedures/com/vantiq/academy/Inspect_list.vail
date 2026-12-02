@@ -5,6 +5,17 @@ package com.vantiq.academy
 STATELESS PROCEDURE Inspect.list(kind String REQUIRED DESCRIPTION "procedures, services, types, sources, collaborationtypes, clients, designmodels or rules",
                                  prefix String DESCRIPTION "Name prefix, e.g. com.vantiq.engines or my.app"): String Array
 
+// Progress line for the learner while the coach works (Coach.note; no effect outside a coach turn).
+var noteText = "Listing your " + kind
+if (prefix != null) {
+    noteText = noteText + " in " + prefix
+}
+try {
+    Coach.note(noteText)
+} catch (noteError) {
+    noteText = null
+}
+
 var allowed = ["procedures", "services", "types", "sources", "collaborationtypes", "clients", "designmodels", "rules"]
 var names = []
 var p = ""

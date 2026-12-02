@@ -101,7 +101,21 @@ code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; font-size: 12.
 .ac-msg ol, .ac-msg ul { padding-left: 18px; margin: 4px 0; }
 .ac-msg.me { background: var(--ac-blue); color: #fff; margin-left: auto; white-space: pre-wrap; }
 .ac-msg.coach { background: var(--ac-bg); border: 1px solid var(--ac-line); }
-.ac-msg.thinking { display: flex; gap: 8px; align-items: center; color: var(--ac-muted); }
+.ac-msg.thinking { color: var(--ac-muted); }
+.ac-think-head { display: flex; gap: 8px; align-items: center; }
+.ac-think-time { margin-left: auto; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.ac-think-steps { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12.5px; line-height: 1.35; }
+.ac-think-steps li { position: relative; padding: 2px 0 2px 18px; color: var(--ac-ink); }
+.ac-think-steps li.done { color: var(--ac-muted); }
+.ac-think-steps li.done::before { content: "✓"; position: absolute; left: 2px; top: 2px; color: var(--ac-green); font-weight: 700; }
+.ac-think-steps li.now::before { content: ""; position: absolute; left: 3px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--ac-amber); animation: ac-pulse .9s ease-in-out infinite alternate; }
+@keyframes ac-pulse { from { opacity: .3; } to { opacity: 1; } }
+.ac-code { position: relative; margin: 6px 0; }
+.ac-code pre { margin: 0; padding: 9px 10px; border-radius: 7px; background: #10263d; color: #e6edf5; font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-x: auto; white-space: pre; }
+.ac-code code { background: none; padding: 0; border-radius: 0; font-size: inherit; color: inherit; }
+.ac-copy { position: absolute; top: 5px; right: 6px; border: 0; border-radius: 5px; padding: 2px 8px; background: rgba(255, 255, 255, .16); color: #fff; font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.5; cursor: pointer; opacity: .85; }
+.ac-copy:hover, .ac-copy:focus-visible { opacity: 1; background: rgba(255, 255, 255, .28); }
+.ac-suggest[hidden] { display: none; }
 .ac-suggest { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
 .ac-chat-note { font-size: 12px; color: var(--ac-muted); padding: 0 12px; }
 .ac-chat-row { display: flex; gap: 8px; padding: 8px 12px 10px; align-items: flex-end; }
@@ -144,4 +158,4 @@ code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; font-size: 12.
 .ac-spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #d5dee8; border-top-color: var(--ac-blue); animation: ac-spin .8s linear infinite; margin: 6px auto; }
 .ac-spinner.sm { width: 14px; height: 14px; border-width: 2px; margin: 0; }
 @keyframes ac-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ac-spot, .ac-spinner { animation: none; } .ac-cursor { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ac-spot, .ac-spinner, .ac-think-steps li.now::before { animation: none; } .ac-cursor { transition: none; } }
