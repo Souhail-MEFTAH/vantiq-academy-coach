@@ -1,4 +1,5 @@
-title: "Client Layouts"
+title: "Lab: Build a page with layouts"
+summary: "A title bar and three cards that fill any window, made of layouts inside layouts."
 videos:
   - vimeo: "1226084291/065a024d50"
     title: "Widget Containers"
@@ -12,5 +13,7 @@ videos:
     title: "General Layout Widgets"
     seconds: 236
     uri: "vantiq://kr/client/context/142_CliCom_L1_1.3_GeneralLayout.txt"
+sections:
+  - layout-page
 links:
   - { title: "Lab 1.3: Build Your Own Client Page", url: "https://community.vantiq.com/courses/client-layouts-templates-components/" }

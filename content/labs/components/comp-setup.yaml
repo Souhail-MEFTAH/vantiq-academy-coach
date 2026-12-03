@@ -1,0 +1,61 @@
+id: comp-setup
+title: Set up two streams of cars
+minutes: 5
+summary: Get two event generators and two services to work with.
+sources: [vantiq://kr/lab/context/_140_App_GenAI_ComponentLab.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's App Components lab, with resources of its own in the learner's package: event generators for car speeds and
+  car lengths, and two services, SpeedStats and LengthStats, whose event handlers start with one event stream each. The learner turns three
+  tasks of SpeedStats into an App Component and uses it in LengthStats. Dragging tasks is done by the learner: the coach cannot drag.
+reset:
+  - { kind: collaborationtypes, id: "${learnerPkg}.LengthStats.Lengths" }
+  - { kind: services, id: "${learnerPkg}.LengthStats" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.SpeedStats.Speeds" }
+  - { kind: services, id: "${learnerPkg}.SpeedStats" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.StatsComponent" }
+  - { kind: eventgenerators, id: "${learnerPkg}.SpeedGen" }
+  - { kind: eventgenerators, id: "${learnerPkg}.LengthGen" }
+  - { kind: topics, id: "/${learnerPkg}/speeds" }
+  - { kind: topics, id: "/${learnerPkg}/lengths" }
+  - { kind: types, id: "${learnerPkg}.SpeedReading" }
+  - { kind: types, id: "${learnerPkg}.LengthReading" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: data
+    title: Get the starting material
+    text: |
+      A road has one sensor for the **speed** of cars and one for their **length**. Let the coach create in your package `${learnerPkg}`:
+      - the event generators `SpeedGen` and `LengthGen`, which stand in for the sensors
+      - the services `SpeedStats` and `LengthStats`, each with an event handler that receives one of the two
+    provide:
+      - {"kind": "types", "id": "${learnerPkg}.SpeedReading", "create": {"role": "schema", "properties": {"Speed": {"type": "Integer"}}}}
+      - {"kind": "types", "id": "${learnerPkg}.LengthReading", "create": {"role": "schema", "properties": {"Length": {"type": "Integer"}}}}
+      - {"kind": "topics", "id": "/${learnerPkg}/speeds", "create": {"messageType": "${learnerPkg}.SpeedReading", "isReliable": false, "autoUnwind": false}}
+      - {"kind": "topics", "id": "/${learnerPkg}/lengths", "create": {"messageType": "${learnerPkg}.LengthReading", "isReliable": false, "autoUnwind": false}}
+      - {"kind": "eventgenerators", "id": "${learnerPkg}.SpeedGen", "create": {"events": [{"duration": 300000, "interval": 1000, "iterations": null, "op": null, "resource": "/topics/${learnerPkg}/speeds", "ruleList": [{"name": "Speed", "rule": {"randomRange": [70, 160]}}]}]}}
+      - {"kind": "eventgenerators", "id": "${learnerPkg}.LengthGen", "create": {"events": [{"duration": 300000, "interval": 1000, "iterations": null, "op": null, "resource": "/topics/${learnerPkg}/lengths", "ruleList": [{"name": "Length", "rule": {"randomRange": [2400, 5500]}}]}]}}
+      - {"kind": "services", "id": "${learnerPkg}.SpeedStats", "create": {"active": true, "replicationFactor": 1, "interface": [], "eventTypes": {}, "internalEventHandlers": ["/collaborationtypes/${learnerPkg}.SpeedStats.Speeds"]}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.SpeedStats.Speeds", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.SpeedStats", "assembly": {"SpeedStream": {"name": "SpeedStream", "pattern": "EventStream", "configuration": {"inboundResource": "topics", "inboundResourceId": "/${learnerPkg}/speeds", "schema": "${learnerPkg}.SpeedReading", "parentStreams": [], "childStreams": []}}}}}
+      - {"kind": "services", "id": "${learnerPkg}.LengthStats", "create": {"active": true, "replicationFactor": 1, "interface": [], "eventTypes": {}, "internalEventHandlers": ["/collaborationtypes/${learnerPkg}.LengthStats.Lengths"]}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.LengthStats.Lengths", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.LengthStats", "assembly": {"LengthStream": {"name": "LengthStream", "pattern": "EventStream", "configuration": {"inboundResource": "topics", "inboundResourceId": "/${learnerPkg}/lengths", "schema": "${learnerPkg}.LengthReading", "parentStreams": [], "childStreams": []}}}}}
+    verify:
+      - resource: { kind: eventgenerators, id: "${learnerPkg}.SpeedGen" }
+      - resource: { kind: eventgenerators, id: "${learnerPkg}.LengthGen" }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.SpeedStats.Speeds" }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.LengthStats.Lengths" }
+
+  - id: why
+    title: Why a component
+    text: |
+      Whatever you measure, the same three things come up again and again: statistics on everything, a filter for the unusual values, and statistics on those.
+
+      You build that once for the speeds. Then you turn it into an **App Component**, a task of your own in the palette, and use it for the lengths without building anything.

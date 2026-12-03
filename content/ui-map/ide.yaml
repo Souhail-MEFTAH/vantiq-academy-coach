@@ -200,9 +200,24 @@ anchors:
     find: [{ vnClick: "onNewArtifactClicked()", inModal: AddArtifactPopupController.js }]
     label: New
     about: The "+ New ..." button in the Add dialog (hidden without Developer rights)
+  dialog.addResource.newComponent:
+    find: [{ vnClick: "onNewComponentClicked()", inModal: AddArtifactPopupController.js }]
+    label: New Component
+    about: The "+ New Component" button in the Add Client dialog
   dialog.addResource.cancel:
     find: [{ vnClick: "onCancelClicked()", inModal: AddArtifactPopupController.js }]
     label: Cancel
+
+  # ----- dialogs: New Client and New Component -----
+  dialog.newClient.name:
+    find: [{ id: theClientName, inModal: AddClientPopupController.js }]
+    label: Name
+  dialog.newClient.package:
+    find: [{ ngModel: model.packageName, inModal: AddClientPopupController.js }]
+    label: Package
+  dialog.newClient.create:
+    find: [{ vnClick: "onOkClicked()", inModal: AddClientPopupController.js }]
+    label: Create
 
   # ----- dialogs: a task's live event ▸ Create Data Type -----
   dialog.taskEvent.createType:
@@ -267,6 +282,9 @@ anchors:
   dialog.execute.makeTest:
     find: [{ id: runAndMakeTest, inModal: EditTypedParametersPopupController.js }]
     label: Create Unit Test
+  genPane.start:
+    find: [{ id: runGenerator, within: "@activePane" }]
+    label: Run Generator
   testPane.run:
     find: [{ id: runTestBtn, within: "@activePane" }]
     label: Run Test
@@ -280,6 +298,10 @@ anchors:
     find: [{ id: resultsParamsBtn, inModal: EditTypedParametersPopupController.js }]
     label: OK
     about: Closes the result of a procedure that was run
+  cb.launch:
+    find: [{ css: 'button[id^="launchBtn"]', within: "@activePane" }]
+    label: Launch
+    about: Client Builder toolbar menu to run the saved client outside the IDE and copy its addresses
   pane.close:
     find: [{ id: paneBtnClose, within: "@activePane" }]
     label: Close pane
@@ -480,6 +502,14 @@ anchors:
   veh.unselected:
     find: [{ css: 'svg g.nodeGroup:not(.type_taskcontext):not(:has([style*="#selected"]))', named: "$1", within: "@activePane" }]
     about: A task on the event handler canvas, by task name, while it is not the selected one
+  veh.newComponent:
+    find: [{ id: paneBtnNewComponent, within: "@activePane" }]
+    label: Create Component
+    about: Starts choosing the tasks of an event handler for an App Component
+  veh.saveComponent:
+    find: [{ css: "button[vn-click='onCreateComponent()']", within: "@activePane" }]
+    label: Save Component
+    about: Makes the App Component from the chosen (green) tasks
   veh.taskEvents:
     find: [{ id: showTaskEventsLabel, within: "@activePane" }]
     label: View Task Events
@@ -521,6 +551,42 @@ anchors:
     label: Data Display
     about: Expands Data Display in the Client Builder palette (charts, gauges, text)
     optional: true
+  cb.palette.vertical:
+    find: [{ id: verticalGroupPaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Vertical
+    about: Layout that stacks its widgets
+  cb.palette.horizontal:
+    find: [{ id: horizontalGroupPaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Horizontal
+    about: Layout that puts its widgets side by side
+  cb.palette.image:
+    find: [{ id: imagePaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Image
+  cb.palette.text:
+    find: [{ id: textPaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Text
+  cb.palette.button:
+    find: [{ id: PIbtnPaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Inline
+    about: A button with a label, under Buttons in the Client Builder palette
+  cb.palette.component:
+    find: [{ css: "#paletteList .cbpcContracted[vn-click^='model.showCategoryComponent']", within: "@activePane" }]
+    parent: cb.addTab
+    label: Components
+    about: Expands Components in the Client Builder palette (client components of the project)
+    optional: true
+  cb.palette.own:
+    find: [{ css: "#paletteList [id^='COMPONENT-']", named: "$1", within: "@activePane" }]
+    about: A client component in the Client Builder palette, by its simple name
+    optional: true
+  cb.tree:
+    find: [{ css: ".fancytree-title", named: "$1", within: "@activePane" }]
+    about: An entry of the tree in the Client Builder's Edit tab, by its text (Client, Start, Sidebar...)
   cb.palette.gauge:
     find: [{ id: gaugePaletteObject, within: "@activePane" }]
     parent: cb.addTab

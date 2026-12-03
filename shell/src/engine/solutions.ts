@@ -112,7 +112,7 @@ export async function applySolution(api: SolutionApi, solution: Solution, writte
 }
 
 /** The IDE's project entry types, and how it refers to each kind. */
-const PROJECT_TYPE: Record<string, number> = { types: 1, procedures: 3, sources: 4, collaborationtypes: 12, clients: 15, services: 63, designmodels: 75 };
+const PROJECT_TYPE: Record<string, number> = { types: 1, procedures: 3, sources: 4, collaborationtypes: 12, clients: 15, documents: 19, services: 63, eventgenerators: 65, designmodels: 75 };
 const projectRef = (kind: string, id: string) => `${kind === 'clients' || kind === 'designmodels' ? '/system.' : '/'}${kind}/${id}`;
 
 /**
@@ -194,11 +194,19 @@ export async function undoSolution(api: SolutionApi, written: Written[]): Promis
 const STATE = ['globalType', 'partitionedType'];
 const GENERATED = [...STATE, 'scheduledProcedures'];
 
+/**
+ * A service's collaboration settings can be emptied but not removed. Without roles they are none: the server then takes back
+ * the state and the procedures it made for them.
+ */
+const NO_ROLES = { collaboratorRoles: [], entityRoles: [] };
+export const hasRoles = (c: any): boolean => !!(c?.collaboratorRoles?.length || c?.entityRoles?.length || c?.conversationNames?.length);
+
 /** A definition as the solutions write it: without the interface entries and the type properties the server adds. */
 const declared = (def: any): any => ({
   ...def,
   ...(Array.isArray(def.interface) ? { interface: def.interface.filter((x: any) => !x.isGenerated) } : {}),
   ...(isObject(def.properties) ? { properties: Object.fromEntries(Object.entries(def.properties).filter(([, p]) => !(p as any)?.system)) } : {}),
+  ...('collaborationStateConfig' in def ? { collaborationStateConfig: hasRoles(def.collaborationStateConfig) ? def.collaborationStateConfig : null } : {}),
 });
 
 /** A resource as it was before a section; `def` null = it did not exist yet. */
@@ -225,6 +233,9 @@ export function startOf(solutions: (Solution | undefined)[], section: number): T
           if (op.resave && t.def) t.state = true;
         }
   for (const t of out) if (t.state) for (const k of GENERATED) delete t.def[k];
+  // Roles that only a later section defines.
+  for (const t of out)
+    if (t.kind === 'services' && t.def && !t.def.collaborationStateConfig && solutions.slice(section).some((s) => s?.ops?.some((op) => op.id === t.id && (op.put as any)?.collaborationStateConfig))) t.def.collaborationStateConfig = copy(NO_ROLES);
   return out;
 }
 

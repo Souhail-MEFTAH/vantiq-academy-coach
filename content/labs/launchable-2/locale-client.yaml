@@ -1,0 +1,91 @@
+id: locale-client
+title: Speak two languages
+minutes: 20
+summary: Give a client a second language, and choose it with a parameter in its address.
+sources: [vantiq://kr/client/context/cbref.md]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's Launchable Clients labs 1.1 and 2.2, with clients of their own in the learner's package: TeamClient (a table of
+  people from the procedure TeamInfo.getTeam and a banner image) and WelcomeClient. A public client needs three things: Mark as Public in its
+  properties, public procedures (with ars_public = true), and documents whose name starts with public/. Anyone who has the address can open a
+  public client without signing in, so a learner should undo it after the lab.
+reset:
+  - { kind: clients, id: "${learnerPkg}.WelcomeClient" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: data
+    title: "Get the starting material"
+    text: |
+      Let the coach create `${learnerPkg}.WelcomeClient`: a launchable client with three texts, all in English.
+    provide:
+      - {"kind": "clients", "id": "${learnerPkg}.WelcomeClient", "create": {"isComponent": false, "isLaunchable": true, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "StaticText", "name": "TitleText", "uuid": "af4ffa43-8dca-5993-a3fa-62c33dfd7071", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 30, "text": "Welcome to the plant", "fontSize": 24, "fontFamily": "default", "fontStyle": "default", "fontWeight": "bold", "backgroundColor": "transparent"}, {"type": "StaticText", "name": "HelpText", "uuid": "89b4596e-9ece-5ff6-9d1d-b5d69c369f7c", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 80, "text": "Please sign in at the desk.", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}, {"type": "StaticText", "name": "CloseText", "uuid": "c19d50a7-769e-50e1-acb1-c0a6a099e49d", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 110, "text": "We close at six.", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.WelcomeClient"}}
+
+  - id: symbols
+    title: "From texts to symbols"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      On the **{{label:cb.editTab}}** tab, right-click *Client* ▸ **Edit Client Properties** ▸ **Localization**, and click *Click here to generate any missing localization symbols*. Say **Yes**: the IDE makes three symbols. Close the dialogs and save the client.
+
+      Select one of the texts and look under **Specific**: it now reads `$Symbol = text`. The text after the `=` is what the client shows when it has no better translation.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.WelcomeClient", "expect": {"views": {"matches": "\"text\":\"[$]"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
+    handOver: true
+
+  - id: translate
+    title: "Translate the messages"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      1. On the **Localization** tab, click **Export as JSON**. You get a zip file with `default.json`.
+      2. Unpack it into a folder, and copy `default.json` to a file named after your language: `de.json`, `ja.json`, `fr.json`…
+      3. Translate the messages in the copy. Keep the names on the left, with their `$`.
+      4. Click **Import Localization Files** and drop the folder (or a zip file of it) there. Both files must be listed; if one is missing, a comma or a quote is wrong in it.
+      5. Click **Import**, then **OK**, and save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.WelcomeClient", "expect": {"options.localizationHash": {"matches": "[$]"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
+    handOver: true
+    hints:
+      - "The copy for German, with the names the IDE made:\n```json\n{\n  \"$WelcomeToThePlant\": \"Willkommen im Werk\",\n  \"$PleaseSignInAtTheDesk\": \"Bitte melden Sie sich am Empfang.\",\n  \"$WeCloseAtSix\": \"Wir schließen um sechs.\"\n}\n```"
+
+  - id: force
+    title: "Try it"
+    anchor: "pane.run"
+    text: |
+      Open the **Localization** tab again: your language is now in the list under **Force Locale when testing**. Choose it, click **OK**, save, and run the client with **{{label:pane.run}}**. Afterwards stop it, and set the list back to *Default Locale*.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
+    handOver: true
+
+  - id: parameter
+    title: "Choose it in the address"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      A launched client can read the parameters of its address. In *On Start* of the page *Start* (the **</>** icon, then *Start*), read the parameter `locale` and make it the client's language. Click **Save** below the code, and save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.WelcomeClient", "expect": {"controllers.page.Start": {"matches": ["getRequestParameters", "overrideLocale", "locale"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
+    handOver: true
+    hints:
+      - "client.getRequestParameters() returns an object with everything after the ? in the address, and client.overrideLocale takes a language code."
+      - "One way to write it:\n```javascript\nlet request = client.getRequestParameters();\nif (request.locale) {\n    client.overrideLocale = request.locale;\n}\n```\nDo not call the variable `parameters`: the event handler already has one of that name."
+
+  - id: launch
+    title: "Launch it in your language"
+    anchor: "cb.launch"
+    text: |
+      From the **{{label:cb.launch}}** menu, run the client in the Client Launcher. Add `&locale=` and your language code to the address in the new tab, and press Enter: the client greets you in your language from the start.
+

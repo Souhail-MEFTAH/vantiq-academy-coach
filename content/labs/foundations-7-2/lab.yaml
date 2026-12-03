@@ -1,0 +1,17 @@
+title: "Lab: Find, notify and assign a technician"
+summary: A repair service that turns every pump failure into a case, asks the technicians nearby, and closes it when the pump is repaired.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+videos:
+  - vimeo: "1234492966"
+    title: "Service Collaborations"
+    seconds: 220
+    uri: "vantiq://kr/service/context/E_EDAFound_142_DCL1_L7_7.2_Collaborations.txt"
+    text: |
+      Look out for what a collaboration remembers: **entities**, **collaborators** and **results**.
+sections:
+  - f72-service
+  - f72-types
+  - f72-technicians
+  - f72-notify
+  - f72-close

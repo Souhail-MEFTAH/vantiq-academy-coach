@@ -1,0 +1,57 @@
+id: f72-service
+title: Give the failures to a repair service
+minutes: 8
+summary: A third service on the Design Model, fed by the PumpFailure events.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
+  through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
+  collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
+  widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: service
+    title: Create RepairService from the drawing
+    anchor: ["dm.service:RepairService", "dm.service:Service1", "dm.palette:New Service"]
+    text: |
+      **SenseService** gathers the readings and **AnalyzeService** finds the failures. Getting a pump repaired is a job of its own, so it gets a service of its own.
+
+      Open **PumpMonitorDM**, drag **New Service** onto the canvas and double-click it:
+      - **Label:** `RepairService`
+      - **Service:** *Create New Service*
+
+      Click **OK** and save the model.
+    demo:
+      - { type: openResource, resource: designmodels, id: com.vantiq.pumps.PumpMonitorDM }
+    handOver: true
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.RepairService }
+
+  - id: connect
+    title: Send it the failures
+    anchor: ["dm.service:RepairService", "dm.service:AnalyzeService"]
+    text: |
+      Draw a line from the blue dot next to **PumpFailure** of *AnalyzeService* to the blue **+** on the left of *RepairService*. Name the inbound event `PumpFailure`, click **OK**, and save the model.
+
+      **PumpFailure** had no listener until now: anyone may subscribe to an outbound event, without changing the service that sends it.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.RepairService, expect: { eventTypes.PumpFailure.direction: INBOUND } }
+      - resource: { kind: designmodels, id: com.vantiq.pumps.PumpMonitorDM, expect: { "serviceEventRoutes[eventTarget.serviceName=com.vantiq.pumps.RepairService].eventSource.eventTypeName": PumpFailure } }
+
+  - id: schema
+    title: Check its schema
+    anchor: [svc.iface.eventSchema, "svc.iface.event:PumpFailure", svc.iface.inbound, svc.tab.interface]
+    text: |
+      Open **RepairService**. On the **{{label:svc.tab.interface}}** tab, unfold **{{label:svc.iface.inbound}}** and select **PumpFailure**: its schema is `com.vantiq.pumps.PumpFailure`. If it is empty, set it and save the service.
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.RepairService }
+      - { type: click, target: svc.tab.interface }
+      - { when: { not: { anchorVisible: "svc.iface.event:PumpFailure" } }, do: [{ type: click, target: svc.iface.inbound }] }
+      - { type: click, target: "svc.iface.event:PumpFailure" }
+      - { when: { not: { resource: { kind: services, id: com.vantiq.pumps.RepairService, expect: { eventTypes.PumpFailure.eventSchema: com.vantiq.pumps.PumpFailure } } } }, do: [{ type: fill, target: svc.iface.eventSchema, value: com.vantiq.pumps.PumpFailure }, { type: click, target: pane.save, optional: true }] }
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.RepairService, expect: { eventTypes.PumpFailure.eventSchema: com.vantiq.pumps.PumpFailure } }

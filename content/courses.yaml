@@ -19,6 +19,8 @@ courses:
       - foundations-5-ai
       - foundations-6-2
       - foundations-7
+      - foundations-7-2
+      - foundations-7-3
       - foundations-8
   - id: vcs
     group: Server Developer

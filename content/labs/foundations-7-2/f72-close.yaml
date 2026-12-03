@@ -1,0 +1,58 @@
+id: f72-close
+title: Send the details and close the case
+minutes: 12
+summary: The technician gets the details, and the case ends when the pump is repaired.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
+  through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
+  collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
+  widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: get
+    title: Get the whole case
+    anchor: ["veh.task:GetDetails", "veh.task:GetCollaboration", "veh.palette:GetCollaboration", "veh.task:AssignTech"]
+    text: |
+      Open the **PumpFailure** handler of **RepairService**. Drag a **GetCollaboration** from **Collaboration** onto **AssignTech** and name it `GetDetails`. Its defaults are fine: the event becomes the collaboration, with the pump in `event.entities.Pump` and the technician in `event.collaborators.tech`.
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure }
+    handOver: true
+    verify:
+      - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.AssignTech.configuration.childStreams: { contains: GetDetails }, tasks.GetDetails.pattern: GetCollaboration } }
+
+  - id: details
+    title: Send the details
+    anchor: ["veh.task:SendPumpDetails", "veh.task:Notify", "veh.palette:Notify", "veh.task:GetDetails"]
+    text: |
+      Drag a **Notify** from **Mobile** onto **GetDetails** and name it `SendPumpDetails`:
+      - **title:** `event.entities.Pump.PumpId + " Details"`
+      - **body:** `"Pump Details"`
+      - **users:** *Expression*, `[event.collaborators.tech.username]`
+      - **clientName:** *Create placeholder Client…*: `PumpRepairDetailsClient`, package `com.vantiq.pumps`, *Design for mobile apps*
+    verify:
+      - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.GetDetails.configuration.childStreams: { contains: SendPumpDetails }, tasks.SendPumpDetails.pattern: Notify, tasks.SendPumpDetails.configuration.clientName: com.vantiq.pumps.PumpRepairDetailsClient, tasks.SendPumpDetails.configuration.users: { matches: "username" } } }
+      - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairDetailsClient }
+
+  - id: end
+    title: Close the case
+    anchor: ["veh.task:EndCollaboration", "veh.task:CloseCollaboration", "veh.palette:CloseCollaboration", "veh.task:SendPumpDetails"]
+    text: |
+      Drag a **CloseCollaboration** from **Collaboration** onto **SendPumpDetails**, downstream event *response*. Name it `EndCollaboration` and set **status** to *completed*.
+    verify:
+      - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.SendPumpDetails.configuration.responseStreams: { contains: EndCollaboration }, tasks.EndCollaboration.pattern: CloseCollaboration, tasks.EndCollaboration.configuration.status: completed } }
+
+  - id: save
+    title: Save the service
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.RepairService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure, expect: { assembly.GetDetails.configuration.childStreams: { contains: SendPumpDetails }, assembly.SendPumpDetails.configuration.responseStreams: { contains: EndCollaboration }, assembly.EndCollaboration.configuration.status: completed } }

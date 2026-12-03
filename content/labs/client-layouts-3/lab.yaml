@@ -1,4 +1,5 @@
-title: "Client Components"
+title: "Lab: Build a client component"
+summary: "An area picker for floor plans that every client can configure for itself."
 videos:
   - vimeo: "1226084366/58be410a8c"
     title: "Client Components"
@@ -7,5 +8,9 @@ videos:
   - vimeo: "1226084329/3f41e9d304"
     title: "Configuring Client Components"
     seconds: 370
+sections:
+  - component-setup
+  - component-code
+  - component-use
 links:
   - { title: "Lab 3.2: Create Your Own Client Component", url: "https://community.vantiq.com/courses/client-layouts-templates-components/" }

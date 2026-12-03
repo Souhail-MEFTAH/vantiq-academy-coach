@@ -3,6 +3,7 @@
  * The pump monitoring labs' known-good states: builds the application stage by stage and records every definition.
  *
  *   node tools/pumps.mjs build [--to <stage>]   rebuild all stages (or up to one) and write tools/pumps-stages.json
+ *   node tools/pumps.mjs build --from <stage>   on top of what is there, from this stage on; for trying things out, writes no file
  *   node tools/pumps.mjs replay [--to <stage>]  prove pumps-stages.json: build the application from that file alone
  *   node tools/pumps.mjs test [--seconds n] [--all]  send live readings through the MQTT broker and watch every task
  *   node tools/pumps.mjs solutions              write the labs' content/labs/foundations-‹lab›/solution.json from the recorded stages
@@ -47,10 +48,14 @@ const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null
 const SENSE = `${PKG}.SenseService`;
 const ANALYZE = `${PKG}.AnalyzeService`;
 const GEO = `${PKG}.GeoService`;
+const REPAIR = `${PKG}.RepairService`;
 const INGEST = `${SENSE}.IngestSensorEventsVEH`;
 const HANDLER = `${ANALYZE}.PumpEvent`;
 const MODEL = `${PKG}.PumpMonitorDM`;
 const CLIENT = `${PKG}.AnalyzeReportClient`;
+const FAILED = `${REPAIR}.PumpFailure`;
+const REQUEST = `${PKG}.PumpRepairRequestClient`;
+const DETAILS = `${PKG}.PumpRepairDetailsClient`;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** The same id for the same thing on every build, so that rebuilding changes nothing. */
@@ -118,18 +123,30 @@ const PATTERNS = {
   CachedEnrich: [5, { associatedType: null, foreignKeys: null, refreshInterval: null }],
   Procedure: [5, { procedure: null, imports: null, parameters: null, partitionKey: null, returnBehavior: null, returnProperty: null, schema: null, redeliverOnError: null }],
   Analytics: [5, { inboundProperties: null, reservoirType: null, windowLength: null, operations: null, dimension: null }],
+  SaveToType: [3, { type: null, upsert: null }],
+  Assign: [10, { roleType: null, roleName: null, entityId: null, assignedValue: null, imports: null }],
+  Recommend: [5, { candidateType: null, imports: null, recommendationProcedure: null, matchDirectives: null, matchType: null, returnBehavior: null, returnProperty: null }],
+  LoopWhile: [3, { condition: null, imports: null, maxRetryCount: null, counterProperty: null }],
+  Notify: [8, { pushSourceName: null, title: null, body: null, clientName: null, users: null, imports: null, maxResponseTime: null, firstResponseFilter: null, disableTemplateSubstitution: null }],
+  GetCollaboration: [5, { taskName: null, returnBehavior: null, returnProperty: null }],
+  CloseCollaboration: [2, { status: null }],
   AccumulateState: [5, { procedure: null, outboundBehavior: null, outboundProperty: null, stateProperty: null, resetFrequency: null, schema: null, imports: null }],
 };
 
-/** A handler from [task, pattern, parents, settings, x, y]. */
+/** A handler from [task, pattern, parents, settings, x, y]. A parent is a task, or "task:event" for an event that is not its default one. */
 function handler(name, tasks) {
   const assembly = {};
   const coordinates = {};
   for (const [task, pattern, parents, configuration, x, y] of tasks) {
     const [patternVersion, defaults] = PATTERNS[pattern];
     const id = uuid(`${name}/${task}`);
-    const childStreams = tasks.filter((t) => t[2].includes(task)).map((t) => t[0]);
-    assembly[task] = { name: task, pattern, patternVersion, uuid: id, downstreamReferences: {}, configuration: { ...defaults, ...configuration, parentStreams: parents, childStreams } };
+    const streams = { childStreams: [] };
+    for (const t of tasks)
+      for (const parent of t[2]) {
+        const [from, event] = parent.split(':');
+        if (from === task) (streams[event ? `${event}Streams` : 'childStreams'] ||= []).push(t[0]);
+      }
+    assembly[task] = { name: task, pattern, patternVersion, uuid: id, downstreamReferences: {}, configuration: { ...defaults, ...configuration, parentStreams: parents, ...streams } };
     coordinates[id] = { x, y };
   }
   return {
@@ -250,6 +267,42 @@ const PUMP_TASKS = {
     ['HoldState', 'AccumulateState', ['StateArray'], {}, 480, 160],
   ],
 };
+/** The tasks of RepairService's PumpFailure handler, up to a stage. */
+const REPAIR_TASKS = {
+  'f72-types': [
+    ['PumpFailureStream', 'EventStream', [], { inboundResource: 'services', inboundResourceId: REPAIR, eventTypeName: 'PumpFailure' }, 200, 0],
+    ['SaveToPumpFailureInstance', 'SaveToType', ['PumpFailureStream'], { type: `${PKG}.PumpFailureInstance`, upsert: true }, 0, 80],
+  ],
+  'f72-technicians': [
+    ['AssignPump', 'Assign', ['PumpFailureStream'], { roleType: 'entity', roleName: 'Pump', entityId: 'event.PumpId' }, 200, 80],
+    ['SetTarget', 'Transformation', ['AssignPump'], { transformation: exprs({ PumpId: 'event.PumpId', RPMS: 'event.RPMS', Temp: 'event.Temp', Time: 'event.Time', Address: 'event.Address', Location: 'event.OutdoorLocation' }), transformInPlace: false }, 200, 160],
+    [
+      'FindTechnicians',
+      'Recommend',
+      ['SetTarget'],
+      { candidateType: `${PKG}.Technicians`, recommendationProcedure: 'system.Recommend.nearbyRecommendations', matchDirectives: { excludeProperties: [], maxDistance: 20040000, maxRecommendations: 10 }, returnBehavior: 'Attach Return Value to returnProperty', returnProperty: 'techs' },
+      200,
+      240,
+    ],
+  ],
+  'f72-notify': [
+    ['WhileTechs', 'LoopWhile', ['FindTechnicians'], { condition: 'counter < length(event.techs)', counterProperty: 'counter' }, 200, 320],
+    [
+      'BroadcastRepairRequest',
+      'Notify',
+      ['WhileTechs:whileTrue'],
+      { title: '"Pump Repair Request"', body: '"Hello " + event.techs[event.counter].Name + ", " + event.PumpId + " is failing"', users: '[event.techs[event.counter].UserId]', clientName: REQUEST },
+      200,
+      480,
+    ],
+    ['AssignTech', 'Assign', ['BroadcastRepairRequest:firstResponse'], { roleType: 'collaborator', roleName: 'tech' }, 200, 640],
+  ],
+  'f72-close': [
+    ['GetDetails', 'GetCollaboration', ['AssignTech'], {}, 200, 720],
+    ['SendPumpDetails', 'Notify', ['GetDetails'], { title: 'event.entities.Pump.PumpId + " Details"', body: '"Pump Details"', users: '[event.collaborators.tech.username]', clientName: DETAILS }, 200, 800],
+    ['EndCollaboration', 'CloseCollaboration', ['SendPumpDetails:response'], { status: 'completed' }, 200, 960],
+  ],
+};
 const upTo = (tasks, stage) => Object.entries(tasks).slice(0, Object.keys(tasks).indexOf(stage) + 1).flatMap(([, t]) => t);
 
 const REVERSE_GEOCODE = `// Looks up the street address of a point with OpenStreetMap's Nominatim service.
@@ -294,6 +347,54 @@ for (pump in SELECT PumpId FROM PumpDetails ORDER BY PumpId) {
 return fleet
 `;
 
+const GET_PUMP_FAILURE = `// The stored failure of one pump, for the technician's client.
+PACKAGE ${PKG}
+import type ${PKG}.PumpFailureInstance
+STATELESS PROCEDURE RepairService.getPumpFailure(pumpId String REQUIRED): Object
+
+var failure = SELECT ONE FROM PumpFailureInstance WHERE PumpId == pumpId
+return failure
+`;
+
+/** Stands in for the mobile app: an answer to a notification is an event on the topic of the task that sent it. */
+const ANSWER_AS_ME = `// Answers the open repair requests as the user who runs it, like a tap on the button in the mobile app.
+PACKAGE ${PKG}
+PROCEDURE answerAsMe(): String
+
+var said = "Nobody is waiting for an answer."
+for (open in RepairService.ActiveCollabsGetActive()) {
+    if (open.entities.Pump != null) {
+        // Without a technician it is the request that waits, afterwards the details.
+        var task = "BroadcastRepairRequest"
+        if (open.collaborators.tech != null) {
+            task = "SendPumpDetails"
+        }
+        var topic = "/${FAILED}/tasks/" + task + "/response/trigger"
+        var answer = {username: Context.username(), values: {}, submitValue: 100, state: {collaborationId: open.id, rootEventId: open.id}}
+        PUBLISH answer TO TOPIC @topic
+        said = "Answered " + task + " for " + open.entities.Pump.PumpId
+    }
+}
+return said
+`;
+
+/** On Start of the details page: the pump comes from the collaboration, its record from the service. */
+const SHOW_FAILURE = `// Without a collaboration (Run in the IDE) there is no pump to show.
+let context = client.getCollaborationContext();
+if (context) {
+    let pump = context.Pump;
+    client.data.CurrentPump = pump;
+    client.getWidget("PumpString").text = "Pump: " + pump.PumpId;
+    client.execute({ pumpId: pump.PumpId }, "${REPAIR}.getPumpFailure",
+        function (failure) {
+            if (failure) client.sendClientEvent("Pump", failure);
+        },
+        function (errors) {
+            client.showHttpErrors(errors, "Reading the failure of " + pump.PumpId);
+        });
+    client.getWidget("PumpLocationMap").map.setZoom(14);
+}`;
+
 const point = (lon, lat) => ({ type: 'Point', coordinates: [lon, lat] });
 const SENSORS = [1, 2, 3, 4, 5].flatMap((n) => [{ PumpId: `Pump${n}`, SensorId: `tempSensor${n}` }, { PumpId: `Pump${n}`, SensorId: `rpmsSensor${n}` }]);
 const PUMPS = [
@@ -310,8 +411,8 @@ const PUMPS = [
 const DM = { SERVICE: 51, CLIENT: 52, EXTERNAL: 56, IN: 1, OUT: 2, NEWIN: 3, NEWOUT: 4, NEWEXTOUT: 8, STREAM: 10, NEWSTREAM: 11, FROMEXT: 12, NEWEXTIN: 13, EXTIN: 14, EXTOUT: 15 };
 
 /** The Design Model, with the client once it exists. `outs` are AnalyzeService's outbound events. */
-function designModel({ client = false, outs = [] } = {}) {
-  const id = { sources: uuid('dm/Sources'), sense: uuid('dm/SenseService'), analyze: uuid('dm/AnalyzeService'), client: uuid('dm/AnalyzeReportClient') };
+function designModel({ client = false, repair = false, outs = [] } = {}) {
+  const id = { sources: uuid('dm/Sources'), sense: uuid('dm/SenseService'), analyze: uuid('dm/AnalyzeService'), client: uuid('dm/AnalyzeReportClient'), repair: uuid('dm/RepairService') };
   const node = (type, key, label, resourceName, x, y, w, h) => ({ uuid: id[key], label, type, x, y, h, w, resourceName, ...(resourceName ? { resourceType: type === DM.CLIENT ? 'system.clients' : 'services' } : {}) });
   const connector = (parent, key, name, type) => ({ parent: id[parent], key, name, type });
   const serviceEnds = (s) => [
@@ -335,6 +436,7 @@ function designModel({ client = false, outs = [] } = {}) {
         node(DM.SERVICE, 'sense', 'SenseService', SENSE, -340, 0, 170, 120),
         node(DM.SERVICE, 'analyze', 'AnalyzeService', ANALYZE, 40, 0, 280, 360),
         ...(client ? [node(DM.CLIENT, 'client', 'AnalyzeReportClient', CLIENT, 420, 120, 200, 120)] : []),
+        ...(repair ? [node(DM.SERVICE, 'repair', 'RepairService', REPAIR, 420, -120, 170, 120)] : []),
       ],
       connectors: [
         connector('sources', `${id.sources}&EXTOUTBOUND1`, 'EXTOUTBOUND', DM.EXTOUT),
@@ -347,16 +449,21 @@ function designModel({ client = false, outs = [] } = {}) {
         connector('analyze', `51&${id.analyze}&INPUT1`, 'PumpEvent', DM.IN),
         ...outs.map((name, i) => connector('analyze', out('analyze', i), name, DM.OUT)),
         ...(client ? [connector('client', `${id.client}&DATASTREAM1`, 'NEW-DS', DM.NEWSTREAM), ...streams.map(([name], i) => connector('client', stream(i), name, DM.STREAM))] : []),
+        ...(repair ? [...serviceEnds('repair'), connector('repair', `51&${id.repair}&INPUT1`, 'PumpFailure', DM.IN)] : []),
       ],
       links: [
         link(`${id.sources}&EXTOUTBOUND1`, `${id.sense}&EXTERNALIN2`),
         link(`${id.sources}&EXTOUTBOUND1`, `${id.sense}&EXTERNALIN3`),
         link(out('sense', 0), `51&${id.analyze}&INPUT1`),
         ...(client ? streams.map(([, event], i) => link(out('analyze', outs.indexOf(event)), stream(i))) : []),
+        ...(repair ? [link(out('analyze', outs.indexOf('PumpFailure')), `51&${id.repair}&INPUT1`)] : []),
       ],
       prefs: { scaleAndTranslationState: { scale: 0.8, translate: [420, 260], lastZoomRequest: 0 } },
     },
-    serviceEventRoutes: [{ eventSource: { serviceName: SENSE, eventTypeName: 'PumpEvent' }, eventTarget: { serviceName: ANALYZE, eventTypeName: 'PumpEvent' } }],
+    serviceEventRoutes: [
+      { eventSource: { serviceName: SENSE, eventTypeName: 'PumpEvent' }, eventTarget: { serviceName: ANALYZE, eventTypeName: 'PumpEvent' } },
+      ...(repair ? [{ eventSource: { serviceName: ANALYZE, eventTypeName: 'PumpFailure' }, eventTarget: { serviceName: REPAIR, eventTypeName: 'PumpFailure' } }] : []),
+    ],
   };
 }
 
@@ -587,6 +694,47 @@ function pumpClient(stage) {
   };
 }
 
+/** The two clients that the technician gets on the phone: empty as the Notify dialog makes them, then finished. */
+function mobileClient(name, finished) {
+  const widget = (type, id, more = {}) => ({ type, name: id, uuid: uuid(`${name}/${id}`), v: 19, borderColor: 'Default', heightPolicy: 'naturalSize', widthPolicy: 'naturalSize', vertGravity: 'center', horzGravity: 'center', row: -1, column: -1, ...more });
+  const text = (id, value) => widget('StaticText', id, { text: value, fontSize: 'default', fontFamily: 'default', fontStyle: 'default', fontWeight: 'default', backgroundColor: 'transparent' });
+  const logo = widget('StaticImage', 'Logo', { url: '../cmn/assets/branding/defaultImage1.png', preserveAspectRatio: true, h: 25, heightPolicy: 'explicit', borderRadius: 0, borderThickness: 0 });
+  const input = (id, label, binding) => widget('InputInteger', id, { label, binding, isReadOnly: true, optional: true, placeholder: '', widthPolicy: 'sizeToCell' });
+  const stream = { v: 1, uuid: uuid(`${name}/stream`), name: 'Pump', type: 5, updateInterval: 60, maxRecords: 100, isInsertOp: false, isUpdateOp: false, isDeleteOp: false, advancedWhereClause: null, property: null, sortByProperty: null, sortDescending: false, dataObjectName: null, pauseAtStartup: false, dataTypeList: [{ type: `${PKG}.PumpFailureInstance`, label: null }] };
+  const request = [logo, text('RequestTitle', 'Pump ${Pump.PumpId} is failing'), text('RequestTemp', 'Temperature: ${Pump.Temp}'), text('RequestRPMS', 'RPMS: ${Pump.RPMS}')];
+  const details = [
+    logo,
+    text('PumpString', 'Pump'),
+    input('TempInput', 'Temperature', 'client.data.CurrentPump.Temp'),
+    input('RPMSInput', 'RPMS', 'client.data.CurrentPump.RPMS'),
+    widget('DynamicMapViewer', 'PumpLocationMap', { h: 200, widthPolicy: 'sizeToCell', heightPolicy: 'explicit', dataType: null, operation: 'insert', dataStreamUUID: stream.uuid, dataStreamGroupedByFiltersString: '', dataStreamProperty: 'OutdoorLocation', labelProperty: 'Address', naturalKey: null, mapType: 'roadmap', fixedCenter: 0, showPointsOfInterest: false }),
+  ];
+  const isDetails = name === DETAILS;
+  // The Notify task's dialog makes a placeholder client with a Submit button in its footer.
+  const button = widget('Button', 'Button1', { widthPolicy: 'sizeToCell', buttonLabel: !finished ? 'Submit' : isDetails ? 'Pump is repaired' : 'Accept Job', submitValue: 100 });
+  const { type: role, ...failure } = { type: `${PKG}.PumpFailureInstance`, properties: { Address: 'String', IndoorLocation: 'GeoJSON', OutdoorLocation: 'GeoJSON', PumpId: 'String', RPMS: 'Integer', Temp: 'Integer', Time: 'DateTime' } };
+  const startsAs = { String: '', Integer: 0, DateTime: '' };
+  const typedObject = { properties: Object.fromEntries(Object.entries(failure.properties).map(([n, type]) => [n, { type, defaultLabel: n, ...(type in startsAs ? { defaultValue: startsAs[type] } : {}) }])), type: role };
+  return {
+    name,
+    isComponent: false,
+    isLaunchable: false,
+    targetDevice: 'mobile',
+    userList: [],
+    controllers: { client: {}, dataStream: finished && isDetails ? { Pump: {} } : {}, page: finished && isDetails ? { Start: { onStart: SHOW_FAILURE } } : {} },
+    models: {
+      dataObjects: {
+        __GLOBAL__: { properties: finished && isDetails ? { CurrentPump: { type: 'TypedObject', defaultLabel: 'CurrentPump', typedObject } } : {} },
+        __PARAMETERS__: { properties: {} },
+      },
+      dataStreams: finished && isDetails ? [stream] : [],
+    },
+    views: { Start: { bodyChildren: finished ? (isDetails ? details : request) : [], footerChildren: [button], hasFooter: true, layoutType: 'mobile', data: { properties: {} } } },
+    options: { v: 5, productV: '8.0', description: '', badgeCount: 0, showGridWhileEditing: false, theme: THEME, themeName: 'light', activeTab: 'edit', docAssets: [], componentConfiguration: { configurationProperties: [] }, RELOCATE: [{ type: 'js', path: 'controllers' }, { type: 'json', path: 'views' }] },
+    resourceBinding: { requiredResources: [] },
+  };
+}
+
 // ---------- stages ----------
 
 /** What the Design Model writes as the description of an inbound event and its handler. */
@@ -754,7 +902,53 @@ const STAGES = {
   'f62-start': (c) => c.put('clients', pumpClient('f62-start')),
   'f62-details': (c) => c.put('clients', pumpClient('f62-details')),
   'f62-connect': (c) => c.put('clients', pumpClient('f62-connect')),
+  'f72-service': async (c) => {
+    await c.put('services', service(REPAIR));
+    await c.put('collaborationtypes', { ...handler(FAILED, [['EventStream', 'EventStream', [], { inboundResource: 'services', inboundResourceId: REPAIR, eventTypeName: 'PumpFailure' }, 200, 0]]), description: ADDED_BY_MODEL });
+    await serviceWith(c, REPAIR, (s) => {
+      s.eventTypes = { PumpFailure: { description: ADDED_BY_MODEL, direction: 'INBOUND', eventSchema: `${PKG}.PumpFailure`, implementingResource: `/collaborationtypes/${FAILED}/EventStream`, isReliable: false } };
+    });
+    await c.put('designmodels', designModel({ client: true, repair: true, outs: ['PumpFailure', 'PumpStateArray', 'PumpStats'] }));
+  },
+  'f72-types': async (c) => {
+    await c.put('types', {
+      name: `${PKG}.PumpFailureInstance`,
+      role: 'standard',
+      properties: props({ Address: 'String', IndoorLocation: 'GeoJSON', OutdoorLocation: 'GeoJSON', PumpId: 'String', RPMS: 'Integer', Temp: 'Integer', Time: 'DateTime' }),
+      indexes: [{ keys: ['PumpId'], options: { unique: true } }],
+      naturalKey: ['PumpId'],
+    });
+    await repairHandler(c, 'f72-types');
+    await serviceWith(c, REPAIR, (s) => (s.eventTypes.PumpFailure.implementingResource = `/collaborationtypes/${FAILED}/PumpFailureStream`));
+  },
+  'f72-technicians': async (c) => {
+    await c.put('types', { name: `${PKG}.Technicians`, role: 'standard', properties: props({ Location: 'GeoJSON', Name: 'String', UserId: 'String' }) });
+    await c.records('Technicians', [{ Name: 'You', UserId: GOLDEN_USER, Location: point(-122.06, 37.91) }]);
+    await serviceWith(c, REPAIR, (s) => (s.collaborationStateConfig = { collaboratorRoles: ['tech'], entityRoles: [{ name: 'Pump', type: `${PKG}.PumpFailureInstance` }] }));
+    await repairHandler(c, 'f72-technicians');
+    await c.resave(REPAIR);
+  },
+  'f72-notify': async (c) => {
+    await c.put('clients', mobileClient(REQUEST, false));
+    await repairHandler(c, 'f72-notify');
+    await c.resave(REPAIR);
+  },
+  'f72-close': async (c) => {
+    await c.put('clients', mobileClient(DETAILS, false));
+    await repairHandler(c, 'f72-close');
+    await c.resave(REPAIR);
+  },
+  'f73-request': (c) => c.put('clients', mobileClient(REQUEST, true)),
+  'f73-details': async (c) => {
+    await serviceWith(c, REPAIR, (s) => (s.interface = [...s.interface, { name: 'getPumpFailure', description: null, parameters: [{ ...param('pumpId', 'String'), required: true }], returnType: { type: 'Object', multi: false } }]));
+    await c.put('procedures', GET_PUMP_FAILURE);
+    await c.put('clients', mobileClient(DETAILS, true));
+    await c.resave(REPAIR);
+  },
+  'f73-run': (c) => c.put('procedures', ANSWER_AS_ME),
 };
+
+const repairHandler = (c, stage) => c.put('collaborationtypes', { ...handler(FAILED, upTo(REPAIR_TASKS, stage)), description: ADDED_BY_MODEL });
 
 /** The PumpEvent handler at a stage: one straight line until it branches, then a column per branch. */
 async function pumpHandler(c, stage) {
@@ -918,12 +1112,14 @@ async function listInProject(c) {
 }
 
 async function build(c) {
-  console.log('\nStart clean');
-  await clean(c);
+  const from = opt('--from');
+  if (!from) console.log('\nStart clean');
+  if (!from) await clean(c);
   const last = opt('--to');
   const stages = [];
-  let before = new Map();
+  let before = from ? (await snapshot(c)).made : new Map();
   for (const [id, run] of Object.entries(STAGES)) {
+    if (from && Object.keys(STAGES).indexOf(id) < Object.keys(STAGES).indexOf(from)) continue;
     c.recorded = [];
     await run(c);
     const bad = await c.settledErrors();
@@ -931,7 +1127,7 @@ async function build(c) {
     const { made, generated } = await snapshot(c);
     const changed = [...made].filter(([k, x]) => (k.startsWith('projects/') ? !before.has(k) : stable(before.get(k)?.definition) !== stable(x.definition))).map(([, x]) => x);
     const removed = [...before].filter(([k]) => !made.has(k)).map(([, x]) => ({ kind: x.kind, id: x.id }));
-    const resave = [...new Set(changed.filter((x) => x.kind === 'collaborationtypes').map((x) => [SENSE, ANALYZE].find((s) => x.id.startsWith(`${s}.`))))];
+    const resave = [...new Set(changed.filter((x) => x.kind === 'collaborationtypes').map((x) => [SENSE, ANALYZE, REPAIR].find((s) => x.id.startsWith(`${s}.`))))];
     stages.push({ id, changed, removed, records: c.recorded, resave, generated });
     console.log(`  ${bad.length ? '✗' : '✓'} ${id}: ${changed.map((x) => `${x.kind}/${x.id.replace(`${PKG}.`, '')}`).join(', ')}${generated.length ? ` (+${generated.length} generated)` : ''}${bad.map((b) => `\n      ${b}`).join('')}`);
     if (bad.length) process.exitCode = 1;
@@ -939,7 +1135,7 @@ async function build(c) {
     if (id === last) break;
   }
   await setSources(c, false);
-  if (!last) {
+  if (!last && !from) {
     fs.writeFileSync(OUT, `${JSON.stringify(stages, null, 1)}\n`);
     console.log(`\n  ✓ ${path.relative(v.REPO_ROOT, OUT)} ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB, ${stages.length} stages`);
   }
@@ -978,6 +1174,14 @@ const SUMMARY = {
   'f62-start': ['Builds the Start page: table, charts and the refresh button.', 'clients', 'AnalyzeReportClient'],
   'f62-details': ['Adds the page PumpDetailsPage with its gauges.', 'clients', 'AnalyzeReportClient'],
   'f62-connect': ['Connects the two pages.', 'clients', 'AnalyzeReportClient'],
+  'f72-service': ['Creates RepairService on the Design Model and connects it to PumpFailure.', 'designmodels', 'PumpMonitorDM'],
+  'f72-types': ['Creates the type PumpFailureInstance and stores every failure in it.', 'collaborationtypes', 'RepairService.PumpFailure'],
+  'f72-technicians': ['Creates the type Technicians with a record for you, the roles, and the tasks that find the technicians nearby.', 'collaborationtypes', 'RepairService.PumpFailure'],
+  'f72-notify': ['Adds the tasks that ask the technicians and take the first one, with an empty client for the request.', 'collaborationtypes', 'RepairService.PumpFailure'],
+  'f72-close': ['Adds the tasks that send the details and close the collaboration, with an empty client for the details.', 'collaborationtypes', 'RepairService.PumpFailure'],
+  'f73-request': ['Builds the client for the repair request.', 'clients', 'PumpRepairRequestClient'],
+  'f73-details': ['Creates getPumpFailure and builds the client for the details.', 'clients', 'PumpRepairDetailsClient'],
+  'f73-run': ['Creates the procedure answerAsMe, which stands in for the mobile app.', 'procedures', 'answerAsMe'],
 };
 
 /** The solution.json of every Foundations lab: what each stage adds to the one before it, as operations. */
@@ -1000,6 +1204,7 @@ function solutions() {
         // Also for a service the section creates: the learner may have made it already, without its events and procedures.
         if (Object.keys(eventTypes || {}).length) op.merge = { eventTypes };
         if (rest.interface?.length) op.put = { interface: rest.interface };
+        if (rest.collaborationStateConfig) op.put = { ...op.put, collaborationStateConfig: rest.collaborationStateConfig };
       } else if (kind === 'sources') op.merge = { ...(rest.type ? { type: rest.type } : {}), ...(rest.config ? { config: rest.config } : {}), ...(rest.messageType ? { messageType: rest.messageType } : {}) };
       else if (kind === 'types') {
         // Merged, not replaced: the server adds system properties to a standard type.
@@ -1014,7 +1219,7 @@ function solutions() {
     const [summary, kind, open] = SUMMARY[stage.id];
     lessons[stage.id] = { summary, ...(open ? { open: { kind, id: `${PKG}.${open}` } } : {}), ops };
   }
-  const labs = { f21: '2-1', f23: '2-3', f32: '3-2', f33: '3-3', f42: '4-2', f51: '5-1', f62: '6-2' };
+  const labs = { f21: '2-1', f23: '2-3', f32: '3-2', f33: '3-3', f42: '4-2', f51: '5-1', f62: '6-2', f72: '7-2', f73: '7-3' };
   for (const [prefix, lab] of Object.entries(labs)) {
     const mine = Object.fromEntries(Object.entries(lessons).filter(([id]) => id.startsWith(`${prefix}-`)));
     const file = path.join(v.REPO_ROOT, 'content', 'labs', `foundations-${lab}`, 'solution.json');

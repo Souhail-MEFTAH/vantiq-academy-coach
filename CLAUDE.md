@@ -240,7 +240,7 @@ IDE facts from the walk:
 
 - Six more portal labs: `dml`, `integration-2` (2.1, 2.2), `testing`, `dynamic-client-2`, `dynamic-client-3`. No shared project and no `solution.json`: everything in `${learnerPkg}`, `provide:` for the starting material (**Set it up for me**, `panel.provide`), `reset:` to clear it. They were generated once; the YAML is the source.
 - `node tools/own-labs.mjs` (package `my.coachtest` in the test namespace) proves them from their own hints: 43 checks. Walked by hand in `sm_Academy_Install`: DML, both Integration labs and the unit tests completely; the integration test was made but not run (it creates a namespace); Dynamic Client ran with the solutions in place, but its code steps were not typed one by one.
-- `docs/CURRICULUM.md` lists what is still missing and what each needs. Kit instructions: `labkits/texts/`, `labkits/kb/` (git-ignored).
+- `docs/CURRICULUM.md` lists what is still missing and what each needs. The next eight labs are in the section below. Kit instructions: `labkits/texts/`, `labkits/kb/` (git-ignored).
 - Committing video codes: they are in the `lab.yaml` files, so the GitHub repository has to stay private.
 - New for authors: `records` with `where` and `max`, `handOver`, `${server}`, `${wsServer}`.
 
@@ -252,6 +252,27 @@ IDE and platform facts learned:
 - A service's unit tests get the service's name as package. Right-click a test ▸ Add to Suite.
 - Client code: the **</>** icon on the Edit tab shows the events in the tree. A page has *On Client Start* (once) and *On Start* (each time it is shown). The Monaco editor shows the function around the code; code after the last `}` breaks the client. Reference: `https://dev.vantiq.com/docs/system/cbref/index.html` (public).
 - Of several dialogs on top of each other only the last one can be used: `locator.covered` now looks at that one.
+
+## Eight more portal labs (2026-12-03)
+
+- Own package: `components` (1.4), `launchable-1` (1.1), `launchable-2` (2.2), `client-layouts-1` (1.3), `-2` (2.3), `-3` (3.2). Shared project: `foundations-7-2` and `-7-3`, with RepairService as the third service of `PumpMonitorProject`. 21 of the portal's 41 labs are here now.
+- `provide:` may also create topics (`/${learnerPkg}/…`) and documents (`${learnerPkg}/…`, `public/${learnerPkg}/…`), and event generators.
+- `own-labs.mjs`: JavaScript in a last hint that starts with `// On Click of NAME` becomes that widget's handler. Page code is compiled with the parameters the IDE gives it (`client, page, parameters`), so a name that is taken shows.
+- `pumps.mjs`: stages `f72-*` and `f73-*`; a parent `task:event` in a handler's task list connects another event than the default one; `build --from <stage>` tries out stages on top of what is there and writes no file.
+- Walked by hand in `sm_Academy_Install`: App Components; Launchable 1.1 (also as an anonymous visitor, in the Browser pane) and 2.2; Layouts 1.3 completely; 2.3 with a probe client (same clicks); 3.2 (the plan's code in the editor, the other two handlers written over REST, then the component in a client). Foundations 7.2: section 1 completely, the stream, the roles and two of the dragged tasks (`SaveToType`, `Assign`); the other tasks' dialogs were compared with the text. 7.3: the clients were opened in the Client Builder, never on a phone, and a repair ran from failure to closed case with `answerAsMe`. In both, sections were set back and finished by the coach.
+- Coach fixes from these walks: a dialog that is still closing is waited for (up to 5 s) before *Show me* gives up; an event handler that the Design Model made is not in the project's list, so `openResource` opens its service instead.
+
+IDE and platform facts learned:
+- **Every activity pattern's settings** are in `GET resources/activitypatterns` (`configurationProperties`, `events` with the name of their stream array). The `vantiq` MCP server has the formats (`vantiq://via/collaborationtypes/…`). A connection needs both `childStreams` (or `<event>Streams`) on the first task and `parentStreams` on the second; with only one of them the server drops it.
+- Collaborations: `collaborationStateConfig: {entityRoles: [{name, type}], collaboratorRoles: [..]}` on the service. The first collaboration task starts one; its id is the event's `rootEventId`. An answer to a Notify is an event on `/<handler>/tasks/<task>/response/trigger` with `{username, values, submitValue, state: {collaborationId, rootEventId}}`, both the collaboration's id. Notify creates the source `VantiqPushNotification` in the namespace, and sends to whatever user id it is given: never test it with the user's own id. `collaborationStateConfig` cannot be removed or set to null, only emptied (`{collaboratorRoles: [], entityRoles: []}`); the server then drops the state type and procedures it made. `startOf` in `solutions.ts` does that for sections before the roles.
+- *Create placeholder Client* (Notify dialog) makes a mobile page with a **Submit** button in the footer and a topic `/vantiq/systemmodel/<client>/submitTopic`.
+- A public client needs three things: `ars_public: true` on the client (*Mark as Public*), `WITH ars_public = true` on its procedures, and documents named `public/…`. Its address is `/ui/rtc/index.html?run=<client>&namespace=<ns>`.
+- Localization: generated symbols are stored in the widgets as `$Symbol = text`; other languages as JSON text in `options.localizationHash`. *Import Localization Files* takes a dropped folder or zip (a synthetic drop works).
+- The event handlers of a client's page have the parameters `client, page, parameters` (widgets: `client, page, extra`): `let parameters` aborts the client.
+- Layouts are nested in `children` (older clients: flat, or keyed by uuid), so `views.Start.bodyChildren[name=X].children[name=Y]` works as a path in `expect`. A page of the layout type **Single** gives all its space to its one layout. The tree on the Edit tab folds up after every change.
+- *Save as Client Template* stores `vantiq/clientTemplates/<client>.ctp` and `.png`. Sidebar and topbar are in `options`, their code in `controllers.sidebar` and `controllers.topbar`. **Go to Page…** leaves out the page that is shown.
+- A component in a client is a copy: its widgets get a suffix (`Corner1_49314`), and `client.getWidget("Corner1")` still finds them from the component's own code. Configuration properties are read with `this.configuration.<Name>`.
+- Choosing an entry that is not in an IDE dropdown by script can crash the IDE ("Fatal JavaScript Error"); reload it.
 
 IDE facts that shape the bridge:
 - Buttons and menu items use the custom `vn-click` attribute, not `ng-click`.

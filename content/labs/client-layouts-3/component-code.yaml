@@ -1,0 +1,71 @@
+id: component-code
+title: Make it work, and configurable
+minutes: 20
+summary: Three event handlers, and two properties that each client can set.
+sources: [vantiq://kr/client/context/cbref.md]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's Client Layouts, Templates & Components labs, with clients of their own in the learner's package. Everything is
+  done in the Client Builder: widgets are dragged from the Add tab, a selected widget's properties are at the right in the groups Specific,
+  Common, Event, Style and Layout, and pages and the client itself are in the tree on the Edit tab. The learner drags: the coach cannot.
+steps:
+  - id: plan
+    title: "Collect the corners"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      A click on the plan should fill the next free corner. Select **Plan**. Under **Event**, click the link next to **On Click**. The code opens at the right: write yours between the line with *function* and the last `}`. Click **Save** below it, and save the component.
+
+      The handler gets `extra`, with the clicked place in `floorPlanUnitsX` and `floorPlanUnitsY`. The value of a widget is its `boundValue`.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"controllers.page.Start.widgets.Plan.onClick": {"matches": ["floorPlanUnitsX", "boundValue", "Corner"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
+    handOver: true
+    hints:
+      - "client.getWidget(\"Corner1\") finds a widget of the component by its name. Go through the four and stop at the first one without a value."
+      - "The whole handler:\n```javascript\n// On Click of Plan: put the clicked place into the next free corner.\nfor (let i = 1; i <= 4; i++) {\n    let corner = client.getWidget(\"Corner\" + i);\n    if (!corner.boundValue || corner.boundValue.x === undefined) {\n        corner.boundValue = { x: Math.round(extra.floorPlanUnitsX), y: Math.round(extra.floorPlanUnitsY) };\n        break;\n    }\n}\n```"
+
+  - id: again
+    title: "Start over"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      Select **StartOver**. Under **Event**, click the link next to **On Click**. The code opens at the right: write yours between the line with *function* and the last `}`. Click **Save** below it, and save the component. It empties the name and the four corners.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"controllers.page.Start.widgets.StartOver.onClick": {"matches": ["boundValue", "AreaName", "Corner"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
+    handOver: true
+    hints:
+      - "An empty corner is null, an empty name is \"\"."
+      - "The whole handler:\n```javascript\n// On Click of StartOver: empty the form.\nclient.getWidget(\"AreaName\").boundValue = \"\";\nfor (let i = 1; i <= 4; i++) {\n    client.getWidget(\"Corner\" + i).boundValue = null;\n}\n```"
+
+  - id: config
+    title: "What each client decides"
+    anchor: ["pane.save", "cb.tree:Component", "cb.editTab"]
+    text: |
+      Where the area goes is up to the client that uses the component. Right-click *Component* ▸ **Edit Component Properties** ▸ **Configuration**, and click **Add Property** twice:
+
+      - **Name** `ServiceName`, **Prop Sheet Label** `Service`, **Type** *String*
+      - **Name** `EventName`, **Prop Sheet Label** `Event`, **Type** *String*
+
+      Click **OK** and save.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"options.componentConfiguration.configurationProperties[propertyLabel=ServiceName]": "*", "options.componentConfiguration.configurationProperties[propertyLabel=EventName]": "*"}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
+    handOver: true
+
+  - id: submit
+    title: "Send the area"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      Select **Submit**. Under **Event**, click the link next to **On Click**. The code opens at the right: write yours between the line with *function* and the last `}`. Click **Save** below it, and save the component. It builds `{ Name, Corners }` and sends it to the service event with `client.publishToServiceEvent`. Inside a component, `this.configuration` holds the properties you just added.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"controllers.page.Start.widgets.Submit.onClick": {"matches": ["publishToServiceEvent", "configuration\\.ServiceName", "configuration\\.EventName", "Corners"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
+    handOver: true
+    hints:
+      - "publishToServiceEvent(data, serviceName, eventName, callback). Corners is an array with the four values."
+      - "The whole handler:\n```javascript\n// On Click of Submit: send the area to the service the component is configured with.\nlet area = { Name: client.getWidget(\"AreaName\").boundValue, Corners: [] };\nfor (let i = 1; i <= 4; i++) {\n    let corner = client.getWidget(\"Corner\" + i).boundValue;\n    if (corner && corner.x !== undefined) {\n        area.Corners.push(corner);\n    }\n}\nif (!area.Name || area.Corners.length < 4) {\n    client.infoDialog(\"Give the area a name and click its four corners.\", \"Not yet\");\n} else {\n    client.publishToServiceEvent(area, this.configuration.ServiceName, this.configuration.EventName, function () {\n        client.infoDialog(\"The area is saved.\", \"Done\");\n    });\n}\n```"
+

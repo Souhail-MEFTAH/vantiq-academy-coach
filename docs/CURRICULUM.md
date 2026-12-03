@@ -5,8 +5,8 @@ Read from the Partner Community on 2026-12-02 (`https://community.vantiq.com/aca
 ## In Vantiq Coach today
 
 - **All 27 technical courses**, as video lessons with the portal's own titles: 133 lectures, about 9 hours, 126 of them with a transcript in the knowledge base that the AI coach can answer from. Labs that only the portal has are linked at the lesson.
-- **Hands-on labs**: `ide-basics`, `engine-monitor` (Vantiq's Introductory Tutorial, not a course on the portal), the Foundations labs 2.1, 2.3, 3.2, 3.3, 4.2, 5.1 and 6.2, and from the other courses VAIL DML 1.5, Integration 2.1 and 2.2, Testing Tools 1.4, and Dynamic Client Content 2.1 and 3.2. That is 13 of the portal's 41 labs.
-- **Not mirrored**: quizzes, exams and certificates; the labs of the other courses that are not named above; Foundations 5.5 and 8.2 (need an OpenAI key), 7.1 and 7.2 (more than one namespace), 7.3 (a phone); sales training; the security training for employees.
+- **Hands-on labs**: `ide-basics`, `engine-monitor` (Vantiq's Introductory Tutorial, not a course on the portal), the Foundations labs 2.1, 2.3, 3.2, 3.3, 4.2, 5.1, 6.2, 7.2 and 7.3, and from the other courses VAIL DML 1.5, Integration 2.1 and 2.2, Testing Tools 1.4, App & GenAI Components 1.4, Dynamic Client Content 2.1 and 3.2, Launchable Clients 1.1 and 2.2, and Client Layouts 1.3, 2.3 and 3.2. That is 21 of the portal's 41 labs.
+- **Not mirrored**: quizzes, exams and certificates; the labs of the other courses that are not named above; Foundations 5.5 and 8.2 (need an OpenAI key) and 7.1 (more than one namespace); sales training; the security training for employees.
 
 The lectures come from Vantiq's Vimeo account, never YouTube. Ten Foundations lectures are missing, because the portal showed a YouTube copy when it was read and their Vimeo numbers are not known: 1.1 Vantiq Applications, 1.2 AI Orchestration, 3.3 Design Model, 4.1 VAIL Features, 4.2 App Builder VAIL, 5.1 State in Activity Patterns, 5.2 Generative Large Language Models, 5.3 Agents, 6.1 The Vantiq Client, 8.2 LLM Playground. (Earlier on the same day the portal still played 0.0, 1.3 and 2.2 from Vimeo: it was being changed.) To add one, put its number under `videos` in the lesson's `lab.yaml`.
 
@@ -16,15 +16,16 @@ The lectures come from Vantiq's Vimeo account, never YouTube. Ten Foundations le
 - The first section creates an empty project; the portal has the learner create a namespace and import the Lab Kit. The data files come from the coach page.
 - The checks are modelled on the kit's own check procedures (`lab.kit.Tutor.checkL…`). Code is written anew.
 - The Discussion widget of lab 6.2 needs the agent of lab 5.5 and is left out.
+- RepairService (labs 7.2 and 7.3) is in a namespace of its own on the portal and gets `PumpFailure` through the catalog of lab 7.1. Here it is the third service on the Design Model. Every technician gets one notification (`[event.techs[event.counter].UserId]`), where the portal's loop sends all of them to everybody each time, so `getUserId` is not needed.
+- Lab 7.3 has a procedure `answerAsMe` that answers a notification, so that the lab can be finished without a phone.
 - Lab 3.3 has an extra step that gives `PumpEvent` its schema back: the IDE empties it when SenseService is placed on the Design Model (build 1.44.8).
 
 ### The labs of the other courses
 
-They are written anew in the learner's own package, with the portal's exercises and other data (work orders of the five pumps, visitors). Differences: Integration 2.2 uses the records of 2.1 instead of a second kit; the Testing lab's integration test is checked by its definition, because running it makes Vantiq create a testing namespace.
+They are written anew in the learner's own package, with the portal's exercises and other data (work orders of the five pumps, visitors). Differences: Integration 2.2 uses the records of 2.1 instead of a second kit; the Testing lab's integration test is checked by its definition, because running it makes Vantiq create a testing namespace; the App Components lab uses event generators instead of the training data generator; the Launchable Clients and Client Layouts labs have clients and pictures of their own (a team table, a plant page, an area picker for a floor plan), and the portal's Client Layouts 1.3 asks the learner to copy a much richer page.
 
 | Still missing | What it needs |
 |---|---|
-| App & GenAI Components 1.4 · Launchable Clients 1.1, 2.2 · Client Layouts 1.3, 2.3, 3.2 · Foundations 7.2, 7.3 (a phone to see the notifications) | nothing: next |
 | Assemblies · Foundations 5.5, 8.2 · GenAI Builder 2.2, 4.2 · VAIL AI (5 labs) · Visual Event Handler AI 1.2, 2.1 · Multi-Agent (4 labs) | a key for the models the learners use (the portal's kits use OpenAI, also for embeddings) |
 | Foundations 7.1 · Deployment 1.4.1 | two or three namespaces |
 | Version Control 1.1 · Edge 1 and 3 · Organization Administration 2.2 (Grafana) | tools outside the IDE, or administrator rights |

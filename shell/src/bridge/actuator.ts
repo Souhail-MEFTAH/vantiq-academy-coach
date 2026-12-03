@@ -17,6 +17,7 @@ const KINDS: Record<string, { type: string; prefix?: string }> = {
   types: { type: 'TYPE' },
   sources: { type: 'SOURCE' },
   procedures: { type: 'PROCEDURE' },
+  eventgenerators: { type: 'EVENTGENERATOR' },
 };
 
 const WIZARD = 'NewProjectWizardController.js';
@@ -58,7 +59,13 @@ export class Actuator {
     if (!key) return `cannot open ${kind}`;
     // The IDE opens a resource that is not in the open project from what it has cached. For these kinds that is an
     // empty, unsaved canvas with a Save button, which could overwrite the real one.
-    if (NEEDS_PROJECT.has(kind) && typeof M.project.getResourceByKey === 'function' && !M.project.getResourceByKey(key)) return `${id} is not in the open project (${M.project.name || 'none'})`;
+    if (NEEDS_PROJECT.has(kind) && typeof M.project.getResourceByKey === 'function' && !M.project.getResourceByKey(key)) {
+      // A handler that the Design Model made for an inbound event is not listed in the project, but its service is. The
+      // service's Implement tab lists the handler.
+      const service = id.slice(0, id.lastIndexOf('.'));
+      if (kind === 'collaborationtypes' && M.project.getResourceByKey(`services/${service}`)) return this.openResource('services', service);
+      return `${id} is not in the open project (${M.project.name || 'none'})`;
+    }
     root.$evalAsync(() => scope.newPaneFromKey(key));
     return null;
   }
@@ -118,11 +125,22 @@ export class Actuator {
   }
 
   /** A dialog the IDE opened over this element, as a short text, or null. The learner reads it; the coach never clicks behind it. */
-  private dialogInTheWay(el: Element): string | null {
+  private dialogInTheWay(el: Element | null): string | null {
     const top = this.locator.openModals().slice(-1)[0];
     if (!top || top.contains(el)) return null;
     const text = ((top as HTMLElement).innerText || '').split('\n').map((t) => t.trim()).filter(Boolean);
     return `the IDE is showing a message: "${text.slice(0, 2).join(': ').slice(0, 140)}"`;
+  }
+
+  /** The same after a moment: a dialog that the last click finished may take a few seconds to go when the server is slow. */
+  private async stillInTheWay(el: Element | null): Promise<string | null> {
+    const end = Date.now() + 5000;
+    let over = this.dialogInTheWay(el);
+    while (over && Date.now() < end) {
+      await sleep(150);
+      over = this.dialogInTheWay(el);
+    }
+    return over;
   }
 
   /**
@@ -164,7 +182,7 @@ export class Actuator {
           await this.leaveWizard(action.target);
           const el = await this.reveal(action.target, action.wait);
           if (!el) return action.optional ? { ok: true, action } : { ok: false, action, error: `${this.locator.label(action.target)} is not on screen` };
-          const over = this.dialogInTheWay(el);
+          const over = await this.stillInTheWay(el);
           if (over) return { ok: false, action, error: over };
           // Destructive confirmations ("Discard Changes", "Leave without saving") are styled btn-danger in the IDE.
           // The learner makes those decisions; the coach never clicks them, whatever the IDE's language.
@@ -186,7 +204,7 @@ export class Actuator {
           if (!action.target) return { ok: false, action, error: 'fill needs a target' };
           const el = await this.reveal(action.target);
           if (!el) return action.optional ? { ok: true, action } : { ok: false, action, error: `${this.locator.label(action.target)} is not on screen` };
-          const over = this.dialogInTheWay(el);
+          const over = await this.stillInTheWay(el);
           if (over) return { ok: false, action, error: over };
           await this.overlay.ghostTo(el);
           await this.typeValue(el, action.value ?? '');
@@ -195,8 +213,7 @@ export class Actuator {
         }
         case 'openResource': {
           if (!action.resource || !action.id) return { ok: false, action, error: 'openResource needs resource and id' };
-          const top = this.locator.openModals().slice(-1)[0];
-          if (top) return { ok: false, action, error: 'a dialog is open in the IDE: finish or close it first' };
+          if (await this.stillInTheWay(null)) return { ok: false, action, error: 'a dialog is open in the IDE: finish or close it first' };
           const err = this.openResource(action.resource, action.id);
           await sleep(1200);
           return err ? { ok: false, action, error: err } : { ok: true, action };

@@ -108,7 +108,8 @@ for (const l of lessons) {
     if (s.file && !(s.file.name && Array.isArray(s.file.rows))) err(sw, 'file needs name and rows');
     // The coach writes this without a solution's preview, so only into the learner's own package, and only new things.
     for (const op of s.provide || []) {
-      if (!op.id?.startsWith('${learnerPkg}.')) err(sw, `provide: ${op.id} is not in \${learnerPkg}`);
+      // Topics are called /package/name, documents package/name or public/package/name.
+      if (!/^(\$\{learnerPkg\}\.|\/\$\{learnerPkg\}\/|(public\/)?\$\{learnerPkg\}\/)/.test(op.id || '')) err(sw, `provide: ${op.id} is not in \${learnerPkg}`);
       if (!(op.kind === 'records' ? Array.isArray(op.rows) : op.create)) err(sw, `provide: ${op.id} needs create (or rows)`);
       for (const k of Object.keys(op)) if (!['kind', 'id', 'create', 'rows'].includes(k)) err(sw, `provide: unknown key "${k}"`);
     }

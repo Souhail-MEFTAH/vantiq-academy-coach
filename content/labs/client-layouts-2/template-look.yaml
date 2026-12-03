@@ -1,0 +1,125 @@
+id: template-look
+title: Make a client template
+minutes: 25
+summary: A theme, a sidebar and an About page, saved as a template for the next client.
+sources: [vantiq://kr/client/context/cbref.md]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's Client Layouts, Templates & Components labs, with clients of their own in the learner's package. Everything is
+  done in the Client Builder: widgets are dragged from the Add tab, a selected widget's properties are at the right in the groups Specific,
+  Common, Event, Style and Layout, and pages and the client itself are in the tree on the Edit tab. The learner drags: the coach cannot.
+reset:
+  - { kind: clients, id: "${learnerPkg}.FromTemplate" }
+  - { kind: clients, id: "${learnerPkg}.CompanyLook" }
+  - { kind: documents, id: "vantiq/clientTemplates/${learnerPkg}.CompanyLook.ctp" }
+  - { kind: documents, id: "vantiq/clientTemplates/${learnerPkg}.CompanyLook.png" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: client
+    title: "Create the client"
+    anchor: ["dialog.newClient.create", "dialog.addResource.new", "nav.add.client", "nav.add"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}** and click **{{label:dialog.addResource.new}} Client**:
+      - **{{label:dialog.newClient.name}}:** `CompanyLook`
+      - **{{label:dialog.newClient.package}}:** `${learnerPkg}`
+
+      Leave the template *BrowserEmpty* and click **{{label:dialog.newClient.create}}**.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook"}}
+    demo:
+      - {"type": "click", "target": "nav.add.client"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newClient.name", "value": "CompanyLook"}
+      - {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newClient.create"}
+
+  - id: theme
+    title: "Give it a theme"
+    anchor: ["cb.tree:Client", "cb.editTab"]
+    text: |
+      On the **{{label:cb.editTab}}** tab, right-click *Client* ▸ **Edit Client Properties**. On **Theme**, choose *Custom Theme*, or *Dark Theme*, and change some colors; the preview shows every kind of widget. Leave the dialog open for the next step.
+
+      A theme holds for all pages and widgets, so nobody has to set colors one by one.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
+
+  - id: bars
+    title: "Add a sidebar and a topbar"
+    anchor: ["pane.save", "cb.tree:Client", "cb.editTab"]
+    text: |
+      In the same dialog, on **Advanced**, tick **Create Sidebar**, **Create Topbar** and **Mark as Launchable**. Click **OK** and save the client. Both bars stay on screen whichever page is shown.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"options.hasSidebar": true, "options.hasTopbar": true}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
+    handOver: true
+
+  - id: about
+    title: "Add an About page"
+    anchor: ["pane.save", "cb.tree:Client", "cb.editTab"]
+    text: |
+      On the **{{label:cb.editTab}}** tab, right-click *Client* ▸ **Add Page**. Name it `AboutUs` and click **OK**. Drag a **{{label:cb.palette.text}}** widget onto it, with a sentence about your company. Save.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"views.AboutUs.bodyChildren": {"minItems": 1}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
+    handOver: true
+
+  - id: buttons
+    title: "Buttons in the sidebar"
+    anchor: ["pane.save", "cb.palette.button", "cb.addTab"]
+    text: |
+      1. Drag two **{{label:cb.palette.button}}** buttons from the **{{label:cb.addTab}}** tab into the sidebar, at the left of the page. Their labels: `Home` and `About us`.
+      2. Select `About us`. Under **Event**, next to **On Click**, choose *AboutUs* from **Go to Page…**. The list leaves out the page you are looking at: switch pages at the top right of the toolbar if yours is missing.
+      3. Do the same for `Home` and the page *Start*.
+      4. Delete the *Menu Button* widgets that came with the bars, or use them. Save.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"controllers.sidebar": {"matches": ["goToPage\\([^)]*AboutUs", "goToPage\\([^)]*Start"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
+    handOver: true
+    hints:
+      - "Go to Page… writes one line of JavaScript: client.goToPage(\"AboutUs\"). Click to Edit shows it."
+
+  - id: save
+    title: "Save it as a template"
+    anchor: ["pane.save", "cb.tree:Client", "cb.editTab"]
+    text: |
+      On the **Advanced** tab of the client properties, tick **Save as Client Template**. Click **OK** and save the client. Every time you save it from now on, the template is updated too. It is a document, `vantiq/clientTemplates/${learnerPkg}.CompanyLook.ctp`.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"options.saveAsClientTemplate": true}}}
+      - {"resource": {"kind": "documents", "id": "vantiq/clientTemplates/${learnerPkg}.CompanyLook.ctp"}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
+    handOver: true
+
+  - id: use
+    title: "Start a client from it"
+    anchor: ["dialog.newClient.create", "dialog.addResource.new", "nav.add.client", "nav.add"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}** and create a client `FromTemplate` in `${learnerPkg}`. Your template is in the list now, after the ones that come with the IDE: choose it before you click **{{label:dialog.newClient.create}}**.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.FromTemplate", "expect": {"options.hasSidebar": true, "views.AboutUs": "*"}}}
+    demo:
+      - {"type": "click", "target": "nav.add.client"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newClient.name", "value": "FromTemplate"}
+      - {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}
+    handOver: true
+
+  - id: run
+    title: "Run it"
+    anchor: "pane.run"
+    text: |
+      Click **{{label:pane.run}}** and use the two buttons. The theme, the bars, the About page and the code of the buttons all came with the template. From here on the new client is on its own: later changes to the template do not reach it.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.FromTemplate"}
+

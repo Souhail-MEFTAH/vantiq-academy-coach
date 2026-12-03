@@ -1,4 +1,5 @@
-title: "Launchable Client Features"
+title: "Lab: Languages and launch parameters"
+summary: "Translate a client, and choose the language with a parameter in its address."
 videos:
   - vimeo: "1226084545/dee230acaa"
     title: "Localization"
@@ -8,5 +9,7 @@ videos:
     title: "Request Parameters & Localization Demonstration"
     seconds: 191
     uri: "vantiq://kr/client/context/142_LaunchClients_L1_2.2_LocaleRequesParams.txt"
+sections:
+  - locale-client
 links:
   - { title: "Lab 2.2: Localization & Request Parameters", url: "https://community.vantiq.com/courses/launchable-clients/" }

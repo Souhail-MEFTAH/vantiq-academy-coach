@@ -1,0 +1,127 @@
+id: f72-types
+title: Store the failures
+minutes: 12
+summary: A type with the latest failure of every pump, filled by the event handler.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
+  through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
+  collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
+  widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: type
+    title: Create the PumpFailureInstance type
+    anchor: [dialog.property.name, typePane.addProperty, dialog.newType.name, nav.add.type]
+    text: |
+      Create a **standard** type `PumpFailureInstance` in package `com.vantiq.pumps` with the properties of the event:
+      - `PumpId` and `Address`: *String*
+      - `Temp` and `RPMS`: *Integer*
+      - `Time`: *DateTime*
+      - `IndoorLocation` and `OutdoorLocation`: *GeoJSON*
+
+      Save it.
+    demo:
+      - when: { not: { resource: { kind: types, id: com.vantiq.pumps.PumpFailureInstance } } }
+        do:
+          - { type: click, target: nav.add.type }
+          - { type: click, target: dialog.addResource.new }
+          - { type: fill, target: dialog.newType.name, value: PumpFailureInstance }
+          - { type: fill, target: dialog.newType.package, value: com.vantiq.pumps }
+          - { type: fill, target: dialog.newType.role, value: standard }
+          - { type: click, target: dialog.newType.create }
+      - when: { not: { paneOpen: com.vantiq.pumps.PumpFailureInstance } }
+        do: [{ type: openResource, resource: types, id: com.vantiq.pumps.PumpFailureInstance }]
+      - { type: click, target: typePane.propertiesTab }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: PumpId }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: Temp }
+      - { type: fill, target: dialog.property.type, value: Integer }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: RPMS }
+      - { type: fill, target: dialog.property.type, value: Integer }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: Time }
+      - { type: fill, target: dialog.property.type, value: DateTime }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: Address }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: IndoorLocation }
+      - { type: fill, target: dialog.property.type, value: GeoJSON }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: OutdoorLocation }
+      - { type: fill, target: dialog.property.type, value: GeoJSON }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: pane.save }
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.PumpFailureInstance, expect: { role: standard, properties.PumpId.type: String, properties.Temp.type: Integer, properties.RPMS.type: Integer, properties.Time.type: DateTime, properties.Address.type: String, properties.IndoorLocation.type: GeoJSON, properties.OutdoorLocation.type: GeoJSON } }
+
+  - id: key
+    title: One record per pump
+    anchor: [typePane.indexesTab]
+    text: |
+      Give it a **unique** index and a natural key on `PumpId`, as you did for **PumpDetails**:
+      1. **{{label:typePane.indexesTab}}** tab ▸ **Add Index**: tick *Is Index unique?* and choose `PumpId`.
+      2. **{{label:typePane.naturalKeysTab}}** tab ▸ **Edit Keys** ▸ **+ Keys**: choose `PumpId`.
+      3. Save the type.
+    demo:
+      - { type: openResource, resource: types, id: com.vantiq.pumps.PumpFailureInstance }
+    handOver: true
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.PumpFailureInstance, expect: { naturalKey: { contains: PumpId }, indexes: { matches: "PumpId" } } }
+
+  - id: open
+    title: Open the PumpFailure handler
+    anchor: ["veh.task:PumpFailureStream", "veh.task:EventStream", svc.impl.public, svc.tab.implement]
+    text: |
+      Open **RepairService**, **{{label:svc.tab.implement}}** tab, and the handler **PumpFailure** under **{{label:svc.impl.public}}**. Click its first task, **EventStream**, and rename it `PumpFailureStream`.
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure }
+      - { type: click, target: svc.tab.implement, optional: true }
+    handOver: true
+    verify:
+      - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.PumpFailureStream: "*" } }
+
+  - id: store
+    title: Save every failure
+    anchor: ["veh.task:SaveToPumpFailureInstance", "veh.task:SaveToType", "veh.palette:SaveToType", "veh.task:PumpFailureStream"]
+    text: |
+      From **Actions**, drag a **SaveToType** onto **PumpFailureStream**. Name it `SaveToPumpFailureInstance`:
+      - **type:** `com.vantiq.pumps.PumpFailureInstance`
+      - **upsert:** ticked
+
+      With upsert, a second failure of the same pump replaces the first one. The natural key says what "the same pump" means.
+    verify:
+      - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.PumpFailureStream.configuration.childStreams: { contains: SaveToPumpFailureInstance }, tasks.SaveToPumpFailureInstance.pattern: SaveToType, tasks.SaveToPumpFailureInstance.configuration.type: com.vantiq.pumps.PumpFailureInstance, tasks.SaveToPumpFailureInstance.configuration.upsert: true } }
+
+  - id: save
+    title: Save the service
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.RepairService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure, expect: { assembly.SaveToPumpFailureInstance.configuration.type: com.vantiq.pumps.PumpFailureInstance, assembly.PumpFailureStream.configuration.childStreams: { contains: SaveToPumpFailureInstance } } }
+
+  - id: look
+    title: See a failure arrive
+    anchor: "veh.task:PumpFailureStream"
+    text: |
+      Submit your user ID to the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) again:
+
+      `${userId}`
+
+      Within about five minutes a pump fails, and **PumpFailureInstance** ▸ **Show All Records** has a record. You can go on meanwhile.

@@ -1,0 +1,58 @@
+id: component-use
+title: Use it in a client
+minutes: 10
+summary: Drop the component into a client, configure it and store an area.
+sources: [vantiq://kr/client/context/cbref.md]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's Client Layouts, Templates & Components labs, with clients of their own in the learner's package. Everything is
+  done in the Client Builder: widgets are dragged from the Add tab, a selected widget's properties are at the right in the groups Specific,
+  Common, Event, Style and Layout, and pages and the client itself are in the tree on the Edit tab. The learner drags: the coach cannot.
+reset:
+  - { kind: clients, id: "${learnerPkg}.SiteClient" }
+steps:
+  - id: client
+    title: "A client for the site"
+    anchor: ["dialog.newClient.create", "dialog.addResource.new", "nav.add.client", "nav.add"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}**, click **{{label:dialog.addResource.new}} Client**, and create `SiteClient` in `${learnerPkg}`, from *BrowserEmpty*.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.SiteClient"}}
+    demo:
+      - {"type": "click", "target": "nav.add.client"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newClient.name", "value": "SiteClient"}
+      - {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newClient.create"}
+
+  - id: drop
+    title: "Put the component in"
+    anchor: ["cb.palette.component", "cb.palette.own:AreaPicker", "pane.save", "cb.addTab"]
+    text: |
+      On the **{{label:cb.addTab}}** tab, unfold **Components** and drag `AreaPicker` onto the page. Select it. Under **Specific** you find your two properties:
+      - **Service:** `${learnerPkg}.Areas`
+      - **Event:** `AreaPicked`
+
+      Save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.SiteClient", "expect": {"views": {"matches": ["\"componentName\":\"${learnerPkg}.AreaPicker\"", "${learnerPkg}.Areas", "AreaPicked"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SiteClient"}
+    handOver: true
+
+  - id: area
+    title: "Store an area"
+    anchor: "pane.run"
+    text: |
+      Click **{{label:pane.run}}**. Give the area a name, click its four corners on the plan, and click **Submit**.
+    verify:
+      - {"records": {"type": "${learnerPkg}.Area", "min": 1}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SiteClient"}
+    handOver: true
+
+  - id: more
+    title: "Where to go from here"
+    text: |
+      Open the type `Area` and click **Show All Records** to see what was stored. Another client could use the same component with another service. And the plan itself can become configurable too: in the component, select `Plan` and click the **+** behind *Floor Plan URL*.
+

@@ -1,0 +1,108 @@
+id: f73-details
+title: Build the repair details
+minutes: 25
+summary: The client with the readings and the place on the map, fed by a procedure of the service.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
+  through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
+  collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
+  widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: declare
+    title: A procedure that finds one failure
+    anchor: [svc.iface.procedures, svc.tab.interface]
+    text: |
+      A client asks a service, never the database. On the **{{label:svc.tab.interface}}** tab of **RepairService**, click the **+** next to **{{label:svc.iface.procedures}}**: `getPumpFailure`, with the parameter `pumpId` (*String*, required) and the return type *Object*. Save the service.
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.RepairService }
+      - { type: click, target: svc.tab.interface }
+    handOver: true
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.RepairService, expect: { "interface[name=getPumpFailure].parameters[name=pumpId].type": String } }
+
+  - id: write
+    title: Write it
+    anchor: [svc.impl.unbound, svc.tab.implement]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab, unfold **{{label:svc.impl.unbound}}** at the bottom, right-click `getPumpFailure` ▸ **Add Procedure**, and replace its text:
+
+      ```vail
+      // The stored failure of one pump, for the technician's client.
+      package com.vantiq.pumps
+      import type com.vantiq.pumps.PumpFailureInstance
+      stateless PROCEDURE RepairService.getPumpFailure(pumpId String REQUIRED): Object
+
+      var failure = SELECT ONE FROM PumpFailureInstance WHERE PumpId == pumpId
+      return failure
+      ```
+
+      Save it.
+    verify:
+      - resource: { kind: procedures, id: com.vantiq.pumps.RepairService.getPumpFailure, expect: { vailErrors: "!" } }
+
+  - id: data
+    title: A place for the pump
+    anchor: cb.editTab
+    text: |
+      Open **PumpRepairDetailsClient**. On the **{{label:cb.editTab}}** tab, under **Data Objects**, click **Client Data Object**, then **Add a "Typed Object"** ▸ `com.vantiq.pumps.PumpFailureInstance`. Change its name to `CurrentPump` and click **Save and Exit**.
+
+      Then right-click **Data Streams** ▸ **Add 'On Client Event'**: name `Pump`, schema from the type `com.vantiq.pumps.PumpFailureInstance`. Save the client.
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.pumps.PumpRepairDetailsClient }
+    handOver: true
+    verify:
+      - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairDetailsClient, expect: { models.dataObjects.__GLOBAL__.properties.CurrentPump.type: TypedObject, "models.dataStreams[name=Pump]": "*" } }
+
+  - id: widgets
+    title: The widgets
+    anchor: [pane.save, cb.palette.text, cb.addTab]
+    text: |
+      Drag onto the page, from top to bottom:
+      1. an **{{label:cb.palette.image}}** of height 25, as before
+      2. a **{{label:cb.palette.text}}** named `PumpString`
+      3. two **Integer** inputs from **Data Input**: labels `Temperature` and `RPMS`, *Is Read Only* ticked, and under **Data** the binding `client.data.CurrentPump.Temp` and `client.data.CurrentPump.RPMS`
+      4. a **Map** named `PumpLocationMap`. Under **Data**: data stream `Pump`, data stream property `OutdoorLocation`, label property `Address`
+
+      Change the label of the footer's button to `Pump is repaired`, and save.
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.pumps.PumpRepairDetailsClient }
+    handOver: true
+    verify:
+      - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairDetailsClient, expect: { views: { matches: ["PumpString", "CurrentPump[.]Temp", "CurrentPump[.]RPMS", "PumpLocationMap", "OutdoorLocation", "Pump is repaired"] } } }
+
+  - id: start
+    title: Fill it when it opens
+    anchor: [pane.save, cb.editTab]
+    text: |
+      On the **{{label:cb.editTab}}** tab, right-click the page *Start* ▸ **On Start**, and write between the line with *function* and the last `}`:
+
+      ```javascript
+      // Without a collaboration (Run in the IDE) there is no pump to show.
+      let context = client.getCollaborationContext();
+      if (context) {
+          let pump = context.Pump;
+          client.data.CurrentPump = pump;
+          client.getWidget("PumpString").text = "Pump: " + pump.PumpId;
+          client.execute({ pumpId: pump.PumpId }, "com.vantiq.pumps.RepairService.getPumpFailure",
+              function (failure) {
+                  if (failure) client.sendClientEvent("Pump", failure);
+              },
+              function (errors) {
+                  client.showHttpErrors(errors, "Reading the failure of " + pump.PumpId);
+              });
+          client.getWidget("PumpLocationMap").map.setZoom(14);
+      }
+      ```
+
+      Click **Save** below the code, and save the client. The pump comes from the collaboration; its record goes into the data stream `Pump`, and the map listens to that.
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.pumps.PumpRepairDetailsClient }
+    handOver: true
+    verify:
+      - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairDetailsClient, expect: { controllers.page.Start: { matches: ["getCollaborationContext", "getPumpFailure", "sendClientEvent"] } } }

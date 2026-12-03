@@ -1584,7 +1584,7 @@ export class Panel {
       ? 'Open a project first: the new resources are listed in it.'
       : project === 'VantiqAcademy'
         ? "This is the coach's own project. Open one of yours first."
-        : ops.some((op) => !op.id.startsWith(`${this.d.vars.learnerPkg}.`))
+        : ops.some((op) => ![`${this.d.vars.learnerPkg}.`, `/${this.d.vars.learnerPkg}/`, `${this.d.vars.learnerPkg}/`, `public/${this.d.vars.learnerPkg}/`].some((p) => op.id.startsWith(p)))
           ? 'This step wants to write outside your package.'
           : this.unsavedInIde();
     if (why) return this.d.overlay.toast(`Nothing was created. ${why}`, 9000);

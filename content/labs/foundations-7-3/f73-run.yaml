@@ -1,0 +1,101 @@
+id: f73-run
+title: Run a repair from start to end
+minutes: 15
+summary: With the Vantiq app on your phone, or with a procedure that answers for you.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
+  through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
+  collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
+  widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: phone
+    title: Your phone, if you like
+    text: |
+      Install the **Vantiq** app from the App Store or Google Play, sign in with the same server and account as here, and choose this namespace. Then close the app completely and open it once more: only then does it register for notifications.
+
+      No phone at hand? The next step replaces it.
+
+  - id: answer
+    title: A procedure that answers for you
+    anchor: [dialog.addResource.new, nav.add.procedure]
+    text: |
+      An answer to a notification is an event, on a topic of the task that sent it. Create a procedure, replace its text with this, and save it:
+
+      ```vail
+      // Answers the open repair requests as the user who runs it, like a tap on the button in the mobile app.
+      package com.vantiq.pumps
+      PROCEDURE answerAsMe(): String
+
+      var said = "Nobody is waiting for an answer."
+      for (open in RepairService.ActiveCollabsGetActive()) {
+          if (open.entities.Pump != null) {
+              // Without a technician it is the request that waits, afterwards the details.
+              var task = "BroadcastRepairRequest"
+              if (open.collaborators.tech != null) {
+                  task = "SendPumpDetails"
+              }
+              var topic = "/com.vantiq.pumps.RepairService.PumpFailure/tasks/" + task + "/response/trigger"
+              var answer = {username: Context.username(), values: {}, submitValue: 100, state: {collaborationId: open.id, rootEventId: open.id}}
+              PUBLISH answer TO TOPIC @topic
+              said = "Answered " + task + " for " + open.entities.Pump.PumpId
+          }
+      }
+      return said
+      ```
+    demo:
+      - { type: click, target: nav.add.procedure }
+      - { type: click, target: dialog.addResource.new }
+    handOver: true
+    verify:
+      - resource: { kind: procedures, id: com.vantiq.pumps.answerAsMe, expect: { vailErrors: "!" } }
+
+  - id: fresh
+    title: Start with a clean slate
+    anchor: svc.tab.implement
+    text: |
+      Cases from earlier tests may still be open. **RepairService** ▸ **{{label:svc.tab.implement}}** ▸ **State** ▸ **Collaboration State Properties** ▸ **Close all active collaborations**.
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.RepairService }
+      - { type: click, target: svc.tab.implement }
+
+  - id: failure
+    title: Wait for a failure
+    anchor: "veh.task:PumpFailureStream"
+    text: |
+      Submit your user ID to the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) again:
+
+      `${userId}`
+
+      Open the **PumpFailure** handler and watch the badges. Within about five minutes a failure runs down to **BroadcastRepairRequest**, and stops there: the case waits for an answer. **Show all active Collaborations**, where you closed them, lists it.
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure }
+    hints:
+      - "You can also make a failure yourself: select **PumpFailureStream**, unfold **Trigger EventStream** at the right, and enter the event:
+```json
+{
+  \"PumpId\": \"Pump5\", \"Temp\": 210, \"RPMS\": 4400, \"Time\": \"2026-12-02T10:00:00Z\", \"Address\": \"Main Street 1\",
+  \"OutdoorLocation\": { \"type\": \"Point\", \"coordinates\": [-122.065269, 37.904087] }
+}
+```"
+
+  - id: repair
+    title: Accept, repair, done
+    anchor: dialog.execute.run
+    text: |
+      On the phone, open *Pump Repair Request*, tap **Accept Job**, and then **Pump is repaired** in the second notification.
+
+      Without it, run `answerAsMe` twice, a few seconds apart. The first answer accepts the job; the second one says the pump is repaired, and the case is closed.
+    outcome: false # an event of the running system, not something that the solution could write
+    demo:
+      - { type: openResource, resource: procedures, id: com.vantiq.pumps.answerAsMe }
+    handOver: true
+    verify:
+      - records: { type: system.collaborations, where: { owner: "/services/com.vantiq.pumps.RepairService", status: completed, "collaborators.tech.username": "${userId}" }, min: 1 }
+    hints:
+      - "Nobody is waiting for an answer? Then no pump has failed since you closed the old cases. Wait a little, and look at the badges of the PumpFailure handler."

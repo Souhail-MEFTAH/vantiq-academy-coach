@@ -1,0 +1,71 @@
+id: public-client
+title: Make it public
+minutes: 14
+summary: Open the client to people without an account, one permission at a time.
+sources: [vantiq://kr/client/context/cbref.md]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's Launchable Clients labs 1.1 and 2.2, with clients of their own in the learner's package: TeamClient (a table of
+  people from the procedure TeamInfo.getTeam and a banner image) and WelcomeClient. A public client needs three things: Mark as Public in its
+  properties, public procedures (with ars_public = true), and documents whose name starts with public/. Anyone who has the address can open a
+  public client without signing in, so a learner should undo it after the lab.
+steps:
+  - id: mark
+    title: "Mark the client as public"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      On the **{{label:cb.editTab}}** tab of `TeamClient`, right-click *Client* ▸ **Edit Client Properties**, and on **Advanced** tick **Mark as Public**. Click **OK** and save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.TeamClient", "expect": {"ars_public": true}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.TeamClient"}
+    handOver: true
+
+  - id: private
+    title: "Look at it from outside"
+    anchor: "cb.launch"
+    text: |
+      The **{{label:cb.launch}}** menu now has an entry that copies the **public** address. Copy it, and open it in a private (incognito) browser window, where you are not signed in.
+
+      The page opens, but: no people, an error message, and no banner. Public is only the client so far, not what it uses.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.TeamClient"}
+
+  - id: procedure
+    title: "Let everyone run the procedure"
+    anchor: ["pane.save", "svc.tab.implement"]
+    text: |
+      Anonymous visitors may only run procedures that say so themselves. Open `TeamInfo.getTeam` and add `WITH ars_public = true` to the line with `PROCEDURE`, after the return type. Save it.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.TeamInfo.getTeam", "expect": {"ars_public": true}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.TeamInfo.getTeam"}
+    handOver: true
+    hints:
+      - "The line becomes: stateless PROCEDURE TeamInfo.getTeam(): Object Array WITH ars_public = true"
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nstateless PROCEDURE TeamInfo.getTeam(): Object Array WITH ars_public = true\n\nreturn SELECT Name, City, Role FROM ${learnerPkg}.Team ORDER BY Name\n```"
+
+  - id: again
+    title: "Look again"
+    text: |
+      Reload the private window. The people are there. The banner is still missing: it is a document that only signed-in users can read.
+
+  - id: image
+    title: "Use the public banner"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      A document is public when its name starts with `public/`. Select the banner in `TeamClient`. Under **Specific**, change the **Image** address from `../../docs/${learnerPkg}/banner.svg` to `../../docs/public/${learnerPkg}/banner.svg`, and save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.TeamClient", "expect": {"views": {"matches": "docs/public/"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.TeamClient"}
+    handOver: true
+
+  - id: done
+    title: "See it all, and close it again"
+    anchor: "cb.launch"
+    text: |
+      Reload the private window once more: banner and people, without an account.
+
+      Whoever has the address can open it now, for as long as it is public. When you have seen enough, untick **Mark as Public** again, or use **Reset section** in *Set up a launchable client* to delete everything.
+

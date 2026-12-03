@@ -242,6 +242,7 @@ async function test() {
       for (const r of (await c.select(k, {})).filter((x) => (x.name || '').startsWith(`${COPY}.`))) {
         const def = S.editable(await api.get(k, r.name), k);
         if (Array.isArray(def.interface)) def.interface.sort((a, b) => (a.name < b.name ? -1 : 1)); // in no fixed order
+        if (!S.hasRoles(def.collaborationStateConfig)) delete def.collaborationStateConfig; // settings without roles are none
         all.set(`${k}/${r.name}`, stable(Object.fromEntries(Object.entries(def).filter(([, x]) => x !== null)))); // an empty property may be null or absent
       }
     for (const r of (await c.select('procedures', {})).filter((x) => (x.name || '').startsWith(`${COPY}.`))) all.set(`procedures/${r.name}`, 'there');

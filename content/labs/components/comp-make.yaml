@@ -1,0 +1,40 @@
+id: comp-make
+title: Make it a component
+minutes: 12
+summary: Turn the three tasks into a component, and make the right things configurable.
+sources: [vantiq://kr/lab/context/_140_App_GenAI_ComponentLab.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's App Components lab, with resources of its own in the learner's package: event generators for car speeds and
+  car lengths, and two services, SpeedStats and LengthStats, whose event handlers start with one event stream each. The learner turns three
+  tasks of SpeedStats into an App Component and uses it in LengthStats. Dragging tasks is done by the learner: the coach cannot drag.
+reset:
+  - { kind: collaborationtypes, id: "${learnerPkg}.StatsComponent" }
+steps:
+  - id: select
+    title: Select the three tasks
+    anchor: [veh.saveComponent, veh.newComponent]
+    text: |
+      On the canvas of **Speeds**, click **{{label:veh.newComponent}}** in the toolbar, then click **AllSpeeds**, **Fast** and **FastSpeeds**: they turn green. Not the event stream: where the events come from is the user's business.
+
+      Click **{{label:veh.saveComponent}}** at the top right and name it `StatsComponent`, package `${learnerPkg}`. The component opens in a pane of its own.
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: "${learnerPkg}.SpeedStats.Speeds" }
+    handOver: true
+    verify:
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.StatsComponent", expect: { isComponent: true, assembly: { matches: ["Analytics", "Filter"] } } }
+
+  - id: configure
+    title: What differs from user to user?
+    anchor: "veh.task:AllSpeeds"
+    text: |
+      The properties and the limit: someone else measures something other than `Speed`. In the component, open the configuration of each task and click the small blue **+** at the right of what the user should set:
+      - **AllSpeeds ▸ inboundProperties**: call it `properties`
+      - **Fast ▸ condition**: call it `outlierCondition`
+      - **FastSpeeds ▸ inboundProperties**: `properties` again, and then **Use Existing Parameter**
+
+      The window and the operations stay as they are. Save the component.
+    verify:
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.StatsComponent", expect: { componentInterface.configurationProperties: { minItems: 2 } } }
+    hints:
+      - "A Parameter Name Conflict is right here: both Analytics tasks should look at the same properties, so the user sets them only once."

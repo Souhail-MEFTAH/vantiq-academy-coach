@@ -117,11 +117,11 @@ Rules of thumb:
 
 ### Labs in the learner's own package
 
-Not every lab needs a shared project. For exercises on data, tests or a small client, work in `${learnerPkg}`: learners do not get in each other's way, no `project` and no `solution.json` are needed, and **Reset section** (`reset:`) deletes what a section made. `content/labs/dml`, `integration-2`, `testing`, `dynamic-client-2` and `-3` are examples.
+Not every lab needs a shared project. For exercises on data, tests or a small client, work in `${learnerPkg}`: learners do not get in each other's way, no `project` and no `solution.json` are needed, and **Reset section** (`reset:`) deletes what a section made. `content/labs/dml`, `integration-2`, `testing`, `components`, `launchable-1` and `-2`, `client-layouts-1` to `-3`, `dynamic-client-2` and `-3` are examples.
 
-- `provide:` in a step is a list of operations (`{ kind, id, create }`, or `{ kind: records, id, rows }`), all in `${learnerPkg}`. The card shows **Set it up for me**: the coach creates what is missing, lists it in the open project and reloads the IDE. The step needs a `verify` that says when it is all there, and a step before it that asks for an open project of the learner's own.
+- `provide:` in a step is a list of operations (`{ kind, id, create }`, or `{ kind: records, id, rows }`), all in `${learnerPkg}`. Topics are named `/${learnerPkg}/…`, documents `${learnerPkg}/…` or `public/${learnerPkg}/…` (a text document such as an SVG is `create: { fileType, content }`). The card shows **Set it up for me**: the coach creates what is missing, lists it in the open project and reloads the IDE. The step needs a `verify` that says when it is all there, and a step before it that asks for an open project of the learner's own.
 - For an exercise in VAIL use two steps: *write* (checks the procedure's `script` and `vailErrors: "!"`) and `<id>-run` (checks the records, or `clicked: dialog.execute.ok` when nothing changes). Put the complete solution into the last hint.
-- `node tools/own-labs.mjs [lab …]` proves such labs in the test namespace: it writes the provided material, uses the code of every last hint (VAIL, JavaScript, bash, WebSocket JSON), and then the step's checks must hold, and must not have held before. Steps that only exist in the IDE are listed as not covered: walk those by hand.
+- `node tools/own-labs.mjs [lab …]` proves such labs in the test namespace: it writes the provided material, uses the code of every last hint (VAIL, JavaScript, bash, WebSocket JSON; JavaScript that starts with `// On Click of NAME` becomes that widget's handler), and then the step's checks must hold, and must not have held before. Steps that only exist in the IDE are listed as not covered: walk those by hand.
 
 `handOver: true` in a step says that Show me only does the beginning, so the coach does not complain that the check does not pass yet.
 
@@ -136,7 +136,7 @@ Not every lab needs a shared project. For exercises on data, tests or a small cl
 | `{{section:<id>}}` | "section 5": the number of another section of the same lab |
 | `{{ns}}`, `{{user}}` | The current namespace and user name |
 
-Text is Markdown-lite: `**bold**`, `*italic*`, `` `code` ``, numbered and bulleted lists, links.
+Text is Markdown-lite (no tables): `**bold**`, `*italic*`, `` `code` ``, numbered and bulleted lists, links.
 
 ### Conditions (`verify` and `when`)
 

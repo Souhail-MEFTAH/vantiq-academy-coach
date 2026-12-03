@@ -1,0 +1,128 @@
+id: layout-page
+title: Build a page that fills any window
+minutes: 30
+summary: A title bar and three cards, made of layouts inside layouts.
+sources: [vantiq://kr/client/context/cbref.md]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's Client Layouts, Templates & Components labs, with clients of their own in the learner's package. Everything is
+  done in the Client Builder: widgets are dragged from the Add tab, a selected widget's properties are at the right in the groups Specific,
+  Common, Event, Style and Layout, and pages and the client itself are in the tree on the Edit tab. The learner drags: the coach cannot.
+reset:
+  - { kind: clients, id: "${learnerPkg}.BoardClient" }
+  - { kind: clients, id: "${learnerPkg}.BoardExample" }
+  - { kind: documents, id: "${learnerPkg}/plant.svg" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: data
+    title: "Get the starting material"
+    text: |
+      Let the coach create in your package `${learnerPkg}`:
+      - `BoardExample`: a finished page
+      - `BoardClient`: an empty client, where you rebuild that page
+      - the picture `${learnerPkg}/plant.svg`
+    provide:
+      - {"kind": "documents", "id": "${learnerPkg}/plant.svg", "create": {"fileType": "image/svg+xml", "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 60 60\" width=\"60\" height=\"60\"><rect x=\"6\" y=\"28\" width=\"48\" height=\"26\" fill=\"#0b6e4f\"/><path d=\"M6 28l12-10v10l12-10v10l12-10v10z\" fill=\"#0b6e4f\"/><rect x=\"44\" y=\"8\" width=\"7\" height=\"22\" fill=\"#425b71\"/><rect x=\"14\" y=\"38\" width=\"8\" height=\"8\" fill=\"#ffca28\"/><rect x=\"30\" y=\"38\" width=\"8\" height=\"8\" fill=\"#ffca28\"/></svg>"}}
+      - {"kind": "clients", "id": "${learnerPkg}.BoardExample", "create": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "PageLayout", "uuid": "ea05327f-fe41-5750-9097-16eacad5a320", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 0, "y": 0, "innerMargin": 10, "backgroundColor": "default", "children": [{"type": "HorizontalLayout", "name": "TitleBar", "uuid": "15e7a805-bb3e-51cf-a813-cbd42795ab60", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "innerMargin": 10, "backgroundColor": "#e8f1ee", "vertWeight": 1, "children": [{"type": "StaticImage", "name": "Logo", "uuid": "d0e0612c-c4a3-5913-b39d-bd3abf89ef01", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "url": "../../docs/${learnerPkg}/plant.svg", "preserveAspectRatio": true, "w": 60, "horzWeight": 1, "borderRadius": 0, "borderThickness": 0}, {"type": "StaticText", "name": "Title", "uuid": "e2c36ea3-a8d2-5000-85f7-0bcad4dce2d6", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "left", "row": -1, "column": -1, "text": "Plant overview", "fontSize": 28, "fontFamily": "default", "fontStyle": "default", "fontWeight": "bold", "backgroundColor": "transparent", "horzWeight": 8}]}, {"type": "HorizontalLayout", "name": "CardRow", "uuid": "954ed884-ce21-566a-8e43-ee7a2d4b86d3", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "innerMargin": 10, "backgroundColor": "default", "vertWeight": 5, "children": [{"type": "VerticalLayout", "name": "Card1", "uuid": "d9dd0432-f745-5018-890a-46ba1b868b9d", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "innerMargin": 10, "backgroundColor": "default", "borderThickness": 1, "borderRadius": 8, "children": [{"type": "StaticText", "name": "CardHead1", "uuid": "ae0eaddc-86ac-5275-b25e-e013bfb01c4b", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "text": "Pumps running", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}, {"type": "StaticText", "name": "CardValue1", "uuid": "fcb6e6e7-0ed1-58a4-91e1-208ac03a7abf", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "text": "12", "fontSize": 24, "fontFamily": "default", "fontStyle": "default", "fontWeight": "bold", "backgroundColor": "transparent"}]}, {"type": "VerticalLayout", "name": "Card2", "uuid": "535d5c98-814f-5e6b-85b4-8c8d1e832c1b", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "innerMargin": 10, "backgroundColor": "default", "borderThickness": 1, "borderRadius": 8, "children": [{"type": "StaticText", "name": "CardHead2", "uuid": "c697ec51-e3dd-5496-84f8-182640f67670", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "text": "Open tasks", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}, {"type": "StaticText", "name": "CardValue2", "uuid": "e551a2d6-8f9d-5f64-a41d-4d7a03b37473", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "text": "3", "fontSize": 24, "fontFamily": "default", "fontStyle": "default", "fontWeight": "bold", "backgroundColor": "transparent"}]}, {"type": "VerticalLayout", "name": "Card3", "uuid": "1651b6a0-a9d6-50ca-9141-464e63433e47", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "innerMargin": 10, "backgroundColor": "default", "borderThickness": 1, "borderRadius": 8, "children": [{"type": "StaticText", "name": "CardHead3", "uuid": "87d9fdc5-4eed-554f-85dd-d0ef389d604e", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "text": "Temperature", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}, {"type": "StaticText", "name": "CardValue3", "uuid": "83ad671b-7b35-51ad-981e-458a85f18960", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "text": "21 °C", "fontSize": 24, "fontFamily": "default", "fontStyle": "default", "fontWeight": "bold", "backgroundColor": "transparent"}]}]}]}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+      - {"kind": "clients", "id": "${learnerPkg}.BoardClient", "create": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient"}}
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardExample"}}
+
+  - id: look
+    title: "Look at the goal"
+    anchor: "pane.run"
+    text: |
+      Open `BoardExample` and click **{{label:pane.run}}**. Then make the page wider and narrower: drag the edge of the coach's panel or of Project Contents, or resize the browser. Whatever you do, the page fills the pane.
+
+      Stop it and look at the tree on the **{{label:cb.editTab}}** tab: a vertical layout that holds two horizontal ones. Work like this, from the outside in or from the inside out, but never with loose widgets on the page.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardExample"}
+
+  - id: single
+    title: "One layout for the whole page"
+    anchor: ["pane.save", "cb.palette.vertical", "cb.addTab"]
+    text: |
+      Open `BoardClient`. On the **{{label:cb.editTab}}** tab, right-click the page *Start* ▸ **Edit Page Properties**, choose the layout type **Single** and click **OK**. A *Single* page gives all of its space to one layout.
+
+      Then drag **{{label:cb.palette.vertical}}** from the **{{label:cb.addTab}}** tab onto the page. It fills the page at once and has no border, so you see nothing: click the page to select it. At the right, under **Common**, name it `PageLayout`. Under **Layout**, **Height Policy** and **Width Policy** are *Size to Parent*, as always for the one layout of a *Single* page. Save.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.layoutType": "single", "views.Start.bodyChildren[name=PageLayout].type": "VerticalLayout", "views.Start.bodyChildren[name=PageLayout].widthPolicy": "sizeToCell", "views.Start.bodyChildren[name=PageLayout].heightPolicy": "sizeToCell"}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
+    handOver: true
+
+  - id: title
+    title: "The title bar"
+    anchor: ["pane.save", "cb.palette.horizontal", "cb.addTab"]
+    text: |
+      1. Drag **{{label:cb.palette.horizontal}}** into `PageLayout` and name it `TitleBar`. Set its **Width Policy** to *Size to Parent*.
+      2. Drag **{{label:cb.palette.image}}** into `TitleBar`. Under **Specific**, its **Image** is `../../docs/${learnerPkg}/plant.svg`.
+      3. Drag **{{label:cb.palette.text}}** into `TitleBar`, next to the image. Its text is `Plant overview`.
+
+      If a widget lands in the wrong place, drag it to the right one. Save when both are in the bar.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].widthPolicy": "sizeToCell", "views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].children[type=StaticImage].url": {"matches": "plant\\.svg"}, "views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].children[type=StaticText].text": {"matches": "plant overview"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
+    handOver: true
+    hints:
+      - "The tree on the Edit tab shows which widget is inside which. You can also select a layout there when it is hard to hit on the page."
+
+  - id: card
+    title: "The first card"
+    anchor: ["pane.save", "cb.palette.vertical", "cb.addTab"]
+    text: |
+      1. Drag a second **{{label:cb.palette.horizontal}}** into `PageLayout`, below the title bar. Name it `CardRow`; **Width Policy** *Size to Parent*.
+      2. Drag a **{{label:cb.palette.vertical}}** into `CardRow`. Name it `Card1`; **Width Policy** *Size to Parent*. Under **Style** give it a border: thickness 1, radius 8.
+      3. Drag two **{{label:cb.palette.text}}** widgets into `Card1`: `Pumps running` and, larger and bold, `12`.
+
+      Save.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children[name=Card1].widthPolicy": "sizeToCell", "views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children[name=Card1].children": {"minItems": 2}, "views.Start.bodyChildren[name=PageLayout].children[name=CardRow]": {"matches": "pumps running"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
+    handOver: true
+
+  - id: cards
+    title: "Copy it twice"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      Select `Card1` and click **Copy** in the toolbar. Select `CardRow`, and click **Paste** twice. Change the texts of the copies: `Open tasks` with `3`, and `Temperature` with `21 °C`. Save.
+
+      Because each card is sized to its parent, the three share the row.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children": {"minItems": 3}, "views": {"matches": ["open tasks", "temperature"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
+    handOver: true
+    hints:
+      - "If the copy lands next to the row, drag it into CardRow."
+
+  - id: weights
+    title: "Who gets more room"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      Both rows have the same height now, so the title bar floats in the upper half. Weights change that: under **Layout**, set the **Vertical Weight** of `TitleBar` to 1 and that of `CardRow` to 5. Save.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].vertWeight": "*", "views.Start.bodyChildren[name=PageLayout].children[name=CardRow].vertWeight": "*"}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
+    handOver: true
+
+  - id: run
+    title: "Run it"
+    anchor: "pane.run"
+    text: |
+      Click **{{label:pane.run}}** and compare with `BoardExample`. Then go further: colors, icons, a fourth card, a chart in a card. The portal's lab shows a much richer page to aim for; its picture is in the lab kit.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
+

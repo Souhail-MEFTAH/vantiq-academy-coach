@@ -30,6 +30,8 @@ steps:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent }
     demo:
       - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent }
+      - { type: click, target: svc.tab.implement, optional: true }
+    handOver: true
 
   - id: stream
     title: Name the stream

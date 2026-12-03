@@ -1,0 +1,15 @@
+title: "Lab: The technician on the phone"
+summary: Two clients for the Vantiq mobile app, and a repair from the failure to the closed case, with or without a phone.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+videos:
+  - vimeo: "1234496133"
+    title: "Vantiq Mobile App Clients"
+    seconds: 211
+    uri: "vantiq://kr/client/context/E_EDAFound_144_DCL1_L7_7.3_MobileApp.txt"
+    text: |
+      Look out for how a client gets into a **notification**, and what its button sends back.
+sections:
+  - f73-request
+  - f73-details
+  - f73-run

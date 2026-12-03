@@ -47,7 +47,7 @@ const platform = {
   records: (t, limit, _ns, where) => c.request('GET', `resources/${t.startsWith('system.') ? t.slice(7) : `custom/${t}`}`, { query: { limit: String(limit), ...(where ? { where: JSON.stringify(where) } : {}) } }),
 };
 const own = (id) => {
-  if (!String(id).startsWith(`${PKG}.`)) throw new Error(`Not touching ${id}: outside ${PKG}`);
+  if (![`${PKG}.`, `/${PKG}/`, `${PKG}/`, `public/${PKG}/`].some((p) => String(id).startsWith(p))) throw new Error(`Not touching ${id}: outside ${PKG}`);
   return id;
 };
 const saveProcedure = (script) => c.request('POST', 'resources/procedures', { body: script, query: { upsert: 'true' } });
@@ -58,11 +58,11 @@ const api = {
   records: (t, n) => platform.records(t, n),
   addRecords: (t, rows) => c.request('POST', `resources/custom/${own(t)}`, { body: rows }),
 };
-const KINDS = ['testsuites', 'tests', 'clients', 'collaborationtypes', 'services', 'procedures', 'types', 'rules'];
+const KINDS = ['testsuites', 'tests', 'clients', 'collaborationtypes', 'services', 'eventgenerators', 'topics', 'procedures', 'types', 'rules', 'documents'];
 async function left() {
   const out = [];
   for (const k of KINDS) {
-    const where = k === 'procedures' ? { $or: [{ name: { $regex: `^${PKG.replace('.', '\\.')}\\.` } }, { serviceName: { $regex: `^${PKG.replace('.', '\\.')}\\.` } }] } : { name: { $regex: `^${PKG.replace('.', '\\.')}\\.` } };
+    const where = k === 'procedures' ? { $or: [{ name: { $regex: `^${PKG.replace('.', '\\.')}\\.` } }, { serviceName: { $regex: `^${PKG.replace('.', '\\.')}\\.` } }] } : { name: { $regex: `^(/|public/)?${PKG.replace('.', '\\.')}[./]` } };
     for (const r of await c.request('GET', `resources/${k}`, { query: { where: JSON.stringify(where) } })) out.push([k, r.serviceName && !r.name.startsWith(PKG) ? `${r.serviceName}.${r.name}` : r.name]);
   }
   return out;
@@ -114,6 +114,15 @@ async function act(step, state) {
   }
   if (block(hint, 'javascript') && state.client) {
     const now = S.editable(await platform.get('clients', state.client), 'clients');
+    // "// On Click of NAME" in the first line: the code belongs to that widget.
+    const widget = block(hint, 'javascript').match(/^\/\/ On Click of (\w+)/)?.[1];
+    if (widget) {
+      new Function('client', 'page', 'extra', x(block(hint, 'javascript')));
+      const widgets = ((now.controllers.page ||= {}).Start ||= {}).widgets ||= {};
+      (widgets[widget] ||= {}).onClick = x(block(hint, 'javascript'));
+      await api.upsert('clients', now);
+      return `code of ${widget}`;
+    }
     const page = ((now.controllers.page ||= {}).Start ||= {});
     page.onClientStart = `${page.onClientStart || ''}\n${x(block(hint, 'javascript'))}`;
     new Function(page.onClientStart); // a syntax error shows here

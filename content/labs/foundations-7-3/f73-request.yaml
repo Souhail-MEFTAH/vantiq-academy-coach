@@ -1,0 +1,44 @@
+id: f73-request
+title: Build the repair request
+minutes: 8
+summary: The client that tells a technician which pump is failing.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
+  through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
+  collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
+  widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: texts
+    title: What the technician sees
+    anchor: [pane.save, cb.palette.text, cb.addTab]
+    text: |
+      Open **PumpRepairRequestClient**. From the **{{label:cb.addTab}}** tab, drag an **{{label:cb.palette.image}}** onto the page and three **{{label:cb.palette.text}}** widgets below it. Their texts, under **Specific**:
+      - `Pump ${Pump.PumpId} is failing`
+      - `Temperature: ${Pump.Temp}`
+      - `RPMS: ${Pump.RPMS}`
+
+      Set the image's height: **Layout ▸ Height Policy** *Explicit*, 25. Save.
+
+      When the notification is sent, `${Pump…}` is replaced with the entity *Pump* of the collaboration.
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.pumps.PumpRepairRequestClient }
+    handOver: true
+    verify:
+      - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairRequestClient, expect: { views: { matches: ["[$][{]Pump[.]PumpId[}]", "[$][{]Pump[.]Temp[}]", "[$][{]Pump[.]RPMS[}]"] } } }
+
+  - id: button
+    title: The button that accepts
+    anchor: [pane.save, cb.editTab]
+    text: |
+      The **Submit** button in the footer came with the placeholder: a click on it is the answer that **firstResponse** waits for. Select it, change its **Button Label** to `Accept Job`, and save.
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.pumps.PumpRepairRequestClient }
+    handOver: true
+    verify:
+      - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairRequestClient, expect: { views: { matches: "Accept Job" } } }

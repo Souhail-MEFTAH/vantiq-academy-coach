@@ -7096,5 +7096,4105 @@
     "id": "com.vantiq.pumps.SenseService.TransformEvents_IngestSensorEventsVEH"
    }
   ]
+ },
+ {
+  "id": "f72-service",
+  "changed": [
+   {
+    "kind": "services",
+    "id": "com.vantiq.pumps.RepairService",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService",
+     "active": true,
+     "description": null,
+     "eventTypes": {
+      "PumpFailure": {
+       "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+       "direction": "INBOUND",
+       "eventSchema": "com.vantiq.pumps.PumpFailure",
+       "implementingResource": "/collaborationtypes/com.vantiq.pumps.RepairService.PumpFailure/EventStream",
+       "isReliable": false
+      }
+     },
+     "interface": [],
+     "internalEventHandlers": [],
+     "isAgent": false,
+     "replicationFactor": 1,
+     "scheduledProcedures": {},
+     "ars_relationships": []
+    }
+   },
+   {
+    "kind": "collaborationtypes",
+    "id": "com.vantiq.pumps.RepairService.PumpFailure",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService.PumpFailure",
+     "active": true,
+     "isEventHandler": true,
+     "isComponent": false,
+     "disableBadging": false,
+     "keyTypes": [
+      "system.collaborations"
+     ],
+     "assembly": {
+      "EventStream": {
+       "name": "EventStream",
+       "pattern": "EventStream",
+       "patternVersion": 5,
+       "uuid": "d62f551b-adb8-4a04-abe4-9b7b7cc8cf6a",
+       "downstreamReferences": {},
+       "configuration": {
+        "inboundResource": "services",
+        "inboundResourceId": "com.vantiq.pumps.RepairService",
+        "eventTypeName": "PumpFailure",
+        "schema": null,
+        "op": null,
+        "condition": null,
+        "parentStreams": [],
+        "childStreams": []
+       }
+      }
+     },
+     "contextualizedAssembly": {},
+     "ars_properties": {
+      "dataVersion": 5,
+      "isHidden": false,
+      "graph": {
+       "coordinates": {
+        "d62f551b-adb8-4a04-abe4-9b7b7cc8cf6a": {
+         "x": 200,
+         "y": 0
+        }
+       }
+      }
+     },
+     "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+     "ars_relationships": []
+    }
+   },
+   {
+    "kind": "designmodels",
+    "id": "com.vantiq.pumps.PumpMonitorDM",
+    "definition": {
+     "name": "com.vantiq.pumps.PumpMonitorDM",
+     "description": "",
+     "ars_properties": {
+      "lpPct": 15,
+      "rpPct": 30
+     },
+     "contents": {
+      "v": 1,
+      "objects": [
+       {
+        "uuid": "2f5c32c3-fc0f-4dfb-ad39-728d6e4811ab",
+        "label": "Sources",
+        "type": 56,
+        "x": -340,
+        "y": -200,
+        "h": 60,
+        "w": 110,
+        "resourceName": null
+       },
+       {
+        "uuid": "626c3346-6acd-4281-af12-92454cbb77fc",
+        "label": "SenseService",
+        "type": 51,
+        "x": -340,
+        "y": 0,
+        "h": 120,
+        "w": 170,
+        "resourceName": "com.vantiq.pumps.SenseService",
+        "resourceType": "services"
+       },
+       {
+        "uuid": "3b285df0-d0c4-4169-a3ed-a81e33874a34",
+        "label": "AnalyzeService",
+        "type": 51,
+        "x": 40,
+        "y": 0,
+        "h": 360,
+        "w": 280,
+        "resourceName": "com.vantiq.pumps.AnalyzeService",
+        "resourceType": "services"
+       },
+       {
+        "uuid": "fd08baf2-c7d0-4080-af23-b7b2751ad084",
+        "label": "AnalyzeReportClient",
+        "type": 52,
+        "x": 420,
+        "y": 120,
+        "h": 120,
+        "w": 200,
+        "resourceName": "com.vantiq.pumps.AnalyzeReportClient",
+        "resourceType": "system.clients"
+       },
+       {
+        "uuid": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09",
+        "label": "RepairService",
+        "type": 51,
+        "x": 420,
+        "y": -120,
+        "h": 120,
+        "w": 170,
+        "resourceName": "com.vantiq.pumps.RepairService",
+        "resourceType": "services"
+       }
+      ],
+      "connectors": [
+       {
+        "parent": "2f5c32c3-fc0f-4dfb-ad39-728d6e4811ab",
+        "key": "2f5c32c3-fc0f-4dfb-ad39-728d6e4811ab&EXTOUTBOUND1",
+        "name": "EXTOUTBOUND",
+        "type": 15
+       },
+       {
+        "parent": "2f5c32c3-fc0f-4dfb-ad39-728d6e4811ab",
+        "key": "2f5c32c3-fc0f-4dfb-ad39-728d6e4811ab&EXTINBOUND1",
+        "name": "EXTINBOUND",
+        "type": 14
+       },
+       {
+        "parent": "626c3346-6acd-4281-af12-92454cbb77fc",
+        "key": "626c3346-6acd-4281-af12-92454cbb77fc&EXTERNALIN1",
+        "name": "NEW-EXT-IN",
+        "type": 13
+       },
+       {
+        "parent": "626c3346-6acd-4281-af12-92454cbb77fc",
+        "key": "626c3346-6acd-4281-af12-92454cbb77fc&EXTERNALOUT1",
+        "name": "NEW-EXT-OUT",
+        "type": 8
+       },
+       {
+        "parent": "626c3346-6acd-4281-af12-92454cbb77fc",
+        "key": "626c3346-6acd-4281-af12-92454cbb77fc&INPUT1",
+        "name": "NEW-IN",
+        "type": 3
+       },
+       {
+        "parent": "626c3346-6acd-4281-af12-92454cbb77fc",
+        "key": "626c3346-6acd-4281-af12-92454cbb77fc&OUTPUT1",
+        "name": "NEW-OUT",
+        "type": 4
+       },
+       {
+        "parent": "626c3346-6acd-4281-af12-92454cbb77fc",
+        "key": "626c3346-6acd-4281-af12-92454cbb77fc&EXTERNALIN2",
+        "name": "Sources",
+        "type": 12
+       },
+       {
+        "parent": "626c3346-6acd-4281-af12-92454cbb77fc",
+        "key": "626c3346-6acd-4281-af12-92454cbb77fc&EXTERNALIN3",
+        "name": "Sources",
+        "type": 12
+       },
+       {
+        "parent": "626c3346-6acd-4281-af12-92454cbb77fc",
+        "key": "51&626c3346-6acd-4281-af12-92454cbb77fc&OUTPUT1",
+        "name": "PumpEvent",
+        "type": 2
+       },
+       {
+        "parent": "3b285df0-d0c4-4169-a3ed-a81e33874a34",
+        "key": "3b285df0-d0c4-4169-a3ed-a81e33874a34&EXTERNALIN1",
+        "name": "NEW-EXT-IN",
+        "type": 13
+       },
+       {
+        "parent": "3b285df0-d0c4-4169-a3ed-a81e33874a34",
+        "key": "3b285df0-d0c4-4169-a3ed-a81e33874a34&EXTERNALOUT1",
+        "name": "NEW-EXT-OUT",
+        "type": 8
+       },
+       {
+        "parent": "3b285df0-d0c4-4169-a3ed-a81e33874a34",
+        "key": "3b285df0-d0c4-4169-a3ed-a81e33874a34&INPUT1",
+        "name": "NEW-IN",
+        "type": 3
+       },
+       {
+        "parent": "3b285df0-d0c4-4169-a3ed-a81e33874a34",
+        "key": "3b285df0-d0c4-4169-a3ed-a81e33874a34&OUTPUT1",
+        "name": "NEW-OUT",
+        "type": 4
+       },
+       {
+        "parent": "3b285df0-d0c4-4169-a3ed-a81e33874a34",
+        "key": "51&3b285df0-d0c4-4169-a3ed-a81e33874a34&INPUT1",
+        "name": "PumpEvent",
+        "type": 1
+       },
+       {
+        "parent": "3b285df0-d0c4-4169-a3ed-a81e33874a34",
+        "key": "51&3b285df0-d0c4-4169-a3ed-a81e33874a34&OUTPUT1",
+        "name": "PumpFailure",
+        "type": 2
+       },
+       {
+        "parent": "3b285df0-d0c4-4169-a3ed-a81e33874a34",
+        "key": "51&3b285df0-d0c4-4169-a3ed-a81e33874a34&OUTPUT2",
+        "name": "PumpStateArray",
+        "type": 2
+       },
+       {
+        "parent": "3b285df0-d0c4-4169-a3ed-a81e33874a34",
+        "key": "51&3b285df0-d0c4-4169-a3ed-a81e33874a34&OUTPUT3",
+        "name": "PumpStats",
+        "type": 2
+       },
+       {
+        "parent": "fd08baf2-c7d0-4080-af23-b7b2751ad084",
+        "key": "fd08baf2-c7d0-4080-af23-b7b2751ad084&DATASTREAM1",
+        "name": "NEW-DS",
+        "type": 11
+       },
+       {
+        "parent": "fd08baf2-c7d0-4080-af23-b7b2751ad084",
+        "key": "52&fd08baf2-c7d0-4080-af23-b7b2751ad084&DATASTREAM1",
+        "name": "PumpArrayStream",
+        "type": 10
+       },
+       {
+        "parent": "fd08baf2-c7d0-4080-af23-b7b2751ad084",
+        "key": "52&fd08baf2-c7d0-4080-af23-b7b2751ad084&DATASTREAM2",
+        "name": "PumpStatsStream",
+        "type": 10
+       },
+       {
+        "parent": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09",
+        "key": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09&EXTERNALIN1",
+        "name": "NEW-EXT-IN",
+        "type": 13
+       },
+       {
+        "parent": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09",
+        "key": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09&EXTERNALOUT1",
+        "name": "NEW-EXT-OUT",
+        "type": 8
+       },
+       {
+        "parent": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09",
+        "key": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09&INPUT1",
+        "name": "NEW-IN",
+        "type": 3
+       },
+       {
+        "parent": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09",
+        "key": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09&OUTPUT1",
+        "name": "NEW-OUT",
+        "type": 4
+       },
+       {
+        "parent": "b0329cc2-c66d-4708-a6f9-9b62f0de0f09",
+        "key": "51&b0329cc2-c66d-4708-a6f9-9b62f0de0f09&INPUT1",
+        "name": "PumpFailure",
+        "type": 1
+       }
+      ],
+      "links": [
+       {
+        "source": "2f5c32c3-fc0f-4dfb-ad39-728d6e4811ab&EXTOUTBOUND1",
+        "target": "626c3346-6acd-4281-af12-92454cbb77fc&EXTERNALIN2",
+        "isBidirectional": false
+       },
+       {
+        "source": "2f5c32c3-fc0f-4dfb-ad39-728d6e4811ab&EXTOUTBOUND1",
+        "target": "626c3346-6acd-4281-af12-92454cbb77fc&EXTERNALIN3",
+        "isBidirectional": false
+       },
+       {
+        "source": "51&626c3346-6acd-4281-af12-92454cbb77fc&OUTPUT1",
+        "target": "51&3b285df0-d0c4-4169-a3ed-a81e33874a34&INPUT1",
+        "isBidirectional": false
+       },
+       {
+        "source": "51&3b285df0-d0c4-4169-a3ed-a81e33874a34&OUTPUT2",
+        "target": "52&fd08baf2-c7d0-4080-af23-b7b2751ad084&DATASTREAM1",
+        "isBidirectional": false
+       },
+       {
+        "source": "51&3b285df0-d0c4-4169-a3ed-a81e33874a34&OUTPUT3",
+        "target": "52&fd08baf2-c7d0-4080-af23-b7b2751ad084&DATASTREAM2",
+        "isBidirectional": false
+       },
+       {
+        "source": "51&3b285df0-d0c4-4169-a3ed-a81e33874a34&OUTPUT1",
+        "target": "51&b0329cc2-c66d-4708-a6f9-9b62f0de0f09&INPUT1",
+        "isBidirectional": false
+       }
+      ],
+      "prefs": {
+       "scaleAndTranslationState": {
+        "scale": 0.8,
+        "translate": [
+         420,
+         260
+        ],
+        "lastZoomRequest": 0
+       }
+      }
+     },
+     "ars_relationships": [],
+     "serviceEventRoutes": [
+      {
+       "eventSource": {
+        "serviceName": "com.vantiq.pumps.SenseService",
+        "eventTypeName": "PumpEvent"
+       },
+       "eventTarget": {
+        "serviceName": "com.vantiq.pumps.AnalyzeService",
+        "eventTypeName": "PumpEvent"
+       }
+      },
+      {
+       "eventSource": {
+        "serviceName": "com.vantiq.pumps.AnalyzeService",
+        "eventTypeName": "PumpFailure"
+       },
+       "eventTarget": {
+        "serviceName": "com.vantiq.pumps.RepairService",
+        "eventTypeName": "PumpFailure"
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "removed": [],
+  "records": [],
+  "resave": [
+   "com.vantiq.pumps.RepairService"
+  ],
+  "generated": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.PartitionedState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.GlobalState"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGetForEvent_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateResetAll_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.CollectPumpInfo_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.LevelProperties_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.PumpStatusCheckStateCheckDwell_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.Transform_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.SenseService.TransformEvents_IngestSensorEventsVEH"
+   }
+  ]
+ },
+ {
+  "id": "f72-types",
+  "changed": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.PumpFailureInstance",
+    "definition": {
+     "role": "standard",
+     "ars_relationships": [],
+     "userAccessLevel": "ars_readOnly",
+     "indexes": [
+      {
+       "keys": [
+        "PumpId"
+       ],
+       "options": {
+        "unique": true
+       }
+      }
+     ],
+     "name": "com.vantiq.pumps.PumpFailureInstance",
+     "naturalKey": [
+      "PumpId"
+     ],
+     "adminAccessLevel": "ars_readWrite",
+     "properties": {
+      "Address": {
+       "type": "String",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      },
+      "IndoorLocation": {
+       "type": "GeoJSON",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      },
+      "OutdoorLocation": {
+       "type": "GeoJSON",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      },
+      "PumpId": {
+       "type": "String",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      },
+      "RPMS": {
+       "type": "Integer",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      },
+      "Temp": {
+       "type": "Integer",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      },
+      "Time": {
+       "type": "DateTime",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      }
+     }
+    }
+   },
+   {
+    "kind": "services",
+    "id": "com.vantiq.pumps.RepairService",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService",
+     "active": true,
+     "description": null,
+     "eventTypes": {
+      "PumpFailure": {
+       "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+       "direction": "INBOUND",
+       "eventSchema": "com.vantiq.pumps.PumpFailure",
+       "implementingResource": "/collaborationtypes/com.vantiq.pumps.RepairService.PumpFailure/PumpFailureStream",
+       "isReliable": false
+      }
+     },
+     "interface": [],
+     "internalEventHandlers": [],
+     "isAgent": false,
+     "replicationFactor": 1,
+     "scheduledProcedures": {},
+     "ars_relationships": []
+    }
+   },
+   {
+    "kind": "collaborationtypes",
+    "id": "com.vantiq.pumps.RepairService.PumpFailure",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService.PumpFailure",
+     "active": true,
+     "isEventHandler": true,
+     "isComponent": false,
+     "disableBadging": false,
+     "keyTypes": [
+      "system.collaborations"
+     ],
+     "assembly": {
+      "PumpFailureStream": {
+       "name": "PumpFailureStream",
+       "pattern": "EventStream",
+       "patternVersion": 5,
+       "uuid": "73968c48-d651-4a70-a09a-eb1faa7af922",
+       "downstreamReferences": {},
+       "configuration": {
+        "inboundResource": "services",
+        "inboundResourceId": "com.vantiq.pumps.RepairService",
+        "eventTypeName": "PumpFailure",
+        "schema": null,
+        "op": null,
+        "condition": null,
+        "parentStreams": [],
+        "childStreams": [
+         "SaveToPumpFailureInstance"
+        ]
+       }
+      },
+      "SaveToPumpFailureInstance": {
+       "name": "SaveToPumpFailureInstance",
+       "pattern": "SaveToType",
+       "patternVersion": 3,
+       "uuid": "81f39b9c-2527-49a9-af65-95ed165b1bfe",
+       "downstreamReferences": {},
+       "configuration": {
+        "type": "com.vantiq.pumps.PumpFailureInstance",
+        "upsert": true,
+        "parentStreams": [
+         "PumpFailureStream"
+        ],
+        "childStreams": []
+       }
+      }
+     },
+     "contextualizedAssembly": {},
+     "ars_properties": {
+      "dataVersion": 5,
+      "isHidden": false,
+      "graph": {
+       "coordinates": {
+        "73968c48-d651-4a70-a09a-eb1faa7af922": {
+         "x": 200,
+         "y": 0
+        },
+        "81f39b9c-2527-49a9-af65-95ed165b1bfe": {
+         "x": 0,
+         "y": 80
+        }
+       }
+      }
+     },
+     "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+     "ars_relationships": []
+    }
+   }
+  ],
+  "removed": [],
+  "records": [],
+  "resave": [
+   "com.vantiq.pumps.RepairService"
+  ],
+  "generated": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.PartitionedState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.GlobalState"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGetForEvent_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateResetAll_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.CollectPumpInfo_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.LevelProperties_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.PumpStatusCheckStateCheckDwell_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.Transform_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.SenseService.TransformEvents_IngestSensorEventsVEH"
+   }
+  ]
+ },
+ {
+  "id": "f72-technicians",
+  "changed": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.Technicians",
+    "definition": {
+     "role": "standard",
+     "ars_relationships": [],
+     "userAccessLevel": "ars_readOnly",
+     "name": "com.vantiq.pumps.Technicians",
+     "adminAccessLevel": "ars_readWrite",
+     "properties": {
+      "Location": {
+       "type": "GeoJSON",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      },
+      "Name": {
+       "type": "String",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      },
+      "UserId": {
+       "type": "String",
+       "required": false,
+       "multi": false,
+       "unique": false,
+       "encrypted": false
+      }
+     }
+    }
+   },
+   {
+    "kind": "services",
+    "id": "com.vantiq.pumps.RepairService",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService",
+     "active": true,
+     "description": null,
+     "eventTypes": {
+      "PumpFailure": {
+       "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+       "direction": "INBOUND",
+       "eventSchema": "com.vantiq.pumps.PumpFailure",
+       "implementingResource": "/collaborationtypes/com.vantiq.pumps.RepairService.PumpFailure/PumpFailureStream",
+       "isReliable": false
+      }
+     },
+     "interface": [
+      {
+       "name": "ActiveCollabsGetById",
+       "parameters": [
+        {
+         "name": "collaborationId",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": "The id of the collaboration to be returned."
+        },
+        {
+         "name": "resultType",
+         "type": "String",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": "Specifies whether or not to return the full collaboration (the default) or a subset thereof.  See documentation for more details."
+        },
+        {
+         "name": "allowInactive",
+         "type": "Boolean",
+         "multi": false,
+         "required": false,
+         "default": false,
+         "description": "When 'false' (the default) it is illegal to request an inactive collaboration instance.  Set to 'true' to permit this."
+        }
+       ],
+       "description": "Get the collaboration specified by the given id.  Returns \"null\" if no such collaboration exists.",
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsUpdateStatus",
+       "parameters": [
+        {
+         "name": "collaborationId",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": "The id of the collaboration to update."
+        },
+        {
+         "name": "status",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": "The updated status which must be either \"completed\" or \"failed\"."
+        }
+       ],
+       "description": "Closes the specified collaboration and updates its status to either \"completed\" or \"failed\".\n\n N.B. This must be public as it is used by the IDE.",
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsWriteAll",
+       "parameters": [],
+       "description": "Writes the current state of all active collaboration instances in the service cache to the database.\n Collaborations that are successfully written to the DB will be removed from the cache (unless they\n are updated again after the write).\n\n N.B. -- this procedure cannot be private because it is used by \"writeCollaborationState\".",
+       "stateAccess": "multiPartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsCloseAll",
+       "parameters": [],
+       "description": "Close all currently active collaborations owned by this service.\n\n N.B.  This must remain public so that it can be called by CollaborationUtils.closeCollaborationsForService.",
+       "stateAccess": "stateless",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsGetCached",
+       "parameters": [
+        {
+         "name": "activeOnly",
+         "type": "Boolean",
+         "multi": false,
+         "required": false,
+         "default": true,
+         "description": "If true (the default) then only active collaborations are returned.  Otherwise, it returns all cached instances."
+        }
+       ],
+       "returnType": {
+        "type": "ArsCollaboration",
+        "multi": true
+       },
+       "description": "Returns all collaboration instances currently cached in memory by the service.\n N.B. Declared as public so it can be used by the UI.",
+       "stateAccess": "multiPartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsGetActive",
+       "parameters": [],
+       "returnType": {
+        "type": "ArsCollaboration",
+        "multi": true
+       },
+       "description": "Returns all active collaboration instances owned by this service.  This will include persistent instances that\n are not currently in the cache.",
+       "stateAccess": "stateless",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      }
+     ],
+     "internalEventHandlers": [],
+     "isAgent": false,
+     "replicationFactor": 1,
+     "scheduledProcedures": {
+      "ActiveCollabsWriteAll": {
+       "interval": 300000
+      }
+     },
+     "collaborationStateConfig": {
+      "collaboratorRoles": [
+       "tech"
+      ],
+      "entityRoles": [
+       {
+        "name": "Pump",
+        "type": "com.vantiq.pumps.PumpFailureInstance"
+       }
+      ],
+      "writeFrequency": "5 minutes"
+     },
+     "partitionedType": "com.vantiq.pumps.RepairService.PartitionedState",
+     "ars_relationships": []
+    }
+   },
+   {
+    "kind": "collaborationtypes",
+    "id": "com.vantiq.pumps.RepairService.PumpFailure",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService.PumpFailure",
+     "active": true,
+     "isEventHandler": true,
+     "isComponent": false,
+     "disableBadging": false,
+     "keyTypes": [
+      "system.collaborations"
+     ],
+     "assembly": {
+      "PumpFailureStream": {
+       "name": "PumpFailureStream",
+       "pattern": "EventStream",
+       "patternVersion": 5,
+       "uuid": "73968c48-d651-4a70-a09a-eb1faa7af922",
+       "downstreamReferences": {},
+       "configuration": {
+        "inboundResource": "services",
+        "inboundResourceId": "com.vantiq.pumps.RepairService",
+        "eventTypeName": "PumpFailure",
+        "schema": null,
+        "op": null,
+        "condition": null,
+        "parentStreams": [],
+        "childStreams": [
+         "SaveToPumpFailureInstance",
+         "AssignPump"
+        ]
+       }
+      },
+      "SaveToPumpFailureInstance": {
+       "name": "SaveToPumpFailureInstance",
+       "pattern": "SaveToType",
+       "patternVersion": 3,
+       "uuid": "81f39b9c-2527-49a9-af65-95ed165b1bfe",
+       "downstreamReferences": {},
+       "configuration": {
+        "type": "com.vantiq.pumps.PumpFailureInstance",
+        "upsert": true,
+        "parentStreams": [
+         "PumpFailureStream"
+        ],
+        "childStreams": []
+       }
+      },
+      "AssignPump": {
+       "name": "AssignPump",
+       "pattern": "Assign",
+       "patternVersion": 10,
+       "uuid": "4f7fe83e-b2fc-423d-a709-730fd6644d71",
+       "downstreamReferences": {},
+       "configuration": {
+        "roleType": "entity",
+        "roleName": "Pump",
+        "entityId": "event.PumpId",
+        "assignedValue": null,
+        "imports": null,
+        "parentStreams": [
+         "PumpFailureStream"
+        ],
+        "childStreams": [
+         "SetTarget"
+        ]
+       }
+      },
+      "SetTarget": {
+       "name": "SetTarget",
+       "pattern": "Transformation",
+       "patternVersion": 5,
+       "uuid": "d2e806c9-b757-4b79-a45a-722d5200d6af",
+       "downstreamReferences": {},
+       "configuration": {
+        "transformation": {
+         "PumpId": {
+          "type": "expression",
+          "expression": "event.PumpId"
+         },
+         "RPMS": {
+          "type": "expression",
+          "expression": "event.RPMS"
+         },
+         "Temp": {
+          "type": "expression",
+          "expression": "event.Temp"
+         },
+         "Time": {
+          "type": "expression",
+          "expression": "event.Time"
+         },
+         "Address": {
+          "type": "expression",
+          "expression": "event.Address"
+         },
+         "Location": {
+          "type": "expression",
+          "expression": "event.OutdoorLocation"
+         }
+        },
+        "transformInPlace": false,
+        "schema": null,
+        "imports": null,
+        "parentStreams": [
+         "AssignPump"
+        ],
+        "childStreams": [
+         "FindTechnicians"
+        ]
+       }
+      },
+      "FindTechnicians": {
+       "name": "FindTechnicians",
+       "pattern": "Recommend",
+       "patternVersion": 5,
+       "uuid": "b791fa21-0849-4142-a4e2-40e140c9d677",
+       "downstreamReferences": {},
+       "configuration": {
+        "candidateType": "com.vantiq.pumps.Technicians",
+        "imports": null,
+        "recommendationProcedure": "system.Recommend.nearbyRecommendations",
+        "matchDirectives": {
+         "excludeProperties": [],
+         "maxDistance": 20040000,
+         "maxRecommendations": 10
+        },
+        "matchType": null,
+        "returnBehavior": "Attach Return Value to returnProperty",
+        "returnProperty": "techs",
+        "parentStreams": [
+         "SetTarget"
+        ],
+        "childStreams": []
+       }
+      }
+     },
+     "contextualizedAssembly": {},
+     "ars_properties": {
+      "dataVersion": 5,
+      "isHidden": false,
+      "graph": {
+       "coordinates": {
+        "73968c48-d651-4a70-a09a-eb1faa7af922": {
+         "x": 200,
+         "y": 0
+        },
+        "81f39b9c-2527-49a9-af65-95ed165b1bfe": {
+         "x": 0,
+         "y": 80
+        },
+        "4f7fe83e-b2fc-423d-a709-730fd6644d71": {
+         "x": 200,
+         "y": 80
+        },
+        "d2e806c9-b757-4b79-a45a-722d5200d6af": {
+         "x": 200,
+         "y": 160
+        },
+        "b791fa21-0849-4142-a4e2-40e140c9d677": {
+         "x": 200,
+         "y": 240
+        }
+       }
+      }
+     },
+     "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+     "ars_relationships": []
+    }
+   }
+  ],
+  "removed": [],
+  "records": [
+   {
+    "type": "com.vantiq.pumps.Technicians",
+    "rows": [
+     {
+      "Name": "You",
+      "UserId": "coach-golden-7f3a",
+      "Location": {
+       "type": "Point",
+       "coordinates": [
+        -122.06,
+        37.91
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "resave": [
+   "com.vantiq.pumps.RepairService"
+  ],
+  "generated": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.PartitionedState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.GlobalState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.RepairService.PartitionedState"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGetForEvent_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateResetAll_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.CollectPumpInfo_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.LevelProperties_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.PumpStatusCheckStateCheckDwell_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.Transform_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsCloseAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGenerateId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetActive"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetByEntityId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetById"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetCached"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreate"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreateForEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsMarkAsClosing"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnClose"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnLoad"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnStore"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsReset"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetResult"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsStartConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignPump_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateFindTechnicians_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateStatus"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsWriteAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.CollabIdsByEntityStoreId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.SetTarget_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.SenseService.TransformEvents_IngestSensorEventsVEH"
+   }
+  ]
+ },
+ {
+  "id": "f72-notify",
+  "changed": [
+   {
+    "kind": "services",
+    "id": "com.vantiq.pumps.RepairService",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService",
+     "active": true,
+     "description": null,
+     "eventTypes": {
+      "PumpFailure": {
+       "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+       "direction": "INBOUND",
+       "eventSchema": "com.vantiq.pumps.PumpFailure",
+       "implementingResource": "/collaborationtypes/com.vantiq.pumps.RepairService.PumpFailure/PumpFailureStream",
+       "isReliable": false
+      }
+     },
+     "interface": [
+      {
+       "name": "ActiveCollabsGetById",
+       "parameters": [
+        {
+         "name": "collaborationId",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": "The id of the collaboration to be returned."
+        },
+        {
+         "name": "resultType",
+         "type": "String",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": "Specifies whether or not to return the full collaboration (the default) or a subset thereof.  See documentation for more details."
+        },
+        {
+         "name": "allowInactive",
+         "type": "Boolean",
+         "multi": false,
+         "required": false,
+         "default": false,
+         "description": "When 'false' (the default) it is illegal to request an inactive collaboration instance.  Set to 'true' to permit this."
+        }
+       ],
+       "description": "Get the collaboration specified by the given id.  Returns \"null\" if no such collaboration exists.",
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsUpdateStatus",
+       "parameters": [
+        {
+         "name": "collaborationId",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": "The id of the collaboration to update."
+        },
+        {
+         "name": "status",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": "The updated status which must be either \"completed\" or \"failed\"."
+        }
+       ],
+       "description": "Closes the specified collaboration and updates its status to either \"completed\" or \"failed\".\n\n N.B. This must be public as it is used by the IDE.",
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsWriteAll",
+       "parameters": [],
+       "description": "Writes the current state of all active collaboration instances in the service cache to the database.\n Collaborations that are successfully written to the DB will be removed from the cache (unless they\n are updated again after the write).\n\n N.B. -- this procedure cannot be private because it is used by \"writeCollaborationState\".",
+       "stateAccess": "multiPartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsCloseAll",
+       "parameters": [],
+       "description": "Close all currently active collaborations owned by this service.\n\n N.B.  This must remain public so that it can be called by CollaborationUtils.closeCollaborationsForService.",
+       "stateAccess": "stateless",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsGetCached",
+       "parameters": [
+        {
+         "name": "activeOnly",
+         "type": "Boolean",
+         "multi": false,
+         "required": false,
+         "default": true,
+         "description": "If true (the default) then only active collaborations are returned.  Otherwise, it returns all cached instances."
+        }
+       ],
+       "returnType": {
+        "type": "ArsCollaboration",
+        "multi": true
+       },
+       "description": "Returns all collaboration instances currently cached in memory by the service.\n N.B. Declared as public so it can be used by the UI.",
+       "stateAccess": "multiPartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsGetActive",
+       "parameters": [],
+       "returnType": {
+        "type": "ArsCollaboration",
+        "multi": true
+       },
+       "description": "Returns all active collaboration instances owned by this service.  This will include persistent instances that\n are not currently in the cache.",
+       "stateAccess": "stateless",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "WhileTechsStateGet_PumpFailure",
+       "parameters": [
+        {
+         "name": "partitionKey",
+         "type": "String",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": null
+        }
+       ],
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "WhileTechsStateUpdate_PumpFailure",
+       "parameters": [
+        {
+         "name": "partitionKey",
+         "type": "String",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": null
+        },
+        {
+         "name": "event",
+         "type": "Object",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": null
+        }
+       ],
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "WhileTechsStateReset_PumpFailure",
+       "parameters": [
+        {
+         "name": "partitionKey",
+         "type": "String",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": null
+        }
+       ],
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      }
+     ],
+     "internalEventHandlers": [],
+     "isAgent": false,
+     "replicationFactor": 1,
+     "scheduledProcedures": {
+      "ActiveCollabsWriteAll": {
+       "interval": 300000
+      }
+     },
+     "collaborationStateConfig": {
+      "collaboratorRoles": [
+       "tech"
+      ],
+      "entityRoles": [
+       {
+        "name": "Pump",
+        "type": "com.vantiq.pumps.PumpFailureInstance"
+       }
+      ],
+      "writeFrequency": "5 minutes"
+     },
+     "partitionedType": "com.vantiq.pumps.RepairService.PartitionedState",
+     "ars_relationships": []
+    }
+   },
+   {
+    "kind": "collaborationtypes",
+    "id": "com.vantiq.pumps.RepairService.PumpFailure",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService.PumpFailure",
+     "active": true,
+     "isEventHandler": true,
+     "isComponent": false,
+     "disableBadging": false,
+     "keyTypes": [
+      "system.collaborations"
+     ],
+     "assembly": {
+      "PumpFailureStream": {
+       "name": "PumpFailureStream",
+       "pattern": "EventStream",
+       "patternVersion": 5,
+       "uuid": "73968c48-d651-4a70-a09a-eb1faa7af922",
+       "downstreamReferences": {},
+       "configuration": {
+        "inboundResource": "services",
+        "inboundResourceId": "com.vantiq.pumps.RepairService",
+        "eventTypeName": "PumpFailure",
+        "schema": null,
+        "op": null,
+        "condition": null,
+        "parentStreams": [],
+        "childStreams": [
+         "SaveToPumpFailureInstance",
+         "AssignPump"
+        ]
+       }
+      },
+      "SaveToPumpFailureInstance": {
+       "name": "SaveToPumpFailureInstance",
+       "pattern": "SaveToType",
+       "patternVersion": 3,
+       "uuid": "81f39b9c-2527-49a9-af65-95ed165b1bfe",
+       "downstreamReferences": {},
+       "configuration": {
+        "type": "com.vantiq.pumps.PumpFailureInstance",
+        "upsert": true,
+        "parentStreams": [
+         "PumpFailureStream"
+        ],
+        "childStreams": []
+       }
+      },
+      "AssignPump": {
+       "name": "AssignPump",
+       "pattern": "Assign",
+       "patternVersion": 10,
+       "uuid": "4f7fe83e-b2fc-423d-a709-730fd6644d71",
+       "downstreamReferences": {},
+       "configuration": {
+        "roleType": "entity",
+        "roleName": "Pump",
+        "entityId": "event.PumpId",
+        "assignedValue": null,
+        "imports": null,
+        "parentStreams": [
+         "PumpFailureStream"
+        ],
+        "childStreams": [
+         "SetTarget"
+        ]
+       }
+      },
+      "SetTarget": {
+       "name": "SetTarget",
+       "pattern": "Transformation",
+       "patternVersion": 5,
+       "uuid": "d2e806c9-b757-4b79-a45a-722d5200d6af",
+       "downstreamReferences": {},
+       "configuration": {
+        "transformation": {
+         "PumpId": {
+          "type": "expression",
+          "expression": "event.PumpId"
+         },
+         "RPMS": {
+          "type": "expression",
+          "expression": "event.RPMS"
+         },
+         "Temp": {
+          "type": "expression",
+          "expression": "event.Temp"
+         },
+         "Time": {
+          "type": "expression",
+          "expression": "event.Time"
+         },
+         "Address": {
+          "type": "expression",
+          "expression": "event.Address"
+         },
+         "Location": {
+          "type": "expression",
+          "expression": "event.OutdoorLocation"
+         }
+        },
+        "transformInPlace": false,
+        "schema": null,
+        "imports": null,
+        "parentStreams": [
+         "AssignPump"
+        ],
+        "childStreams": [
+         "FindTechnicians"
+        ]
+       }
+      },
+      "FindTechnicians": {
+       "name": "FindTechnicians",
+       "pattern": "Recommend",
+       "patternVersion": 5,
+       "uuid": "b791fa21-0849-4142-a4e2-40e140c9d677",
+       "downstreamReferences": {},
+       "configuration": {
+        "candidateType": "com.vantiq.pumps.Technicians",
+        "imports": null,
+        "recommendationProcedure": "system.Recommend.nearbyRecommendations",
+        "matchDirectives": {
+         "excludeProperties": [],
+         "maxDistance": 20040000,
+         "maxRecommendations": 10
+        },
+        "matchType": null,
+        "returnBehavior": "Attach Return Value to returnProperty",
+        "returnProperty": "techs",
+        "parentStreams": [
+         "SetTarget"
+        ],
+        "childStreams": [
+         "WhileTechs"
+        ]
+       }
+      },
+      "WhileTechs": {
+       "name": "WhileTechs",
+       "pattern": "LoopWhile",
+       "patternVersion": 3,
+       "uuid": "246bc8dd-f586-43bb-a1ca-a50c2db22cbf",
+       "downstreamReferences": {},
+       "configuration": {
+        "condition": "counter < length(event.techs)",
+        "imports": null,
+        "maxRetryCount": null,
+        "counterProperty": "counter",
+        "parentStreams": [
+         "FindTechnicians"
+        ],
+        "childStreams": [],
+        "whileTrueStreams": [
+         "BroadcastRepairRequest"
+        ]
+       }
+      },
+      "BroadcastRepairRequest": {
+       "name": "BroadcastRepairRequest",
+       "pattern": "Notify",
+       "patternVersion": 8,
+       "uuid": "75ec62cf-6011-4e0b-a5af-02930cdd88de",
+       "downstreamReferences": {},
+       "configuration": {
+        "pushSourceName": null,
+        "title": "\"Pump Repair Request\"",
+        "body": "\"Hello \" + event.techs[event.counter].Name + \", \" + event.PumpId + \" is failing\"",
+        "clientName": "com.vantiq.pumps.PumpRepairRequestClient",
+        "users": "[event.techs[event.counter].UserId]",
+        "imports": null,
+        "maxResponseTime": null,
+        "firstResponseFilter": null,
+        "disableTemplateSubstitution": null,
+        "parentStreams": [
+         "WhileTechs:whileTrue"
+        ],
+        "childStreams": [],
+        "firstResponseStreams": [
+         "AssignTech"
+        ]
+       }
+      },
+      "AssignTech": {
+       "name": "AssignTech",
+       "pattern": "Assign",
+       "patternVersion": 10,
+       "uuid": "3831bc34-1815-46c5-a368-d8826e294015",
+       "downstreamReferences": {},
+       "configuration": {
+        "roleType": "collaborator",
+        "roleName": "tech",
+        "entityId": null,
+        "assignedValue": null,
+        "imports": null,
+        "parentStreams": [
+         "BroadcastRepairRequest:firstResponse"
+        ],
+        "childStreams": []
+       }
+      }
+     },
+     "contextualizedAssembly": {},
+     "ars_properties": {
+      "dataVersion": 5,
+      "isHidden": false,
+      "graph": {
+       "coordinates": {
+        "73968c48-d651-4a70-a09a-eb1faa7af922": {
+         "x": 200,
+         "y": 0
+        },
+        "81f39b9c-2527-49a9-af65-95ed165b1bfe": {
+         "x": 0,
+         "y": 80
+        },
+        "4f7fe83e-b2fc-423d-a709-730fd6644d71": {
+         "x": 200,
+         "y": 80
+        },
+        "d2e806c9-b757-4b79-a45a-722d5200d6af": {
+         "x": 200,
+         "y": 160
+        },
+        "b791fa21-0849-4142-a4e2-40e140c9d677": {
+         "x": 200,
+         "y": 240
+        },
+        "246bc8dd-f586-43bb-a1ca-a50c2db22cbf": {
+         "x": 200,
+         "y": 320
+        },
+        "75ec62cf-6011-4e0b-a5af-02930cdd88de": {
+         "x": 200,
+         "y": 480
+        },
+        "3831bc34-1815-46c5-a368-d8826e294015": {
+         "x": 200,
+         "y": 640
+        }
+       }
+      }
+     },
+     "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+     "ars_relationships": []
+    }
+   },
+   {
+    "kind": "clients",
+    "id": "com.vantiq.pumps.PumpRepairRequestClient",
+    "definition": {
+     "name": "com.vantiq.pumps.PumpRepairRequestClient",
+     "isComponent": false,
+     "isLaunchable": false,
+     "targetDevice": "mobile",
+     "userList": [],
+     "controllers": {
+      "client": {},
+      "dataStream": {},
+      "page": {}
+     },
+     "models": {
+      "dataObjects": {
+       "__GLOBAL__": {
+        "properties": {}
+       },
+       "__PARAMETERS__": {
+        "properties": {}
+       }
+      },
+      "dataStreams": []
+     },
+     "views": {
+      "Start": {
+       "bodyChildren": [],
+       "footerChildren": [
+        {
+         "type": "Button",
+         "name": "Button1",
+         "uuid": "5390dd49-f6f2-4147-a897-e2ec1b406822",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "sizeToCell",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "buttonLabel": "Submit",
+         "submitValue": 100
+        }
+       ],
+       "hasFooter": true,
+       "layoutType": "mobile",
+       "data": {
+        "properties": {}
+       }
+      }
+     },
+     "options": {
+      "v": 5,
+      "productV": "8.0",
+      "description": "",
+      "badgeCount": 0,
+      "showGridWhileEditing": false,
+      "theme": {
+       "name": "light",
+       "label": "Light",
+       "backgroundColor": "#ffffff",
+       "foregroundColor": "#566076",
+       "borderColor": "#d3d6db",
+       "cardAccentColor": "#ffffff",
+       "cardColor": "#3c424d",
+       "titleBarColor": "#dddddd",
+       "titleForegroundColor": "#1f1d17",
+       "dataInputColor": "#ffffff",
+       "dataDisplayColor": "#ffffff",
+       "dataDisplayColors": [
+        "#3cbce1",
+        "#996db8",
+        "#86d557",
+        "#ff9800",
+        "#425b71",
+        "#cc467c",
+        "#01aa93",
+        "#ffca28",
+        "#f583a9",
+        "#1c84d4",
+        "#ff6767",
+        "#4caf50"
+       ],
+       "bgImgRepeat": "no-repeat",
+       "bgImgPosition": "center",
+       "bgImgSize": "auto"
+      },
+      "themeName": "light",
+      "activeTab": "edit",
+      "docAssets": [],
+      "componentConfiguration": {
+       "configurationProperties": []
+      },
+      "RELOCATE": [
+       {
+        "type": "js",
+        "path": "controllers"
+       },
+       {
+        "type": "json",
+        "path": "views"
+       }
+      ]
+     },
+     "ars_relationships": []
+    }
+   }
+  ],
+  "removed": [],
+  "records": [],
+  "resave": [
+   "com.vantiq.pumps.RepairService"
+  ],
+  "generated": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.PartitionedState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.GlobalState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.RepairService.PartitionedState"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGetForEvent_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateResetAll_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.CollectPumpInfo_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.LevelProperties_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.PumpStatusCheckStateCheckDwell_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.Transform_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsCloseAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGenerateId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetActive"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetByEntityId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetById"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetCached"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreate"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreateForEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsMarkAsClosing"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnClose"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnLoad"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnStore"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsReset"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetResult"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsStartConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignPump_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignTech_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateBroadcastRepairRequest_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateFindTechnicians_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateStatus"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsWriteAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.CollabIdsByEntityStoreId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.SetTarget_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateGet_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateReset_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateUpdate_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.SenseService.TransformEvents_IngestSensorEventsVEH"
+   }
+  ]
+ },
+ {
+  "id": "f72-close",
+  "changed": [
+   {
+    "kind": "collaborationtypes",
+    "id": "com.vantiq.pumps.RepairService.PumpFailure",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService.PumpFailure",
+     "active": true,
+     "isEventHandler": true,
+     "isComponent": false,
+     "disableBadging": false,
+     "keyTypes": [
+      "system.collaborations"
+     ],
+     "assembly": {
+      "PumpFailureStream": {
+       "name": "PumpFailureStream",
+       "pattern": "EventStream",
+       "patternVersion": 5,
+       "uuid": "73968c48-d651-4a70-a09a-eb1faa7af922",
+       "downstreamReferences": {},
+       "configuration": {
+        "inboundResource": "services",
+        "inboundResourceId": "com.vantiq.pumps.RepairService",
+        "eventTypeName": "PumpFailure",
+        "schema": null,
+        "op": null,
+        "condition": null,
+        "parentStreams": [],
+        "childStreams": [
+         "SaveToPumpFailureInstance",
+         "AssignPump"
+        ]
+       }
+      },
+      "SaveToPumpFailureInstance": {
+       "name": "SaveToPumpFailureInstance",
+       "pattern": "SaveToType",
+       "patternVersion": 3,
+       "uuid": "81f39b9c-2527-49a9-af65-95ed165b1bfe",
+       "downstreamReferences": {},
+       "configuration": {
+        "type": "com.vantiq.pumps.PumpFailureInstance",
+        "upsert": true,
+        "parentStreams": [
+         "PumpFailureStream"
+        ],
+        "childStreams": []
+       }
+      },
+      "AssignPump": {
+       "name": "AssignPump",
+       "pattern": "Assign",
+       "patternVersion": 10,
+       "uuid": "4f7fe83e-b2fc-423d-a709-730fd6644d71",
+       "downstreamReferences": {},
+       "configuration": {
+        "roleType": "entity",
+        "roleName": "Pump",
+        "entityId": "event.PumpId",
+        "assignedValue": null,
+        "imports": null,
+        "parentStreams": [
+         "PumpFailureStream"
+        ],
+        "childStreams": [
+         "SetTarget"
+        ]
+       }
+      },
+      "SetTarget": {
+       "name": "SetTarget",
+       "pattern": "Transformation",
+       "patternVersion": 5,
+       "uuid": "d2e806c9-b757-4b79-a45a-722d5200d6af",
+       "downstreamReferences": {},
+       "configuration": {
+        "transformation": {
+         "PumpId": {
+          "type": "expression",
+          "expression": "event.PumpId"
+         },
+         "RPMS": {
+          "type": "expression",
+          "expression": "event.RPMS"
+         },
+         "Temp": {
+          "type": "expression",
+          "expression": "event.Temp"
+         },
+         "Time": {
+          "type": "expression",
+          "expression": "event.Time"
+         },
+         "Address": {
+          "type": "expression",
+          "expression": "event.Address"
+         },
+         "Location": {
+          "type": "expression",
+          "expression": "event.OutdoorLocation"
+         }
+        },
+        "transformInPlace": false,
+        "schema": null,
+        "imports": null,
+        "parentStreams": [
+         "AssignPump"
+        ],
+        "childStreams": [
+         "FindTechnicians"
+        ]
+       }
+      },
+      "FindTechnicians": {
+       "name": "FindTechnicians",
+       "pattern": "Recommend",
+       "patternVersion": 5,
+       "uuid": "b791fa21-0849-4142-a4e2-40e140c9d677",
+       "downstreamReferences": {},
+       "configuration": {
+        "candidateType": "com.vantiq.pumps.Technicians",
+        "imports": null,
+        "recommendationProcedure": "system.Recommend.nearbyRecommendations",
+        "matchDirectives": {
+         "excludeProperties": [],
+         "maxDistance": 20040000,
+         "maxRecommendations": 10
+        },
+        "matchType": null,
+        "returnBehavior": "Attach Return Value to returnProperty",
+        "returnProperty": "techs",
+        "parentStreams": [
+         "SetTarget"
+        ],
+        "childStreams": [
+         "WhileTechs"
+        ]
+       }
+      },
+      "WhileTechs": {
+       "name": "WhileTechs",
+       "pattern": "LoopWhile",
+       "patternVersion": 3,
+       "uuid": "246bc8dd-f586-43bb-a1ca-a50c2db22cbf",
+       "downstreamReferences": {},
+       "configuration": {
+        "condition": "counter < length(event.techs)",
+        "imports": null,
+        "maxRetryCount": null,
+        "counterProperty": "counter",
+        "parentStreams": [
+         "FindTechnicians"
+        ],
+        "childStreams": [],
+        "whileTrueStreams": [
+         "BroadcastRepairRequest"
+        ]
+       }
+      },
+      "BroadcastRepairRequest": {
+       "name": "BroadcastRepairRequest",
+       "pattern": "Notify",
+       "patternVersion": 8,
+       "uuid": "75ec62cf-6011-4e0b-a5af-02930cdd88de",
+       "downstreamReferences": {},
+       "configuration": {
+        "pushSourceName": null,
+        "title": "\"Pump Repair Request\"",
+        "body": "\"Hello \" + event.techs[event.counter].Name + \", \" + event.PumpId + \" is failing\"",
+        "clientName": "com.vantiq.pumps.PumpRepairRequestClient",
+        "users": "[event.techs[event.counter].UserId]",
+        "imports": null,
+        "maxResponseTime": null,
+        "firstResponseFilter": null,
+        "disableTemplateSubstitution": null,
+        "parentStreams": [
+         "WhileTechs:whileTrue"
+        ],
+        "childStreams": [],
+        "firstResponseStreams": [
+         "AssignTech"
+        ]
+       }
+      },
+      "AssignTech": {
+       "name": "AssignTech",
+       "pattern": "Assign",
+       "patternVersion": 10,
+       "uuid": "3831bc34-1815-46c5-a368-d8826e294015",
+       "downstreamReferences": {},
+       "configuration": {
+        "roleType": "collaborator",
+        "roleName": "tech",
+        "entityId": null,
+        "assignedValue": null,
+        "imports": null,
+        "parentStreams": [
+         "BroadcastRepairRequest:firstResponse"
+        ],
+        "childStreams": [
+         "GetDetails"
+        ]
+       }
+      },
+      "GetDetails": {
+       "name": "GetDetails",
+       "pattern": "GetCollaboration",
+       "patternVersion": 5,
+       "uuid": "749983d1-aa07-4fcd-ac8f-fb97f680234a",
+       "downstreamReferences": {},
+       "configuration": {
+        "taskName": null,
+        "returnBehavior": null,
+        "returnProperty": null,
+        "parentStreams": [
+         "AssignTech"
+        ],
+        "childStreams": [
+         "SendPumpDetails"
+        ]
+       }
+      },
+      "SendPumpDetails": {
+       "name": "SendPumpDetails",
+       "pattern": "Notify",
+       "patternVersion": 8,
+       "uuid": "15c98d86-330d-4b83-ac58-99f89fd5e4be",
+       "downstreamReferences": {},
+       "configuration": {
+        "pushSourceName": null,
+        "title": "event.entities.Pump.PumpId + \" Details\"",
+        "body": "\"Pump Details\"",
+        "clientName": "com.vantiq.pumps.PumpRepairDetailsClient",
+        "users": "[event.collaborators.tech.username]",
+        "imports": null,
+        "maxResponseTime": null,
+        "firstResponseFilter": null,
+        "disableTemplateSubstitution": null,
+        "parentStreams": [
+         "GetDetails"
+        ],
+        "childStreams": [],
+        "responseStreams": [
+         "EndCollaboration"
+        ]
+       }
+      },
+      "EndCollaboration": {
+       "name": "EndCollaboration",
+       "pattern": "CloseCollaboration",
+       "patternVersion": 2,
+       "uuid": "6414795f-d1c3-4be6-a10b-7bc998f40944",
+       "downstreamReferences": {},
+       "configuration": {
+        "status": "completed",
+        "parentStreams": [
+         "SendPumpDetails:response"
+        ],
+        "childStreams": []
+       }
+      }
+     },
+     "contextualizedAssembly": {},
+     "ars_properties": {
+      "dataVersion": 5,
+      "isHidden": false,
+      "graph": {
+       "coordinates": {
+        "73968c48-d651-4a70-a09a-eb1faa7af922": {
+         "x": 200,
+         "y": 0
+        },
+        "81f39b9c-2527-49a9-af65-95ed165b1bfe": {
+         "x": 0,
+         "y": 80
+        },
+        "4f7fe83e-b2fc-423d-a709-730fd6644d71": {
+         "x": 200,
+         "y": 80
+        },
+        "d2e806c9-b757-4b79-a45a-722d5200d6af": {
+         "x": 200,
+         "y": 160
+        },
+        "b791fa21-0849-4142-a4e2-40e140c9d677": {
+         "x": 200,
+         "y": 240
+        },
+        "246bc8dd-f586-43bb-a1ca-a50c2db22cbf": {
+         "x": 200,
+         "y": 320
+        },
+        "75ec62cf-6011-4e0b-a5af-02930cdd88de": {
+         "x": 200,
+         "y": 480
+        },
+        "3831bc34-1815-46c5-a368-d8826e294015": {
+         "x": 200,
+         "y": 640
+        },
+        "749983d1-aa07-4fcd-ac8f-fb97f680234a": {
+         "x": 200,
+         "y": 720
+        },
+        "15c98d86-330d-4b83-ac58-99f89fd5e4be": {
+         "x": 200,
+         "y": 800
+        },
+        "6414795f-d1c3-4be6-a10b-7bc998f40944": {
+         "x": 200,
+         "y": 960
+        }
+       }
+      }
+     },
+     "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+     "ars_relationships": []
+    }
+   },
+   {
+    "kind": "clients",
+    "id": "com.vantiq.pumps.PumpRepairDetailsClient",
+    "definition": {
+     "name": "com.vantiq.pumps.PumpRepairDetailsClient",
+     "isComponent": false,
+     "isLaunchable": false,
+     "targetDevice": "mobile",
+     "userList": [],
+     "controllers": {
+      "client": {},
+      "dataStream": {},
+      "page": {}
+     },
+     "models": {
+      "dataObjects": {
+       "__GLOBAL__": {
+        "properties": {}
+       },
+       "__PARAMETERS__": {
+        "properties": {}
+       }
+      },
+      "dataStreams": []
+     },
+     "views": {
+      "Start": {
+       "bodyChildren": [],
+       "footerChildren": [
+        {
+         "type": "Button",
+         "name": "Button1",
+         "uuid": "836f29c6-cf38-4e82-a9d0-c643eb0686a1",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "sizeToCell",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "buttonLabel": "Submit",
+         "submitValue": 100
+        }
+       ],
+       "hasFooter": true,
+       "layoutType": "mobile",
+       "data": {
+        "properties": {}
+       }
+      }
+     },
+     "options": {
+      "v": 5,
+      "productV": "8.0",
+      "description": "",
+      "badgeCount": 0,
+      "showGridWhileEditing": false,
+      "theme": {
+       "name": "light",
+       "label": "Light",
+       "backgroundColor": "#ffffff",
+       "foregroundColor": "#566076",
+       "borderColor": "#d3d6db",
+       "cardAccentColor": "#ffffff",
+       "cardColor": "#3c424d",
+       "titleBarColor": "#dddddd",
+       "titleForegroundColor": "#1f1d17",
+       "dataInputColor": "#ffffff",
+       "dataDisplayColor": "#ffffff",
+       "dataDisplayColors": [
+        "#3cbce1",
+        "#996db8",
+        "#86d557",
+        "#ff9800",
+        "#425b71",
+        "#cc467c",
+        "#01aa93",
+        "#ffca28",
+        "#f583a9",
+        "#1c84d4",
+        "#ff6767",
+        "#4caf50"
+       ],
+       "bgImgRepeat": "no-repeat",
+       "bgImgPosition": "center",
+       "bgImgSize": "auto"
+      },
+      "themeName": "light",
+      "activeTab": "edit",
+      "docAssets": [],
+      "componentConfiguration": {
+       "configurationProperties": []
+      },
+      "RELOCATE": [
+       {
+        "type": "js",
+        "path": "controllers"
+       },
+       {
+        "type": "json",
+        "path": "views"
+       }
+      ]
+     },
+     "ars_relationships": []
+    }
+   }
+  ],
+  "removed": [],
+  "records": [],
+  "resave": [
+   "com.vantiq.pumps.RepairService"
+  ],
+  "generated": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.PartitionedState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.GlobalState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.RepairService.PartitionedState"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGetForEvent_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateResetAll_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.CollectPumpInfo_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.LevelProperties_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.PumpStatusCheckStateCheckDwell_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.Transform_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsCloseAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGenerateId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetActive"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetByEntityId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetById"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetCached"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreate"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreateForEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsMarkAsClosing"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnClose"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnLoad"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnStore"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsReset"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetResult"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsStartConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignPump_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignTech_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateBroadcastRepairRequest_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateFindTechnicians_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateSendPumpDetails_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateStatus"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsWriteAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.CollabIdsByEntityStoreId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.SetTarget_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateGet_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateReset_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateUpdate_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.SenseService.TransformEvents_IngestSensorEventsVEH"
+   }
+  ]
+ },
+ {
+  "id": "f73-request",
+  "changed": [
+   {
+    "kind": "clients",
+    "id": "com.vantiq.pumps.PumpRepairRequestClient",
+    "definition": {
+     "name": "com.vantiq.pumps.PumpRepairRequestClient",
+     "isComponent": false,
+     "isLaunchable": false,
+     "targetDevice": "mobile",
+     "userList": [],
+     "controllers": {
+      "client": {},
+      "dataStream": {},
+      "page": {}
+     },
+     "models": {
+      "dataObjects": {
+       "__GLOBAL__": {
+        "properties": {}
+       },
+       "__PARAMETERS__": {
+        "properties": {}
+       }
+      },
+      "dataStreams": []
+     },
+     "views": {
+      "Start": {
+       "bodyChildren": [
+        {
+         "type": "StaticImage",
+         "name": "Logo",
+         "uuid": "eace6e3b-29ad-4fe3-ab53-bc0b1e7a5ffb",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "explicit",
+         "widthPolicy": "naturalSize",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "url": "../cmn/assets/branding/defaultImage1.png",
+         "preserveAspectRatio": true,
+         "h": 25,
+         "borderRadius": 0,
+         "borderThickness": 0
+        },
+        {
+         "type": "StaticText",
+         "name": "RequestTitle",
+         "uuid": "9e15c512-8696-473f-a56f-ddc73cd79a96",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "naturalSize",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "text": "Pump ${Pump.PumpId} is failing",
+         "fontSize": "default",
+         "fontFamily": "default",
+         "fontStyle": "default",
+         "fontWeight": "default",
+         "backgroundColor": "transparent"
+        },
+        {
+         "type": "StaticText",
+         "name": "RequestTemp",
+         "uuid": "25240be9-ac86-404c-a983-4645a4a9e1dc",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "naturalSize",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "text": "Temperature: ${Pump.Temp}",
+         "fontSize": "default",
+         "fontFamily": "default",
+         "fontStyle": "default",
+         "fontWeight": "default",
+         "backgroundColor": "transparent"
+        },
+        {
+         "type": "StaticText",
+         "name": "RequestRPMS",
+         "uuid": "0a51cb7c-6c0e-4e4d-a73e-0d5ba037bdf4",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "naturalSize",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "text": "RPMS: ${Pump.RPMS}",
+         "fontSize": "default",
+         "fontFamily": "default",
+         "fontStyle": "default",
+         "fontWeight": "default",
+         "backgroundColor": "transparent"
+        }
+       ],
+       "footerChildren": [
+        {
+         "type": "Button",
+         "name": "Button1",
+         "uuid": "5390dd49-f6f2-4147-a897-e2ec1b406822",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "sizeToCell",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "buttonLabel": "Accept Job",
+         "submitValue": 100
+        }
+       ],
+       "hasFooter": true,
+       "layoutType": "mobile",
+       "data": {
+        "properties": {}
+       }
+      }
+     },
+     "options": {
+      "v": 5,
+      "productV": "8.0",
+      "description": "",
+      "badgeCount": 0,
+      "showGridWhileEditing": false,
+      "theme": {
+       "name": "light",
+       "label": "Light",
+       "backgroundColor": "#ffffff",
+       "foregroundColor": "#566076",
+       "borderColor": "#d3d6db",
+       "cardAccentColor": "#ffffff",
+       "cardColor": "#3c424d",
+       "titleBarColor": "#dddddd",
+       "titleForegroundColor": "#1f1d17",
+       "dataInputColor": "#ffffff",
+       "dataDisplayColor": "#ffffff",
+       "dataDisplayColors": [
+        "#3cbce1",
+        "#996db8",
+        "#86d557",
+        "#ff9800",
+        "#425b71",
+        "#cc467c",
+        "#01aa93",
+        "#ffca28",
+        "#f583a9",
+        "#1c84d4",
+        "#ff6767",
+        "#4caf50"
+       ],
+       "bgImgRepeat": "no-repeat",
+       "bgImgPosition": "center",
+       "bgImgSize": "auto"
+      },
+      "themeName": "light",
+      "activeTab": "edit",
+      "docAssets": [],
+      "componentConfiguration": {
+       "configurationProperties": []
+      },
+      "RELOCATE": [
+       {
+        "type": "js",
+        "path": "controllers"
+       },
+       {
+        "type": "json",
+        "path": "views"
+       }
+      ]
+     },
+     "ars_relationships": []
+    }
+   }
+  ],
+  "removed": [],
+  "records": [],
+  "resave": [],
+  "generated": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.PartitionedState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.GlobalState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.RepairService.PartitionedState"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGetForEvent_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateResetAll_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.CollectPumpInfo_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.LevelProperties_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.PumpStatusCheckStateCheckDwell_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.Transform_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsCloseAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGenerateId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetActive"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetByEntityId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetById"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetCached"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreate"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreateForEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsMarkAsClosing"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnClose"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnLoad"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnStore"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsReset"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetResult"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsStartConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignPump_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignTech_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateBroadcastRepairRequest_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateFindTechnicians_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateSendPumpDetails_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateStatus"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsWriteAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.CollabIdsByEntityStoreId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.SetTarget_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateGet_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateReset_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateUpdate_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.SenseService.TransformEvents_IngestSensorEventsVEH"
+   }
+  ]
+ },
+ {
+  "id": "f73-details",
+  "changed": [
+   {
+    "kind": "services",
+    "id": "com.vantiq.pumps.RepairService",
+    "definition": {
+     "name": "com.vantiq.pumps.RepairService",
+     "active": true,
+     "description": null,
+     "eventTypes": {
+      "PumpFailure": {
+       "description": "This inbound event was added by the Design Modeler 'PumpMonitorDM'.",
+       "direction": "INBOUND",
+       "eventSchema": "com.vantiq.pumps.PumpFailure",
+       "implementingResource": "/collaborationtypes/com.vantiq.pumps.RepairService.PumpFailure/PumpFailureStream",
+       "isReliable": false
+      }
+     },
+     "interface": [
+      {
+       "name": "ActiveCollabsGetById",
+       "parameters": [
+        {
+         "name": "collaborationId",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": "The id of the collaboration to be returned."
+        },
+        {
+         "name": "resultType",
+         "type": "String",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": "Specifies whether or not to return the full collaboration (the default) or a subset thereof.  See documentation for more details."
+        },
+        {
+         "name": "allowInactive",
+         "type": "Boolean",
+         "multi": false,
+         "required": false,
+         "default": false,
+         "description": "When 'false' (the default) it is illegal to request an inactive collaboration instance.  Set to 'true' to permit this."
+        }
+       ],
+       "description": "Get the collaboration specified by the given id.  Returns \"null\" if no such collaboration exists.",
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsUpdateStatus",
+       "parameters": [
+        {
+         "name": "collaborationId",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": "The id of the collaboration to update."
+        },
+        {
+         "name": "status",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": "The updated status which must be either \"completed\" or \"failed\"."
+        }
+       ],
+       "description": "Closes the specified collaboration and updates its status to either \"completed\" or \"failed\".\n\n N.B. This must be public as it is used by the IDE.",
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsWriteAll",
+       "parameters": [],
+       "description": "Writes the current state of all active collaboration instances in the service cache to the database.\n Collaborations that are successfully written to the DB will be removed from the cache (unless they\n are updated again after the write).\n\n N.B. -- this procedure cannot be private because it is used by \"writeCollaborationState\".",
+       "stateAccess": "multiPartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsCloseAll",
+       "parameters": [],
+       "description": "Close all currently active collaborations owned by this service.\n\n N.B.  This must remain public so that it can be called by CollaborationUtils.closeCollaborationsForService.",
+       "stateAccess": "stateless",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsGetCached",
+       "parameters": [
+        {
+         "name": "activeOnly",
+         "type": "Boolean",
+         "multi": false,
+         "required": false,
+         "default": true,
+         "description": "If true (the default) then only active collaborations are returned.  Otherwise, it returns all cached instances."
+        }
+       ],
+       "returnType": {
+        "type": "ArsCollaboration",
+        "multi": true
+       },
+       "description": "Returns all collaboration instances currently cached in memory by the service.\n N.B. Declared as public so it can be used by the UI.",
+       "stateAccess": "multiPartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "ActiveCollabsGetActive",
+       "parameters": [],
+       "returnType": {
+        "type": "ArsCollaboration",
+        "multi": true
+       },
+       "description": "Returns all active collaboration instances owned by this service.  This will include persistent instances that\n are not currently in the cache.",
+       "stateAccess": "stateless",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "WhileTechsStateGet_PumpFailure",
+       "parameters": [
+        {
+         "name": "partitionKey",
+         "type": "String",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": null
+        }
+       ],
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "WhileTechsStateUpdate_PumpFailure",
+       "parameters": [
+        {
+         "name": "partitionKey",
+         "type": "String",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": null
+        },
+        {
+         "name": "event",
+         "type": "Object",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": null
+        }
+       ],
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "WhileTechsStateReset_PumpFailure",
+       "parameters": [
+        {
+         "name": "partitionKey",
+         "type": "String",
+         "multi": false,
+         "required": false,
+         "default": null,
+         "description": null
+        }
+       ],
+       "stateAccess": "singlePartition",
+       "isGenerated": true,
+       "isSubscriberAdminRestricted": true
+      },
+      {
+       "name": "getPumpFailure",
+       "description": null,
+       "parameters": [
+        {
+         "name": "pumpId",
+         "type": "String",
+         "multi": false,
+         "required": true,
+         "default": null,
+         "description": null
+        }
+       ],
+       "returnType": {
+        "type": "Object",
+        "multi": false
+       }
+      }
+     ],
+     "internalEventHandlers": [],
+     "isAgent": false,
+     "replicationFactor": 1,
+     "scheduledProcedures": {
+      "ActiveCollabsWriteAll": {
+       "interval": 300000
+      }
+     },
+     "collaborationStateConfig": {
+      "collaboratorRoles": [
+       "tech"
+      ],
+      "entityRoles": [
+       {
+        "name": "Pump",
+        "type": "com.vantiq.pumps.PumpFailureInstance"
+       }
+      ],
+      "writeFrequency": "5 minutes"
+     },
+     "partitionedType": "com.vantiq.pumps.RepairService.PartitionedState",
+     "ars_relationships": []
+    }
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.getPumpFailure",
+    "definition": {
+     "name": "getPumpFailure",
+     "serviceName": "com.vantiq.pumps.RepairService",
+     "language": "VAIL",
+     "isHidden": false,
+     "script": "// The stored failure of one pump, for the technician's client.\nPACKAGE com.vantiq.pumps\nimport type com.vantiq.pumps.PumpFailureInstance\nSTATELESS PROCEDURE RepairService.getPumpFailure(pumpId String REQUIRED): Object\n\nvar failure = SELECT ONE FROM PumpFailureInstance WHERE PumpId == pumpId\nreturn failure\n",
+     "ars_public": false,
+     "isServiceSubscription": false,
+     "ars_dontExport": false,
+     "parameters": [
+      {
+       "name": "pumpId",
+       "type": "String",
+       "multi": false,
+       "required": true,
+       "default": null,
+       "description": null
+      }
+     ],
+     "returnType": {
+      "type": "Object",
+      "multi": false
+     },
+     "description": "The stored failure of one pump, for the technician's client.",
+     "isPrivate": false,
+     "stateAccess": "stateless",
+     "ars_properties": {
+      "isHidden": false
+     },
+     "ars_relationships": []
+    }
+   },
+   {
+    "kind": "clients",
+    "id": "com.vantiq.pumps.PumpRepairDetailsClient",
+    "definition": {
+     "name": "com.vantiq.pumps.PumpRepairDetailsClient",
+     "isComponent": false,
+     "isLaunchable": false,
+     "targetDevice": "mobile",
+     "userList": [],
+     "controllers": {
+      "client": {},
+      "dataStream": {
+       "Pump": {}
+      },
+      "page": {
+       "Start": {
+        "onStart": "// Without a collaboration (Run in the IDE) there is no pump to show.\nlet context = client.getCollaborationContext();\nif (context) {\n    let pump = context.Pump;\n    client.data.CurrentPump = pump;\n    client.getWidget(\"PumpString\").text = \"Pump: \" + pump.PumpId;\n    client.execute({ pumpId: pump.PumpId }, \"com.vantiq.pumps.RepairService.getPumpFailure\",\n        function (failure) {\n            if (failure) client.sendClientEvent(\"Pump\", failure);\n        },\n        function (errors) {\n            client.showHttpErrors(errors, \"Reading the failure of \" + pump.PumpId);\n        });\n    client.getWidget(\"PumpLocationMap\").map.setZoom(14);\n}"
+       }
+      }
+     },
+     "models": {
+      "dataObjects": {
+       "__GLOBAL__": {
+        "properties": {
+         "CurrentPump": {
+          "type": "TypedObject",
+          "defaultLabel": "CurrentPump",
+          "typedObject": {
+           "properties": {
+            "Address": {
+             "type": "String",
+             "defaultLabel": "Address",
+             "defaultValue": ""
+            },
+            "IndoorLocation": {
+             "type": "GeoJSON",
+             "defaultLabel": "IndoorLocation"
+            },
+            "OutdoorLocation": {
+             "type": "GeoJSON",
+             "defaultLabel": "OutdoorLocation"
+            },
+            "PumpId": {
+             "type": "String",
+             "defaultLabel": "PumpId",
+             "defaultValue": ""
+            },
+            "RPMS": {
+             "type": "Integer",
+             "defaultLabel": "RPMS",
+             "defaultValue": 0
+            },
+            "Temp": {
+             "type": "Integer",
+             "defaultLabel": "Temp",
+             "defaultValue": 0
+            },
+            "Time": {
+             "type": "DateTime",
+             "defaultLabel": "Time",
+             "defaultValue": ""
+            }
+           },
+           "type": "com.vantiq.pumps.PumpFailureInstance"
+          }
+         }
+        }
+       },
+       "__PARAMETERS__": {
+        "properties": {}
+       }
+      },
+      "dataStreams": [
+       {
+        "v": 1,
+        "uuid": "5b31978b-f586-458a-ab32-1066bd70144d",
+        "name": "Pump",
+        "type": 5,
+        "updateInterval": 60,
+        "maxRecords": 100,
+        "isInsertOp": false,
+        "isUpdateOp": false,
+        "isDeleteOp": false,
+        "advancedWhereClause": null,
+        "property": null,
+        "sortByProperty": null,
+        "sortDescending": false,
+        "dataObjectName": null,
+        "pauseAtStartup": false,
+        "dataTypeList": [
+         {
+          "type": "com.vantiq.pumps.PumpFailureInstance",
+          "label": null
+         }
+        ]
+       }
+      ]
+     },
+     "views": {
+      "Start": {
+       "bodyChildren": [
+        {
+         "type": "StaticImage",
+         "name": "Logo",
+         "uuid": "f352782d-0533-4719-a811-459b6e0d465d",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "explicit",
+         "widthPolicy": "naturalSize",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "url": "../cmn/assets/branding/defaultImage1.png",
+         "preserveAspectRatio": true,
+         "h": 25,
+         "borderRadius": 0,
+         "borderThickness": 0
+        },
+        {
+         "type": "StaticText",
+         "name": "PumpString",
+         "uuid": "037fc908-0146-4e73-a11d-e2f2e8a786b7",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "naturalSize",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "text": "Pump",
+         "fontSize": "default",
+         "fontFamily": "default",
+         "fontStyle": "default",
+         "fontWeight": "default",
+         "backgroundColor": "transparent"
+        },
+        {
+         "type": "InputInteger",
+         "name": "TempInput",
+         "uuid": "9eeddbe7-a827-40fa-a205-9a6731b547ba",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "sizeToCell",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "label": "Temperature",
+         "binding": "client.data.CurrentPump.Temp",
+         "isReadOnly": true,
+         "optional": true,
+         "placeholder": ""
+        },
+        {
+         "type": "InputInteger",
+         "name": "RPMSInput",
+         "uuid": "a671a987-40ed-4665-a07e-e58625638a80",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "sizeToCell",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "label": "RPMS",
+         "binding": "client.data.CurrentPump.RPMS",
+         "isReadOnly": true,
+         "optional": true,
+         "placeholder": ""
+        },
+        {
+         "type": "DynamicMapViewer",
+         "name": "PumpLocationMap",
+         "uuid": "5360d5bd-90b1-4fa5-a1d0-05fe51d4da51",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "explicit",
+         "widthPolicy": "sizeToCell",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "h": 200,
+         "dataType": null,
+         "operation": "insert",
+         "dataStreamUUID": "5b31978b-f586-458a-ab32-1066bd70144d",
+         "dataStreamGroupedByFiltersString": "",
+         "dataStreamProperty": "OutdoorLocation",
+         "labelProperty": "Address",
+         "naturalKey": null,
+         "mapType": "roadmap",
+         "fixedCenter": 0,
+         "showPointsOfInterest": false
+        }
+       ],
+       "footerChildren": [
+        {
+         "type": "Button",
+         "name": "Button1",
+         "uuid": "836f29c6-cf38-4e82-a9d0-c643eb0686a1",
+         "v": 19,
+         "borderColor": "Default",
+         "heightPolicy": "naturalSize",
+         "widthPolicy": "sizeToCell",
+         "vertGravity": "center",
+         "horzGravity": "center",
+         "row": -1,
+         "column": -1,
+         "buttonLabel": "Pump is repaired",
+         "submitValue": 100
+        }
+       ],
+       "hasFooter": true,
+       "layoutType": "mobile",
+       "data": {
+        "properties": {}
+       }
+      }
+     },
+     "options": {
+      "v": 5,
+      "productV": "8.0",
+      "description": "",
+      "badgeCount": 0,
+      "showGridWhileEditing": false,
+      "theme": {
+       "name": "light",
+       "label": "Light",
+       "backgroundColor": "#ffffff",
+       "foregroundColor": "#566076",
+       "borderColor": "#d3d6db",
+       "cardAccentColor": "#ffffff",
+       "cardColor": "#3c424d",
+       "titleBarColor": "#dddddd",
+       "titleForegroundColor": "#1f1d17",
+       "dataInputColor": "#ffffff",
+       "dataDisplayColor": "#ffffff",
+       "dataDisplayColors": [
+        "#3cbce1",
+        "#996db8",
+        "#86d557",
+        "#ff9800",
+        "#425b71",
+        "#cc467c",
+        "#01aa93",
+        "#ffca28",
+        "#f583a9",
+        "#1c84d4",
+        "#ff6767",
+        "#4caf50"
+       ],
+       "bgImgRepeat": "no-repeat",
+       "bgImgPosition": "center",
+       "bgImgSize": "auto"
+      },
+      "themeName": "light",
+      "activeTab": "edit",
+      "docAssets": [],
+      "componentConfiguration": {
+       "configurationProperties": []
+      },
+      "RELOCATE": [
+       {
+        "type": "js",
+        "path": "controllers"
+       },
+       {
+        "type": "json",
+        "path": "views"
+       }
+      ]
+     },
+     "ars_relationships": []
+    }
+   }
+  ],
+  "removed": [],
+  "records": [],
+  "resave": [],
+  "generated": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.PartitionedState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.GlobalState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.RepairService.PartitionedState"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGetForEvent_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateResetAll_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.CollectPumpInfo_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.LevelProperties_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.PumpStatusCheckStateCheckDwell_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.Transform_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsCloseAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGenerateId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetActive"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetByEntityId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetById"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetCached"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreate"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreateForEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsMarkAsClosing"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnClose"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnLoad"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnStore"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsReset"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetResult"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsStartConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignPump_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignTech_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateBroadcastRepairRequest_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateFindTechnicians_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateSendPumpDetails_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateStatus"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsWriteAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.CollabIdsByEntityStoreId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.SetTarget_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateGet_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateReset_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateUpdate_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.SenseService.TransformEvents_IngestSensorEventsVEH"
+   }
+  ]
+ },
+ {
+  "id": "f73-run",
+  "changed": [
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.answerAsMe",
+    "definition": {
+     "name": "com.vantiq.pumps.answerAsMe",
+     "serviceName": null,
+     "language": "VAIL",
+     "isHidden": false,
+     "script": "// Answers the open repair requests as the user who runs it, like a tap on the button in the mobile app.\nPACKAGE com.vantiq.pumps\nPROCEDURE answerAsMe(): String\n\nvar said = \"Nobody is waiting for an answer.\"\nfor (open in RepairService.ActiveCollabsGetActive()) {\n    if (open.entities.Pump != null) {\n        // Without a technician it is the request that waits, afterwards the details.\n        var task = \"BroadcastRepairRequest\"\n        if (open.collaborators.tech != null) {\n            task = \"SendPumpDetails\"\n        }\n        var topic = \"/com.vantiq.pumps.RepairService.PumpFailure/tasks/\" + task + \"/response/trigger\"\n        var answer = {username: Context.username(), values: {}, submitValue: 100, state: {collaborationId: open.id, rootEventId: open.id}}\n        PUBLISH answer TO TOPIC @topic\n        said = \"Answered \" + task + \" for \" + open.entities.Pump.PumpId\n    }\n}\nreturn said\n",
+     "ars_public": false,
+     "isServiceSubscription": false,
+     "ars_dontExport": false,
+     "parameters": [],
+     "returnType": {
+      "type": "String",
+      "multi": false
+     },
+     "description": "Answers the open repair requests as the user who runs it, like a tap on the button in the mobile app.",
+     "isPrivate": false,
+     "ars_properties": {
+      "isHidden": false
+     },
+     "ars_relationships": []
+    }
+   }
+  ],
+  "removed": [],
+  "records": [],
+  "resave": [],
+  "generated": [
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.PartitionedState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.AnalyzeService.GlobalState"
+   },
+   {
+    "kind": "types",
+    "id": "com.vantiq.pumps.RepairService.PartitionedState"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AccumulatorStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGetForEvent_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateResetAll_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AddDetailsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.CollectPumpInfo_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateReset_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.HoldStateStateUpdate_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.LevelProperties_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.PumpStatusCheckStateCheckDwell_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.AnalyzeService.Transform_PumpEvent"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsCloseAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGenerateId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetActive"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetByEntityId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetById"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetCached"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreate"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsGetOrCreateForEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsMarkAsClosing"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnClose"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnLoad"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsOnStore"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsReset"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetEntity"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsSetResult"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsStartConversation"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignPump_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateAssignTech_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateBroadcastRepairRequest_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateFindTechnicians_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateSendPumpDetails_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsUpdateStatus"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.ActiveCollabsWriteAll"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.CollabIdsByEntityStoreId"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.SetTarget_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateGet_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateReset_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.RepairService.WhileTechsStateUpdate_PumpFailure"
+   },
+   {
+    "kind": "procedures",
+    "id": "com.vantiq.pumps.SenseService.TransformEvents_IngestSensorEventsVEH"
+   }
+  ]
  }
 ]

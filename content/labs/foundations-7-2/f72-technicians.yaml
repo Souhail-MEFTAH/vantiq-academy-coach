@@ -1,0 +1,132 @@
+id: f72-technicians
+title: Find the technicians nearby
+minutes: 18
+summary: Roles for the collaboration, and the tasks that start it and look for technicians.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
+  through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
+  collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
+  widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: type
+    title: Create the Technicians type
+    anchor: [dialog.property.name, typePane.addProperty, dialog.newType.name, nav.add.type]
+    text: |
+      Create a **standard** type `Technicians` in package `com.vantiq.pumps`: `Name` (*String*), `UserId` (*String*) and `Location` (*GeoJSON*). Save it.
+    demo:
+      - when: { not: { resource: { kind: types, id: com.vantiq.pumps.Technicians } } }
+        do:
+          - { type: click, target: nav.add.type }
+          - { type: click, target: dialog.addResource.new }
+          - { type: fill, target: dialog.newType.name, value: Technicians }
+          - { type: fill, target: dialog.newType.package, value: com.vantiq.pumps }
+          - { type: fill, target: dialog.newType.role, value: standard }
+          - { type: click, target: dialog.newType.create }
+      - when: { not: { paneOpen: com.vantiq.pumps.Technicians } }
+        do: [{ type: openResource, resource: types, id: com.vantiq.pumps.Technicians }]
+      - { type: click, target: typePane.propertiesTab }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: Name }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: UserId }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: Location }
+      - { type: fill, target: dialog.property.type, value: GeoJSON }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: pane.save }
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.Technicians, expect: { role: standard, properties.Name.type: String, properties.UserId.type: String, properties.Location.type: GeoJSON } }
+
+  - id: you
+    title: You are the technician
+    anchor: typePane.addRecord
+    text: |
+      Click **{{label:typePane.addRecord}}** at the top of the type's pane and enter:
+      - **Name:** your name
+      - **UserId:** `${userId}`
+      - **Location:** a *Point*, longitude `-122.06`, latitude `37.91`. Most of the pumps are near there.
+
+      Save the record. Notifications go to a user ID, not to a name.
+    demo:
+      - { type: openResource, resource: types, id: com.vantiq.pumps.Technicians }
+    handOver: true
+    verify:
+      - records: { type: com.vantiq.pumps.Technicians, where: { UserId: "${userId}" }, min: 1 }
+
+  - id: roles
+    title: Who and what takes part
+    anchor: [pane.save, svc.tab.implement]
+    text: |
+      A **collaboration** is one case, from its start to its end: one broken pump, one technician. The service keeps it in its state. Which pump and which technician is not known yet, so you define **roles** for them.
+
+      **RepairService** ▸ **{{label:svc.tab.implement}}** ▸ **State** ▸ **Collaboration State Properties**:
+      - **Entity Roles** ▸ *Click to Edit* ▸ **Add an Entity Role**: *Variable Reference* `Pump`, *Of Type* `com.vantiq.pumps.PumpFailureInstance`
+      - **Collaborator Roles** ▸ *Click to Edit* ▸ **Add an Item**: `tech`
+
+      Save the service. This time it takes up to a minute: the IDE makes the procedures that keep the collaborations.
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.RepairService }
+      - { type: click, target: svc.tab.implement }
+    handOver: true
+    verify:
+      - saved: services/com.vantiq.pumps.RepairService
+      - resource: { kind: services, id: com.vantiq.pumps.RepairService, expect: { "collaborationStateConfig.entityRoles[name=Pump].type": com.vantiq.pumps.PumpFailureInstance, collaborationStateConfig.collaboratorRoles: { contains: tech } } }
+
+  - id: assign
+    title: The pump starts the case
+    anchor: ["veh.task:AssignPump", "veh.task:Assign", "veh.palette:Assign", "veh.task:PumpFailureStream"]
+    text: |
+      Back in the **PumpFailure** handler, drag an **Assign** from **Collaboration** onto **PumpFailureStream** and name it `AssignPump`:
+      - **roleType:** *entity*
+      - **roleName:** *Pump*
+      - **entityId:** `event.PumpId`
+
+      The first collaboration task in a handler starts a new collaboration. From here on, every task belongs to it.
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure }
+    handOver: true
+    verify:
+      - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.PumpFailureStream.configuration.childStreams: { contains: AssignPump }, tasks.AssignPump.pattern: Assign, tasks.AssignPump.configuration.roleType: entity, tasks.AssignPump.configuration.roleName: Pump } }
+
+  - id: target
+    title: The same name for the same thing
+    anchor: ["veh.task:SetTarget", "veh.task:Transformation", "veh.palette:Transformation", "veh.task:AssignPump"]
+    text: |
+      The next task compares the pump with the technicians, property by property, and the technicians' place is called `Location`. Drag a **Transformation** from **Modifiers** onto **AssignPump** and name it `SetTarget`. In the *Visual Transformation*, have these six:
+      - `Location`: `event.OutdoorLocation`
+      - `PumpId`, `RPMS`, `Temp`, `Time`, `Address`: the property of the same name
+    verify:
+      - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.AssignPump.configuration.childStreams: { contains: SetTarget }, tasks.SetTarget.pattern: Transformation, tasks.SetTarget.configuration.transformation.Location: { matches: "OutdoorLocation" }, tasks.SetTarget.configuration.transformation.PumpId: "*" } }
+
+  - id: find
+    title: Find the technicians
+    anchor: ["veh.task:FindTechnicians", "veh.task:Recommend", "veh.palette:Recommend", "veh.task:SetTarget"]
+    text: |
+      Drag a **Recommend** from **Collaboration** onto **SetTarget** and name it `FindTechnicians`:
+      - **candidateType:** `com.vantiq.pumps.Technicians`
+      - **recommendationProcedure:** `system.Recommend.nearbyRecommendations`
+      - **returnBehavior:** *Attach Return Value to returnProperty*
+      - **returnProperty:** `techs`
+
+      The event now carries the nearest technicians as `event.techs`, nearest first.
+    verify:
+      - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.SetTarget.configuration.childStreams: { contains: FindTechnicians }, tasks.FindTechnicians.pattern: Recommend, tasks.FindTechnicians.configuration.candidateType: com.vantiq.pumps.Technicians, tasks.FindTechnicians.configuration.recommendationProcedure: { matches: "nearbyRecommendations" }, tasks.FindTechnicians.configuration.returnProperty: techs } }
+
+  - id: save
+    title: Save the service
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.RepairService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure, expect: { assembly.AssignPump.configuration.roleName: Pump, assembly.SetTarget.configuration.childStreams: { contains: FindTechnicians }, assembly.FindTechnicians.configuration.returnProperty: techs } }

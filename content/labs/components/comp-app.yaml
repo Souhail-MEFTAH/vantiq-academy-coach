@@ -1,0 +1,65 @@
+id: comp-app
+title: Build it once
+minutes: 12
+summary: Statistics on all speeds, a filter, and statistics on the fast ones.
+sources: [vantiq://kr/lab/context/_140_App_GenAI_ComponentLab.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's App Components lab, with resources of its own in the learner's package: event generators for car speeds and
+  car lengths, and two services, SpeedStats and LengthStats, whose event handlers start with one event stream each. The learner turns three
+  tasks of SpeedStats into an App Component and uses it in LengthStats. Dragging tasks is done by the learner: the coach cannot drag.
+steps:
+  - id: open
+    title: Open the handler
+    anchor: svc.canvas
+    text: |
+      Open the service **SpeedStats**, **{{label:svc.tab.implement}}** tab, handler **Speeds**. So far there is only the event stream.
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: "${learnerPkg}.SpeedStats.Speeds" }
+    verify:
+      - handler: { id: "${learnerPkg}.SpeedStats.Speeds" }
+
+  - id: all
+    title: Statistics on all speeds
+    anchor: ["veh.task:AllSpeeds", "veh.task:Analytics", "veh.palette:Analytics", "veh.task:SpeedStream"]
+    text: |
+      From **Math**, drag **Analytics** onto **SpeedStream** and name it `AllSpeeds`:
+      - **inboundProperties:** `Speed`
+      - **reservoirType:** *Sliding Time Window*, **windowLength:** `5 minutes`
+    verify:
+      - handler: { id: "${learnerPkg}.SpeedStats.Speeds", expect: { tasks.SpeedStream.configuration.childStreams: { contains: AllSpeeds }, tasks.AllSpeeds.pattern: Analytics, tasks.AllSpeeds.configuration.inboundProperties: { matches: "Speed" } } }
+
+  - id: filter
+    title: Only the fast ones
+    anchor: ["veh.task:Fast", "veh.task:Filter", "veh.palette:Filter", "veh.task:AllSpeeds"]
+    text: |
+      From **Filters**, drag **Filter** onto **AllSpeeds** (downstream event: *event*) and name it `Fast`. Its **condition** is a *Visual Filter* with `Speed > 130`.
+    verify:
+      - handler: { id: "${learnerPkg}.SpeedStats.Speeds", expect: { tasks.AllSpeeds.configuration.childStreams: { contains: Fast }, tasks.Fast.pattern: Filter, tasks.Fast.configuration.condition: { matches: ["Speed", "130"] } } }
+
+  - id: fast
+    title: Statistics on the fast ones
+    anchor: ["veh.task:FastSpeeds", "veh.task:Analytics", "veh.palette:Analytics", "veh.task:Fast"]
+    text: |
+      Drag another **Analytics** onto **Fast** and name it `FastSpeeds`, with the same settings as `AllSpeeds`.
+    verify:
+      - handler: { id: "${learnerPkg}.SpeedStats.Speeds", expect: { tasks.Fast.configuration.childStreams: { contains: FastSpeeds }, tasks.FastSpeeds.pattern: Analytics, tasks.FastSpeeds.configuration.inboundProperties: { matches: "Speed" } } }
+
+  - id: save
+    title: Save
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**: only a saved handler can be turned into a component.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: "services/${learnerPkg}.SpeedStats"
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.SpeedStats.Speeds", expect: { assembly.AllSpeeds.configuration.childStreams: { contains: Fast }, assembly.Fast.configuration.childStreams: { contains: FastSpeeds }, assembly.FastSpeeds.pattern: Analytics } }
+
+  - id: run
+    title: Watch it work
+    anchor: [genPane.start, nav.test.generators]
+    text: |
+      Open **{{label:nav.test}} ▸ {{label:nav.test.generators}}**, then `${learnerPkg}.SpeedGen`, and start it. Back on the handler, the badges count: not every speed gets past `Fast`.
+    demo:
+      - { type: openResource, resource: eventgenerators, id: "${learnerPkg}.SpeedGen" }

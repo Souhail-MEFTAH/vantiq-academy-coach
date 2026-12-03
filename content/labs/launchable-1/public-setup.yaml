@@ -1,0 +1,58 @@
+id: public-setup
+title: Set up a launchable client
+minutes: 4
+summary: Get a client that shows a team, for people who are signed in.
+sources: [vantiq://kr/client/context/cbref.md]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's Launchable Clients labs 1.1 and 2.2, with clients of their own in the learner's package: TeamClient (a table of
+  people from the procedure TeamInfo.getTeam and a banner image) and WelcomeClient. A public client needs three things: Mark as Public in its
+  properties, public procedures (with ars_public = true), and documents whose name starts with public/. Anyone who has the address can open a
+  public client without signing in, so a learner should undo it after the lab.
+reset:
+  - { kind: clients, id: "${learnerPkg}.TeamClient" }
+  - { kind: procedures, id: "${learnerPkg}.TeamInfo.getTeam" }
+  - { kind: services, id: "${learnerPkg}.TeamInfo" }
+  - { kind: types, id: "${learnerPkg}.Team" }
+  - { kind: documents, id: "${learnerPkg}/banner.svg" }
+  - { kind: documents, id: "public/${learnerPkg}/banner.svg" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: data
+    title: "Get the starting material"
+    text: |
+      Let the coach create in your package `${learnerPkg}`:
+      - `TeamClient`: a *launchable* client with a banner and a table
+      - the service `TeamInfo`, whose procedure `getTeam` reads the type `Team`
+      - the banner twice, as the documents `${learnerPkg}/banner.svg` and `public/${learnerPkg}/banner.svg`
+    provide:
+      - {"kind": "types", "id": "${learnerPkg}.Team", "create": {"role": "standard", "properties": {"Name": {"type": "String"}, "City": {"type": "String"}, "Role": {"type": "String"}}}}
+      - {"kind": "services", "id": "${learnerPkg}.TeamInfo", "create": {"active": true, "replicationFactor": 1, "internalEventHandlers": [], "eventTypes": {}, "interface": [{"name": "getTeam", "parameters": [], "returnType": {"type": "Object", "multi": true}}]}}
+      - {"kind": "procedures", "id": "${learnerPkg}.TeamInfo.getTeam", "create": {"script": "// Returns the team for the client.\npackage ${learnerPkg}\nstateless PROCEDURE TeamInfo.getTeam(): Object Array\n\nreturn SELECT Name, City, Role FROM ${learnerPkg}.Team ORDER BY Name\n"}}
+      - {"kind": "documents", "id": "${learnerPkg}/banner.svg", "create": {"fileType": "image/svg+xml", "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"600\" height=\"80\"><rect width=\"600\" height=\"80\" fill=\"#0b6e4f\"/><text x=\"20\" y=\"50\" font-family=\"Arial\" font-size=\"32\" fill=\"#fff\">Our team</text></svg>"}}
+      - {"kind": "documents", "id": "public/${learnerPkg}/banner.svg", "create": {"fileType": "image/svg+xml", "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"600\" height=\"80\"><rect width=\"600\" height=\"80\" fill=\"#0b6e4f\"/><text x=\"20\" y=\"50\" font-family=\"Arial\" font-size=\"32\" fill=\"#fff\">Our team</text></svg>"}}
+      - {"kind": "clients", "id": "${learnerPkg}.TeamClient", "create": {"isComponent": false, "isLaunchable": true, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"onStart": "client.execute({}, \"${learnerPkg}.TeamInfo.getTeam\", function (team) {\n    client.getWidget(\"TeamTable\").dataArray = team;\n}, function (errors) {\n    client.showHttpErrors(errors, \"Reading the team\");\n});\n"}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "StaticImage", "name": "BannerImage", "uuid": "2ff5a655-397b-58fb-a16a-f05d51c0ccbd", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 20, "y": 20, "w": 600, "url": "../../docs/${learnerPkg}/banner.svg", "preserveAspectRatio": true, "borderRadius": 0, "borderThickness": 0}, {"type": "DataTable", "name": "TeamTable", "uuid": "a625b735-285d-5b48-860e-1f6d302cf7da", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 20, "y": 120, "w": 600, "dataType": null, "operation": "insert", "dataStreamUUID": null, "dataStreamGroupedByFiltersString": "", "rowsPerPage": 10, "columnDescriptors": [{"propertyName": "Name", "title": "Name", "dataType": "String", "selected": false, "colorRules": null}, {"propertyName": "City", "title": "City", "dataType": "String", "selected": false, "colorRules": null}, {"propertyName": "Role", "title": "Role", "dataType": "String", "selected": false, "colorRules": null}], "columnSort": false, "showPaging": true}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+      - {"kind": "records", "id": "${learnerPkg}.Team", "rows": [{"Name": "Amara Okafor", "City": "Lagos", "Role": "Field engineer"}, {"Name": "Ben Larsen", "City": "Oslo", "Role": "Planner"}, {"Name": "Chika Mori", "City": "Osaka", "Role": "Analyst"}, {"Name": "Dana Reyes", "City": "Madrid", "Role": "Field engineer"}, {"Name": "Elif Kaya", "City": "Izmir", "Role": "Developer"}]}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.TeamClient"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.TeamInfo.getTeam"}}
+      - {"records": {"type": "${learnerPkg}.Team", "min": 5}}
+
+  - id: run
+    title: "Run it as it is"
+    anchor: "cb.launch"
+    text: |
+      Open `TeamClient`. From its **{{label:cb.launch}}** menu choose *Run currently saved Client in Client Launcher*. A new browser tab shows the banner and five people.
+
+      It works because you are signed in: the tab uses your session.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.TeamClient"}
+

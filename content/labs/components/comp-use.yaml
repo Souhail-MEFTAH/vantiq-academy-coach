@@ -1,0 +1,46 @@
+id: comp-use
+title: Use it for the lengths
+minutes: 10
+summary: Drag your component into another event handler and configure it.
+sources: [vantiq://kr/lab/context/_140_App_GenAI_ComponentLab.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's App Components lab, with resources of its own in the learner's package: event generators for car speeds and
+  car lengths, and two services, SpeedStats and LengthStats, whose event handlers start with one event stream each. The learner turns three
+  tasks of SpeedStats into an App Component and uses it in LengthStats. Dragging tasks is done by the learner: the coach cannot drag.
+steps:
+  - id: drag
+    title: Drag your component in
+    anchor: "veh.task:LengthStream"
+    text: |
+      Open the service **LengthStats**, handler **Lengths**. In the palette, unfold **Components** and drag your `${learnerPkg}.StatsComponent` onto **LengthStream**.
+
+      Open its configuration. It asks for the two things you made configurable, and for nothing else:
+      - **properties:** `Length`
+      - **outlierCondition:** the *VAIL Conditional Expression* `event.Length > 4000`
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: "${learnerPkg}.LengthStats.Lengths" }
+    handOver: true
+    verify:
+      - handler: { id: "${learnerPkg}.LengthStats.Lengths", expect: { tasks: { matches: ["StatsComponent", "Length", "4000"] } } }
+
+  - id: save
+    title: Save
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: "services/${learnerPkg}.LengthStats"
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.LengthStats.Lengths", expect: { assembly: { matches: ["StatsComponent", "4000"] } } }
+
+  - id: run
+    title: Watch it work
+    anchor: [genPane.start, nav.test.generators]
+    text: |
+      Start `${learnerPkg}.LengthGen` under **{{label:nav.test}} ▸ {{label:nav.test.generators}}**, and watch the badges on the handler.
+
+      From now on this takes you two minutes, for any kind of reading. When you change the component, everything that uses it can follow.
+    demo:
+      - { type: openResource, resource: eventgenerators, id: "${learnerPkg}.LengthGen" }
