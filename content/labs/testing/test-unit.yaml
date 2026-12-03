@@ -1,0 +1,68 @@
+id: test-unit
+title: Write a unit test
+minutes: 10
+summary: Turn a run of the procedure into a test, run it, and add it to the suite.
+sources: [vantiq://kr/test/context/tests.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Integration Tests lab, with a small service of its own in the learner's package: BalanceCheck, with the
+  procedure checkCounts and an event handler Reading that publishes TooHot above 199 degrees. Unit tests run in this namespace. Running an
+  integration test makes Vantiq create a temporary testing namespace, for which a learner needs the right; the coach only checks its definition.
+reset:
+  - { kind: tests, id: "${learnerPkg}.BalanceCheck.checkCountsUnbalanced" }
+steps:
+  - id: make
+    title: Turn a run into a test
+    anchor: [dialog.execute.makeTest, procPane.execute]
+    text: |
+      A unit test calls one procedure with fixed input and compares what comes back. The quickest way to one is a run:
+
+      1. In the editor of `checkCounts`, click the round arrow.
+      2. Find input that makes the answer *unbalanced*. One pump has to be more than 100 ahead: click `<null>` next to **counts** and enter for example `{"Pump1": 300, "Pump2": 6, "Pump3": 7}`, and for **pumpId** `Pump1`.
+      3. Click **{{label:dialog.execute.makeTest}}**, name the test `checkCountsUnbalanced`, and keep the package that the IDE suggests.
+
+      The IDE runs the procedure and writes down what comes back: from now on that is what the test expects.
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.BalanceCheck.checkCounts" }
+      - { type: click, target: procPane.execute }
+    handOver: true
+    verify:
+      - resource: { kind: tests, id: "${learnerPkg}.BalanceCheck.checkCountsUnbalanced", expect: { inputs: { matches: ["checkCounts", "unbalanced"] } } }
+    hints:
+      - "The check wants the word unbalanced in the test's input: the return value the test expects. Open the test's Inputs tab to see it."
+
+  - id: run
+    title: Run the test
+    anchor: [testPane.run, svc.tab.test]
+    text: |
+      The service's **{{label:svc.tab.test}}** tab shows your test under *Unit Tests*. Click **{{label:testPane.run}}** and confirm.
+
+      After a few seconds, **{{label:testPane.history}}** lists the run. Open it: green is fine, red tells you what came back and what was expected. Change the test (or the procedure, if it is wrong) and run it again.
+    demo:
+      - { type: openResource, resource: services, id: "${learnerPkg}.BalanceCheck" }
+      - { type: click, target: svc.tab.test }
+    handOver: true
+    verify:
+      - records: { type: system.testreports, where: { name: "${learnerPkg}.BalanceCheck.checkCountsUnbalanced", failures: [] } }
+
+  - id: suite
+    title: Add it to the suite
+    anchor: [svc.tab.test]
+    text: |
+      A suite runs tests together, for example before every delivery. On the **{{label:svc.tab.test}}** tab, unfold **Unit Tests** down to `checkCounts`, right-click your test ▸ **Add to Suite**, tick `checkCountsSuite` and confirm.
+
+      (The IDE also keeps a suite of its own there, with all unit tests of the service.)
+    demo:
+      - { type: openResource, resource: services, id: "${learnerPkg}.BalanceCheck" }
+      - { type: click, target: svc.tab.test }
+    handOver: true
+    verify:
+      - resource: { kind: testsuites, id: "${learnerPkg}.BalanceCheck.checkCountsSuite", expect: { tests: { contains: "${learnerPkg}.BalanceCheck.checkCountsUnbalanced" } } }
+
+  - id: run-suite
+    title: Run the suite
+    anchor: [suitePane.run, svc.tab.test]
+    text: |
+      Unfold **Test Suites**, select `checkCountsSuite` and click **{{label:suitePane.run}}**. Both tests should pass.
+    verify:
+      - records: { type: system.testreports, where: { testSuiteName: "${learnerPkg}.BalanceCheck.checkCountsSuite", name: "${learnerPkg}.BalanceCheck.checkCountsUnbalanced", failures: [] } }

@@ -1,0 +1,74 @@
+id: dml-data
+title: Set up the work orders
+minutes: 4
+summary: Create two types with data in your own package, to query and change in this lab.
+sources: [vantiq://kr/vail/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL DML lab, with other data: maintenance work orders of five pumps, in types and procedures of the
+  learner's own package. Every step asks for a small procedure; its solution is in the last hint. In a SELECT, WITH LIMIT comes
+  before ORDER BY.
+reset:
+  - { kind: types, id: "${learnerPkg}.WorkOrders" }
+  - { kind: types, id: "${learnerPkg}.OldOrders" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: data
+    title: Get the data
+    anchor: typePane.addRecord
+    text: |
+      This lab works on the maintenance work orders of five pumps. Let the coach create the starting material in your package `${learnerPkg}`:
+      - `WorkOrders`: a *standard* type with 24 orders
+      - `OldOrders`: a type nobody needs any more
+    provide:
+      - { kind: types, id: "${learnerPkg}.WorkOrders", create: { role: standard, properties: { OrderId: { type: String }, PumpId: { type: String }, Technician: { type: String }, Status: { type: String }, Cost: { type: Integer }, Opened: { type: DateTime } } } }
+      - { kind: types, id: "${learnerPkg}.OldOrders", create: { role: standard, properties: { OrderId: { type: String } } } }
+      - kind: records
+        id: "${learnerPkg}.WorkOrders"
+        rows:
+          - { OrderId: WO-101, PumpId: Pump1, Technician: Ben, Status: done, Cost: 360, Opened: "2026-02-02T08:00:00Z" }
+          - { OrderId: WO-102, PumpId: Pump2, Technician: Chika, Status: open, Cost: 180, Opened: "2026-03-03T08:00:00Z" }
+          - { OrderId: WO-103, PumpId: Pump3, Technician: Dev, Status: done, Cost: 460, Opened: "2026-04-04T08:00:00Z" }
+          - { OrderId: WO-104, PumpId: Pump4, Technician: Ana, Status: open, Cost: 280, Opened: "2026-05-05T08:00:00Z" }
+          - { OrderId: WO-105, PumpId: Pump5, Technician: Ben, Status: done, Cost: 100, Opened: "2026-06-06T08:00:00Z" }
+          - { OrderId: WO-106, PumpId: Pump1, Technician: Chika, Status: open, Cost: 380, Opened: "2026-07-07T08:00:00Z" }
+          - { OrderId: WO-107, PumpId: Pump2, Technician: Dev, Status: done, Cost: 200, Opened: "2026-08-08T08:00:00Z" }
+          - { OrderId: WO-108, PumpId: Pump3, Technician: Ana, Status: cancelled, Cost: 480, Opened: "2026-09-09T08:00:00Z" }
+          - { OrderId: WO-109, PumpId: Pump4, Technician: Ben, Status: done, Cost: 300, Opened: "2026-01-10T08:00:00Z" }
+          - { OrderId: WO-110, PumpId: Pump5, Technician: Chika, Status: open, Cost: 120, Opened: "2026-02-11T08:00:00Z" }
+          - { OrderId: WO-111, PumpId: Pump1, Technician: Dev, Status: done, Cost: 400, Opened: "2026-03-12T08:00:00Z" }
+          - { OrderId: WO-112, PumpId: Pump2, Technician: Ana, Status: open, Cost: 220, Opened: "2026-04-13T08:00:00Z" }
+          - { OrderId: WO-113, PumpId: Pump3, Technician: Ben, Status: done, Cost: 500, Opened: "2026-05-14T08:00:00Z" }
+          - { OrderId: WO-114, PumpId: Pump4, Technician: Chika, Status: open, Cost: 320, Opened: "2026-06-15T08:00:00Z" }
+          - { OrderId: WO-115, PumpId: Pump5, Technician: Dev, Status: done, Cost: 140, Opened: "2026-07-16T08:00:00Z" }
+          - { OrderId: WO-116, PumpId: Pump1, Technician: Ana, Status: cancelled, Cost: 420, Opened: "2026-08-17T08:00:00Z" }
+          - { OrderId: WO-117, PumpId: Pump2, Technician: Ben, Status: done, Cost: 240, Opened: "2026-09-18T08:00:00Z" }
+          - { OrderId: WO-118, PumpId: Pump3, Technician: Chika, Status: open, Cost: 520, Opened: "2026-01-19T08:00:00Z" }
+          - { OrderId: WO-119, PumpId: Pump4, Technician: Dev, Status: done, Cost: 340, Opened: "2026-02-20T08:00:00Z" }
+          - { OrderId: WO-120, PumpId: Pump5, Technician: Ana, Status: open, Cost: 160, Opened: "2026-03-21T08:00:00Z" }
+          - { OrderId: WO-121, PumpId: Pump1, Technician: Ben, Status: done, Cost: 440, Opened: "2026-04-22T08:00:00Z" }
+          - { OrderId: WO-122, PumpId: Pump2, Technician: Chika, Status: open, Cost: 260, Opened: "2026-05-23T08:00:00Z" }
+          - { OrderId: WO-123, PumpId: Pump3, Technician: Dev, Status: done, Cost: 80, Opened: "2026-06-24T08:00:00Z" }
+          - { OrderId: WO-124, PumpId: Pump4, Technician: Ana, Status: cancelled, Cost: 360, Opened: "2026-07-25T08:00:00Z" }
+    verify:
+      - resource: { kind: types, id: "${learnerPkg}.WorkOrders", expect: { role: standard } }
+      - resource: { kind: types, id: "${learnerPkg}.OldOrders" }
+      - records: { type: "${learnerPkg}.WorkOrders", min: 24 }
+
+  - id: look
+    title: Look at it
+    anchor: typePane.showRecords
+    text: |
+      Open `${learnerPkg}.WorkOrders` and click **{{label:typePane.showRecords}}**. An order has an id, a pump, a technician, a status (*open*, *done* or *cancelled*), a cost and the time it was opened.
+
+      VAIL's statements for such data look like SQL, but they work on objects: a `SELECT` gives you an array of objects you can go on working with.
+    demo:
+      - { type: openResource, resource: types, id: "${learnerPkg}.WorkOrders" }

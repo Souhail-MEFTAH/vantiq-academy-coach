@@ -1,0 +1,154 @@
+id: dyn-events
+title: Make it do something
+minutes: 20
+summary: Event handlers and a data stream, also made in code.
+sources: [vantiq://kr/client/context/cbref.md]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's Dynamic Client Content labs 2.1 and 3.2, with data and clients of their own in the learner's package. All
+  code goes into the On Client Start event of the page Start. Reference for widgets and the client object: Help ▸ Developer Guides ▸ Client
+  Builder Reference. The solution of every step is in its last hint.
+reset:
+  - { kind: clients, id: "${learnerPkg}.VisitorLog" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: data
+    title: Get the starting material
+    text: |
+      This lab goes on where the last one ended, but not in your own client, so that it does not matter how that one turned out. Let the coach create in `${learnerPkg}`:
+      - `VisitorLog`: a client with the heading, the table and the two buttons already in the code
+      - `Visitors`, if it is not there any more
+    provide:
+      - {"kind": "types", "id": "${learnerPkg}.Visitors", "create": {"role": "standard", "properties": {"FirstName": {"type": "String"}, "LastName": {"type": "String"}, "Company": {"type": "String"}, "Email": {"type": "String"}}}}
+      - {"kind": "clients", "id": "${learnerPkg}.VisitorLog", "create": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {"VisitorPage": {"onStart": "var visitor = parameters.record;\nclient.getWidget(\"NameText\").text = visitor.FirstName + \" \" + visitor.LastName;\nclient.getWidget(\"CompanyText\").text = visitor.Company;\nclient.getWidget(\"EmailText\").text = visitor.Email;\n"}, "Start": {"onClientStart": "// the heading\nlet titleText = new StaticText();\ntitleText.name = \"titleText\";\ntitleText.text = \"Visitor Log\";\ntitleText.fontSize = 24;\ntitleText.fontWeight = \"bold\";\ntitleText.foregroundColor = \"#0b6e4f\";\nclient.getWidget(\"FormVert\").addChild(titleText);\n\n// the table, below the heading\nlet visitorTable = new DataTable();\nvisitorTable.name = \"visitorTable\";\nclient.getWidget(\"FormVert\").addChild(visitorTable);\n\n// a row of buttons, below the table\nlet buttonRow = new HorizontalLayout();\nbuttonRow.name = \"buttonRow\";\nbuttonRow.heightPolicy = Widget.SizePolicy_SizeToParent;\nbuttonRow.widthPolicy = Widget.SizePolicy_SizeToParent;\nclient.getWidget(\"FormVert\").addChild(buttonRow);\n\nlet refreshBtn = new Button();\nrefreshBtn.name = \"refreshBtn\";\nrefreshBtn.buttonLabel = \"Refresh Table\";\nrefreshBtn.heightPolicy = Widget.SizePolicy_SizeToParent;\nrefreshBtn.widthPolicy = Widget.SizePolicy_SizeToParent;\n\n// the second button starts as a copy of the first\nlet closeBtn = client.clone(refreshBtn);\ncloseBtn.name = \"closeBtn\";\ncloseBtn.buttonLabel = \"Close\";\ncloseBtn.foregroundColor = \"#0b6e4f\";\ncloseBtn.backgroundColor = \"#fff3cd\";\n\nbuttonRow.addChild(refreshBtn);\nbuttonRow.addChild(closeBtn);\n\n// the whole form at the top left\nclient.getWidget(\"FormVert\").x = 10;\nclient.getWidget(\"FormVert\").y = 20;\n"}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "FormVert", "uuid": "8a4924cf-eac0-5dfb-bd8d-06c4b1f03a04", "v": 19, "x": 195, "y": 106, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "backgroundColor": "default", "children": [], "innerMargin": 20}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}, "VisitorPage": {"bodyChildren": [{"type": "StaticText", "name": "NameText", "uuid": "9f1b965e-274b-5fc0-bcff-a64395a81ead", "v": 19, "x": 20, "y": 20, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "backgroundColor": "transparent", "text": "Name", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default"}, {"type": "StaticText", "name": "CompanyText", "uuid": "f7b082cd-4792-57da-a2ce-3d3161ef50c5", "v": 19, "x": 20, "y": 50, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "backgroundColor": "transparent", "text": "Company", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default"}, {"type": "StaticText", "name": "EmailText", "uuid": "0e8e0c2b-8316-5a5a-a1c4-2521e321ba72", "v": 19, "x": 20, "y": 80, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "backgroundColor": "transparent", "text": "Email", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default"}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+      - {"kind": "records", "id": "${learnerPkg}.Visitors", "rows": [{"FirstName": "Amara", "LastName": "Okafor", "Company": "Northwind", "Email": "amara@example.com"}, {"FirstName": "Ben", "LastName": "Larsen", "Company": "Fjord Foods", "Email": "ben@example.com"}, {"FirstName": "Chika", "LastName": "Mori", "Company": "Hoshi Robotics", "Email": "chika@example.com"}, {"FirstName": "Dana", "LastName": "Reyes", "Company": "Sol Energy", "Email": "dana@example.com"}, {"FirstName": "Elif", "LastName": "Kaya", "Company": "Bosporus Lines", "Email": "elif@example.com"}, {"FirstName": "Finn", "LastName": "Walsh", "Company": "Harbor Labs", "Email": "finn@example.com"}, {"FirstName": "Grace", "LastName": "Lin", "Company": "Lin & Partners", "Email": "grace@example.com"}, {"FirstName": "Hugo", "LastName": "Silva", "Company": "Casa Verde", "Email": "hugo@example.com"}]}
+    verify:
+      - records: { type: "${learnerPkg}.Visitors", min: 8 }
+      - resource: { kind: clients, id: "${learnerPkg}.VisitorLog" }
+
+  - id: where
+    title: Where the code goes
+    anchor: cb.editTab
+    text: |
+      Open `VisitorLog`. On the **{{label:cb.editTab}}** tab, click the **</>** icon: the tree now lists the events. Unfold the page *Start* and click its **On Client Start**, which runs once, when the client starts. The code opens at the right. Everything you write in this lab goes there; the IDE checks it when you click **Save** below it.
+
+      `widget.addEventHandler("<event>", function)` connects your code to a widget. The reference lists each widget's events.
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
+
+  - id: close
+    title: The Close button
+    anchor: [pane.save, cb.editTab]
+    text: |
+      A click on `closeBtn` ends the client.
+
+      Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.VisitorLog", expect: { controllers.page.Start.onClientStart: { matches: ["closeBtn\\s*\\.addEventHandler", "onClick", "client\\.terminate"] } } }
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
+    handOver: true
+    hints:
+      - "Look up client.terminate()."
+      - |
+        One way to write it:
+        ```javascript
+        closeBtn.addEventHandler("onClick", () => {
+            client.terminate();
+        });
+        ```
+
+  - id: select
+    title: A row opens the details
+    anchor: [pane.save, cb.editTab]
+    text: |
+      A click on a row of `visitorTable` opens the page `VisitorPage` as a popup, and passes the row on as `record`.
+
+      Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.VisitorLog", expect: { controllers.page.Start.onClientStart: { matches: ["visitorTable\\s*\\.addEventHandler", "onSelect", "popupPage", "VisitorPage", "record"] } } }
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
+    handOver: true
+    hints:
+      - "It is not onClick: tables have the event onSelect, and selectedRowObject."
+      - "client.popupPage(page, title, parameters). The page's own On Start reads parameters.record."
+      - |
+        One way to write it:
+        ```javascript
+        visitorTable.addEventHandler("onSelect", () => {
+            client.popupPage("VisitorPage", "Visitor", { record: visitorTable.selectedRowObject });
+        });
+        ```
+
+  - id: columns
+    title: Two columns
+    anchor: [pane.save, cb.editTab]
+    text: |
+      Give `visitorTable` two columns, for `FirstName` and `LastName`.
+
+      Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.VisitorLog", expect: { controllers.page.Start.onClientStart: { matches: ["columnDescriptors", "FirstName", "LastName"] } } }
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
+    handOver: true
+    hints:
+      - "columnDescriptors is an array of objects with propertyName, title and dataType."
+      - |
+        One way to write it:
+        ```javascript
+        visitorTable.columnDescriptors = [
+            { propertyName: "FirstName", title: "First name", dataType: "String" },
+            { propertyName: "LastName", title: "Last name", dataType: "String" }
+        ];
+        ```
+
+  - id: refresh
+    title: The Refresh button starts a stream
+    anchor: [pane.save, cb.editTab]
+    text: |
+      A click on `refreshBtn` creates a **timed query** on `${learnerPkg}.Visitors` that runs every ten seconds, and connects the table to it. Then the button is not needed any more: remove it from its row.
+
+      Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.VisitorLog", expect: { controllers.page.Start.onClientStart: { matches: ["refreshBtn\\s*\\.addEventHandler", "TimedQueryParameters", "createTimedQueryDataStream", "dataStreamUUID", "Visitors"] } } }
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
+    handOver: true
+    hints:
+      - "Set typeName and updateIntervalInSeconds of a TimedQueryParameters object, and give it to client.createTimedQueryDataStream(...)."
+      - "The table listens to the stream whose uuid is in its dataStreamUUID."
+      - |
+        One way to write it:
+        ```javascript
+        refreshBtn.addEventHandler("onClick", () => {
+            let query = new TimedQueryParameters();
+            query.typeName = "${learnerPkg}.Visitors";
+            query.updateIntervalInSeconds = 10;
+            let visitors = client.createTimedQueryDataStream(query);
+            visitorTable.dataStreamUUID = visitors.uuid;
+            // once is enough: the query now runs every ten seconds
+            buttonRow.removeChild(refreshBtn);
+        });
+        ```
+
+  - id: run
+    title: Run it
+    anchor: pane.run
+    text: |
+      Click the **Play** icon at the top right of the pane, and then:
+      1. **Refresh Table**: the visitors appear, and the button is gone.
+      2. Click a row: the popup shows the visitor's name, company and email. Close it.
+      3. **Close** ends the client.
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
+      - { type: click, target: pane.run }

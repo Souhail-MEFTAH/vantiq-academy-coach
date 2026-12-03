@@ -1,0 +1,107 @@
+id: api-setup
+title: Set up, and get in
+minutes: 8
+summary: Get the data and a small service, create an access token, and make a first call.
+sources: [vantiq://kr/api/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The learner works outside the IDE here, with curl, Postman or a WebSocket tool, and with an access token they created themselves.
+  Never ask for the token and never repeat one: if the learner pastes it, tell them to revoke it under Access Tokens and create a
+  new one. The coach checks the result in the records. The server is ${server}.
+reset:
+  - { kind: types, id: "${learnerPkg}.RepairOrders" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.Ping.Hello" }
+  - { kind: services, id: "${learnerPkg}.Ping" }
+  - { kind: types, id: "${learnerPkg}.PingLog" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: data
+    title: Get the starting material
+    text: |
+      Let the coach create it in your package `${learnerPkg}`:
+      - `RepairOrders`: a type with 24 repair orders
+      - `Ping`: a service with the inbound event `Hello`. Its event handler saves every event in the type `PingLog`
+    provide:
+      - { kind: types, id: "${learnerPkg}.RepairOrders", create: { role: standard, properties: { OrderId: { type: String }, PumpId: { type: String }, Status: { type: String }, Cost: { type: Integer } } } }
+      - { kind: types, id: "${learnerPkg}.PingLog", create: { role: standard, properties: { Customer: { type: String }, Message: { type: String } } } }
+      - kind: services
+        id: "${learnerPkg}.Ping"
+        create: { active: true, replicationFactor: 1, interface: [], internalEventHandlers: [], eventTypes: { Hello: { direction: INBOUND, isReliable: false, implementingResource: "/collaborationtypes/${learnerPkg}.Ping.Hello/EventStream" } } }
+      - kind: collaborationtypes
+        id: "${learnerPkg}.Ping.Hello"
+        create:
+          active: true
+          isEventHandler: true
+          boundService: "${learnerPkg}.Ping"
+          assembly:
+            EventStream: { name: EventStream, pattern: EventStream, configuration: { inboundResource: services, inboundResourceId: "${learnerPkg}.Ping", eventTypeName: Hello, parentStreams: [], childStreams: [SaveHello] } }
+            SaveHello: { name: SaveHello, pattern: SaveToType, configuration: { type: "${learnerPkg}.PingLog", upsert: false, parentStreams: [EventStream] } }
+      - kind: records
+        id: "${learnerPkg}.RepairOrders"
+        rows:
+          - { OrderId: WO-101, PumpId: Pump1, Status: done, Cost: 360 }
+          - { OrderId: WO-102, PumpId: Pump2, Status: open, Cost: 180 }
+          - { OrderId: WO-103, PumpId: Pump3, Status: done, Cost: 460 }
+          - { OrderId: WO-104, PumpId: Pump4, Status: open, Cost: 280 }
+          - { OrderId: WO-105, PumpId: Pump5, Status: done, Cost: 100 }
+          - { OrderId: WO-106, PumpId: Pump1, Status: open, Cost: 380 }
+          - { OrderId: WO-107, PumpId: Pump2, Status: done, Cost: 200 }
+          - { OrderId: WO-108, PumpId: Pump3, Status: cancelled, Cost: 480 }
+          - { OrderId: WO-109, PumpId: Pump4, Status: done, Cost: 300 }
+          - { OrderId: WO-110, PumpId: Pump5, Status: open, Cost: 120 }
+          - { OrderId: WO-111, PumpId: Pump1, Status: done, Cost: 400 }
+          - { OrderId: WO-112, PumpId: Pump2, Status: open, Cost: 220 }
+          - { OrderId: WO-113, PumpId: Pump3, Status: done, Cost: 500 }
+          - { OrderId: WO-114, PumpId: Pump4, Status: open, Cost: 320 }
+          - { OrderId: WO-115, PumpId: Pump5, Status: done, Cost: 140 }
+          - { OrderId: WO-116, PumpId: Pump1, Status: cancelled, Cost: 420 }
+          - { OrderId: WO-117, PumpId: Pump2, Status: done, Cost: 240 }
+          - { OrderId: WO-118, PumpId: Pump3, Status: open, Cost: 520 }
+          - { OrderId: WO-119, PumpId: Pump4, Status: done, Cost: 340 }
+          - { OrderId: WO-120, PumpId: Pump5, Status: open, Cost: 160 }
+          - { OrderId: WO-121, PumpId: Pump1, Status: done, Cost: 440 }
+          - { OrderId: WO-122, PumpId: Pump2, Status: open, Cost: 260 }
+          - { OrderId: WO-123, PumpId: Pump3, Status: done, Cost: 80 }
+          - { OrderId: WO-124, PumpId: Pump4, Status: cancelled, Cost: 360 }
+    verify:
+      - records: { type: "${learnerPkg}.RepairOrders", min: 24 }
+      - resource: { kind: services, id: "${learnerPkg}.Ping" }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.Ping.Hello" }
+
+  - id: token
+    title: Create an access token
+    anchor: nav.admin.accessTokens
+    text: |
+      A program outside Vantiq identifies itself with an **access token**. Open **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.accessTokens}}**, create one, let it expire in a day or two, and copy it.
+
+      The token can do what you can do. **Keep it to yourself:** not in a chat (this one included), not in a file that others read. Delete it when you are done with this lab.
+
+  - id: first
+    title: Your first call
+    text: |
+      Open a terminal with `curl`, or Postman. In a terminal, put the token into a variable first, so that it is in no other command:
+
+      ```bash
+      read -s TOKEN
+      ```
+
+      Paste the token and press Enter. Then ask for the names of two types:
+
+      ```bash
+      curl -H "Authorization: Bearer $TOKEN" "${server}/api/v1/resources/types?props=%5B%22name%22%5D&limit=2"
+      ```
+
+      In Postman: method **GET**, the same address, and the token under *Authorization ▸ Bearer Token*.
+
+      An answer with two names means that you are in. A **401** means that something is wrong with the token.
+    hints:
+      - "Windows without a bash? Git Bash has curl and read. In PowerShell: $TOKEN = Read-Host, then curl.exe with the same arguments."
+      - "The odd characters in the address are brackets and quotes, encoded: %5B%22name%22%5D is [\"name\"]. Postman encodes them for you when you enter them under Params."

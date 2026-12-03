@@ -66,7 +66,7 @@ function checkCondition(where, c) {
   if (c.menuOpen && !uiMap[c.menuOpen]?.menu) err(where, `menuOpen target ${c.menuOpen} has no menu`);
   if (c.resource && (!c.resource.kind || !c.resource.id)) err(where, 'resource needs kind and id');
   if (c.handler && !c.handler.id) err(where, 'handler needs an id');
-  if (c.records && !(c.records.type && c.records.min > 0)) err(where, 'records needs type and min');
+  if (c.records && !(c.records.type && (c.records.min > 0 || c.records.max >= 0 || c.records.where))) err(where, 'records needs type, and min, max or where');
   for (const k of ['active', 'saved']) if (c[k] !== undefined && !/^[a-z]+\/[\w.${}]+$/.test(c[k])) err(where, `${k} must be "kind/id"`);
   if (c.not) checkCondition(where, c.not);
   for (const s of c.any || []) checkCondition(where, s);
@@ -106,6 +106,13 @@ for (const l of lessons) {
     if (s.already) checkCondition(sw, s.already);
     checkDemo(sw, s.demo);
     if (s.file && !(s.file.name && Array.isArray(s.file.rows))) err(sw, 'file needs name and rows');
+    // The coach writes this without a solution's preview, so only into the learner's own package, and only new things.
+    for (const op of s.provide || []) {
+      if (!op.id?.startsWith('${learnerPkg}.')) err(sw, `provide: ${op.id} is not in \${learnerPkg}`);
+      if (!(op.kind === 'records' ? Array.isArray(op.rows) : op.create)) err(sw, `provide: ${op.id} needs create (or rows)`);
+      for (const k of Object.keys(op)) if (!['kind', 'id', 'create', 'rows'].includes(k)) err(sw, `provide: unknown key "${k}"`);
+    }
+    if (s.provide && !(s.verify || []).length) err(sw, 'provide needs a verify that says when it is there');
     for (const m of (s.text || '').matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
     for (const hnt of s.hints || []) for (const m of hnt.matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
   }

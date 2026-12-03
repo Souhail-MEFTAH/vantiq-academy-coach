@@ -100,8 +100,12 @@ export class Overlay {
     if (t?.el) el = isVisible(t.el) ? t.el : null;
     else if (t?.anchors) {
       const a = t.anchors.find((x) => this.locator.visible(x));
+      const sub = a ? null : t.anchors.map((x) => this.locator.submenuOf(x)).find(Boolean);
       if (a) el = this.locator.resolve(a);
-      else {
+      else if (sub) {
+        el = sub.entry;
+        note = `Open ${(sub.entry.textContent || '').replace(/[▸\s]+$/, '').trim()} first`;
+      } else {
         const parent = t.anchors.map((x) => this.locator.anchor(x)?.parent).find((p) => p && this.locator.visible(p));
         if (parent) {
           el = this.locator.resolve(parent);

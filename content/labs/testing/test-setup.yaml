@@ -1,0 +1,108 @@
+id: test-setup
+title: Set up, and look at what to test
+minutes: 5
+summary: Get a small service with a procedure, an event handler and its first test.
+sources: [vantiq://kr/test/context/tests.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Integration Tests lab, with a small service of its own in the learner's package: BalanceCheck, with the
+  procedure checkCounts and an event handler Reading that publishes TooHot above 199 degrees. Unit tests run in this namespace. Running an
+  integration test makes Vantiq create a temporary testing namespace, for which a learner needs the right; the coach only checks its definition.
+reset:
+  - { kind: testsuites, id: "${learnerPkg}.BalanceCheck.checkCountsSuite" }
+  - { kind: tests, id: "${learnerPkg}.BalanceCheck.checkCountsBalanced" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.BalanceCheck.Reading" }
+  - { kind: procedures, id: "${learnerPkg}.BalanceCheck.checkCounts" }
+  - { kind: services, id: "${learnerPkg}.BalanceCheck" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: data
+    title: Get the starting material
+    text: |
+      Let the coach create it in your package `${learnerPkg}`:
+      - the service `BalanceCheck` with the procedure `checkCounts` and the event handler `Reading`
+      - a first unit test of the procedure, `checkCountsBalanced`, in the test suite `checkCountsSuite`
+    provide:
+      - kind: services
+        id: "${learnerPkg}.BalanceCheck"
+        create:
+          active: true
+          replicationFactor: 1
+          internalEventHandlers: []
+          interface:
+            - { name: checkCounts, parameters: [{ name: counts, type: Object, multi: false, required: true }, { name: pumpId, type: String, multi: false, required: true }], returnType: { type: Object, multi: false } }
+          eventTypes:
+            Reading: { direction: INBOUND, isReliable: false, implementingResource: "/collaborationtypes/${learnerPkg}.BalanceCheck.Reading/EventStream" }
+            TooHot: { direction: OUTBOUND, isReliable: false }
+      - kind: procedures
+        id: "${learnerPkg}.BalanceCheck.checkCounts"
+        create:
+          script: |
+            // Counts a reading for one pump and says whether all pumps report equally often.
+            package ${learnerPkg}
+            stateless PROCEDURE BalanceCheck.checkCounts(counts Object Required, pumpId String Required): Object
+
+            if (counts[pumpId] == null) {
+                exception("my.unknown.pump", "There is no pump {0}", [pumpId])
+            }
+            counts[pumpId] = counts[pumpId] + 1
+            var all = sort([counts.Pump1, counts.Pump2, counts.Pump3])
+            var status = "balanced"
+            if (all[2] - all[0] > 100) {
+                status = "unbalanced"
+            }
+            return {counts: counts, status: status}
+      - kind: collaborationtypes
+        id: "${learnerPkg}.BalanceCheck.Reading"
+        create:
+          active: true
+          isEventHandler: true
+          boundService: "${learnerPkg}.BalanceCheck"
+          assembly:
+            EventStream: { name: EventStream, pattern: EventStream, configuration: { inboundResource: services, inboundResourceId: "${learnerPkg}.BalanceCheck", eventTypeName: Reading, parentStreams: [], childStreams: [OnlyHot] } }
+            OnlyHot: { name: OnlyHot, pattern: Filter, configuration: { condition: [{ prop: Temp, op: ">", expression: "199" }], parentStreams: [EventStream], childStreams: [PublishTooHot] } }
+            PublishTooHot: { name: PublishTooHot, pattern: PublishToService, configuration: { service: "${learnerPkg}.BalanceCheck", eventTypeName: TooHot, parentStreams: [OnlyHot] } }
+      - kind: tests
+        id: "${learnerPkg}.BalanceCheck.checkCountsBalanced"
+        create:
+          resource: "/services/${learnerPkg}.BalanceCheck"
+          unitReference: { name: checkCounts, type: procedures }
+          timeout: 1 minute
+          saveNamespace: true
+          runPolicies: [{ type: manual }]
+          outputs: []
+          inputs:
+            - { inputNum: 0, resource: procedures, resourceId: "${learnerPkg}.BalanceCheck.checkCounts", eventObj: { counts: { Pump1: 5, Pump2: 6, Pump3: 7 }, pumpId: Pump1 }, returnValue: { status: balanced } }
+      - kind: testsuites
+        id: "${learnerPkg}.BalanceCheck.checkCountsSuite"
+        create:
+          resource: "/services/${learnerPkg}.BalanceCheck"
+          unitReference: { name: checkCounts, type: procedures }
+          tests: ["${learnerPkg}.BalanceCheck.checkCountsBalanced"]
+          runPolicies: [{ type: manual }]
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.BalanceCheck.checkCounts", expect: { vailErrors: "!" } }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.BalanceCheck.Reading" }
+      - resource: { kind: tests, id: "${learnerPkg}.BalanceCheck.checkCountsBalanced" }
+      - resource: { kind: testsuites, id: "${learnerPkg}.BalanceCheck.checkCountsSuite" }
+
+  - id: read
+    title: What should it do?
+    anchor: procPane.execute
+    text: |
+      Open the procedure `checkCounts`. It counts one more reading for a pump and returns the new counts with a status:
+      - *balanced*, as long as no pump is more than 100 readings ahead of another
+      - *unbalanced* otherwise
+      - an error, when there is no such pump
+
+      Three outcomes, and so three tests to think of. The first one exists.
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.BalanceCheck.checkCounts" }

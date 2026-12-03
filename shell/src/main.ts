@@ -41,7 +41,7 @@ function boot(): void {
   const overlay = new Overlay(overlayHost, locator);
   const actuator = new Actuator(locator, overlay, frame);
   const platform = new Platform(frame);
-  const vars: Record<string, string> = { learnerPkg: 'my.app', ns: '', user: '', userId: '', coachNs: COACH_NS };
+  const vars: Record<string, string> = { learnerPkg: 'my.app', ns: '', user: '', userId: '', coachNs: COACH_NS, server: location.origin, wsServer: location.origin.replace(/^http/, 'ws') };
   const engine = new LessonEngine(content, { locator, sensor, platform, vars, clicks: new Set(), watched: new Set() });
   const progressSync = new ProgressSync(platform, engine);
   const coach = new CoachClient(platform);

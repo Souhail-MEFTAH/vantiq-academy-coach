@@ -77,7 +77,8 @@ export class Locator {
     const menu = [...d.querySelectorAll('.context-menu-list')].filter((m) => isVisible(m));
     if (menu.length) return !menu.some((m) => m.contains(el));
     const modals = this.openModals();
-    return modals.length > 0 && !modals.some((m) => m.contains(el));
+    // Of several dialogs on top of each other, only the last one can be used.
+    return modals.length > 0 && !modals[modals.length - 1].contains(el);
   }
 
   modalByTemplate(template: string): Element | null {
@@ -151,6 +152,18 @@ export class Locator {
     return isVisible(this.resolve(id));
   }
 
+  /**
+   * The entry ("Advanced") whose hover submenu holds this anchor, while its menu is open and the submenu is not. These
+   * submenus open by a CSS :hover rule only, so there is no click that opens them.
+   */
+  submenuOf(id: string): { entry: Element; list: HTMLElement } | null {
+    const el = this.resolve(id);
+    if (!el || isVisible(el)) return null;
+    const list = el.closest<HTMLElement>('li > ul.dropdown-menu');
+    const entry = list?.parentElement?.querySelector(':scope > a');
+    return list && entry && isVisible(entry) ? { entry, list } : null;
+  }
+
   /** The label the learner actually sees (localized), falling back to the authored English label. */
   label(id: string): string {
     const { arg } = this.split(id);
@@ -162,7 +175,7 @@ export class Locator {
       // Elements live in the IDE frame, so check tag names: `instanceof` against this page's classes is always false.
       const field = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
       t = field ? this.fieldLabel(el) : (el.getAttribute('aria-label') || el.getAttribute('title') || (el as HTMLElement).innerText || el.textContent || '').trim();
-      t = t.split('\n')[0].replace(/[\s….:：]+$/g, '').trim();
+      t = t.split('\n')[0].replace(/[\s….:：▸]+$/g, '').trim();
     }
     if (!t || t.length > 40) t = a?.label || id;
     return t;

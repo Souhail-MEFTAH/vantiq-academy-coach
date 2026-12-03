@@ -1,0 +1,137 @@
+id: dml-types
+title: CREATE, ALTER and DROP
+minutes: 10
+summary: Change and remove types from VAIL, and fill a new one from a query.
+sources: [vantiq://kr/vail/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL DML lab, with other data: maintenance work orders of five pumps, in types and procedures of the
+  learner's own package. Every step asks for a small procedure; its solution is in the last hint. In a SELECT, WITH LIMIT comes
+  before ORDER BY.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.keyOrders" }
+  - { kind: procedures, id: "${learnerPkg}.dropOld" }
+  - { kind: procedures, id: "${learnerPkg}.makeOpenOrders" }
+  - { kind: types, id: "${learnerPkg}.OpenOrders" }
+steps:
+  - id: alter
+    title: One order per id
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      Two orders with the same id should not be possible. Write a procedure `keyOrders` that gives `WorkOrders` a **unique index** on `OrderId`, and makes `OrderId` its **natural key**.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Start with these two lines, write the rest, and save:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE keyOrders()
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.keyOrders", expect: { vailErrors: "!", script: { matches: ["alter\\s+type", "unique", "naturalKey"] } } }
+    hints:
+      - "ALTER TYPE takes an object: name, indexes (each with keys and options) and naturalKey. You set the same things by hand on a type's Indexes and Natural Keys tabs."
+      - |
+        One way to write it:
+        ```vail
+        package ${learnerPkg}
+        PROCEDURE keyOrders()
+        ALTER TYPE ({
+            name: "${learnerPkg}.WorkOrders",
+            indexes: [{keys: ["OrderId"], options: {unique: true}}],
+            naturalKey: ["OrderId"]
+        })
+        ```
+
+  - id: alter-run
+    title: Run it
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Click the round arrow at the top left of the editor, and **{{label:dialog.execute.run}}** in the dialog. With a natural key, `UPSERT` knows whether a record is new.
+    verify:
+      - resource: { kind: types, id: "${learnerPkg}.WorkOrders", expect: { naturalKey: { contains: OrderId }, indexes: { matches: "unique.*true" } } }
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.keyOrders" }
+      - { type: click, target: procPane.execute }
+      - { type: click, target: dialog.execute.run }
+
+  - id: drop
+    title: Away with the old
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      Write a procedure `dropOld` that deletes the type `OldOrders`, with everything in it.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Start with these two lines, write the rest, and save:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE dropOld()
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.dropOld", expect: { vailErrors: "!", script: { matches: ["drop\\s+type", "OldOrders"] } } }
+    hints:
+      - |
+        One way to write it:
+        ```vail
+        package ${learnerPkg}
+        PROCEDURE dropOld()
+        DROP TYPE "${learnerPkg}.OldOrders"
+        ```
+
+  - id: drop-run
+    title: Run it
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Click the round arrow at the top left of the editor, and **{{label:dialog.execute.run}}** in the dialog. `DROP TYPE` does not ask first, so look twice at the name.
+    verify:
+      - not: { resource: { kind: types, id: "${learnerPkg}.OldOrders" } }
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.dropOld" }
+      - { type: click, target: procPane.execute }
+      - { type: click, target: dialog.execute.run }
+
+  - id: create
+    title: A type made from a query
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      Write a procedure `makeOpenOrders` that creates the standard type `OpenOrders` with the properties `OrderId` and `PumpId`, and fills it with the orders that are *open*.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Start with these two lines, write the rest, and save:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE makeOpenOrders()
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.makeOpenOrders", expect: { vailErrors: "!", script: { matches: ["create\\s+type", "insert", "select"] } } }
+    hints:
+      - "A procedure that names a type which is not there yet does not compile. Put the name into a variable and write INSERT @target(...). An INSERT takes an array, too."
+      - |
+        One way to write it:
+        ```vail
+        package ${learnerPkg}
+        PROCEDURE makeOpenOrders()
+        CREATE TYPE ({
+            name: "${learnerPkg}.OpenOrders",
+            role: "standard",
+            properties: {OrderId: {type: "String"}, PumpId: {type: "String"}}
+        })
+
+        var open = SELECT OrderId, PumpId FROM ${learnerPkg}.WorkOrders WHERE Status == "open"
+        // the type does not exist yet when this compiles, so its name comes from a variable
+        var target = "${learnerPkg}.OpenOrders"
+        INSERT @target(open)
+        ```
+
+  - id: create-run
+    title: Run it
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Click the round arrow at the top left of the editor, and **{{label:dialog.execute.run}}** in the dialog. `OpenOrders` then holds 9 records.
+    verify:
+      - resource: { kind: types, id: "${learnerPkg}.OpenOrders", expect: { role: standard, properties.OrderId: "*", properties.PumpId: "*" } }
+      - records: { type: "${learnerPkg}.OpenOrders", min: 9 }
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.makeOpenOrders" }
+      - { type: click, target: procPane.execute }
+      - { type: click, target: dialog.execute.run }
+

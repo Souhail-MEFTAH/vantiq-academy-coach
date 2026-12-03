@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 
 const CONTENT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'content');
-const readYaml = (...p) => yaml.load(fs.readFileSync(path.join(CONTENT, ...p), 'utf8'));
+const readYaml = (...p) => yaml.load(fs.readFileSync(path.join(CONTENT, ...p), 'utf8'), { filename: p.join('/') }); // the name shows in its errors
 const LAB_KEYS = new Set(['title', 'summary', 'videos', 'project', 'sections', 'links']);
 const VIDEO_KEYS = new Set(['vimeo', 'title', 'seconds', 'uri', 'text']);
 

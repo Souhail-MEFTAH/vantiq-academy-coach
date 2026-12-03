@@ -1,4 +1,5 @@
-title: "VAIL DML"
+title: "Lab: Query and change stored data with VAIL"
+summary: Nine small procedures on 24 work orders, from SELECT to DROP TYPE, in your own package.
 videos:
   - vimeo: "1242697642"
     title: "Vantiq & Persistent Data"
@@ -16,5 +17,10 @@ videos:
     title: "CREATE, ALTER & DROP"
     seconds: 183
     uri: "vantiq://kr/vail/context/145_DML_L1_1.4_CAD.txt"
+sections:
+  - dml-data
+  - dml-select
+  - dml-write
+  - dml-types
 links:
-  - { title: "1.5: VAIL DML Lab", url: "https://community.vantiq.com/courses/vail-dml/" }
+  - { title: "1.5: VAIL DML Lab (the portal's own, with baseball data)", url: "https://community.vantiq.com/courses/vail-dml/" }

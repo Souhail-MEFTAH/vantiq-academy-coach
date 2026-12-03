@@ -77,9 +77,11 @@ export class Platform {
     return (Array.isArray(rows) ? rows : []).map((r) => r.name || '').filter((n) => n.startsWith(`${pkg}.`));
   }
 
-  /** Up to `limit` records of a type the learners' own code can read. */
-  async records(type: string, limit: number, namespace?: string): Promise<any[]> {
-    const rows = await this.req('GET', `resources/custom/${encodeURIComponent(type)}`, undefined, { limit: String(limit) }, namespace);
+  /** Up to `limit` records of a type the learners' own code can read, those that match `where` (REST query syntax). `system.testreports`
+   *  and the like are Vantiq's own. */
+  async records(type: string, limit: number, namespace?: string, where?: unknown): Promise<any[]> {
+    const path = type.startsWith('system.') ? encodeURIComponent(type.slice(7)) : `custom/${encodeURIComponent(type)}`;
+    const rows = await this.req('GET', `resources/${path}`, undefined, { limit: String(limit), ...(where ? { where: JSON.stringify(where) } : {}) }, namespace);
     return Array.isArray(rows) ? rows : [];
   }
 

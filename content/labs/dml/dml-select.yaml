@@ -1,0 +1,125 @@
+id: dml-select
+title: Ask questions with SELECT
+minutes: 12
+summary: Group and count, limit what comes back, and filter on a range.
+sources: [vantiq://kr/vail/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL DML lab, with other data: maintenance work orders of five pumps, in types and procedures of the
+  learner's own package. Every step asks for a small procedure; its solution is in the last hint. In a SELECT, WITH LIMIT comes
+  before ORDER BY.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.countByStatus" }
+  - { kind: procedures, id: "${learnerPkg}.firstTen" }
+  - { kind: procedures, id: "${learnerPkg}.costlyOrders" }
+steps:
+  - id: group
+    title: How many orders per status?
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      Write a procedure `countByStatus` that returns the number of orders for each status.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Start with these two lines, write the rest, and save:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE countByStatus()
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.countByStatus", expect: { vailErrors: "!", script: { matches: ["select", "count\\s*\\(", "group\\s+by"] } } }
+    hints:
+      - "count(...) counts, and GROUP BY says per what. Give the number a name: Orders = count(OrderId)."
+      - |
+        One way to write it:
+        ```vail
+        package ${learnerPkg}
+        PROCEDURE countByStatus()
+        return SELECT Status, Orders = count(OrderId) FROM ${learnerPkg}.WorkOrders GROUP BY Status
+        ```
+
+  - id: group-run
+    title: Run it
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Click the round arrow at the top left of the editor, and **{{label:dialog.execute.run}}** in the dialog. It returns three objects: **12** done, **9** open, **3** cancelled.
+    verify:
+      - clicked: dialog.execute.ok
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.countByStatus" }
+      - { type: click, target: procPane.execute }
+      - { type: click, target: dialog.execute.run }
+
+  - id: limit
+    title: The ten oldest
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      A type can hold millions of records. Write a procedure `firstTen` that puts the ten oldest orders into a variable, logs how many there are, and returns them.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Start with these two lines, write the rest, and save:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE firstTen()
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.firstTen", expect: { vailErrors: "!", script: { matches: ["limit\\s*=\\s*10", "order\\s+by"] } } }
+    hints:
+      - "WITH LIMIT = 10 comes before ORDER BY. An array has a length()."
+      - |
+        One way to write it:
+        ```vail
+        package ${learnerPkg}
+        PROCEDURE firstTen()
+        var orders = SELECT * FROM ${learnerPkg}.WorkOrders WITH LIMIT = 10 ORDER BY Opened
+        log.info("Got {} orders", [orders.length()])
+        return orders
+        ```
+
+  - id: limit-run
+    title: Run it
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Click the round arrow at the top left of the editor, and **{{label:dialog.execute.run}}** in the dialog. The log message is in the panel at the bottom, under *Log Messages*.
+    verify:
+      - clicked: dialog.execute.ok
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.firstTen" }
+      - { type: click, target: procPane.execute }
+      - { type: click, target: dialog.execute.run }
+
+  - id: range
+    title: Done, and not cheap
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      Write a procedure `costlyOrders` that returns the id, the pump and the cost of every *done* order that cost between 300 and 400, the most expensive first.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Start with these two lines, write the rest, and save:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE costlyOrders()
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.costlyOrders", expect: { vailErrors: "!", script: { matches: ["where", "300", "400", "order\\s+by"] } } }
+    hints:
+      - "VAIL compares with == and combines conditions with && (or the word and). DESC turns the order around."
+      - |
+        One way to write it:
+        ```vail
+        package ${learnerPkg}
+        PROCEDURE costlyOrders()
+        return SELECT OrderId, PumpId, Cost FROM ${learnerPkg}.WorkOrders WHERE Status == "done" && Cost >= 300 && Cost <= 400 ORDER BY Cost DESC
+        ```
+
+  - id: range-run
+    title: Run it
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Click the round arrow at the top left of the editor, and **{{label:dialog.execute.run}}** in the dialog. It returns 4 orders: `WO-111`, `WO-101`, `WO-119`, `WO-109`.
+    verify:
+      - clicked: dialog.execute.ok
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.costlyOrders" }
+      - { type: click, target: procPane.execute }
+      - { type: click, target: dialog.execute.run }
+

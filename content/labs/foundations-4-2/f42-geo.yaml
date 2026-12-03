@@ -111,7 +111,7 @@ steps:
 
   - id: try
     title: Try it
-    anchor: pane.run
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
     text: |
       Open **OpenStreetMapsReverseGeoCode**, click **Execute**, and give it a point with longitude `-1.461254` and latitude `51.21617`. An address in Hampshire, England comes back.
 

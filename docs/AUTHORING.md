@@ -115,10 +115,21 @@ Rules of thumb:
 - For a step that drops a task on an event handler, list as `anchor` the task under its final name, the task under its default name, the palette entry, and the task to drop it on. The highlight then follows the work.
 - Walk the section by hand in a test namespace before learners do. The regression test proves the checks and the solution, not that the text names the right control or that a step waits for all it asks for.
 
+### Labs in the learner's own package
+
+Not every lab needs a shared project. For exercises on data, tests or a small client, work in `${learnerPkg}`: learners do not get in each other's way, no `project` and no `solution.json` are needed, and **Reset section** (`reset:`) deletes what a section made. `content/labs/dml`, `integration-2`, `testing`, `dynamic-client-2` and `-3` are examples.
+
+- `provide:` in a step is a list of operations (`{ kind, id, create }`, or `{ kind: records, id, rows }`), all in `${learnerPkg}`. The card shows **Set it up for me**: the coach creates what is missing, lists it in the open project and reloads the IDE. The step needs a `verify` that says when it is all there, and a step before it that asks for an open project of the learner's own.
+- For an exercise in VAIL use two steps: *write* (checks the procedure's `script` and `vailErrors: "!"`) and `<id>-run` (checks the records, or `clicked: dialog.execute.ok` when nothing changes). Put the complete solution into the last hint.
+- `node tools/own-labs.mjs [lab …]` proves such labs in the test namespace: it writes the provided material, uses the code of every last hint (VAIL, JavaScript, bash, WebSocket JSON), and then the step's checks must hold, and must not have held before. Steps that only exist in the IDE are listed as not covered: walk those by hand.
+
+`handOver: true` in a step says that Show me only does the beginning, so the coach does not complain that the check does not pass yet.
+
 ### Text placeholders
 
 | Placeholder | Becomes |
 |---|---|
+| `${server}`, `${wsServer}` | The address of the Vantiq server, and the same for WebSockets |
 | `{{label:<anchor>}}` | The control's visible label in the learner's IDE (falls back to the UI map's English `label`) |
 | `${learnerPkg}` | The learner's package, `my.<username>` |
 | `${userId}` | The learner's own user id (a UUID), for example in an MQTT topic |
@@ -151,7 +162,7 @@ Conditions describe a state, not an event. They are re-checked every 400 ms.
 | `watched: <vimeo id>` | The learner watched this video since the step started (the video steps use it) |
 | `clicked: <anchor>` | The learner clicked this control since the step started |
 | `resource: {kind, id, expect}` | A REST check of a saved resource, run with the learner's session (see below) |
-| `records: {type, min}` | The type holds at least this many records |
+| `records: { type, where, min, max }` | The type holds at least `min` (1 if nothing is given) and at most `max` records that match `where` (REST query syntax, for example `{ Status: cancelled }`). `max: 0` means none, and only counts when the type exists. `type: system.testreports` and the like look at Vantiq's own resources |
 | `not: <condition>` | The condition does not hold |
 | `any: [<conditions>]` | At least one holds |
 
@@ -258,6 +269,8 @@ Strategies (never visible text: the IDE is translated):
 | `within` | Search scope: a CSS selector, `@workspace` (the pane area in any layout) or `@activePane` |
 | `inModal` | Search only inside the dialog with this template |
 
+Items of the *Advanced* submenus open on hover only. Give them the menu button as `parent`: while the menu is open the coach points at the submenu's entry, and Show me opens it for the click.
+
 Argument anchors are used as `base:arg`, for example `dm.service:EngineMonitor`, `veh.task:SaveSpeed` or `dialog.namespace.pick:<ns>`. The build rejects an argument on an anchor that takes none, and a missing one on an anchor that needs it.
 
 Other fields: `optional: true` for controls the IDE renders only sometimes (a miss is not drift).
@@ -280,6 +293,7 @@ A lab with a shared `project` can give its sections a **solution**: the writes t
 
 - `npm run build`: content validation (unknown anchors, conditions, actions, duplicate ids, labs, sections, videos).
 - `node tools/check-lessons.mjs`: server checks against the namespace.
+- `node tools/own-labs.mjs`: the labs in the learner's own package, in the test namespace.
 - `node tools/drift.mjs`: anchors against the IDE build.
 - Walk the section in the coach page in both modes: Guide (every highlight lands) and Show me (every demo runs). Then do it wrong on purpose, and check that the final verification stays pending.
 - Walk it once more with `?locale=ja` on the coach page URL: the framed IDE opens in Japanese for that tab only (nobody's settings change). Anchors never use text, so they should all still resolve; check that the step text shows the IDE's own labels.

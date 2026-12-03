@@ -87,8 +87,23 @@ export class Actuator {
         await sleep(250);
       }
     }
+    const sub = this.locator.submenuOf(anchor);
+    if (sub) {
+      // Opens by the mouse hovering over it, which a page cannot imitate: show it the way the IDE's own :hover rule does.
+      await this.overlay.ghostTo(sub.entry);
+      Object.assign(sub.list.style, { display: 'block', position: 'absolute', left: '100%' });
+      this.openedSubmenu = sub.list;
+      await sleep(350);
+    }
     el = await this.waitVisible(anchor, Math.min(30, wait) * 1000);
     return el;
+  }
+
+  private openedSubmenu: HTMLElement | null = null;
+
+  private closeSubmenu(): void {
+    if (this.openedSubmenu) Object.assign(this.openedSubmenu.style, { display: '', position: '', left: '' });
+    this.openedSubmenu = null;
   }
 
   /** With no project open the IDE keeps its New Project wizard on screen: cancel it when the action is elsewhere. */
@@ -190,6 +205,7 @@ export class Actuator {
           return { ok: false, action, error: `${action.type} is not available yet` };
       }
     } finally {
+      this.closeSubmenu();
       this.overlay.hideCursor();
     }
   }

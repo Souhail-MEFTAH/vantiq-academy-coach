@@ -11,7 +11,7 @@ Approved plan: `C:\Users\souha\.claude\plans\given-everything-you-know-cheerful-
 - `VantiqAcademy/` resource files in the VIA project-files layout (procedures as `.vail`, everything else JSON). The server is the source of truth for compiled fields; `node tools/sync.mjs pull` rewrites these files from the namespace.
 - `shell/` Coach Shell (TypeScript, bundled to one self-contained HTML file).
 - `content/` the UI map, `courses.yaml` and one folder per lab in `labs/` (`lab.yaml`, a file per section, `solution.json`); data, compiled into the shell bundle by `tools/content.mjs` + `shell/build.mjs`.
-- `tools/` Node tooling: `vantiq.mjs` (REST + KB JSON-RPC helper; reads URL/token from `.mcp.json`; `createClient(url, token)` for other servers), `deploy.mjs` (procedures, resources, interfaces, documents), `sync.mjs` (pull resources, upsert project from `tools/project-manifest.json`), `content.mjs` (loads `content/`), `install.mjs` (install, upgrade or uninstall the kit in any namespace), `report.mjs` (cohort progress and stuck steps), `tutorial.mjs` (the Introductory tutorial's solutions, and the regression test for every lab project), `pumps.mjs` (the Foundations labs' golden application).
+- `tools/` Node tooling: `vantiq.mjs` (REST + KB JSON-RPC helper; reads URL/token from `.mcp.json`; `createClient(url, token)` for other servers), `deploy.mjs` (procedures, resources, interfaces, documents), `sync.mjs` (pull resources, upsert project from `tools/project-manifest.json`), `content.mjs` (loads `content/`), `install.mjs` (install, upgrade or uninstall the kit in any namespace), `report.mjs` (cohort progress and stuck steps), `tutorial.mjs` (the Introductory tutorial's solutions, and the regression test for every lab project), `pumps.mjs` (the Foundations labs' golden application), `own-labs.mjs` (the labs in the learner's own package).
 - `docs/ADMIN.md` (install, settings, data and privacy, uninstall) and `docs/AUTHORING.md` (labs, sections, conditions, UI map, testing). Keep them in step with the code. `docs/CURRICULUM.md` maps Vantiq's courses to labs.
 - `spike/` Phase 0 throwaway probe page.
 
@@ -235,6 +235,23 @@ IDE facts from the walk:
 - Enrich's `foreignKeys` dialog suggests a row for every property of the event.
 - Procedures: declared on the Interface tab (parameters are edited in the row), written from Implement ▸ Unbound Procedures ▸ right-click ▸ Add Procedure. The + next to Source in the Implement tab opens a context menu the coach cannot click.
 - While the coach writes resources, the IDE may ask "Project was updated unexpectedly; should we reload it?". The coach reloads the IDE at the end; the card says to leave the question.
+
+## Labs of the other courses, in the learner's own package (2026-12-03)
+
+- Six more portal labs: `dml`, `integration-2` (2.1, 2.2), `testing`, `dynamic-client-2`, `dynamic-client-3`. No shared project and no `solution.json`: everything in `${learnerPkg}`, `provide:` for the starting material (**Set it up for me**, `panel.provide`), `reset:` to clear it. They were generated once; the YAML is the source.
+- `node tools/own-labs.mjs` (package `my.coachtest` in the test namespace) proves them from their own hints: 43 checks. Walked by hand in `sm_Academy_Install`: DML, both Integration labs and the unit tests completely; the integration test was made but not run (it creates a namespace); Dynamic Client ran with the solutions in place, but its code steps were not typed one by one.
+- `docs/CURRICULUM.md` lists what is still missing and what each needs. Kit instructions: `labkits/texts/`, `labkits/kb/` (git-ignored).
+- Committing video codes: they are in the `lab.yaml` files, so the GitHub repository has to stay private.
+- New for authors: `records` with `where` and `max`, `handOver`, `${server}`, `${wsServer}`.
+
+IDE and platform facts learned:
+- *Procedure* and *App Component* are under Add ▸ Advanced, *Access Tokens* under Administer ▸ Advanced: submenus that open by CSS `:hover` only (`locator.submenuOf`). + New Procedure opens an editor with `PROCEDURE procedure_name_here()`.
+- Execute dialog (`EditTypedParametersPopupController.js`): `#execParamsBtn`, `#runAndMakeTest` (Create Unit Test: runs the procedure and stores what came back), `#resultsParamsBtn`.
+- VAIL: `WITH LIMIT` comes before `ORDER BY`. `INSERT @name(array)` for a type that does not exist at compile time.
+- REST: tests and testsuites are `resources/tests|testsuites`, a run is a POST to `resources/testreports {name}`; a passed run has `failures: []`. Deleting a test deletes its reports. A WebSocket's `validate` answer contains tokens.
+- A service's unit tests get the service's name as package. Right-click a test ▸ Add to Suite.
+- Client code: the **</>** icon on the Edit tab shows the events in the tree. A page has *On Client Start* (once) and *On Start* (each time it is shown). The Monaco editor shows the function around the code; code after the last `}` breaks the client. Reference: `https://dev.vantiq.com/docs/system/cbref/index.html` (public).
+- Of several dialogs on top of each other only the last one can be used: `locator.covered` now looks at that one.
 
 IDE facts that shape the bridge:
 - Buttons and menu items use the custom `vn-click` attribute, not `ng-click`.

@@ -90,6 +90,15 @@ anchors:
     find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.SOURCE)", within: "#addBtnBtnList" }]
     parent: nav.add
     label: Source…
+  nav.add.advanced:
+    find: [{ css: "#addBtnBtnList > li > a:has(+ ul)" }]
+    parent: nav.add
+    label: Advanced
+    about: Opens a submenu when the mouse is over it
+  nav.add.appComponent:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.APP)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: App Component…
   nav.add.procedure:
     find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.PROCEDURE)", within: "#addBtnBtnList" }]
     parent: nav.add
@@ -120,6 +129,28 @@ anchors:
     find: [{ vnClick: "MODELOSCOPE.menuController.onAddGraphPaneClicked()", within: "#showBtnBtnList" }]
     parent: nav.show
     label: Resource Graph
+  nav.admin.advanced:
+    find: [{ css: "#adminBtnBtnList > li > a:has(+ ul)" }]
+    parent: nav.admin
+    label: Advanced
+    about: Opens a submenu when the mouse is over it
+  nav.admin.accessTokens:
+    find: [{ vnClick: MODELOSCOPE.menuController.onAccessTokens() }]
+    parent: nav.admin
+    label: Access Tokens
+    about: In the Advanced submenu of Administer
+  nav.test.tests:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onTestListClicked()", within: "#testingBtnBtnList" }]
+    parent: nav.test
+    label: Tests
+  nav.test.suites:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onTestSuiteListClicked()", within: "#testingBtnBtnList" }]
+    parent: nav.test
+    label: Test Suites
+  nav.test.generators:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.EVENTGENERATOR)", within: "#testingBtnBtnList" }]
+    parent: nav.test
+    label: Event Generators
   nav.test.errors:
     find: [{ vnClick: "MODELOSCOPE.menuController.onErrors()", within: "#testingBtnBtnList" }]
     parent: nav.test
@@ -226,6 +257,29 @@ anchors:
     label: Run
     about: Pane title-bar Run button (clients)
     optional: true
+  procPane.execute:
+    find: [{ id: execute, within: "@activePane" }]
+    label: Execute
+    about: The round arrow at the top left of a procedure's editor; runs the saved procedure
+  dialog.execute.run:
+    find: [{ id: execParamsBtn, inModal: EditTypedParametersPopupController.js }]
+    label: Execute
+  dialog.execute.makeTest:
+    find: [{ id: runAndMakeTest, inModal: EditTypedParametersPopupController.js }]
+    label: Create Unit Test
+  testPane.run:
+    find: [{ id: runTestBtn, within: "@activePane" }]
+    label: Run Test
+  testPane.history:
+    find: [{ id: showTestHistory, within: "@activePane" }]
+    label: Show Test History
+  suitePane.run:
+    find: [{ id: runTestSuiteBtn, within: "@activePane" }]
+    label: Run Test Suite
+  dialog.execute.ok:
+    find: [{ id: resultsParamsBtn, inModal: EditTypedParametersPopupController.js }]
+    label: OK
+    about: Closes the result of a procedure that was run
   pane.close:
     find: [{ id: paneBtnClose, within: "@activePane" }]
     label: Close pane
@@ -249,6 +303,9 @@ anchors:
   typePane.addRecord:
     find: [{ id: paneBtnAdd, within: "@activePane" }]
     label: Add New Record
+  typePane.showRecords:
+    find: [{ id: showRecordsBtn, within: "@activePane" }]
+    label: Show All Records
   typePane.addProperty:
     find: [{ vnClick: "onEditPropertyClicked(null)", within: "@activePane" }]
     parent: typePane.propertiesTab

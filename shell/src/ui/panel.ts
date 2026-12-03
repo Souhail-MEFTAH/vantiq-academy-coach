@@ -3,7 +3,7 @@
  * Pure DOM; every piece of untrusted text is either escaped or passed through renderMarkdown.
  */
 import type { ProgressSync } from '../engine/progressSync';
-import type { Condition, Content, Course, DemoItem, Lab, Lesson, Solution, Step, UiAction, Video } from '../types';
+import type { Condition, Content, Course, DemoItem, Lab, Lesson, Solution, SolutionOp, Step, UiAction, Video } from '../types';
 import type { LessonEngine, EngineView, LessonProgress } from '../engine/lesson';
 import { begun, chainOf, currentLab, labAfter, labOf, labState, lessonOf, nextIn, resourceOf, sectionName } from '../engine/labs';
 import { expand, invalidateResources } from '../engine/verify';
@@ -93,7 +93,7 @@ interface Rescue {
 const TUTORIAL_KINDS = ['clients', 'designmodels', 'collaborationtypes', 'services', 'sources', 'types', 'procedures'];
 const GENERATED_KINDS = ['rules', 'documents'];
 /** Does this check look at work in the project, rather than at what happens to be open in the IDE? */
-const isWork = (c: Condition): boolean => !!(c.resource || c.handler || c.not || c.any?.some(isWork));
+const isWork = (c: Condition): boolean => !!(c.resource || c.handler || c.records || (c.not && isWork(c.not)) || c.any?.some(isWork));
 const kindName = (kind: string) => ({ collaborationtypes: 'event handler', designmodels: 'design model' })[kind] || kind.replace(/s$/, '');
 
 /** How long the IDE may take to open a project after it has loaded. */
@@ -152,6 +152,7 @@ export class Panel {
   private lastProject: string | null = null;
   private frameReadyAt = 0;
   private confirming: null | (() => void) = null;
+  private providing = ''; // what the "Set it up for me" button says while it works
   /** Home: the labs whose section list is open, and the courses the learner opened or closed. */
   private openLabs = new Set<string>();
   private courseOpen = new Map<string, boolean>();
@@ -1472,6 +1473,7 @@ export class Panel {
         } }, `Save ${f.name}`),
       );
     }
+    if (step.provide && !verified) card.append(h('button', { class: 'ac-btn ac-primary ac-file', disabled: !!this.gate || this.busy, onclick: () => void this.provide(step) }, this.providing || 'Set it up for me'));
     if (step.kb?.length) {
       card.append(h('div', { class: 'ac-sources' }, 'From the docs: ', ...step.kb.map((k) => h('span', { class: 'ac-chip', title: k.uri }, k.note || k.uri.split('/').pop() || k.uri))));
     }
@@ -1573,6 +1575,44 @@ export class Panel {
     return anchor.find((a) => this.d.locator.visible(a)) || anchor[0];
   }
 
+  /** Create the step's starting material in the learner's own package, list it in the open project, and reload the IDE. */
+  private async provide(step: Step): Promise<void> {
+    const { namespace: ns, project } = this.d.sensor.state;
+    if (this.busy || this.gate) return;
+    const ops = JSON.parse(expand(JSON.stringify(step.provide), this.d.vars)) as SolutionOp[];
+    const why = !project
+      ? 'Open a project first: the new resources are listed in it.'
+      : project === 'VantiqAcademy'
+        ? "This is the coach's own project. Open one of yours first."
+        : ops.some((op) => !op.id.startsWith(`${this.d.vars.learnerPkg}.`))
+          ? 'This step wants to write outside your package.'
+          : this.unsavedInIde();
+    if (why) return this.d.overlay.toast(`Nothing was created. ${why}`, 9000);
+    this.busy = true;
+    this.providing = 'Setting it up…';
+    this.renderMain(this.d.engine.view());
+    const written: Written[] = [];
+    let failed = '';
+    try {
+      await applySolution(this.api(ns), { summary: '', ops }, written, project!);
+    } catch (e) {
+      failed = (e as Error).message;
+    }
+    for (const w of written) this.d.coach.recordAction({ op: w.before ? 'update' : 'create', kind: w.kind, resourceId: w.id, summary: `Set up: ${this.d.engine.view().lesson?.id}`, status: 'applied' });
+    invalidateResources();
+    if (written.length) {
+      this.d.openProject(ns, project!);
+      await this.waitForProject(project!);
+      const first = ops.find((op) => op.kind !== 'records');
+      if (first && !failed) await this.d.actuator.run({ type: 'openResource', resource: first.kind, id: first.id });
+    }
+    this.busy = false;
+    this.providing = '';
+    this.renderMain(this.d.engine.view());
+    this.renderChatAvailability();
+    this.d.overlay.toast(failed ? `I had to stop: ${failed}` : 'It is all there. Have a look, then go on.', failed ? 12000 : 6000);
+  }
+
   /**
    * Nothing this step points at is on screen, usually because its pane is closed (after a reload, for example). Guide
    * mode says where to open it; the other modes open it. Opening a pane changes nothing in the project.
@@ -1620,6 +1660,7 @@ export class Panel {
       const l = this.d.engine.view().lesson;
       const rescue = l && this.canFinish(l) ? ' “Finish this section for me”, below, always works.' : '';
       if (why) this.d.overlay.toast(`I couldn't do that step for you: ${why}. Try it yourself; the highlight shows where.${rescue}`, 10000);
+      else if (!point && step.handOver) this.d.overlay.toast('That was the beginning. The rest of the step is yours.', 7000);
       else if (!point && this.actsIn(demo) && step.verify?.length) {
         // The work is done; give the check a moment, and say so if it still does not agree.
         const end = Date.now() + 8000;

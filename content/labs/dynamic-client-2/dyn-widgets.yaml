@@ -1,0 +1,147 @@
+id: dyn-widgets
+title: Make widgets in code
+minutes: 18
+summary: A heading, a table and two buttons, made and placed while the client runs.
+sources: [vantiq://kr/client/context/cbref.md]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's Dynamic Client Content labs 2.1 and 3.2, with data and clients of their own in the learner's package. All
+  code goes into the On Client Start event of the page Start. Reference for widgets and the client object: Help ▸ Developer Guides ▸ Client
+  Builder Reference. The solution of every step is in its last hint.
+steps:
+  - id: where
+    title: Where the code goes
+    anchor: cb.editTab
+    text: |
+      On the **{{label:cb.editTab}}** tab, click the **</>** icon: the tree now lists the events. Unfold the page *Start* and click its **On Client Start**, which runs once, when the client starts. The code opens at the right. Everything you write in this lab goes there; the IDE checks it when you click **Save** below it.
+
+      Keep the reference open next to it: **Help ▸ Developer Guides ▸ Client Builder Reference**. It lists the properties of every widget, and those of the widgets it is based on.
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
+
+  - id: title
+    title: A heading
+    anchor: [pane.save, cb.editTab]
+    text: |
+      Make a `StaticText` called `titleText` that says `Visitor Log`: size 24, bold, in a color you like. Put it into `FormVert`.
+
+      Write it into *On Client Start* of the page *Start*, between the line with *function* and the last `}`. Click **Save** below the code, and save the client.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.VisitorClient", expect: { controllers.page.Start.onClientStart: { matches: ["new\\s+StaticText", "titleText", "Visitor Log", "FormVert"] } } }
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
+    handOver: true
+    hints:
+      - "client.getWidget(\"FormVert\") gives you the layout, and addChild(...) puts a widget into it."
+      - |
+        One way to write it:
+        ```javascript
+        // the heading
+        let titleText = new StaticText();
+        titleText.name = "titleText";
+        titleText.text = "Visitor Log";
+        titleText.fontSize = 24;
+        titleText.fontWeight = "bold";
+        titleText.foregroundColor = "#0b6e4f";
+        client.getWidget("FormVert").addChild(titleText);
+        ```
+
+  - id: table
+    title: A table below it
+    anchor: [pane.save, cb.editTab]
+    text: |
+      Make a `DataTable` called `visitorTable` and put it into `FormVert`, below the heading.
+
+      Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.VisitorClient", expect: { controllers.page.Start.onClientStart: { matches: ["new\\s+DataTable", "visitorTable"] } } }
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
+    handOver: true
+    hints:
+      - "addChild(...) without a position puts a widget at the end."
+      - |
+        One way to write it:
+        ```javascript
+        // the table, below the heading
+        let visitorTable = new DataTable();
+        visitorTable.name = "visitorTable";
+        client.getWidget("FormVert").addChild(visitorTable);
+        ```
+
+  - id: buttons
+    title: Two buttons in a row
+    anchor: [pane.save, cb.editTab]
+    text: |
+      Make a `HorizontalLayout` called `buttonRow` that is as wide and as high as its parent allows, and put it below the table.
+
+      Make a `Button` called `refreshBtn` with the label `Refresh Table`. Make a second one by **cloning** it: `closeBtn`, with the label `Close` and other colors. Put both into `buttonRow`.
+
+      Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.VisitorClient", expect: { controllers.page.Start.onClientStart: { matches: ["new\\s+HorizontalLayout", "new\\s+Button", "client\\.clone", "closeBtn", "SizePolicy_SizeToParent"] } } }
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
+    handOver: true
+    hints:
+      - "heightPolicy and widthPolicy take Widget.SizePolicy_SizeToParent."
+      - "A button's text is its buttonLabel. Colors are foregroundColor and backgroundColor."
+      - |
+        One way to write it:
+        ```javascript
+        // a row of buttons, below the table
+        let buttonRow = new HorizontalLayout();
+        buttonRow.name = "buttonRow";
+        buttonRow.heightPolicy = Widget.SizePolicy_SizeToParent;
+        buttonRow.widthPolicy = Widget.SizePolicy_SizeToParent;
+        client.getWidget("FormVert").addChild(buttonRow);
+
+        let refreshBtn = new Button();
+        refreshBtn.name = "refreshBtn";
+        refreshBtn.buttonLabel = "Refresh Table";
+        refreshBtn.heightPolicy = Widget.SizePolicy_SizeToParent;
+        refreshBtn.widthPolicy = Widget.SizePolicy_SizeToParent;
+
+        // the second button starts as a copy of the first
+        let closeBtn = client.clone(refreshBtn);
+        closeBtn.name = "closeBtn";
+        closeBtn.buttonLabel = "Close";
+        closeBtn.foregroundColor = "#0b6e4f";
+        closeBtn.backgroundColor = "#fff3cd";
+
+        buttonRow.addChild(refreshBtn);
+        buttonRow.addChild(closeBtn);
+        ```
+
+  - id: place
+    title: Top left, please
+    anchor: [pane.save, cb.editTab]
+    text: |
+      Move `FormVert` so that its top left corner is at 10, 20.
+
+      Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.VisitorClient", expect: { controllers.page.Start.onClientStart: { matches: ["\\.x\\s*=\\s*10", "\\.y\\s*=\\s*20"] } } }
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
+    handOver: true
+    hints:
+      - "Every widget has an x and a y."
+      - |
+        One way to write it:
+        ```javascript
+        // the whole form at the top left
+        client.getWidget("FormVert").x = 10;
+        client.getWidget("FormVert").y = 20;
+        ```
+
+  - id: run
+    title: Run it
+    anchor: pane.run
+    text: |
+      Click the **Play** icon at the top right of the pane. The heading, the empty table and the two buttons appear, although the page itself only holds an empty layout. **Stop** ends the run.
+
+      Nothing there? Look at the browser's console: a mistake in the code stops the rest of the code.
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
+      - { type: click, target: pane.run }

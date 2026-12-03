@@ -109,6 +109,8 @@ Every proposal a learner applies, rejects or undoes, and every proposal the rule
 
 The engine monitor lab's project, `EngineMonitorProject`, is one per namespace and shared: every learner in the namespace works on the same `com.vantiq.engines.*` resources and sees the others' changes. For a class where everyone should do the whole lab, give each learner a namespace.
 
+Some labs work in the learner's own package (`my.<username>`) instead. Their **Set it up for me** button creates the starting material there (types with sample records, a service, a client), as the learner and only when they click it; every resource is recorded in `CoachAction`. The Integration labs have learners create a Vantiq access token of their own and use it outside the IDE; the coach never sees it.
+
 When a learner opens a section of that lab, the coach checks that the right project is open and that the earlier sections' work is in place. If not, it says what is missing and offers to open the project or to **Catch me up**. In any section, **Finish this section for me** brings the project to the section's finished state. When a section's work is there already, the coach asks whether the learner wants to do it themselves: **Start this section over** sets the project back to where the section starts (the work of later sections goes back with it). All three:
 
 - list the resources they will change and wait for the learner to confirm;

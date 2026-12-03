@@ -1,0 +1,113 @@
+id: api-rest
+title: "REST: read, send, change"
+minutes: 14
+summary: Query with conditions, send an event to a service, and change records from outside.
+sources: [vantiq://kr/api/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The learner works outside the IDE here, with curl, Postman or a WebSocket tool, and with an access token they created themselves.
+  Never ask for the token and never repeat one: if the learner pastes it, tell them to revoke it under Access Tokens and create a
+  new one. The coach checks the result in the records. The server is ${server}.
+steps:
+  - id: address
+    title: How an address is built
+    text: |
+      Every resource has its address below `${server}/api/v1/resources/`:
+      - `custom/<type>`: the records of a type of your own
+      - `services/<service>/<event>`: an event of a service
+      - `types`, `procedures`, …: Vantiq's own resources
+
+      The **method** says what to do: GET reads, POST adds, PUT changes, DELETE removes. The parameters `props`, `where` and `limit` narrow it down; `props` is a JSON array and `where` a JSON object.
+
+  - id: select
+    title: Read the cancelled orders
+    text: |
+      Get `OrderId` and `Cost` of the orders that are *cancelled*. There are 3.
+
+      **GET** `custom/${learnerPkg}.RepairOrders?props=%5B%22OrderId%22%2C%22Cost%22%5D&where=%7B%22Status%22%3A%22cancelled%22%7D`
+    hints:
+      - "Under Params in Postman: props = [\"OrderId\",\"Cost\"] and where = {\"Status\":\"cancelled\"}"
+      - |
+        With curl:
+        ```bash
+        curl -X GET -H "Authorization: Bearer $TOKEN" "${server}/api/v1/resources/custom/${learnerPkg}.RepairOrders?props=%5B%22OrderId%22%2C%22Cost%22%5D&where=%7B%22Status%22%3A%22cancelled%22%7D"
+        ```
+
+  - id: event
+    title: Send an event
+    text: |
+      Send an event to the service: a customer says hello.
+
+      **POST** `services/${learnerPkg}.Ping/Hello`
+
+      Body: `{"Customer": "Alfred", "Message": "Hello from REST"}`
+
+      The answer is just `true`: the event is on its way. The event handler saves it in `PingLog`, and that is what the coach looks at.
+    verify:
+      - records: { type: "${learnerPkg}.PingLog", min: 1 }
+    hints:
+      - "Nothing in PingLog? Check that the body is JSON and that the header Content-Type says so."
+      - |
+        With curl:
+        ```bash
+        curl -X POST -H "Authorization: Bearer $TOKEN" \
+        -H "Content-Type: application/json" -d '{"Customer": "Alfred", "Message": "Hello from REST"}' "${server}/api/v1/resources/services/${learnerPkg}.Ping/Hello"
+        ```
+
+  - id: update
+    title: Change one order
+    text: |
+      The repair `WO-102` is finished. Set its `Status` to *done*, and only its.
+
+      **PUT** `custom/${learnerPkg}.RepairOrders?where=%7B%22OrderId%22%3A%22WO-102%22%7D`
+
+      Body: `{"Status": "done"}`
+    verify:
+      - records: { type: "${learnerPkg}.RepairOrders", where: { OrderId: WO-102, Status: done } }
+      - records: { type: "${learnerPkg}.RepairOrders", where: { Status: open } }
+    hints:
+      - "PUT changes every record the where matches. Without a where it would be all of them."
+      - |
+        With curl:
+        ```bash
+        curl -X PUT -H "Authorization: Bearer $TOKEN" \
+        -H "Content-Type: application/json" -d '{"Status": "done"}' "${server}/api/v1/resources/custom/${learnerPkg}.RepairOrders?where=%7B%22OrderId%22%3A%22WO-102%22%7D"
+        ```
+
+  - id: insert
+    title: Add an order
+    text: |
+      Add an order of your own.
+
+      **POST** `custom/${learnerPkg}.RepairOrders`
+
+      Body: `{"OrderId": "WO-500", "PumpId": "Pump5", "Status": "open", "Cost": 75}`
+    verify:
+      - records: { type: "${learnerPkg}.RepairOrders", where: { OrderId: WO-500 } }
+    hints:
+      - |
+        With curl:
+        ```bash
+        curl -X POST -H "Authorization: Bearer $TOKEN" \
+        -H "Content-Type: application/json" -d '{"OrderId": "WO-500", "PumpId": "Pump5", "Status": "open", "Cost": 75}' "${server}/api/v1/resources/custom/${learnerPkg}.RepairOrders"
+        ```
+
+  - id: delete
+    title: Clear out
+    text: |
+      Delete every *cancelled* order.
+
+      **DELETE** `custom/${learnerPkg}.RepairOrders?where=%7B%22Status%22%3A%22cancelled%22%7D`
+
+      The answer is an empty **204**: done, nothing to say.
+    verify:
+      - records: { type: "${learnerPkg}.RepairOrders", where: { Status: cancelled }, max: 0 }
+      - records: { type: "${learnerPkg}.RepairOrders", min: 15 }
+    hints:
+      - "The server takes your where literally. Read it twice before a DELETE."
+      - |
+        With curl:
+        ```bash
+        curl -X DELETE -H "Authorization: Bearer $TOKEN" "${server}/api/v1/resources/custom/${learnerPkg}.RepairOrders?where=%7B%22Status%22%3A%22cancelled%22%7D"
+        ```
+

@@ -1,0 +1,98 @@
+id: api-ws
+title: The same over a WebSocket
+minutes: 12
+summary: "One connection, many requests: validate, read, publish and change."
+sources: [vantiq://kr/api/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The learner works outside the IDE here, with curl, Postman or a WebSocket tool, and with an access token they created themselves.
+  Never ask for the token and never repeat one: if the learner pastes it, tell them to revoke it under Access Tokens and create a
+  new one. The coach checks the result in the records. The server is ${server}.
+reset:
+  - { kind: types, id: "${learnerPkg}.RepairNotes" }
+steps:
+  - id: connect
+    title: Open the connection
+    text: |
+      With REST every call is on its own. A **WebSocket** stays open, and Vantiq can also send to it. Connect to this address with Postman (*New ▸ WebSocket*) or a tool such as `websocat`:
+
+      `${wsServer}/api/v1/wsock/websocket`
+
+      Then say who you are, with your token in place of the dots:
+
+      ```json
+      {"op": "validate", "resourceName": "system.credentials", "object": "…"}
+      ```
+
+      An answer that starts with `"status":200` means yes. It also contains tokens, so do not show it around.
+
+  - id: select
+    title: Read
+    text: |
+      A request is a JSON object on **one line**. Read the orders of `Pump1`:
+
+      ```json
+      {"op": "select", "resourceName": "${learnerPkg}.RepairOrders", "parameters": {"props": ["OrderId", "Cost"], "where": {"PumpId": "Pump1"}}}
+      ```
+
+  - id: publish
+    title: Send an event
+    text: |
+      Say hello to the service again:
+
+      ```json
+      {"op": "publish", "resourceName": "services", "resourceId": "${learnerPkg}.Ping/Hello", "object": {"Customer": "Alf", "Message": "Hello from a WebSocket"}}
+      ```
+    verify:
+      - records: { type: "${learnerPkg}.PingLog", where: { Customer: Alf } }
+
+  - id: update
+    title: Change one order
+    text: |
+      Finish `WO-104`:
+
+      ```json
+      {"op": "update", "resourceName": "${learnerPkg}.RepairOrders", "object": {"Status": "done"}, "parameters": {"where": {"OrderId": "WO-104"}}}
+      ```
+    verify:
+      - records: { type: "${learnerPkg}.RepairOrders", where: { OrderId: WO-104, Status: done } }
+
+  - id: insert
+    title: Add an order
+    text: |
+      Add one:
+
+      ```json
+      {"op": "insert", "resourceName": "${learnerPkg}.RepairOrders", "object": {"OrderId": "WO-501", "PumpId": "Pump5", "Status": "open", "Cost": 80}}
+      ```
+    verify:
+      - records: { type: "${learnerPkg}.RepairOrders", where: { OrderId: WO-501 } }
+
+  - id: delete
+    title: Clear out
+    text: |
+      Pump3 is gone. Delete its orders:
+
+      ```json
+      {"op": "delete", "resourceName": "${learnerPkg}.RepairOrders", "parameters": {"where": {"PumpId": "Pump3"}}}
+      ```
+    verify:
+      - records: { type: "${learnerPkg}.RepairOrders", where: { PumpId: Pump3 }, max: 0 }
+      - records: { type: "${learnerPkg}.RepairOrders", min: 10 }
+
+  - id: type
+    title: Even a type
+    text: |
+      Types are resources like any other, so a program can create one:
+
+      ```json
+      {"op": "insert", "resourceName": "types", "object": {"name": "${learnerPkg}.RepairNotes", "properties": {"Note": {"type": "String"}}}}
+      ```
+    verify:
+      - resource: { kind: types, id: "${learnerPkg}.RepairNotes" }
+
+  - id: tidy
+    title: Delete the token
+    anchor: nav.admin.accessTokens
+    text: |
+      Close the connection, and delete the access token you created: **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.accessTokens}}**. A token that does not exist cannot leak.

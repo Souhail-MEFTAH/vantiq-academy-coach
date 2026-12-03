@@ -1,0 +1,59 @@
+id: test-integration
+title: Write an integration test
+minutes: 12
+summary: Test the event handler from the event that comes in to the one that goes out.
+sources: [vantiq://kr/test/context/tests.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Integration Tests lab, with a small service of its own in the learner's package: BalanceCheck, with the
+  procedure checkCounts and an event handler Reading that publishes TooHot above 199 degrees. Unit tests run in this namespace. Running an
+  integration test makes Vantiq create a temporary testing namespace, for which a learner needs the right; the coach only checks its definition.
+reset:
+  - { kind: tests, id: "${learnerPkg}.BalanceCheck.readingTest" }
+steps:
+  - id: idea
+    title: What an integration test is
+    text: |
+      A unit test looks at one procedure. An **integration test** looks at a whole service: it sends events in and waits for what should come out. Vantiq copies the service into a *testing namespace* of its own for that, so nothing else is disturbed.
+
+      `Reading` passes hot readings on as `TooHot`. That is what you test.
+
+  - id: create
+    title: Create the test
+    anchor: [svc.tab.test]
+    text: |
+      Open the service **BalanceCheck**, its **{{label:svc.tab.test}}** tab, and click the **+** next to **Integration Tests**. Name the test `readingTest` and enter the package `${learnerPkg}.BalanceCheck`. The timeout of one minute is fine.
+    demo:
+      - { type: openResource, resource: services, id: "${learnerPkg}.BalanceCheck" }
+      - { type: click, target: svc.tab.test }
+
+  - id: input
+    title: What goes in
+    anchor: [svc.tab.test]
+    text: |
+      On the test's **Inputs** tab, click **+ Add Input**. Resource: *Service Events*, ResourceId: `${learnerPkg}.BalanceCheck/Reading`. Next to the event object, *Click to Edit* and enter:
+
+      ```json
+      {"PumpId": "Pump5", "Temp": 215}
+      ```
+
+  - id: output
+    title: What has to come out
+    anchor: [svc.tab.test]
+    text: |
+      On the **Outputs** tab, click **+ Add Outputs**. Resource: *Service Events*, ResourceId: `${learnerPkg}.BalanceCheck/TooHot`. Next to *Expected Object*, *Click to Edit* and enter:
+
+      ```json
+      {"PumpId": "Pump5"}
+      ```
+
+      Only the properties you name are compared. Save the service.
+    verify:
+      - resource: { kind: tests, id: "${learnerPkg}.BalanceCheck.readingTest", expect: { inputs: { matches: ["Reading", "215"] }, outputs: { matches: ["TooHot", "Pump5"] } } }
+
+  - id: run
+    title: Run it, if you may
+    text: |
+      Running it makes Vantiq create a testing namespace, and delete it again when the test has passed. Ask your administrator first if you are not sure that you may create namespaces.
+
+      Then click **Run Test**. It takes a minute or two. A failed test keeps its namespace, so that you can look for the cause there.

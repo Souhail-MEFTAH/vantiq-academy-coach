@@ -150,9 +150,11 @@ export async function holds(c: Condition, ctx: EvalContext, fresh = false): Prom
   if (c.not !== undefined && (await holds(c.not, ctx, fresh))) return false;
   if (c.resource !== undefined && !(await resourceHolds(ctx, c.resource, fresh))) return false;
   if (c.records !== undefined) {
-    // A type that is not there yet has no records, and asking for them is an error.
-    const n = await ctx.platform.records(expand(c.records.type, ctx.vars), c.records.min).then((x) => x.length, () => 0);
-    if (n < c.records.min) return false;
+    const { where, max } = c.records;
+    const min = c.records.min ?? (max === undefined ? 1 : 0);
+    // A type that is not there yet has no records, and asking for them is an error: that never counts as "none left".
+    const n = await ctx.platform.records(expand(c.records.type, ctx.vars), Math.max(min, (max ?? -1) + 1), undefined, where && JSON.parse(expand(JSON.stringify(where), ctx.vars))).then((x) => x.length, () => -1);
+    if (n < min || (max !== undefined && n > max)) return false;
   }
   return true;
 }

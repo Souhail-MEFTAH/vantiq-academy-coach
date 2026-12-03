@@ -1,0 +1,128 @@
+id: dml-write
+title: Insert, update and delete
+minutes: 10
+summary: Add an order, make it more expensive, and remove it again.
+sources: [vantiq://kr/vail/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL DML lab, with other data: maintenance work orders of five pumps, in types and procedures of the
+  learner's own package. Every step asks for a small procedure; its solution is in the last hint. In a SELECT, WITH LIMIT comes
+  before ORDER BY.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.addOrder" }
+  - { kind: procedures, id: "${learnerPkg}.raiseCost" }
+  - { kind: procedures, id: "${learnerPkg}.removeOrder" }
+steps:
+  - id: insert
+    title: One more order
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      Write a procedure `addOrder` that inserts the order `WO-200` for `Pump5`: technician `Ana`, status *open*, cost 500, opened now.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Start with these two lines, write the rest, and save:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE addOrder()
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.addOrder", expect: { vailErrors: "!", script: { matches: ["insert", "WO-200"] } } }
+    hints:
+      - |
+        One way to write it:
+        ```vail
+        package ${learnerPkg}
+        PROCEDURE addOrder()
+        INSERT ${learnerPkg}.WorkOrders(OrderId: "WO-200", PumpId: "Pump5", Technician: "Ana", Status: "open", Cost: 500, Opened: now())
+        ```
+
+  - id: insert-run
+    title: Run it
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Click the round arrow at the top left of the editor, and **{{label:dialog.execute.run}}** in the dialog. Run it **once**: nothing stops it from adding a second one yet.
+    verify:
+      - records: { type: "${learnerPkg}.WorkOrders", where: { OrderId: WO-200 } }
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.addOrder" }
+      - { type: click, target: procPane.execute }
+      - { type: click, target: dialog.execute.run }
+
+  - id: update
+    title: Ten percent more
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      The part was more expensive than planned. Write a procedure `raiseCost` that reads the cost of `WO-200` and writes it back with 10 percent added: 550.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Start with these two lines, write the rest, and save:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE raiseCost()
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.raiseCost", expect: { vailErrors: "!", script: { matches: ["update", "where", "WO-200"] } } }
+    hints:
+      - "SELECT ONE gives you the object itself instead of an array. Cost is an Integer, and 500 * 1.1 is not: toInteger(...) helps. Ran it twice? Set the cost back to 500 in the type's records and run it again."
+      - |
+        One way to write it:
+        ```vail
+        package ${learnerPkg}
+        PROCEDURE raiseCost()
+        var order = SELECT ONE Cost FROM ${learnerPkg}.WorkOrders WHERE OrderId == "WO-200"
+        UPDATE ${learnerPkg}.WorkOrders(Cost: toInteger(order.Cost * 1.1)) WHERE OrderId == "WO-200"
+        ```
+
+  - id: update-run
+    title: Run it
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Click the round arrow at the top left of the editor, and **{{label:dialog.execute.run}}** in the dialog. Once is enough here, too.
+    verify:
+      - records: { type: "${learnerPkg}.WorkOrders", where: { OrderId: WO-200, Cost: 550 } }
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.raiseCost" }
+      - { type: click, target: procPane.execute }
+      - { type: click, target: dialog.execute.run }
+
+  - id: why-where
+    title: A word about WHERE
+    text: |
+      An `UPDATE` or `DELETE` changes **every** record that its `WHERE` matches. Write the `SELECT` with the same `WHERE` first when you are not sure what that is.
+
+  - id: delete
+    title: Never mind
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      The customer cancels. Write a procedure `removeOrder` that deletes `WO-200`, and only that order.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Start with these two lines, write the rest, and save:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE removeOrder()
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.removeOrder", expect: { vailErrors: "!", script: { matches: ["delete", "where", "WO-200"] } } }
+    hints:
+      - |
+        One way to write it:
+        ```vail
+        package ${learnerPkg}
+        PROCEDURE removeOrder()
+        DELETE ${learnerPkg}.WorkOrders WHERE OrderId == "WO-200"
+        ```
+
+  - id: delete-run
+    title: Run it
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Click the round arrow at the top left of the editor, and **{{label:dialog.execute.run}}** in the dialog. A `DELETE` returns how many records went.
+    verify:
+      - records: { type: "${learnerPkg}.WorkOrders", where: { OrderId: WO-200 }, max: 0 }
+      - records: { type: "${learnerPkg}.WorkOrders", min: 20 }
+    demo:
+      - { type: openResource, resource: procedures, id: "${learnerPkg}.removeOrder" }
+      - { type: click, target: procPane.execute }
+      - { type: click, target: dialog.execute.run }
+

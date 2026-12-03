@@ -36,7 +36,7 @@ export interface Condition {
   active?: string; // the pane in front shows this resource, "kind/id" (REST kinds: services, clients, designmodels...)
   saved?: string; // no open pane has unsaved changes to this resource, "kind/id"
   watched?: string; // edge: this training video (Vimeo id) ended, or the learner says so, since the step started
-  records?: { type: string; min: number }; // the type holds at least this many records
+  records?: { type: string; where?: Record<string, unknown>; min?: number; max?: number }; // how many records the type holds (that match `where`)
   handler?: HandlerCheck; // the event handler as it is in the editor right now, saved or not
   paneOpen?: string; // a pane whose title contains this text (a resource name, never a label)
   treeHas?: string; // Project Contents lists an entry containing this text
@@ -116,6 +116,8 @@ export interface Step {
   assist?: 'full' | 'guide' | 'none';
   kb?: { uri: string; note?: string }[];
   file?: { name: string; rows: Record<string, unknown>[] }; // data the step needs, offered as a JSON file to save
+  handOver?: boolean; // Show me does only the beginning; the rest is the learner's
+  provide?: SolutionOp[]; // starting material in the learner's own package: the coach creates it when the learner asks for it
 }
 
 /** One section of a lab. `kind: video` is the section generated from the lab's videos (tools/content.mjs). */

@@ -1,4 +1,5 @@
-title: "Testing Tools"
+title: "Lab: Test a service"
+summary: Write a unit test and an integration test for a small service in your own package.
 videos:
   - vimeo: "1230730424/f8eb4ba6fd"
     title: "The Testing Process"
@@ -16,5 +17,9 @@ videos:
     title: "Integration Tests"
     seconds: 451
     uri: "vantiq://kr/test/context/134_Testing_L1_1.4_Integration.txt"
+sections:
+  - test-setup
+  - test-unit
+  - test-integration
 links:
   - { title: "Lab 1.4: Integration Tests", url: "https://community.vantiq.com/courses/vantiqs-testing-tools/" }

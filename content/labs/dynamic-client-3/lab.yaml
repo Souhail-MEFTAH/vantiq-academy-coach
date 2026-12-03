@@ -1,4 +1,5 @@
-title: "Dynamic Data"
+title: "Lab: Events and streams made in code"
+summary: Connect widgets to your code, and a table to a data stream.
 videos:
   - vimeo: "1226084431/811960891e"
     title: "Data Objects"
@@ -11,5 +12,7 @@ videos:
   - vimeo: "1228588091/faf52c8f22"
     title: "DynamicMapViewer"
     seconds: 299
+sections:
+  - dyn-events
 links:
   - { title: "Lab 3.2: Dynamic Event Handling & Datastreams", url: "https://community.vantiq.com/courses/dynamic-client-content/" }
