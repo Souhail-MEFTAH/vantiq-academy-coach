@@ -173,7 +173,7 @@
        },
        "page": {
         "Start": {
-         "onStart": "// Without a collaboration (Run in the IDE) there is no pump to show.\nlet context = client.getCollaborationContext();\nif (context) {\n    let pump = context.Pump;\n    client.data.CurrentPump = pump;\n    client.getWidget(\"PumpString\").text = \"Pump: \" + pump.PumpId;\n    client.execute({ pumpId: pump.PumpId }, \"com.vantiq.pumps.RepairService.getPumpFailure\",\n        function (failure) {\n            if (failure) client.sendClientEvent(\"Pump\", failure);\n        },\n        function (errors) {\n            client.showHttpErrors(errors, \"Reading the failure of \" + pump.PumpId);\n        });\n    client.getWidget(\"PumpLocationMap\").map.setZoom(14);\n}"
+         "onStart": "// Without a collaboration (Run in the IDE) there is no pump to show.\nlet context = client.getCollaborationContext();\nif (context) {\n    let pump = context.Pump;\n    client.data.CurrentPump = pump;\n    client.getWidget(\"PumpString\").text = \"Pump: \" + pump.PumpId;\n    client.execute({ pumpId: pump.PumpId }, \"com.vantiq.pumps.RepairService.getPumpFailure\",\n        function (failure) {\n            if (failure) client.sendClientEvent(\"Pump\", failure);\n            // The map is there once Google's code has loaded, which can take a moment.\n            let map = client.getWidget(\"PumpLocationMap\").map;\n            if (map) map.setZoom(14);\n        },\n        function (errors) {\n            client.showHttpErrors(errors, \"Reading the failure of \" + pump.PumpId);\n        });\n}"
         }
        }
       },
@@ -311,7 +311,9 @@
           "binding": "client.data.CurrentPump.Temp",
           "isReadOnly": true,
           "optional": true,
-          "placeholder": ""
+          "placeholder": "",
+          "minValue": 0,
+          "maxValue": 10000
          },
          {
           "type": "InputInteger",
@@ -329,7 +331,9 @@
           "binding": "client.data.CurrentPump.RPMS",
           "isReadOnly": true,
           "optional": true,
-          "placeholder": ""
+          "placeholder": "",
+          "minValue": 0,
+          "maxValue": 10000
          },
          {
           "type": "DynamicMapViewer",

@@ -551,6 +551,18 @@ anchors:
     label: Data Display
     about: Expands Data Display in the Client Builder palette (charts, gauges, text)
     optional: true
+  cb.palette.layouts:
+    find: [{ css: "#paletteList .cbpcContracted[vn-click^='model.showCategoryLayout']", within: "@activePane" }]
+    parent: cb.addTab
+    label: Layout
+    about: Expands Layout in the Client Builder palette
+    optional: true
+  cb.palette.buttons:
+    find: [{ css: "#paletteList .cbpcContracted[vn-click^='model.showCategoryButtons']", within: "@activePane" }]
+    parent: cb.addTab
+    label: Buttons
+    about: Expands Buttons in the Client Builder palette
+    optional: true
   cb.palette.vertical:
     find: [{ id: verticalGroupPaletteObject, within: "@activePane" }]
     parent: cb.addTab

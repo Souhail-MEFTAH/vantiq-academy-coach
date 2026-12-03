@@ -52,7 +52,7 @@ steps:
     text: |
       Open **PumpRepairDetailsClient**. On the **{{label:cb.editTab}}** tab, under **Data Objects**, click **Client Data Object**, then **Add a "Typed Object"** ▸ `com.vantiq.pumps.PumpFailureInstance`. Change its name to `CurrentPump` and click **Save and Exit**.
 
-      Then right-click **Data Streams** ▸ **Add 'On Client Event'**: name `Pump`, schema from the type `com.vantiq.pumps.PumpFailureInstance`. Save the client.
+      Then right-click **Data Streams** ▸ **Add 'On Client Event'**: name `Pump`, **Get schema from Type**, data type `com.vantiq.pumps.PumpFailureInstance`. Save the client.
     demo:
       - { type: openResource, resource: clients, id: com.vantiq.pumps.PumpRepairDetailsClient }
     handOver: true
@@ -61,19 +61,20 @@ steps:
 
   - id: widgets
     title: The widgets
-    anchor: [pane.save, cb.palette.text, cb.addTab]
+    anchor: [cb.palette.text, cb.palette.group, pane.save, cb.addTab]
     text: |
-      Drag onto the page, from top to bottom:
+      From the **{{label:cb.addTab}}** tab (**{{label:cb.palette.group}}** and **Data Input**), drag onto the page, from top to bottom:
       1. an **{{label:cb.palette.image}}** of height 25, as before
       2. a **{{label:cb.palette.text}}** named `PumpString`
-      3. two **Integer** inputs from **Data Input**: labels `Temperature` and `RPMS`, *Is Read Only* ticked, and under **Data** the binding `client.data.CurrentPump.Temp` and `client.data.CurrentPump.RPMS`
-      4. a **Map** named `PumpLocationMap`. Under **Data**: data stream `Pump`, data stream property `OutdoorLocation`, label property `Address`
+      3. two **Integer** inputs from **Data Input**: **Label Text** `Temperature` and `RPMS`, **Is Read Only?** ticked, and under **Data** the **Data Binding** `client.data.CurrentPump.Temp` and `client.data.CurrentPump.RPMS`, with the **Maximum Value** `10000` for both. The button refuses a page whose numbers are out of range, and the default is 100.
+      4. a **Map** named `PumpLocationMap`. Under **Data**: **Data Stream** *Pump*, **Data Stream Property** *OutdoorLocation*, **Label Property** *Address*
 
       Change the label of the footer's button to `Pump is repaired`, and save.
     demo:
       - { type: openResource, resource: clients, id: com.vantiq.pumps.PumpRepairDetailsClient }
     handOver: true
     verify:
+      - not: { resource: { kind: clients, id: com.vantiq.pumps.PumpRepairDetailsClient, expect: { views: { matches: '"maxValue":100[,}]' } } } }
       - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairDetailsClient, expect: { views: { matches: ["PumpString", "CurrentPump[.]Temp", "CurrentPump[.]RPMS", "PumpLocationMap", "OutdoorLocation", "Pump is repaired"] } } }
 
   - id: start
@@ -92,11 +93,13 @@ steps:
           client.execute({ pumpId: pump.PumpId }, "com.vantiq.pumps.RepairService.getPumpFailure",
               function (failure) {
                   if (failure) client.sendClientEvent("Pump", failure);
+                  // The map is there once Google's code has loaded, which can take a moment.
+                  let map = client.getWidget("PumpLocationMap").map;
+                  if (map) map.setZoom(14);
               },
               function (errors) {
                   client.showHttpErrors(errors, "Reading the failure of " + pump.PumpId);
               });
-          client.getWidget("PumpLocationMap").map.setZoom(14);
       }
       ```
 

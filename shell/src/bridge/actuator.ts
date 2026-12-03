@@ -147,16 +147,18 @@ export class Actuator {
    * Saving is asynchronous: a service save takes over two seconds, then rewires the Design Model using whichever event is
    * selected at that moment, then replaces what the pane holds. Going on too early leaves dead connections and
    * duplicate events. So wait until the IDE's own "Saving…" block is gone and the pane has been clean for a moment.
-   * Returns false when the pane is still unsaved after 25 seconds.
+   * Returns false when the pane is still unsaved after 25 seconds, or after two minutes while the IDE says it is saving
+   * (a service with collaborations takes up to a minute).
    */
   private async settle(): Promise<boolean> {
-    const busy = () => {
+    const saving = () => {
       const root = this.frame.rootScope();
-      return !!root?.isBlocked || !!root?.blockList?.length || this.locator.visible('pane.save');
+      return !!root?.isBlocked || !!root?.blockList?.length;
     };
-    const end = Date.now() + 25000;
+    const busy = () => saving() || this.locator.visible('pane.save');
+    const start = Date.now();
     let calm = 0;
-    while (Date.now() < end && calm < 2000) {
+    while (calm < 2000 && Date.now() - start < (saving() ? 120000 : 25000)) {
       await sleep(200);
       calm = busy() ? 0 : calm + 200;
       const top = this.locator.openModals().slice(-1)[0];

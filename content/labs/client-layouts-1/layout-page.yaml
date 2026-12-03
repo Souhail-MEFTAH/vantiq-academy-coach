@@ -49,7 +49,7 @@ steps:
 
   - id: single
     title: "One layout for the whole page"
-    anchor: ["pane.save", "cb.palette.vertical", "cb.addTab"]
+    anchor: [cb.palette.vertical, cb.palette.layouts, pane.save, cb.addTab]
     text: |
       Open `BoardClient`. On the **{{label:cb.editTab}}** tab, right-click the page *Start* ▸ **Edit Page Properties**, choose the layout type **Single** and click **OK**. A *Single* page gives all of its space to one layout.
 
@@ -62,7 +62,7 @@ steps:
 
   - id: title
     title: "The title bar"
-    anchor: ["pane.save", "cb.palette.horizontal", "cb.addTab"]
+    anchor: [cb.palette.horizontal, cb.palette.layouts, pane.save, cb.addTab]
     text: |
       1. Drag **{{label:cb.palette.horizontal}}** into `PageLayout` and name it `TitleBar`. Set its **Width Policy** to *Size to Parent*.
       2. Drag **{{label:cb.palette.image}}** into `TitleBar`. Under **Specific**, its **Image** is `../../docs/${learnerPkg}/plant.svg`.
@@ -79,7 +79,7 @@ steps:
 
   - id: card
     title: "The first card"
-    anchor: ["pane.save", "cb.palette.vertical", "cb.addTab"]
+    anchor: [cb.palette.vertical, cb.palette.layouts, pane.save, cb.addTab]
     text: |
       1. Drag a second **{{label:cb.palette.horizontal}}** into `PageLayout`, below the title bar. Name it `CardRow`; **Width Policy** *Size to Parent*.
       2. Drag a **{{label:cb.palette.vertical}}** into `CardRow`. Name it `Card1`; **Width Policy** *Size to Parent*. Under **Style** give it a border: thickness 1, radius 8.

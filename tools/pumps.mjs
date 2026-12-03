@@ -388,11 +388,13 @@ if (context) {
     client.execute({ pumpId: pump.PumpId }, "${REPAIR}.getPumpFailure",
         function (failure) {
             if (failure) client.sendClientEvent("Pump", failure);
+            // The map is there once Google's code has loaded, which can take a moment.
+            let map = client.getWidget("PumpLocationMap").map;
+            if (map) map.setZoom(14);
         },
         function (errors) {
             client.showHttpErrors(errors, "Reading the failure of " + pump.PumpId);
         });
-    client.getWidget("PumpLocationMap").map.setZoom(14);
 }`;
 
 const point = (lon, lat) => ({ type: 'Point', coordinates: [lon, lat] });
@@ -699,7 +701,7 @@ function mobileClient(name, finished) {
   const widget = (type, id, more = {}) => ({ type, name: id, uuid: uuid(`${name}/${id}`), v: 19, borderColor: 'Default', heightPolicy: 'naturalSize', widthPolicy: 'naturalSize', vertGravity: 'center', horzGravity: 'center', row: -1, column: -1, ...more });
   const text = (id, value) => widget('StaticText', id, { text: value, fontSize: 'default', fontFamily: 'default', fontStyle: 'default', fontWeight: 'default', backgroundColor: 'transparent' });
   const logo = widget('StaticImage', 'Logo', { url: '../cmn/assets/branding/defaultImage1.png', preserveAspectRatio: true, h: 25, heightPolicy: 'explicit', borderRadius: 0, borderThickness: 0 });
-  const input = (id, label, binding) => widget('InputInteger', id, { label, binding, isReadOnly: true, optional: true, placeholder: '', widthPolicy: 'sizeToCell' });
+  const input = (id, label, binding) => widget('InputInteger', id, { label, binding, isReadOnly: true, optional: true, placeholder: '', widthPolicy: 'sizeToCell', minValue: 0, maxValue: 10000 });
   const stream = { v: 1, uuid: uuid(`${name}/stream`), name: 'Pump', type: 5, updateInterval: 60, maxRecords: 100, isInsertOp: false, isUpdateOp: false, isDeleteOp: false, advancedWhereClause: null, property: null, sortByProperty: null, sortDescending: false, dataObjectName: null, pauseAtStartup: false, dataTypeList: [{ type: `${PKG}.PumpFailureInstance`, label: null }] };
   const request = [logo, text('RequestTitle', 'Pump ${Pump.PumpId} is failing'), text('RequestTemp', 'Temperature: ${Pump.Temp}'), text('RequestRPMS', 'RPMS: ${Pump.RPMS}')];
   const details = [

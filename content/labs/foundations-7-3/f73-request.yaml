@@ -16,9 +16,9 @@ coachNote: >
 steps:
   - id: texts
     title: What the technician sees
-    anchor: [pane.save, cb.palette.text, cb.addTab]
+    anchor: [cb.palette.text, cb.palette.group, pane.save, cb.addTab]
     text: |
-      Open **PumpRepairRequestClient**. From the **{{label:cb.addTab}}** tab, drag an **{{label:cb.palette.image}}** onto the page and three **{{label:cb.palette.text}}** widgets below it. Their texts, under **Specific**:
+      Open **PumpRepairRequestClient**. From the **{{label:cb.addTab}}** tab, unfold **{{label:cb.palette.group}}**, and drag an **{{label:cb.palette.image}}** onto the page and three **{{label:cb.palette.text}}** widgets below it. Their texts, under **Specific**:
       - `Pump ${Pump.PumpId} is failing`
       - `Temperature: ${Pump.Temp}`
       - `RPMS: ${Pump.RPMS}`

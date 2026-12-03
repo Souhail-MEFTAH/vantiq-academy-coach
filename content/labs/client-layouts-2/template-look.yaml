@@ -64,9 +64,9 @@ steps:
 
   - id: about
     title: "Add an About page"
-    anchor: ["pane.save", "cb.tree:Client", "cb.editTab"]
+    anchor: [cb.palette.text, cb.palette.group, pane.save, "cb.tree:Client", cb.editTab]
     text: |
-      On the **{{label:cb.editTab}}** tab, right-click *Client* ▸ **Add Page**. Name it `AboutUs` and click **OK**. Drag a **{{label:cb.palette.text}}** widget onto it, with a sentence about your company. Save.
+      On the **{{label:cb.editTab}}** tab, right-click *Client* ▸ **Add Page**. Name it `AboutUs` and click **OK**. Drag a **{{label:cb.palette.text}}** widget (**{{label:cb.addTab}}** tab, **{{label:cb.palette.group}}**) onto it, with a sentence about your company. Save.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"views.AboutUs.bodyChildren": {"minItems": 1}}}}
     demo:
@@ -75,10 +75,10 @@ steps:
 
   - id: buttons
     title: "Buttons in the sidebar"
-    anchor: ["pane.save", "cb.palette.button", "cb.addTab"]
+    anchor: [cb.palette.button, cb.palette.buttons, pane.save, cb.addTab]
     text: |
-      1. Drag two **{{label:cb.palette.button}}** buttons from the **{{label:cb.addTab}}** tab into the sidebar, at the left of the page. Their labels: `Home` and `About us`.
-      2. Select `About us`. Under **Event**, next to **On Click**, choose *AboutUs* from **Go to Page…**. The list leaves out the page you are looking at: switch pages at the top right of the toolbar if yours is missing.
+      1. Drag two **{{label:cb.palette.button}}** buttons (under **{{label:cb.palette.buttons}}**) from the **{{label:cb.addTab}}** tab into the sidebar, at the left of the page. Their labels: `Home` and `About us`.
+      2. Select `About us`. Under **Event**, next to **On Click**, choose *AboutUs* from **Go to Page…**. If it is missing, click an empty place on the page and select the button again: the list is not refreshed by itself.
       3. Do the same for `Home` and the page *Start*.
       4. Delete the *Menu Button* widgets that came with the bars, or use them. Save.
     verify:
@@ -103,7 +103,7 @@ steps:
 
   - id: use
     title: "Start a client from it"
-    anchor: ["dialog.newClient.create", "dialog.addResource.new", "nav.add.client", "nav.add"]
+    anchor: [dialog.newClient.name, dialog.addResource.new, nav.add.client, nav.add]
     text: |
       Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}** and create a client `FromTemplate` in `${learnerPkg}`. Your template is in the list now, after the ones that come with the IDE: choose it before you click **{{label:dialog.newClient.create}}**.
     verify:
@@ -114,6 +114,8 @@ steps:
       - {"type": "fill", "target": "dialog.newClient.name", "value": "FromTemplate"}
       - {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}
     handOver: true
+    hints:
+      - "Made from *BrowserEmpty* by mistake? Delete `FromTemplate` in Project Contents (right-click) and create it again."
 
   - id: run
     title: "Run it"
