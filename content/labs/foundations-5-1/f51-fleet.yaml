@@ -1,0 +1,79 @@
+id: f51-fleet
+title: The whole fleet at once
+minutes: 15
+summary: A procedure that gathers the state of all pumps, so the dashboard can show them in one table.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: declare
+    title: Declare makePumpArray
+    anchor: [svc.iface.procedures, svc.tab.interface]
+    text: |
+      On the **{{label:svc.tab.interface}}** tab of **AnalyzeService**, click the **+** next to **{{label:svc.iface.procedures}}**. Name it `makePumpArray`, without parameters, with the return type *Object*, and tick **Multi** next to it: it returns one entry per pump. Save the service.
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
+      - { type: click, target: svc.tab.interface }
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { "interface[name=makePumpArray].returnType.multi": true } }
+
+  - id: write
+    title: Write it
+    anchor: [svc.impl.unbound, svc.tab.implement]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab, unfold **{{label:svc.impl.unbound}}** at the bottom, right-click `makePumpArray` ▸ **Add Procedure**, and replace its text:
+
+      ```vail
+      // The latest levelled reading of every pump, for the table of the dashboard.
+      package com.vantiq.pumps
+
+      stateless PROCEDURE AnalyzeService.makePumpArray(): Object Array
+
+      var fleet = []
+      for (pump in SELECT PumpId FROM com.vantiq.pumps.PumpDetails) {
+          var latest = null
+          try {
+              latest = AnalyzeService.AccumulatorStateGet_PumpEvent(pump.PumpId)
+          } catch (error) {
+              // this pump has not reported yet
+              latest = null
+          }
+          if (latest != null) {
+              fleet.add(latest)
+          }
+      }
+      return fleet
+      ```
+
+      Save it. Each pump's state is kept in its own partition; the generated `AccumulatorStateGet_PumpEvent` reads one of them.
+    verify:
+      - resource: { kind: procedures, id: com.vantiq.pumps.AnalyzeService.makePumpArray }
+      - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { "interface[name=makePumpArray].returnType.multi": true } }
+    hints:
+      - "The check also wants multi on the return type in the Interface tab. Without it the next task fails when it runs."
+
+  - id: call
+    title: Call it for every event
+    anchor: ["veh.task:HoldState", "veh.task:StateArray", "veh.palette:AccumulateState"]
+    text: |
+      In the **PumpEvent** handler, drag `makePumpArray` from **Service Procedures** onto **PumpStatusStream** and name the task `StateArray`. Then drag **AccumulateState** onto it and name that `HoldState`; its defaults are fine. Save the service.
+    verify:
+      - saved: services/com.vantiq.pumps.AnalyzeService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.PumpStatusStream.configuration.childStreams: { contains: StateArray }, assembly.StateArray.configuration.childStreams: { contains: HoldState }, assembly.HoldState.pattern: AccumulateState } }
+
+  - id: outbound
+    title: One more outbound event
+    anchor: svc.iface.outbound
+    text: |
+      Add an outbound event `PumpStateArray` with the schema `com.vantiq.pumps.PumpStats` on the **{{label:svc.tab.interface}}** tab, and save. Nothing publishes to it: the dashboard needs it to know what the table's rows look like, and reads the state itself.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpStateArray.direction: OUTBOUND } }
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
+      - { type: click, target: svc.tab.interface }

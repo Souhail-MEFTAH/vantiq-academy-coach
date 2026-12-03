@@ -1,0 +1,12 @@
+title: "Launchable Client Features"
+videos:
+  - vimeo: "1226084545/dee230acaa"
+    title: "Localization"
+    seconds: 213
+    uri: "vantiq://kr/client/context/142_LaunchClients_L1_2.1_Localization.txt"
+  - vimeo: "1226084547/8c9a3b3b28"
+    title: "Request Parameters & Localization Demonstration"
+    seconds: 191
+    uri: "vantiq://kr/client/context/142_LaunchClients_L1_2.2_LocaleRequesParams.txt"
+links:
+  - { title: "Lab 2.2: Localization & Request Parameters", url: "https://community.vantiq.com/courses/launchable-clients/" }

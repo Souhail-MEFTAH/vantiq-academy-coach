@@ -15,6 +15,7 @@ import imageio_ffmpeg
 import numpy as np
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
+BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']
 WAIT_SECONDS = 5.0  # each model wait is sped up to about this long: short, but the coach's progress lines stay readable
 raw, marks_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
 marks = json.load(open(marks_path, encoding='utf-8'))
@@ -103,7 +104,7 @@ filters.append(f'{"".join(labels)}concat=n={len(pieces)}:v=1:a=0,fade=t=in:st=0:
 filters.append('[cat]split=2[hd][sd]')
 filters.append('[sd]scale=1280:720:flags=lanczos[sd2]')
 cmd = [FF, '-v', 'error', '-y', '-i', raw, '-filter_complex', ';'.join(filters),
-       '-map', '[hd]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out,
-       '-map', '[sd2]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out.replace('.mp4', '-720p.mp4')]
+       '-map', '[hd]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', *BT709, '-movflags', '+faststart', out,
+       '-map', '[sd2]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', *BT709, '-movflags', '+faststart', out.replace('.mp4', '-720p.mp4')]
 subprocess.run(cmd, check=True)
 print('wrote', out)

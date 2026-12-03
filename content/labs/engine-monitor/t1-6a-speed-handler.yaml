@@ -1,0 +1,148 @@
+id: t1-6a-speed-handler
+title: Remember the speed
+minutes: 12
+summary: In a Visual Event Handler, keep the latest speed in service state and republish it for the dashboard.
+sources:
+  - vantiq://kr/gettingstarted/context/tutorial.md
+  - vantiq://kr/service/context/apps.md
+requires:
+  developer: true
+# The co-pilot may change the tutorial project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
+coachNote: >
+  Until every event handler is finished ({{section:t1-6c-ingest-handlers}}), the IDE shows red task outlines, "Generation Error" and compile
+  errors for handlers that still use old event names or unconfigured tasks. That is expected; explain it, and only help
+  with the handler this section is about. Dragging tasks is done by the learner: the coach cannot drag.
+steps:
+  - id: open-handler
+    title: Open the speed event handler
+    anchor: dm.todo
+    text: |
+      Open **EngineMonitor** in the Service Builder, **{{label:svc.tab.implement}}** tab, handler **SensorReading0** (listed under **{{label:svc.impl.public}}**). Clicking it in the Design Model's **{{label:dm.todo}}** opens it too.
+
+      It listens for `SpeedEvent`. The orange **SensorReading** task is where each event enters; the blue boxes are *task contexts* that group related tasks. Red outlines and *Generation Error* messages are normal for now: these tasks are not configured yet.
+    verify:
+      - handler: { id: com.vantiq.engines.EngineMonitor.SensorReading0 }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.engines.EngineMonitor.SensorReading0 }
+
+  - id: add-accumulate
+    title: Add an AccumulateState task
+    anchor: ["veh.task:AccumulateState", "veh.palette:AccumulateState"]
+    text: |
+      From the **Modifiers** section of the palette, drag **AccumulateState** onto the **SensorReading** task. Then click the new task and rename it `SaveSpeed`.
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading0
+          expect:
+            tasks.SaveSpeed.pattern: AccumulateState
+            tasks.SensorReading.configuration.childStreams: { contains: SaveSpeed }
+    hints:
+      - Drop it right on top of SensorReading so it becomes its child.
+      - Renaming happens in the task's configuration panel on the right, in the name field at the top.
+
+  - id: configure-accumulate
+    title: Store the speed in state
+    anchor: "veh.task:SaveSpeed"
+    text: |
+      Click **SaveSpeed**, then **Click to Edit** in its configuration. Click the link next to **procedure**, keep **VAIL Block** as the type, and replace the placeholder with:
+
+      `var curSpeed = event.speed`
+      `state = curSpeed`
+
+      Click **OK**, set **stateProperty** to `speed`, then **OK** again. When the service is saved, Vantiq generates `speedGet()`, `speedReset()` and `speedUpdate()` procedures for this state.
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading0
+          expect:
+            tasks.SaveSpeed.configuration.stateProperty: speed
+            tasks.SaveSpeed.configuration.procedure: { matches: "event\\.speed" }
+
+  - id: link-react
+    title: Link SaveSpeed to React
+    anchor: "veh.task:SaveSpeed"
+    text: |
+      Right-click **SaveSpeed** ▸ **Link Existing Task**. Choose **React** as the task and **event** as the downstream event, then **OK**. Now every speed reading is saved, then republished.
+    verify:
+      - any:
+          - handler:
+              id: com.vantiq.engines.EngineMonitor.SensorReading0
+              expect: { tasks.SaveSpeed.configuration.childStreams: { contains: React } }
+          - handler:
+              id: com.vantiq.engines.EngineMonitor.SensorReading0
+              expect: { tasks.SaveSpeed.configuration.childStreams: { contains: PublishSpeed } }
+
+  - id: rename-react
+    title: Publish to EngineSpeed
+    anchor: ["veh.task:PublishSpeed", "veh.task:React"]
+    text: |
+      Click **React** and rename it `PublishSpeed`. In **Click to Edit**, the **service** is already right; change **eventTypeName** from `AnomalyDetected0` to `EngineSpeed`, then **OK**.
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading0
+          expect: { tasks.PublishSpeed.configuration.eventTypeName: EngineSpeed }
+
+  - id: delete-unused
+    title: Delete the tasks you don't need
+    anchor: ["veh.task:Analytics", "veh.task:GetStatistics", "veh.task:DetectAnomaly", "veh.task:StoreAnalytics"]
+    demo:
+      - when: { anchorVisible: "veh.task:Analytics" }
+        do:
+          - { type: click, target: "veh.task:Analytics" }
+          - { type: click, target: veh.delete }
+      - when: { anchorVisible: "veh.task:GetStatistics" }
+        do:
+          - { type: click, target: "veh.task:GetStatistics" }
+          - { type: click, target: veh.delete }
+      - when: { anchorVisible: "veh.task:DetectAnomaly" }
+        do:
+          - { type: click, target: "veh.task:DetectAnomaly" }
+          - { type: click, target: veh.delete }
+      - when: { anchorVisible: "veh.task:StoreAnalytics" }
+        do:
+          - { type: click, target: "veh.task:StoreAnalytics" }
+          - { type: click, target: veh.delete }
+    text: |
+      Speed is only used later, when checking temperature, so delete these four tasks (select each, then the Delete key): **Analytics**, **GetStatistics**, **DetectAnomaly**, **StoreAnalytics**.
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading0
+          expect:
+            tasks.SaveSpeed: "*"
+            tasks.PublishSpeed: "*"
+            tasks.Analytics: "!"
+            tasks.GetStatistics: "!"
+            tasks.DetectAnomaly: "!"
+            tasks.StoreAnalytics: "!"
+
+  - id: tidy-contexts
+    title: Tidy the task contexts
+    text: |
+      Two task contexts are now empty. Right-click **Analysis** and **DetectSituation** ▸ **Remove Task Context**. Then right-click the **React** context ▸ **Add Task to Context** ▸ *SaveSpeed*.
+
+      Contexts are documentation, but they keep big handlers readable. This step is optional.
+
+  - id: save
+    title: Save the service
+    anchor: pane.save
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    text: |
+      Save **EngineMonitor** with **{{label:pane.save}}** in the pane's title bar. The check reads the saved handler: SaveSpeed feeding PublishSpeed, publishing `EngineSpeed`, with the analytics tasks gone. The To Do List gets shorter.
+    verify:
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.engines.EngineMonitor.SensorReading0
+          expect:
+            assembly.SensorReading.configuration.childStreams: { contains: SaveSpeed }
+            assembly.SaveSpeed.pattern: AccumulateState
+            assembly.SaveSpeed.configuration.childStreams: { contains: PublishSpeed }
+            assembly.SaveSpeed.configuration.stateProperty: speed
+            assembly.SaveSpeed.configuration.procedure: { matches: "event\\.speed" }
+            assembly.PublishSpeed.configuration.eventTypeName: EngineSpeed
+            assembly.Analytics: "!"
+            assembly.GetStatistics: "!"
+            assembly.DetectAnomaly: "!"
+            assembly.StoreAnalytics: "!"
+    hints:
+      - "If it doesn't pass, check that SaveSpeed links to PublishSpeed, and that PublishSpeed's eventTypeName is EngineSpeed."

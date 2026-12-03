@@ -1,0 +1,12 @@
+title: "Types of Launchable Clients"
+videos:
+  - vimeo: "1226084473/bfac0ff814"
+    title: "Public Client Features"
+    seconds: 305
+    uri: "vantiq://kr/client/context/142_LaunchClients_L1_1.1_CreatingPublic.txt"
+  - vimeo: "1226084522/9de20f7e30"
+    title: "Non-Public Client Features"
+    seconds: 139
+    uri: "vantiq://kr/client/context/142_LaunchClients_L1_1.2_NonPublic.txt"
+links:
+  - { title: "Lab 1.1: Make A Client Public", url: "https://community.vantiq.com/courses/launchable-clients/" }

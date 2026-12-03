@@ -1,0 +1,16 @@
+title: "Client Layouts"
+videos:
+  - vimeo: "1226084291/065a024d50"
+    title: "Widget Containers"
+    seconds: 280
+    uri: "vantiq://kr/client/context/142_CliCom_L1_1.1_Containers.txt"
+  - vimeo: "1226084298/d9f519e009"
+    title: "Directional Layout Widgets"
+    seconds: 205
+    uri: "vantiq://kr/client/context/142_CliCom_L1_1.2_DirectionalLayout.txt"
+  - vimeo: "1226084306/561acbfeae"
+    title: "General Layout Widgets"
+    seconds: 236
+    uri: "vantiq://kr/client/context/142_CliCom_L1_1.3_GeneralLayout.txt"
+links:
+  - { title: "Lab 1.3: Build Your Own Client Page", url: "https://community.vantiq.com/courses/client-layouts-templates-components/" }

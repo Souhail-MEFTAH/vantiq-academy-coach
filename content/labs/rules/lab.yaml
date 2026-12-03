@@ -1,0 +1,14 @@
+title: "VAIL Rules"
+videos:
+  - vimeo: "1230766483/21810b6e56"
+    title: "VAIL Rules"
+    seconds: 177
+    uri: "vantiq://kr/vail/context/140_RULES_L1_1.1_WhatRules.txt"
+  - vimeo: "1226085211/34b7628ea5"
+    title: "Event Binding"
+    seconds: 323
+    uri: "vantiq://kr/vail/context/144_RULES_L1_1.2_EvtBind.txt"
+  - vimeo: "1230766482/7443e0c533"
+    title: "Rule Versioning, Expected Events, Merging, Activation"
+    seconds: 327
+    uri: "vantiq://kr/vail/context/134_RULES_L1_1.3_MissMrgVers.txt"

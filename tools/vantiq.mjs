@@ -1,5 +1,5 @@
 /**
- * Minimal Vantiq REST + MCP helper for the Academy tooling (adapted from the
+ * Minimal Vantiq REST + MCP helper for the Vantiq Coach tooling (adapted from the
  * Logistics build's tools/vantiq.mjs).
  *
  * Credentials come from, in order: process.env (VANTIQ_URL, VANTIQ_TOKEN,

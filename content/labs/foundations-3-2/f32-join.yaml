@@ -1,0 +1,60 @@
+id: f32-join
+title: One event per pump
+minutes: 15
+summary: Join the two streams by pump and reduce the result to four properties.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: join
+    title: Join the streams
+    anchor: ["veh.task:JoinStreams", "veh.task:Join", "veh.palette:Join", "veh.task:EnrichTemp"]
+    text: |
+      From **Flow Control**, drag a **Join** onto **EnrichTemp**, then drag the **Join** pattern onto **EnrichRPMS** as well: both now lead to the same task. Name it `JoinStreams` and configure it:
+      - **constraints:** `EnrichTemp.Sensors.PumpId == EnrichRPMS.Sensors.PumpId`
+      - **withinDuration:** 11 seconds
+    verify:
+      - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.JoinStreams.pattern: Join, tasks.EnrichTemp.configuration.childStreams: { contains: JoinStreams }, tasks.EnrichRPMS.configuration.childStreams: { contains: JoinStreams }, tasks.JoinStreams.configuration.constraints: { matches: "PumpId" }, tasks.JoinStreams.configuration.withinDuration: "*" } }
+    hints:
+      - "Got two Join tasks? Delete the second one, then right-click EnrichRPMS ▸ Link Existing Task ▸ JoinStreams."
+      - The sensors report at different moments. Without a time window, a temperature could be paired with a speed from minutes ago.
+
+  - id: transform
+    title: Keep what matters
+    anchor: ["veh.task:TransformEvents", "veh.task:Transformation", "veh.palette:Transformation", "veh.task:JoinStreams"]
+    text: |
+      From **Modifiers**, drag a **Transformation** onto **JoinStreams** (downstream event: *event*). Name it `TransformEvents`, choose a *Visual Transformation*, and leave only four outbound properties:
+      - `PumpId`: `event.EnrichTemp.Sensors.PumpId`
+      - `Temp`: `event.EnrichTemp.Temp`
+      - `RPMS`: `event.EnrichRPMS.RPMS`
+      - `Time`: `now()`
+    verify:
+      - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.JoinStreams.configuration.childStreams: { contains: TransformEvents }, tasks.TransformEvents.pattern: Transformation, tasks.TransformEvents.configuration.transformation: { matches: ["PumpId", "Temp", "RPMS", "Time"] } } }
+
+  - id: save
+    title: Save, and check the result
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**. In the live events of **TransformEvents** every event is now small and complete: one pump, its temperature, its speed and the time.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.SenseService
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH
+          expect:
+            assembly.JoinStreams.configuration.childStreams: { contains: TransformEvents }
+            assembly.TransformEvents.configuration.transformation: { matches: ["PumpId", "Temp", "RPMS", "Time"] }
+
+  - id: look-inside
+    title: Two ways to look inside
+    anchor: dock.debug
+    text: |
+      You have used the live events of a task. The other way is a **LogStream** task: drag one onto any task, and its events appear as log messages in the panel at the bottom (switch from *Errors* to *Log Messages*). Remove it again when you have seen enough.

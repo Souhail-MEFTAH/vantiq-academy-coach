@@ -29,6 +29,6 @@ const p = await c.selectOne('procedures', `${PKG}.averageOf`);
 console.log(`${PKG}.averageOf: ${(p.vailErrors || []).length} compile errors (expected > 0)`);
 
 if (process.argv.includes('--page')) {
-  await c.uploadDocument('public/academy/coach/index.html', fs.readFileSync(path.join(v.REPO_ROOT, 'dist', 'coach.html')), 'text/html');
+  await c.uploadDocument('public/coach/index.html', fs.readFileSync(path.join(v.REPO_ROOT, 'dist', 'coach.html')), 'text/html');
   console.log('uploaded the coach page');
 }

@@ -1,0 +1,20 @@
+title: "App & GenAI Components"
+videos:
+  - vimeo: "1228416636/28d01ca51b"
+    title: "Components"
+    seconds: 203
+    uri: "vantiq://kr/service/context/141_AppCom_L1_1.1_ComponentsIntro.txt"
+  - vimeo: "1228416635/dfffd9914e"
+    title: "Creating App Components"
+    seconds: 212
+    uri: "vantiq://kr/service/context/141_AppCom_L1_1.2_CreateAC.txt"
+  - vimeo: "1228416637/48eec9c4be"
+    title: "Configuring & Consuming App Components"
+    seconds: 239
+    uri: "vantiq://kr/service/context/141_AppCom_L1_1.3_ConfigureAC.txt"
+  - vimeo: "1226084690/16b4f8f8fb"
+    title: "GenAI Custom Components"
+    seconds: 308
+    uri: "vantiq://kr/ai/context/143_AppCom_L1_1.4_GenAIComp.txt"
+links:
+  - { title: "Lab 1.4: Create and Consume an App Component", url: "https://community.vantiq.com/courses/app-components/" }

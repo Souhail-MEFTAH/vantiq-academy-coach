@@ -1,0 +1,8 @@
+title: "Conversation Management in VEH Collaborations"
+videos:
+  - vimeo: "1226084970/74e67aa452"
+    title: "Conversation Management with Collaboration Activity Patterns"
+    seconds: 306
+    uri: "vantiq://kr/ai/context/144_AI_VEH_L2_2.1_AICollabTasks.txt"
+links:
+  - { title: "Lab 2.1: Manage a Conversation with a VEH Collaboration", url: "https://community.vantiq.com/courses/visual-event-handler-ai-features/" }

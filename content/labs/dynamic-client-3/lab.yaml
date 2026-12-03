@@ -1,0 +1,15 @@
+title: "Dynamic Data"
+videos:
+  - vimeo: "1226084431/811960891e"
+    title: "Data Objects"
+    seconds: 142
+    uri: "vantiq://kr/client/context/142_CltDyn_L3_3.1_DataObj.txt"
+  - vimeo: "1226084435/c08abd9a07"
+    title: "Datastreams"
+    seconds: 152
+    uri: "vantiq://kr/client/context/142_CltDyn_L3_3.2_DataStreams.txt"
+  - vimeo: "1228588091/faf52c8f22"
+    title: "DynamicMapViewer"
+    seconds: 299
+links:
+  - { title: "Lab 3.2: Dynamic Event Handling & Datastreams", url: "https://community.vantiq.com/courses/dynamic-client-content/" }

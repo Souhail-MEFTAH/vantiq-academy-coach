@@ -19,7 +19,7 @@ export class Platform {
     if (!token) throw new PlatformError('Not signed in to Vantiq', 401, null);
     const ns = namespace || this.frame.namespace();
     if (!ns) throw new PlatformError('The IDE has no current namespace yet', 409, null);
-    const url = new URL(`/api/v1/${path}`, location.origin);
+    const url = new URL(path.startsWith('/') ? path : `/api/v1/${path}`, location.origin);
     for (const [k, v] of Object.entries(query || {})) url.searchParams.set(k, v);
     const isText = typeof body === 'string';
     const res = await fetch(url.toString(), {
@@ -53,7 +53,7 @@ export class Platform {
     }
   }
 
-  /** Run a procedure. `namespace` pins the target (the coach lives in the Academy namespace). */
+  /** Run a procedure. `namespace` pins the target (the coach lives in COACH_NS). */
   execute(procedure: string, params: Record<string, unknown>, namespace?: string): Promise<any> {
     return this.req('POST', `resources/procedures/${procedure}`, params, undefined, namespace);
   }
@@ -68,6 +68,29 @@ export class Platform {
   async remove(kind: string, id: string, expectNamespace: string): Promise<any> {
     this.guard(expectNamespace, 'deleted');
     return this.req('DELETE', `resources/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, undefined, undefined, expectNamespace);
+  }
+
+  /** Names of the resources of one kind inside a package (`<pkg>.*`). */
+  async listPackage(kind: string, pkg: string, namespace: string): Promise<string[]> {
+    const where = JSON.stringify({ name: { $regex: `^${pkg.replace(/\./g, '\\.')}\\.` } });
+    const rows = (await this.req('GET', `resources/${encodeURIComponent(kind)}`, undefined, { where, props: '["name"]', limit: '1000' }, namespace)) as { name?: string }[];
+    return (Array.isArray(rows) ? rows : []).map((r) => r.name || '').filter((n) => n.startsWith(`${pkg}.`));
+  }
+
+  /** Up to `limit` records of a type the learners' own code can read. */
+  async records(type: string, limit: number, namespace?: string): Promise<any[]> {
+    const rows = await this.req('GET', `resources/custom/${encodeURIComponent(type)}`, undefined, { limit: String(limit) }, namespace);
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  async addRecords(type: string, rows: unknown[], expectNamespace: string): Promise<void> {
+    this.guard(expectNamespace, 'changed');
+    if (rows.length) await this.req('POST', `resources/custom/${encodeURIComponent(type)}`, rows, undefined, expectNamespace);
+  }
+
+  /** A JSON document of the namespace that only signed-in users can read. */
+  document(name: string, namespace: string): Promise<any> {
+    return this.req('GET', `/docs/${name.split('/').map(encodeURIComponent).join('/')}`, undefined, undefined, namespace);
   }
 
   /** Create or replace a resource from its JSON definition. */

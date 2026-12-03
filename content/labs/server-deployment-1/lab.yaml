@@ -1,0 +1,14 @@
+title: "Pre-Deployment Tasks"
+videos:
+  - vimeo: "1226084468/582f2f4e07"
+    title: "Provisioning Resources"
+    seconds: 296
+    uri: "vantiq://kr/deployment/context/142_InstallAdmin_L1_1.1_ProvRes.txt"
+  - vimeo: "1231150419/48c4b2b1a4"
+    title: "Cluster Access Configurations"
+    seconds: 349
+    uri: "vantiq://kr/deployment/context/140_InstallAdmin_L1_1.2_ClusterAccess.txt"
+  - vimeo: "1231150417/b3b1345430"
+    title: "Deployment Configurations"
+    seconds: 150
+    uri: "vantiq://kr/deployment/context/140_InstallAdmin_L1_1.3_DeployConfig.txt"

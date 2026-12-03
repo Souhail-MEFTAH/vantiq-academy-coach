@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Install (or upgrade) the Vantiq Academy kit into a namespace on any Vantiq server.
+ * Install (or upgrade) the Vantiq Coach kit into a namespace on any Vantiq server.
  *
  *   node tools/install.mjs --url https://server --namespace <ns> [options]
  *
@@ -34,8 +34,11 @@ const KIT = 'com.vantiq.academy';
 const ROOT = path.join(v.REPO_ROOT, 'VantiqAcademy');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(v.REPO_ROOT, 'tools', 'project-manifest.json'), 'utf8'));
 const PKG = JSON.parse(fs.readFileSync(path.join(v.REPO_ROOT, 'package.json'), 'utf8'));
-const PAGE_DOC = 'public/academy/coach/index.html';
+const PAGE_DOC = 'public/coach/index.html';
+const OLD_PAGE_DOC = 'public/academy/coach/index.html'; // the first address: redirects, so old links keep working
 const PAGE_FILE = path.join(v.REPO_ROOT, 'dist', 'coach.html');
+const CODES_DOC = 'coach/video-codes.json'; // not public: only signed-in users of the namespace can read it
+const REDIRECT_FILE = path.join(v.REPO_ROOT, 'shell', 'redirect.html');
 const DEFAULT_MODEL = 'anthropic/claude-opus-5-5';
 const DEFAULT_KB = 'https://dev.vantiq.com/mcp/com.vantiq.KB.KB';
 
@@ -151,7 +154,7 @@ async function plan() {
   for (const x of kit.services) rows.push(['services', x.name, (await exists('services', x.name)) ? 'update' : 'create']);
   for (const p of kit.procedures) rows.push(['procedures', procName(p.file), (await exists('procedures', procName(p.file))) ? 'update' : 'create']);
   for (const f of kit.flows) rows.push(['genaiflows', flowId(f), (await exists('genaiflows', flowId(f))) ? 'update' : 'create']);
-  rows.push(['documents', PAGE_DOC, (await exists('documents', PAGE_DOC)) ? 'replace' : 'create']);
+  for (const doc of [PAGE_DOC, OLD_PAGE_DOC, CODES_DOC]) rows.push(['documents', doc, (await exists('documents', doc)) ? 'replace' : 'create']);
   rows.push(['projects', v.PROJECT_NAME, (await exists('projects', v.PROJECT_NAME)) ? 'update' : 'create']);
   for (const [k, id, what] of rows) info(`${what.padEnd(24)} ${k} ${id}`);
   return rows;
@@ -221,7 +224,9 @@ async function install(pre) {
   }
   if (!fs.existsSync(PAGE_FILE)) stop('dist/coach.html is missing: run npm run build.');
   await c.uploadDocument(PAGE_DOC, fs.readFileSync(PAGE_FILE), 'text/html');
-  ok(`coach page ${PAGE_DOC}`);
+  await c.uploadDocument(OLD_PAGE_DOC, fs.readFileSync(REDIRECT_FILE), 'text/html');
+  await c.uploadDocument(CODES_DOC, fs.readFileSync(path.join(v.REPO_ROOT, 'dist', 'video-codes.json')), 'application/json');
+  ok(`coach page ${PAGE_DOC} (${OLD_PAGE_DOC} redirects to it)`);
 
   // Project: the manifest's resource list; entries the IDE added (positions, folders) are kept.
   const existing = await c.selectOne('projects', v.PROJECT_NAME);
@@ -294,7 +299,7 @@ async function verify() {
     else info(`knowledge base not reachable yet (${e.message.slice(0, 120)}). Expected until AcademyKbToken is set and KbSource reactivated.`);
   }
 
-  const pageUrl = `${URL_ARG}/ui/docs/NS/${encodeURIComponent(NS)}/academy/coach/index.html`;
+  const pageUrl = `${URL_ARG}/ui/docs/NS/${encodeURIComponent(NS)}/coach/index.html`;
   const page = await fetch(pageUrl);
   const framable = !page.headers.get('x-frame-options');
   if (page.ok && /text\/html/.test(page.headers.get('content-type') || '') && framable) ok('coach page is served as HTML, anonymously, and may frame the IDE');
@@ -326,6 +331,8 @@ async function uninstall() {
   const targets = [
     ['projects', v.PROJECT_NAME],
     ['documents', PAGE_DOC],
+    ['documents', OLD_PAGE_DOC],
+    ['documents', CODES_DOC],
     ...kit.flows.map((f) => ['genaiflows', flowId(f)]),
     ...kit.procedures.map((p) => ['procedures', procName(p.file)]),
     ...kit.services.map((s) => ['services', s.name]),

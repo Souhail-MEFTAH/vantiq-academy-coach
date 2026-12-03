@@ -1,4 +1,4 @@
-// Recommend Vantiq training classes (Academy courses, labs) for a subject the learner explicitly wants to LEARN, as opposed to an ordinary how-to question.
+// Recommend Vantiq training classes (courses, labs) for a subject the learner explicitly wants to LEARN, as opposed to an ordinary how-to question.
 // Results are sorted best match first; always include each course's url when presenting them.
 package com.vantiq.academy
 

@@ -58,11 +58,28 @@
         "type": "Object",
         "multi": false
       }
+    },
+    {
+      "name": "reset",
+      "description": "Put the calling learner's own lessons back to \"not started\", for \"Reset all lessons\" in the Coach Shell. Records are kept as markers\n (startedAt null, updatedAt now) instead of being deleted, so a browser holding older progress takes the reset instead of undoing it.\n Lesson events stay for the cohort report. Returns how many lessons were reset.",
+      "parameters": [
+        {
+          "name": "lessonIds",
+          "type": "String",
+          "multi": true,
+          "required": false,
+          "description": "Lessons this browser has progress for, at most 100; the learner's lessons on the server are always included"
+        }
+      ],
+      "returnType": {
+        "type": "Integer",
+        "multi": false
+      }
     }
   ],
   "replicationFactor": 1,
   "isAgent": false,
-  "ars_version": 2,
+  "ars_version": 3,
   "agentFrameworkVersion": "1.1",
   "hasExplicitInterface": true,
   "ars_relationships": []

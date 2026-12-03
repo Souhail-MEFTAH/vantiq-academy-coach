@@ -16,19 +16,22 @@ var since = now().minusMillis(n * 86400000)
 // Lessons: learners who started and finished each one.
 var people = []
 var lessonAgg = {}
-for (p in SELECT user, name, lessonId, done FROM LearnerProgress) {
-    if (!people.includes(p.user)) {
-        people = people + [p.user]
+for (p in SELECT user, name, lessonId, done, startedAt FROM LearnerProgress) {
+    // No startedAt: the learner reset this lesson and has not started it again (Progress.reset).
+    if (p.startedAt != null) {
+        if (!people.includes(p.user)) {
+            people = people + [p.user]
+        }
+        var la = lessonAgg[p.lessonId]
+        if (la == null) {
+            la = {lessonId: p.lessonId, started: 0, done: 0}
+        }
+        la.started = la.started + 1
+        if (p.done == true) {
+            la.done = la.done + 1
+        }
+        lessonAgg[p.lessonId] = la
     }
-    var la = lessonAgg[p.lessonId]
-    if (la == null) {
-        la = {lessonId: p.lessonId, started: 0, done: 0}
-    }
-    la.started = la.started + 1
-    if (p.done == true) {
-        la.done = la.done + 1
-    }
-    lessonAgg[p.lessonId] = la
 }
 
 // Steps: event counts per lesson step.

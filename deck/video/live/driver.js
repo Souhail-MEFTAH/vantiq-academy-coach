@@ -6,7 +6,7 @@
 // (`__demo.run(['ask', 'copilot'])` runs only those scenes, for dry runs):
 // every extension call shows Chrome's "started debugging this browser" bar, which pushes the page down for ~25 s.
 (() => {
-  const A = window.__academy;
+  const A = window.__coach;
   const W = 1745, H = 902, CAP = 80;
   const PKG = 'my.partner';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -45,6 +45,12 @@
   const ff = make('div', { position: 'fixed', left: `${W / 2 - 150}px`, top: '12px', width: '300px', padding: '8px 0', borderRadius: '20px', background: 'rgba(18,50,79,.92)', color: '#F5A623', fontFamily: 'Calibri, "Segoe UI", sans-serif', fontSize: '17px', fontWeight: '700', textAlign: 'center', zIndex: '2147483400', opacity: '0', transition: 'opacity .3s', pointerEvents: 'none' });
   ff.id = 'demo-ff';
   ff.textContent = '⏩  Sped up while the coach thinks';
+
+  // Window capture sends a frame only when the window changes: keep a dot moving to the right of the recorded region.
+  document.getElementById('demo-heartbeat')?.remove();
+  const beat = make('div', { position: 'fixed', left: `${W + 120}px`, top: '200px', width: '6px', height: '6px', borderRadius: '50%', background: '#9aa7b4', pointerEvents: 'none' });
+  beat.id = 'demo-heartbeat';
+  beat.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(40px)' }], { duration: 900, iterations: Infinity, direction: 'alternate' });
 
   const NS = 'http://www.w3.org/2000/svg';
   const cur = make('div', { position: 'fixed', left: '0px', top: '0px', width: '30px', height: '30px', zIndex: '2147483600', pointerEvents: 'none', transitionProperty: 'transform', transitionTimingFunction: 'cubic-bezier(.3,.7,.25,1)', filter: 'drop-shadow(0 2px 3px rgba(0,0,0,.35))' });

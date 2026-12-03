@@ -1,0 +1,111 @@
+id: t1-3-sources
+title: Connect the engine sensors
+minutes: 10
+summary: Create two MQTT sources that receive simulated speed and temperature readings from Vantiq's public MQTT server.
+sources:
+  - vantiq://kr/gettingstarted/context/tutorial.md
+  - vantiq://kr/source/manifest.txt
+requires:
+  developer: true
+reset:
+  - { kind: sources, id: com.vantiq.engines.SpeedSensor }
+  - { kind: sources, id: com.vantiq.engines.TemperatureSensor }
+# The co-pilot may change the tutorial project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
+steps:
+  - id: about
+    title: What a source is
+    text: |
+      A **source** connects Vantiq to an outside system. Here, two MQTT sources subscribe to topics on `public.vantiq.com`, where Vantiq publishes simulated engine readings about once a second.
+
+  - id: open-add-source
+    title: Open Add ▸ Source…
+    anchor: nav.add.source
+    already:
+      resource: { kind: sources, id: com.vantiq.engines.SpeedSensor }
+    text: |
+      Open **{{label:nav.add}}** and choose **{{label:nav.add.source}}**, then click **+ New Source**.
+    verify:
+      - modalClosed: AddArtifactPopupController.js
+      - clicked: dialog.addResource.new
+    demo:
+      - { type: click, target: nav.add.source }
+      - { type: click, target: dialog.addResource.new }
+
+  - id: speed
+    title: Create SpeedSensor
+    anchor: sourcePane.name
+    text: |
+      In the new source pane:
+      1. **Source Name:** `SpeedSensor`
+      2. **Package:** `com.vantiq.engines`
+      3. **Source Type:** *MQTT*
+      4. On the **{{label:dialog.serverUri.value}}** tab, add `tcp://public.vantiq.com:1883`
+      5. On the **{{label:dialog.topic.value}}** tab, add `com.vantiq.mqtt.enginespeed`
+
+      Then **{{label:pane.save}}** the source.
+    verify:
+      - resource:
+          kind: sources
+          id: com.vantiq.engines.SpeedSensor
+          expect:
+            type: MQTT
+            config: { matches: ["public\\.vantiq\\.com:1883", "com\\.vantiq\\.mqtt\\.enginespeed"] }
+    demo:
+      - { type: fill, target: sourcePane.name, value: SpeedSensor }
+      - { type: fill, target: sourcePane.package, value: com.vantiq.engines }
+      - { type: fill, target: sourcePane.type, value: MQTT }
+      - { type: click, target: sourcePane.addServerUri }
+      - { type: fill, target: dialog.serverUri.value, value: "tcp://public.vantiq.com:1883" }
+      - { type: click, target: dialog.serverUri.ok }
+      - { type: click, target: sourcePane.addTopic }
+      - { type: fill, target: dialog.topic.value, value: com.vantiq.mqtt.enginespeed }
+      - { type: click, target: dialog.topic.ok }
+      - { type: click, target: pane.save }
+    hints:
+      - The Server URI and Topic each have their own tab in the source pane, with a + button to add an entry.
+      - "If the check doesn't pass, compare the URI and topic character by character: tcp://public.vantiq.com:1883 and com.vantiq.mqtt.enginespeed."
+
+  - id: test-receipt
+    title: See the data arrive
+    anchor: sourcePane.testReceipt
+    text: |
+      With **SpeedSensor** open, click **{{label:sourcePane.testReceipt}}** in the source pane's toolbar. The pane switches to show messages as they arrive, about one per second, each a JSON object with `systemId` and `speed`.
+
+      Seeing data here proves the connection works before you write any logic.
+    demo:
+      - { type: openResource, resource: sources, id: com.vantiq.engines.SpeedSensor }
+      - { type: click, target: sourcePane.testReceipt }
+    hints:
+      - "No messages after ten seconds? Check the topic in the source, and that the source is active. Some networks block port 1883: ask your administrator."
+
+  - id: temperature
+    title: Create TemperatureSensor
+    anchor: nav.add.source
+    text: |
+      Create a second source the same way:
+      1. **Source Name:** `TemperatureSensor`, **Package:** `com.vantiq.engines`, **Source Type:** *MQTT*
+      2. **Server URI:** `tcp://public.vantiq.com:1883`
+      3. **Topic:** `com.vantiq.mqtt.enginetemp`
+
+      Then **{{label:pane.save}}** it.
+    verify:
+      - resource:
+          kind: sources
+          id: com.vantiq.engines.TemperatureSensor
+          expect:
+            type: MQTT
+            config: { matches: ["public\\.vantiq\\.com:1883", "com\\.vantiq\\.mqtt\\.enginetemp"] }
+    demo:
+      - { type: click, target: nav.add.source }
+      - { type: click, target: dialog.addResource.new }
+      - { type: fill, target: sourcePane.name, value: TemperatureSensor }
+      - { type: fill, target: sourcePane.package, value: com.vantiq.engines }
+      - { type: fill, target: sourcePane.type, value: MQTT }
+      - { type: click, target: sourcePane.addServerUri }
+      - { type: fill, target: dialog.serverUri.value, value: "tcp://public.vantiq.com:1883" }
+      - { type: click, target: dialog.serverUri.ok }
+      - { type: click, target: sourcePane.addTopic }
+      - { type: fill, target: dialog.topic.value, value: com.vantiq.mqtt.enginetemp }
+      - { type: click, target: dialog.topic.ok }
+      - { type: click, target: pane.save }

@@ -1,50 +1,93 @@
-# Vantiq Academy Coach: authoring guide
+# Vantiq Coach: authoring guide
 
-How to write lessons, point them at IDE controls, check the learner's work, and test the result. Lessons are data (YAML) compiled into the coach page; no lesson code runs on the server.
+How to write labs, point them at IDE controls, check the learner's work, and test the result. Labs are data (YAML) compiled into the coach page; nothing of them runs on the server.
+
+A **course** holds **labs**. A lab is what the learner starts: a training video or two, then hands-on **sections** made of **steps**. The panel shows it as one thing, with the finished and the coming sections folded up around the current one. In the code a section is a `Lesson`. [CURRICULUM.md](CURRICULUM.md) maps Vantiq's courses to labs.
 
 ## Where things live
 
 | Path | What |
 |---|---|
-| `content/tracks.yaml` | Tracks: an ordered list of lesson ids under a title |
-| `content/lessons/<track>/*.yaml` | One lesson per file |
+| `content/courses.yaml` | The home screen: courses, each with its labs in order |
+| `content/labs/<lab>/lab.yaml` | A lab: title, summary, videos, order of its sections, shared project |
+| `content/labs/<lab>/<section id>.yaml` | One section per file |
+| `content/labs/<lab>/solution.json` | The finished state of each section, generated (see *Solutions*) |
 | `content/ui-map/ide.yaml` | The UI map: named anchors for IDE controls |
 | `shell/` | The coach page (TypeScript). `npm run build` compiles content and code into `dist/coach.html` |
 
-Workflow: edit YAML, run `npm run build` (it validates every lesson against the UI map and stops on errors), run `npx tsc -p tsconfig.json` if you touched code, deploy with `node tools/deploy.mjs doc public/academy/coach/index.html dist/coach.html text/html` (or re-run `tools/install.mjs`), reload the coach page.
+Workflow: edit YAML, run `npm run build` (it validates every section against the UI map and stops on errors), run `npx tsc -p tsconfig.json` if you touched code, deploy with `node tools/deploy.mjs doc public/coach/index.html dist/coach.html text/html` (or re-run `tools/install.mjs`), reload the coach page.
 
-## Record a lesson first
+## Adding a lab
 
-The fastest start is the recorder. Open the coach page with `?author=1` added to its URL (for example `…/academy/coach/index.html?author=1`), click **Record** in the *Lesson recorder* card, do the task in the IDE the way a learner should, and click **Stop**.
+1. Make a folder `content/labs/<lab>/` with a `lab.yaml`:
+
+   ```yaml
+   title: Build a real-time engine monitor
+   summary: One or two sentences for the lab's card.
+   videos:                              # optional; watched before the hands-on part
+     - vimeo: 1234475151                # the number in the player's address on the course page
+       title: The parts of a Vantiq application
+       seconds: 346
+       uri: vantiq://kr/gettingstarted/context/…   # its transcript, so the AI coach can answer questions about it
+       text: |
+         What to look out for, as it matters in this lab.
+   project: { name: EngineMonitorProject, package: com.vantiq.engines }   # only for a lab in a shared project
+   links:                               # labs of this lesson that only the course portal has
+     - { title: "Lab 5.5: Agents and Skills", url: https://community.vantiq.com/courses/… }
+   sections:                            # in order; each is <id>.yaml in this folder
+     - t1-1-import-project
+   ```
+
+2. Write each section (next chapter), and list its id under `sections`. A section takes 5 to 20 minutes.
+3. Add the lab's folder name to a course in `content/courses.yaml`. New course: an entry with `id`, `title` and `labs`.
+4. If sections create resources, list them under `reset`. If co-pilot should be able to fix resources outside `${learnerPkg}`, list their names under `writes`.
+5. Build, check, deploy, walk it.
+
+**A video lesson** is a lab without `sections`: its videos are all of it, and it needs no `summary`.
+
+**Unlisted videos** play only with a code. Write `vimeo: "1226084149/207b25e728"` (number/code, as in the player's address after `h=`). The page can be read by anyone, so the build keeps codes out of it: they go to `dist/video-codes.json`, which the installer uploads as the document `coach/video-codes.json`. Only signed-in users of the namespace can read that. The build stops if a code would end up in the page. After adding one: `node tools/deploy.mjs doc coach/video-codes.json dist/video-codes.json application/json`.
+
+**Videos** play from Vimeo, large, over the IDE. The step ticks itself when the video ends or the learner clicks **I've watched it**; **Skip the video** is always there, and a lab counts as done without it. Closing the player keeps the place. Use Vantiq's own recordings: open the lecture on the course portal and take the number from the player's address (`player.vimeo.com/video/<number>`); `https://vimeo.com/api/oembed.json?url=https://vimeo.com/<number>` gives its `duration`, and an error when embedding is not allowed. Watch it once inside the coach page: a video restricted to the course site does not play here.
+
+**Referring to another section**: write `{{section:t1-5-clean-model}}`. The build turns it into "section 5", so texts stay right when sections move. Never type a section number.
+
+**Ids are for good.** Section and step ids are the keys of learners' progress and of the cohort report. Folder names of labs are too, for their videos. Change titles freely.
+
+**A shared `project`** is one the whole namespace works in. Several labs may name the same one (the Foundations labs do): their sections then build on each other in course order, across labs. The coach then checks, before each section, that it exists, is open in the IDE, and has the earlier sections' work. "Start this lab over" in its first section removes it. "Reset all labs" offers to remove each of them. The package needs at least three parts and cannot be the coach's own.
+
+## Record a section first
+
+The fastest start is the recorder. Open the coach page with `?author=1` added to its URL (for example `…/coach/index.html?author=1`), click **Record** in the *Lab recorder* card, do the task in the IDE the way a learner should, and click **Stop**.
 
 - Every click becomes a step. Its check comes from what the IDE did next: a menu opened (`menuOpen`), a dialog opened or closed (`modalOpen`/`modalClosed`), a pane opened (`paneOpen`). With none of those, the check is `clicked`.
 - Field changes in one dialog, plus the click that closes it, become one "Fill in the dialog" step with `fill` demo actions. Your learner package in a value becomes `${learnerPkg}`. Password and secret fields are never captured.
 - Controls the UI map already knows use their anchor. For others, the recorder proposes a new anchor from the same text-free handles the locator uses (a stable id, `vn-click`, `ng-click` or `ng-model`, scoped to the dialog or the active pane), and checks it finds exactly the control you clicked. Anything it could not verify, or that needs a structural selector or a canvas node, is marked `# CHECK`.
-- **Copy YAML** gives you the new anchors (already indented to paste under `anchors:` in `content/ui-map/ide.yaml`) and a lesson skeleton.
+- **Copy YAML** gives you the new anchors (already indented to paste under `anchors:` in `content/ui-map/ide.yaml`) and a section skeleton.
 
 Then write the real text, hints and title, add a server `resource` check as the last step, and build. The recorder gets the mechanics right; the teaching is still yours.
 
-## A lesson
+## A section
 
 ```yaml
 id: t1-p-schema-type                 # unique, also the progress key
-title: Create your first schema type
-track: track1
+title: Create your first schema type   # no number: its place in the lab gives it one
 minutes: 8
-summary: One or two sentences shown on the lesson card.
-sources:                             # KB documents the lesson is based on (for authors and the coach)
+summary: One or two sentences, shown as a tooltip in the list of sections.
+sources:                             # KB documents the section is based on (for authors and the coach)
   - vantiq://kr/lab/context/_143_FounLabStartCheck.md
 requires:
   project: true                      # a project must be open
   developer: true                    # the learner needs Developer rights
-reset:                               # what "Reset lesson" deletes (only these, only if they exist)
+reset:                               # what "Reset section" and "Reset all labs" delete (only these, only if they exist)
   - kind: types
     id: ${learnerPkg}.DogSchema
-writes: ["com.vantiq.engines.*"]     # extra names co-pilot may change in this lesson (always: ${learnerPkg}.*)
+writes: ["com.vantiq.engines.*"]     # extra names co-pilot may change in this section (always: ${learnerPkg}.*)
+coachNote: |                         # facts the AI coach should know during this section (e.g. an error that is expected)
+  The error on RetrieveSpeed goes away once {{section:t1-6a-speed-handler}} is saved.
 steps:
   - id: fill-type
     title: Name it and create it
-    anchor: dialog.newType.name      # the control spotlighted when the step starts
+    anchor: dialog.newType.name      # the control spotlighted during the step; a list = the first one on screen
     text: |
       Fill in the dialog, then click **{{label:dialog.newType.create}}**.
     verify:                          # all must hold; the step then ticks itself
@@ -65,9 +108,12 @@ Rules of thumb:
 
 - One action per step, phrased the way the IDE labels it. Never type a button or menu name: write `**{{label:<anchor>}}**`, so the text shows what the learner's IDE shows (the IDE is translated into Japanese and Chinese, and only partly: some labels stay English). A typed "**Create**" tells a Japanese learner to click a button that reads 作成.
 - Give every step that changes something a `verify`. A step without one waits for **Next**.
-- Prefer a server check (`resource`) as the last step of a lesson: it proves the work was saved, whatever route the learner took.
+- Prefer a server check (`resource`) as the last step of a section: it proves the work was saved, whatever route the learner took.
 - Name learner resources with `${learnerPkg}` (`my.<username>`), so a whole cohort can share a namespace.
 - Make `demo` match what a person would do: real clicks and typing on visible controls. If a step can't be demonstrated reliably (drag and drop, canvas drawing), leave `demo` out; Show me then highlights the anchor.
+- When nothing the step points at is on screen (after a reload, say), **Show me where** opens the resource the step works on: the one in its own `demo` or checks (`handler`, `active`, `saved`), else the nearest one before it in the section. Make sure an early step of every section names one.
+- For a step that drops a task on an event handler, list as `anchor` the task under its final name, the task under its default name, the palette entry, and the task to drop it on. The highlight then follows the work.
+- Walk the section by hand in a test namespace before learners do. The regression test proves the checks and the solution, not that the text names the right control or that a step waits for all it asks for.
 
 ### Text placeholders
 
@@ -75,25 +121,37 @@ Rules of thumb:
 |---|---|
 | `{{label:<anchor>}}` | The control's visible label in the learner's IDE (falls back to the UI map's English `label`) |
 | `${learnerPkg}` | The learner's package, `my.<username>` |
+| `${userId}` | The learner's own user id (a UUID), for example in an MQTT topic |
+| `{{section:<id>}}` | "section 5": the number of another section of the same lab |
 | `{{ns}}`, `{{user}}` | The current namespace and user name |
 
 Text is Markdown-lite: `**bold**`, `*italic*`, `` `code` ``, numbered and bulleted lists, links.
 
 ### Conditions (`verify` and `when`)
 
-Conditions describe a state, not an event. They are re-checked every 400 ms. `when` skips the step unless it holds when the step is reached (for example, skip "Open a project" when one is open).
+Conditions describe a state, not an event. They are re-checked every 400 ms.
+
+**Only what the learner does moves them on.** When the conditions come to hold while the learner is on the step, it ticks and the next one opens. When they hold already as the step is reached (an earlier run, a colleague, a pane that happens to be open), the step stays on screen as *Already done*, with its text, until the learner presses **Next**.
+
+- `already: <condition>` marks a step as done on arrival when `verify` cannot tell. Example: "Open Projects ▸ Import…" when the project exists and importing again would overwrite it.
+- `when: <condition>` is for steps that do not apply: unless it holds as the step is reached, the step is passed over without a word (the IDE's reload question, when the IDE did not ask). **Never use it for "this is done already"**: the learner would lose the step and never learn it.
 
 | Condition | Holds when |
 |---|---|
 | `menuOpen: <anchor>` | That navbar menu is open |
 | `modalOpen: <template>` / `modalClosed: <template>` | A dialog whose template comment is this (e.g. `AddTypePopupController.js`) is open / not open |
 | `anchorVisible: <anchor>` | The control is on screen |
-| `projectOpen: true\|false` | A project is open |
+| `projectOpen: true\|false\|<name>` | A project is open / none is / this one is |
+| `active: <kind>/<id>` | The pane in front shows this resource (`services/com.acme.Orders`, `clients/…`, `designmodels/…`) |
+| `saved: <kind>/<id>` | No open pane has unsaved changes to this resource |
+| `handler: {id, expect}` | The visual event handler as it is in the editor right now, saved or not (see below) |
 | `paneOpen: <text>` | A pane's title contains this text (use a resource name, never a label) |
 | `treeHas: <text>` | Project Contents lists an entry containing this text |
 | `namespace: <ns>` | The IDE is in this namespace |
+| `watched: <vimeo id>` | The learner watched this video since the step started (the video steps use it) |
 | `clicked: <anchor>` | The learner clicked this control since the step started |
 | `resource: {kind, id, expect}` | A REST check of a saved resource, run with the learner's session (see below) |
+| `records: {type, min}` | The type holds at least this many records |
 | `not: <condition>` | The condition does not hold |
 | `any: [<conditions>]` | At least one holds |
 
@@ -119,7 +177,25 @@ Conditions describe a state, not an event. They are re-checked every 400 ms. `wh
       "contents.objects[label=DataWarehouse]": "!"
 ```
 
+`handler` checks tick a canvas step the moment the task is right, before the learner saves. `expect` paths start at `tasks.<name>` (`pattern`, `configuration.<property>`, `configuration.childStreams`) or `contexts.<name>`:
+
+```yaml
+- handler:
+    id: com.vantiq.engines.EngineMonitor.SensorReading0
+    expect:
+      tasks.SaveSpeed.pattern: AccumulateState
+      tasks.SaveSpeed.configuration.childStreams: { contains: PublishSpeed }
+      tasks.Analytics: "!"
+```
+
+Still end the section with a `saved` and a `resource` check. Check what must be true, not the only way to do it: a filter may be stored as a Visual Filter or as a VAIL condition.
+
 `node tools/check-lessons.mjs [lessonIds]` runs every `resource` check against the namespace and shows which ones the current state satisfies. Use it to confirm a check passes on a finished example and fails on the starting state.
+
+Two more fields of a step:
+
+- `file: { name, rows }` offers the rows as a JSON file to save, for a step that imports data.
+- `outcome: false` says that the step checks something passing (switch the sources off, then on again). It then does not count when the coach looks at whether the section's work is there.
 
 ### Demo actions
 
@@ -129,13 +205,30 @@ Conditions describe a state, not an event. They are re-checked every 400 ms. `wh
 | `callout` | `text` | same |
 | `click` | `target` | highlighted only |
 | `fill` | `target`, `value` | highlighted, with "Type: value" |
+| any | `optional: true`: skip it when its target is not on screen (Save when nothing changed) | |
+| any | `wait: <seconds>`: how long the target may take to appear (the next live event), at most 30 | |
 | `openResource` | `resource` (types, services, procedures, clients, sources, designmodels, collaborationtypes), `id` | not run |
+
+A group runs only while its condition holds, so Show me can carry on from half-done work:
+
+```yaml
+demo:
+  - when: { anchorVisible: "veh.task:Analytics" }
+    do:
+      - { type: click, target: "veh.task:Analytics" }
+      - { type: click, target: veh.delete }
+  - { type: click, target: pane.save, optional: true }
+```
+
+`openResource` refuses a Design Model that is not in the open project: the IDE would show an empty canvas whose Save button can overwrite the real one.
+
+On a canvas and in a widget palette the spotlight is a ring only; elsewhere it dims the rest of the IDE. It hides while a dialog or right-click menu covers its target.
 
 Clicking `pane.save` waits until the save finishes. Acting on a pane while its save is in flight edits a stale copy.
 
 ## The UI map
 
-An anchor is a stable name for one IDE control. Lessons, demos and the AI coach refer to controls only through anchors.
+An anchor is a stable name for one IDE control. Sections, demos and the AI coach refer to controls only through anchors.
 
 ```yaml
 nav.add:
@@ -173,23 +266,29 @@ Finding a handle for a new control: open the IDE's public templates (`/ui/ide/te
 
 `node tools/drift.mjs [https://server]` checks every anchor against a server's IDE build and exits 1 when a required one is missing. Run it for each new Vantiq release and before installing on another server.
 
+## Solutions
+
+A lab with a shared `project` can give its sections a **solution**: the writes that bring the project to the section's finished state. With one, learners get **Finish this section for me**, **Start this section over** and **Catch me up** when an earlier section's work is missing or broken (the coach compares the saved resources with every earlier section's `resource` checks). The build insists on one for every section of such a lab that checks saved resources.
+
+**Start this section over** is the same data read backwards: every resource that the section or a later one touches goes back to what the sections before it make of it (`startOf` and `setBack` in `engine/solutions.ts`). So a section's `ops` must name everything the section changes, and the first section must `create` the complete starting definitions.
+
+`content/labs/engine-monitor/solution.json` is generated, never edited by hand: `node tools/tutorial.mjs build <starterDir> <finishedDir>` derives it from Vantiq's published starter and finished projects. Each section has a `summary`, the resource to `open` afterwards and a list of `ops` (`create`, `put`, `merge`, `unset`, `removeNodes`, `resave`, and `kind: records` with `rows`; see `shell/src/types.ts`). Ops are idempotent and change only what the section is about.
+
+`node tools/tutorial.mjs test [project]` proves it on a renamed copy (package `com.vantiq.goldentest`, project `GoldenTestProject`) in the namespace of `VANTIQ_INSTALL_TOKEN`, in about five minutes: every section fails before its solution and passes after it, applying twice changes nothing, every section can be set back to exactly where it started and done again, everything compiles, live data flows, and the broken states learners have really ended up in are noticed and repaired. It removes the copy afterwards. Run it after changing a tutorial section's checks, its solution or `engine/solutions.ts`, and for each new Vantiq release. Do not run it while someone has the IDE open in that namespace: the IDE asks whether to switch to the project that changed.
+
 ## Testing
 
-- `npm run build`: content validation (unknown anchors, conditions, actions, duplicate ids, track references).
+- `npm run build`: content validation (unknown anchors, conditions, actions, duplicate ids, labs, sections, videos).
 - `node tools/check-lessons.mjs`: server checks against the namespace.
 - `node tools/drift.mjs`: anchors against the IDE build.
-- Walk the lesson in the coach page in both modes: Guide (every highlight lands) and Show me (every demo runs). Then do it wrong on purpose, and check that the final verification stays pending.
+- Walk the section in the coach page in both modes: Guide (every highlight lands) and Show me (every demo runs). Then do it wrong on purpose, and check that the final verification stays pending.
 - Walk it once more with `?locale=ja` on the coach page URL: the framed IDE opens in Japanese for that tab only (nobody's settings change). Anchors never use text, so they should all still resolve; check that the step text shows the IDE's own labels.
+- `node tools/test-engine.mjs`: when a step ticks, waits or is passed over (run it after changing `shell/src/engine/lesson.ts` or `verify.ts`).
+- `node tools/test-labs.mjs`: which section Start, Resume and Continue go to (run it after changing `shell/src/engine/labs.ts`).
+- `node tools/test-placement.mjs`: where callouts go, so they never cover a control (run it after changing `shell/src/bridge/placement.ts`).
 - `node tools/test-policy.mjs`: co-pilot rules, in the browser and on the server (run it after changing either).
 - `node tools/verify.mjs evals [ids]`: the AI coach's golden questions and red-team cases (`evals/questions.yaml`, `evals/injection.yaml`). These call the model and cost money; run single cases while iterating.
 
 ## Finding the hard steps
 
-Once learners use a lesson, `node tools/report.mjs` (or `--url … --namespace …` for another installation) lists the steps where they get stuck: skipped, asked the coach about, needed hints or Show me, or took long. Typical fixes: split a step that asks for two things, add a hint that names the exact control, point `anchor` at the control the learner actually needs first, or add a `when` so a step that does not apply is skipped automatically. Step ids are the join key between lessons and the report, so keep a step's `id` when you reword it, and give a step a new id when its meaning changes.
-
-## Adding a lesson to a track
-
-1. Write `content/lessons/<track>/<id>.yaml`.
-2. Add its id to the track in `content/tracks.yaml`.
-3. If it creates resources, list them under `reset`. If co-pilot should be able to fix resources outside `${learnerPkg}`, list their names under `writes`.
-4. Build, check, deploy, walk it.
+Once learners use a section, `node tools/report.mjs` (or `--url … --namespace …` for another installation) lists the steps where they get stuck: skipped, asked the coach about, needed hints or Show me, or took long. Typical fixes: split a step that asks for two things, add a hint that names the exact control, point `anchor` at the control the learner actually needs first, or add a `when` so a step that does not apply is skipped automatically. Step ids are the join key between sections and the report, so keep a step's `id` when you reword it, and give a step a new id when its meaning changes.

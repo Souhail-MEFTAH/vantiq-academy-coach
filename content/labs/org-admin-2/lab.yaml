@@ -1,0 +1,16 @@
+title: "Grafana"
+videos:
+  - vimeo: "1235617218/138c5320d3"
+    title: "Grafana"
+    seconds: 129
+    uri: "vantiq://kr/administration/context/140_OrgAdmin_L2_2.1_Grafana.txt"
+  - vimeo: "1235617215/07fec34a95"
+    title: "Grafana for Namespaces"
+    seconds: 318
+    uri: "vantiq://kr/administration/context/140_OrgAdmin_L2_2.2_NSGrafana.txt"
+  - vimeo: "1235617217/48e501d5f1"
+    title: "Grafana for Organizations"
+    seconds: 166
+    uri: "vantiq://kr/administration/context/140_OrgAdmin_L2_2.3_OrgGrafana.txt"
+links:
+  - { title: "Lab 2.2: Grafana for Namespaces", url: "https://community.vantiq.com/courses/organization-namespace-administration/" }

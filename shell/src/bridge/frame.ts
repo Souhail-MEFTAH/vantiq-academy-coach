@@ -8,6 +8,7 @@ export type FrameState = 'loading' | 'login' | 'ready' | 'unreachable';
 export interface Session {
   namespace: string;
   user: string; // preferred username, for display and learner package names
+  userId: string; // the platform's own id of the user, e.g. in MQTT topics of training data
   developer: boolean; // may create resources in the current namespace
 }
 
@@ -148,11 +149,35 @@ export class IdeFrame {
     if (!root || !c || !c.access_token) return null;
     const ns = this.namespace();
     const developer = !!(c.hasDevInOrgProfile || c.hasNamespaceAdminProfile || c.hasOrgAdminProfile);
-    return { namespace: ns, user: c.preferred_username || c.username || '', developer };
+    return { namespace: ns, user: c.preferred_username || c.username || '', userId: c.username || '', developer };
   }
 
   reload(): void {
     this.el.src = this.el.getAttribute('data-src') || this.el.src;
+  }
+
+  /** The IDE's own "Leave site?" also asks when only the view of a Design Model changed; callers have checked for real edits. */
+  private dropLeavePrompt(): void {
+    try {
+      if (this.win) this.win.onbeforeunload = null;
+    } catch {
+      /* the frame is on a sign-in page */
+    }
+  }
+
+  /**
+   * Load the IDE afresh in this namespace and project (the IDE's own deep link). Used instead of the IDE's project menu:
+   * switching there while the old project is still saving leaves the IDE unable to save the new one, and panes keep
+   * showing what they held before. Anything unsaved is lost, so callers check first.
+   */
+  open(namespace: string, project?: string): void {
+    const u = new URL(this.el.getAttribute('data-src') || this.el.src, location.origin);
+    u.searchParams.set('targetNS', namespace);
+    if (project) u.searchParams.set('targetProject', project);
+    this.last = 'loading';
+    for (const fn of this.listeners) fn('loading');
+    this.dropLeavePrompt();
+    this.el.src = u.pathname + u.search;
   }
 
   private compute(): FrameState {

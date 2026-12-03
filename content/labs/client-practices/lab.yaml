@@ -1,0 +1,10 @@
+title: "Client Developer Best Practices"
+videos:
+  - vimeo: "1226084380/ec95ea8851"
+    title: "Naming Conventions"
+    seconds: 149
+    uri: "vantiq://kr/client/context/142_ClientDevBest_L1_1.1_Conventions.txt"
+  - vimeo: "1226084381/1858fd51d4"
+    title: "Coding Standards"
+    seconds: 332
+    uri: "vantiq://kr/client/context/142_ClientDevBest_L1_1.2_CodingStandards.txt"

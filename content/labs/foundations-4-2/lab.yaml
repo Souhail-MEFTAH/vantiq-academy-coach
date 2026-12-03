@@ -1,0 +1,10 @@
+title: "Lab: Detect failing pumps and add their location"
+summary: Store where each pump stands, write two VAIL procedures that look up its address, and publish an event for every failing pump.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+sections:
+  - f42-details
+  - f42-geo
+  - f42-detect
+  - f42-address
+  - f42-failure

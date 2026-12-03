@@ -1,0 +1,97 @@
+id: f21-schemas
+title: Give the readings a shape
+minutes: 12
+summary: See live readings arrive, and turn one of each into a schema type.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: data
+    title: Start the training data
+    text: |
+      Vantiq's training data generator plays the part of ten sensors on five pumps. Open the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) in a new tab, paste your user ID and submit it:
+
+      `${userId}`
+
+      It sends for **one hour**. Submit the ID again whenever the events stop.
+
+  - id: receipt
+    title: See the readings arrive
+    anchor: sourcePane.testReceipt
+    text: |
+      Open **TempSensorSource** and click **{{label:sourcePane.testReceipt}}** at the top left of its pane. Readings appear as blue lines. Click one to see its JSON: a `SensorId`, a `Temp` and a `Time`.
+    demo:
+      - { type: openResource, resource: sources, id: com.vantiq.pumps.TempSensorSource }
+      - { type: click, target: sourcePane.testReceipt }
+    hints:
+      - "Nothing after half a minute? Submit your ID to the generator again, and compare the topic with your ID."
+
+  - id: temp-type
+    title: Create TempReading from a reading
+    anchor: [dialog.typeFromEvent.save, sourcePane.createType, sourcePane.reading, sourcePane.testReceipt]
+    text: |
+      With a reading open, click **{{label:sourcePane.createType}}** above it. Replace the suggested name by `TempReading`, enter the package `com.vantiq.pumps`, keep the role *schema*, and save.
+
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.TempReading, expect: { role: schema, properties.SensorId: "*", properties.Temp: "*" } }
+
+    demo:
+      - { type: openResource, resource: sources, id: com.vantiq.pumps.TempSensorSource }
+      - { when: { anchorVisible: sourcePane.testReceipt }, do: [{ type: click, target: sourcePane.testReceipt }] }
+      - { when: { not: { anchorVisible: sourcePane.createType } }, do: [{ type: click, target: sourcePane.reading, wait: 25 }] }
+      - { type: click, target: sourcePane.createType }
+      - { type: fill, target: dialog.typeFromEvent.name, value: TempReading }
+      - { type: fill, target: dialog.typeFromEvent.package, value: com.vantiq.pumps }
+      - { type: click, target: dialog.typeFromEvent.save }
+  - id: rpms-type
+    title: Create RPMSReading the same way
+    anchor: [dialog.typeFromEvent.save, sourcePane.createType, sourcePane.reading, sourcePane.testReceipt]
+    text: |
+      Open **RPMSSensorSource**, test its data receipt, and create the schema type `RPMSReading` in package `com.vantiq.pumps` from one of its readings (`SensorId`, `RPMS`, `Time`).
+
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.RPMSReading, expect: { role: schema, properties.SensorId: "*", properties.RPMS: "*" } }
+
+    demo:
+      - { type: openResource, resource: sources, id: com.vantiq.pumps.RPMSSensorSource }
+      - { when: { anchorVisible: sourcePane.testReceipt }, do: [{ type: click, target: sourcePane.testReceipt }] }
+      - { when: { not: { anchorVisible: sourcePane.createType } }, do: [{ type: click, target: sourcePane.reading, wait: 25 }] }
+      - { type: click, target: sourcePane.createType }
+      - { type: fill, target: dialog.typeFromEvent.name, value: RPMSReading }
+      - { type: fill, target: dialog.typeFromEvent.package, value: com.vantiq.pumps }
+      - { type: click, target: dialog.typeFromEvent.save }
+  - id: temp-message-type
+    title: Tell TempSensorSource what it receives
+    anchor: [sourcePane.messageType, sourcePane.propertiesTab]
+    text: |
+      Open **TempSensorSource** from **{{label:dock.projectContents}}**. On the **{{label:sourcePane.propertiesTab}}** tab, set **{{label:sourcePane.messageType}}** to `com.vantiq.pumps.TempReading` and save.
+
+      From now on the rest of the IDE knows which properties these events have.
+    verify:
+      - resource: { kind: sources, id: com.vantiq.pumps.TempSensorSource, expect: { messageType: com.vantiq.pumps.TempReading } }
+    demo:
+      - { type: openResource, resource: sources, id: com.vantiq.pumps.TempSensorSource }
+      - { type: fill, target: sourcePane.messageType, value: com.vantiq.pumps.TempReading }
+      - { type: click, target: pane.save }
+    hints:
+      - The source pane still shows the readings? Go back with the arrow at its top left.
+
+  - id: rpms-message-type
+    title: And RPMSSensorSource
+    anchor: [sourcePane.messageType, sourcePane.propertiesTab]
+    text: |
+      Do the same for **RPMSSensorSource** with `com.vantiq.pumps.RPMSReading`.
+    verify:
+      - resource: { kind: sources, id: com.vantiq.pumps.RPMSSensorSource, expect: { messageType: com.vantiq.pumps.RPMSReading } }
+    demo:
+      - { type: openResource, resource: sources, id: com.vantiq.pumps.RPMSSensorSource }
+      - { type: fill, target: sourcePane.messageType, value: com.vantiq.pumps.RPMSReading }
+      - { type: click, target: pane.save }
+    hints:
+      - The source pane still shows the readings? Go back with the arrow at its top left.

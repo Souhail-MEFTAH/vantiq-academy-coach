@@ -1,0 +1,79 @@
+id: f23-sensors
+title: Store which sensor is on which pump
+minutes: 10
+summary: Create a standard type and import its ten records.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: type
+    title: Create the Sensors type
+    anchor: [dialog.newType.name, dialog.addResource.new, nav.add.type]
+    text: |
+      A reading only says which sensor sent it. To find the pump, you need reference data that is stored: a **standard** type.
+
+      Open **{{label:nav.add}} ▸ {{label:nav.add.type}}**, click **+ New Type**, and create `Sensors` in package `com.vantiq.pumps` with role **standard**.
+    verify:
+      - any:
+          - paneOpen: "com.vantiq.pumps.Sensors"
+          - resource: { kind: types, id: com.vantiq.pumps.Sensors }
+    demo:
+      - { type: click, target: nav.add.type }
+      - { type: click, target: dialog.addResource.new }
+      - { type: fill, target: dialog.newType.name, value: Sensors }
+      - { type: fill, target: dialog.newType.package, value: com.vantiq.pumps }
+      - { type: fill, target: dialog.newType.role, value: standard }
+      - { type: click, target: dialog.newType.create }
+
+  - id: properties
+    title: Add its two properties
+    anchor: [dialog.property.name, typePane.addProperty]
+    text: |
+      On the **{{label:typePane.propertiesTab}}** tab add two properties, both *String*: `PumpId` and `SensorId`. Then **{{label:pane.save}}** the type: it has to be saved before you can import records.
+    demo:
+      - { type: openResource, resource: types, id: com.vantiq.pumps.Sensors }
+      - { type: click, target: typePane.propertiesTab }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: PumpId }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: SensorId }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: pane.save }
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.Sensors, expect: { role: standard, properties.PumpId.type: String, properties.SensorId.type: String } }
+
+  - id: import
+    title: Import the ten records
+    anchor: [dialog.import.type, nav.projects.import]
+    file:
+      name: com.vantiq.pumps.Sensors.json
+      rows:
+        - { PumpId: Pump1, SensorId: tempSensor1 }
+        - { PumpId: Pump1, SensorId: rpmsSensor1 }
+        - { PumpId: Pump2, SensorId: tempSensor2 }
+        - { PumpId: Pump2, SensorId: rpmsSensor2 }
+        - { PumpId: Pump3, SensorId: tempSensor3 }
+        - { PumpId: Pump3, SensorId: rpmsSensor3 }
+        - { PumpId: Pump4, SensorId: tempSensor4 }
+        - { PumpId: Pump4, SensorId: rpmsSensor4 }
+        - { PumpId: Pump5, SensorId: tempSensor5 }
+        - { PumpId: Pump5, SensorId: rpmsSensor5 }
+    text: |
+      1. Save the data file below. Its name has to stay `com.vantiq.pumps.Sensors.json`: the import reads the type from it.
+      2. Open **{{label:nav.projects}} ▸ {{label:nav.projects.import}}**, choose import type *Data*, and drag the file in.
+      3. Check that ten records are listed, and import them.
+
+      In the type's pane, **Show All Records** lists them.
+    verify:
+      - records: { type: com.vantiq.pumps.Sensors, min: 10 }
+    demo:
+      - { type: click, target: nav.projects.import }
+    hints:
+      - "If your browser saved the file as \"… (1).json\", rename it first."

@@ -1,0 +1,14 @@
+title: "Extension Sources & Camel Assemblies"
+videos:
+  - vimeo: "1233902619"
+    title: "Extension Sources"
+    seconds: 296
+    uri: "vantiq://kr/source/context/145_Integration_L3_3.1_ExtensionSources.txt"
+  - vimeo: "1229015210/09ba9c8e56"
+    title: "Camel Assemblies"
+    seconds: 288
+    uri: "vantiq://kr/source/context/139_Integration_L2_2.1_AssemblyCatalog.txt"
+  - vimeo: "1230547272/4b139c67bc"
+    title: "Using a Camel Assembly (Demonstration)"
+    seconds: 148
+    uri: "vantiq://kr/source/context/139_Integration_L2_2.2_ACDemo.txt"

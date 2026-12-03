@@ -1,0 +1,16 @@
+title: "AI Activity Patterns"
+videos:
+  - vimeo: "1226084944/fd0d89f0c6"
+    title: "SubmitPrompt"
+    seconds: 231
+    uri: "vantiq://kr/ai/context/144_AI_VEH_L1_1.1_SubmitPrompt.txt"
+  - vimeo: "1226084945/c2d1fdad0d"
+    title: "AnswerQuestion"
+    seconds: 152
+    uri: "vantiq://kr/ai/context/144_AI_VEH_L1_1.2_AnswerQuestion.txt"
+  - vimeo: "1226084971/68e378eeff"
+    title: "GenAIFlow"
+    seconds: 157
+    uri: "vantiq://kr/ai/context/144_AI_VEH_L1_1.3_GenAIFlow.txt"
+links:
+  - { title: "Lab 1.2: Build Your Own RAG Application", url: "https://community.vantiq.com/courses/visual-event-handler-ai-features/" }

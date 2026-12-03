@@ -1,0 +1,17 @@
+title: "GenAI Builder Basics"
+videos:
+  - vimeo: "1230543382/c254f0ca2b"
+    title: "GenAI Builder"
+    seconds: 210
+  - vimeo: "1230543383/e8a6398b18"
+    title: "GenAI Resource Components"
+    seconds: 272
+    uri: "vantiq://kr/ai/context/143_GAB_L1_1.2_GenAIResource.txt"
+  - vimeo: "1226084146/e54bde67bf"
+    title: "GenAI Code Components"
+    seconds: 131
+    uri: "vantiq://kr/ai/context/141_GAB_L1_1.3_GenAICode.txt"
+  - vimeo: "1226084147/8fbc4d2549"
+    title: "GenAI Iteration Components"
+    seconds: 89
+    uri: "vantiq://kr/ai/context/141_GAB_L1_1.4_GenAIIterators.txt"

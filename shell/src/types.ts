@@ -32,7 +32,12 @@ export interface Condition {
   modalOpen?: string; // dialog template
   modalClosed?: string;
   anchorVisible?: string;
-  projectOpen?: boolean;
+  projectOpen?: boolean | string; // any project, or this one by name
+  active?: string; // the pane in front shows this resource, "kind/id" (REST kinds: services, clients, designmodels...)
+  saved?: string; // no open pane has unsaved changes to this resource, "kind/id"
+  watched?: string; // edge: this training video (Vimeo id) ended, or the learner says so, since the step started
+  records?: { type: string; min: number }; // the type holds at least this many records
+  handler?: HandlerCheck; // the event handler as it is in the editor right now, saved or not
   paneOpen?: string; // a pane whose title contains this text (a resource name, never a label)
   treeHas?: string; // Project Contents lists an entry containing this text
   namespace?: string;
@@ -40,6 +45,15 @@ export interface Condition {
   resource?: ResourceCheck; // platform assertion, evaluated with the learner's own session
   not?: Condition;
   any?: Condition[];
+}
+
+/**
+ * The visual event handler open in the IDE, unsaved edits included. `expect` paths start at `tasks.<name>` (pattern,
+ * configuration.childStreams, configuration.<property>...) or `contexts.<name>`; expectations as in ResourceCheck.
+ */
+export interface HandlerCheck {
+  id: string; // the handler's resource name, e.g. com.acme.Orders.OrderPlaced
+  expect?: Record<string, unknown>;
 }
 
 export interface ResourceCheck {
@@ -66,38 +80,94 @@ export interface UiAction {
   op?: string; // proposeChange: create | update | delete
   summary?: string;
   definition?: unknown;
+  optional?: boolean; // Show me: skip this action when its target is not on screen (e.g. Save when nothing changed)
+  wait?: number; // Show me: seconds to wait for the target to appear (e.g. the next live event), at most 30
+}
+
+/** A group of demo actions that runs only while its condition holds, so Show me can continue half-done work. */
+export interface DemoGroup {
+  when: Condition;
+  do: DemoItem[];
+}
+
+export type DemoItem = UiAction | DemoGroup;
+
+/** A Vantiq training video, played from Vimeo. */
+export interface Video {
+  vimeo: string; // its number on Vimeo
+  title: string;
+  seconds: number;
+  uri?: string; // its transcript in the knowledge base
+  unlisted?: boolean; // plays only with a code, which signed-in learners get from the namespace
 }
 
 export interface Step {
   id: string;
   title?: string;
   text: string; // Markdown-lite, supports {{label:anchor}}, {{ns}}, {{user}}, ${learnerPkg}
-  anchor?: string;
+  anchor?: string | string[]; // what to point at; with a list, the first one on screen
   verify?: Condition[]; // all must hold; none = learner presses Next
-  when?: Condition; // skip the step unless this holds when it is reached
+  when?: Condition; // the step does not apply here unless this holds when it is reached: it is passed over
+  already?: Condition; // done before the learner got here, though `verify` cannot tell (an import that must not be repeated)
+  outcome?: boolean; // false: what the step checks is passing, not part of the section's result
   hints?: string[];
-  demo?: UiAction[]; // "Show me": run in Demonstrate mode, highlighted only in Guide mode
+  demo?: DemoItem[]; // "Show me": run in Demonstrate mode, highlighted only in Guide mode
+  video?: Video; // a step of the generated video section
   assist?: 'full' | 'guide' | 'none';
   kb?: { uri: string; note?: string }[];
+  file?: { name: string; rows: Record<string, unknown>[] }; // data the step needs, offered as a JSON file to save
 }
 
+/** One section of a lab. `kind: video` is the section generated from the lab's videos (tools/content.mjs). */
 export interface Lesson {
   id: string;
+  kind?: 'video';
   title: string;
-  track: string;
   minutes?: number;
   summary: string;
   sources?: string[];
   requires?: { project?: boolean; developer?: boolean };
+  coachNote?: string; // facts the coach should know while this lesson runs (e.g. errors that are expected)
   reset?: ResourceCheck[]; // resources this lesson creates, deleted by "Reset lesson"
   writes?: string[]; // resource names (exact or "prefix.*") the co-pilot may change during this lesson, besides ${learnerPkg}.*
   steps: Step[];
 }
 
-export interface Track {
+/** One write that brings a resource to a lesson's known-good end state. See engine/solutions.ts. */
+export interface SolutionOp {
+  kind: string;
+  id: string;
+  create?: Record<string, any>; // full definition, used only when the resource does not exist
+  put?: Record<string, any>; // top-level properties replaced as a whole
+  merge?: Record<string, any>; // deep merge: objects are merged, everything else is replaced
+  unset?: string[]; // paths to delete
+  removeNodes?: string[]; // Design Model: External System nodes to delete, by label
+  rows?: Record<string, any>[]; // kind "records": the type's records, inserted when it has none (`id` is the type)
+  resave?: boolean; // save again even when nothing changed (a service generates its state procedures on save)
+}
+
+export interface Solution {
+  summary: string; // what it changes, for the confirmation
+  open?: { kind: string; id: string }; // what to show the learner afterwards
+  ops: SolutionOp[];
+}
+
+/** A lab: its videos (if any), then its hands-on sections, shown to the learner as one thing. Without sections it is a video lesson. */
+export interface Lab {
   id: string;
   title: string;
-  lessons: string[];
+  summary?: string;
+  video?: string; // the generated video section
+  sections: string[]; // the hands-on ones, in order
+  links?: { title: string; url: string }[]; // labs of this lesson that are only on the course portal
+  project?: { name: string; package: string }; // shared by the namespace, and by every lab that names it: their sections build on each other in course order
+}
+
+export interface Course {
+  id: string;
+  title: string;
+  group?: string; // heading on the home screen, shown where it changes
+  labs: string[];
 }
 
 export interface Content {
@@ -105,6 +175,8 @@ export interface Content {
   builtAt: string;
   ide: string;
   uiMap: UiMap;
-  tracks: Track[];
+  courses: Course[];
+  labs: Lab[];
   lessons: Lesson[];
+  solutions: Record<string, Solution>; // by lesson id
 }

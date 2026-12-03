@@ -1,0 +1,18 @@
+title: "Lab: Sources and your first service"
+summary: Connect two MQTT sensors, describe their readings with schema types, and bring both streams into a service.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+videos:
+  - vimeo: 1234478631
+    title: "Service sources"
+    seconds: 270
+    uri: vantiq://kr/source/context/E_EDAFound_142_DCL1_L2_2.1_SvcSources.txt
+    text: |
+      Look out for:
+      - what a **source** does, and which kinds there are;
+      - how events from a source get into a **service**.
+sections:
+  - f21-project
+  - f21-sources
+  - f21-schemas
+  - f21-service

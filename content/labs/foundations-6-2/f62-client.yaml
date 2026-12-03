@@ -1,0 +1,55 @@
+id: f62-client
+title: Create and connect the client
+minutes: 12
+summary: Draw the client on the Design Model and give it two data streams.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: draw
+    title: Create the client from the Design Model
+    anchor: ["dm.client:AnalyzeReportClient", "dm.client:Client1", "dm.palette:New Client"]
+    text: |
+      Open **PumpMonitorDM** and drag **New Client** onto the canvas. Double-click it:
+      - **Label:** `AnalyzeReportClient`
+      - **Client:** *Create New Client*. The IDE puts the package in front, as it did for the service.
+
+      Click **OK** and save the model.
+    demo:
+      - { type: openResource, resource: designmodels, id: com.vantiq.pumps.PumpMonitorDM }
+    verify:
+      - resource: { kind: clients, id: com.vantiq.pumps.AnalyzeReportClient }
+
+  - id: streams
+    title: Draw the two data streams
+    anchor: ["dm.client:AnalyzeReportClient", "dm.service:AnalyzeService"]
+    text: |
+      Draw a line from each of these events of **AnalyzeService** (the blue dot to its right) to the blue **+** on the left of the client:
+      - **PumpStateArray**: name the data stream `PumpArrayStream`
+      - **PumpStats**: name it `PumpStatsStream`
+
+      Save the model.
+    verify:
+      - resource:
+          kind: clients
+          id: com.vantiq.pumps.AnalyzeReportClient
+          expect:
+            "models.dataStreams[name=PumpArrayStream].serviceEventName": PumpStateArray
+            "models.dataStreams[name=PumpStatsStream].serviceEventName": PumpStats
+
+  - id: launchable
+    title: Make it launchable
+    anchor: cb.editTab
+    text: |
+      Open the client (right-click it on the Design Model ▸ **Edit in Client Builder**). On the **{{label:cb.editTab}}** tab, right-click *Client* ▸ **Edit Client Properties**, and on **Advanced** tick **Mark as Launchable** and **Create Topbar**. Click **OK** and save.
+
+      A launchable client can run in a browser window of its own.
+
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.pumps.AnalyzeReportClient }

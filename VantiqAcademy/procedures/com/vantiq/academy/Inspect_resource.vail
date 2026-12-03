@@ -24,7 +24,7 @@ var result = null
 if (!allowed.includes(kind)) {
     result = {error: "Only these kinds can be inspected: " + allowed.join(", ")}
 } else if (id.startsWith("com.vantiq.academy.")) {
-    result = {error: "The Academy's own resources are not part of the lesson."}
+    result = {error: "The coach's own resources are not part of the labs."}
 } else {
     var rows = []
     if (kind == "procedures") {

@@ -13,3 +13,6 @@ __pycache__/
 # Rendered videos and intermediate decks: rebuilt by the deck/video scripts, too large for git
 deck/video/*.mp4
 deck/video/walkthrough*.pptx
+
+# Vantiq lab kits from the Partner Community: reference only, never committed
+labkits/

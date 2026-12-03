@@ -19,6 +19,11 @@ const KINDS: Record<string, { type: string; prefix?: string }> = {
   procedures: { type: 'PROCEDURE' },
 };
 
+const WIZARD = 'NewProjectWizardController.js';
+
+/** Only opened when the open project contains them. */
+const NEEDS_PROJECT = new Set(['designmodels', 'clients', 'services', 'collaborationtypes']);
+
 export interface ActionResult {
   ok: boolean;
   action: UiAction;
@@ -51,6 +56,9 @@ export class Actuator {
     }
     if (!key && k.prefix) key = `${k.prefix}/${id}`;
     if (!key) return `cannot open ${kind}`;
+    // The IDE opens a resource that is not in the open project from what it has cached. For these kinds that is an
+    // empty, unsaved canvas with a Save button, which could overwrite the real one.
+    if (NEEDS_PROJECT.has(kind) && typeof M.project.getResourceByKey === 'function' && !M.project.getResourceByKey(key)) return `${id} is not in the open project (${M.project.name || 'none'})`;
     root.$evalAsync(() => scope.newPaneFromKey(key));
     return null;
   }
@@ -67,7 +75,7 @@ export class Actuator {
   }
 
   /** Make an anchor reachable: open its parent menu first when needed. */
-  private async reveal(anchor: string): Promise<Element | null> {
+  private async reveal(anchor: string, wait = 1.5): Promise<Element | null> {
     let el = this.locator.resolve(anchor);
     if (isVisible(el)) return el;
     const parent = this.locator.anchor(anchor)?.parent;
@@ -79,8 +87,49 @@ export class Actuator {
         await sleep(250);
       }
     }
-    el = await this.waitVisible(anchor, 1500);
+    el = await this.waitVisible(anchor, Math.min(30, wait) * 1000);
     return el;
+  }
+
+  /** With no project open the IDE keeps its New Project wizard on screen: cancel it when the action is elsewhere. */
+  private async leaveWizard(target: string): Promise<void> {
+    const a = this.locator.anchor(target);
+    if (!this.locator.modalByTemplate(WIZARD) || a?.find.some((s) => s.inModal === WIZARD || s.modal === WIZARD)) return;
+    const b = this.locator.resolve('dialog.newProject.cancel');
+    if (!b || !isVisible(b)) return;
+    this.press(b);
+    const end = Date.now() + 3000;
+    while (Date.now() < end && this.locator.modalByTemplate(WIZARD)) await sleep(100);
+  }
+
+  /** A dialog the IDE opened over this element, as a short text, or null. The learner reads it; the coach never clicks behind it. */
+  private dialogInTheWay(el: Element): string | null {
+    const top = this.locator.openModals().slice(-1)[0];
+    if (!top || top.contains(el)) return null;
+    const text = ((top as HTMLElement).innerText || '').split('\n').map((t) => t.trim()).filter(Boolean);
+    return `the IDE is showing a message: "${text.slice(0, 2).join(': ').slice(0, 140)}"`;
+  }
+
+  /**
+   * Saving is asynchronous: a service save takes over two seconds, then rewires the Design Model using whichever event is
+   * selected at that moment, then replaces what the pane holds. Going on too early leaves dead connections and
+   * duplicate events. So wait until the IDE's own "Saving…" block is gone and the pane has been clean for a moment.
+   * Returns false when the pane is still unsaved after 25 seconds.
+   */
+  private async settle(): Promise<boolean> {
+    const busy = () => {
+      const root = this.frame.rootScope();
+      return !!root?.isBlocked || !!root?.blockList?.length || this.locator.visible('pane.save');
+    };
+    const end = Date.now() + 25000;
+    let calm = 0;
+    while (Date.now() < end && calm < 2000) {
+      await sleep(200);
+      calm = busy() ? 0 : calm + 200;
+      const top = this.locator.openModals().slice(-1)[0];
+      if (top) return !this.locator.visible('pane.save'); // a message or question from the IDE: the caller reports it
+    }
+    return calm >= 2000;
   }
 
   async run(action: UiAction): Promise<ActionResult> {
@@ -97,8 +146,11 @@ export class Actuator {
         }
         case 'click': {
           if (!action.target) return { ok: false, action, error: 'click needs a target' };
-          const el = await this.reveal(action.target);
-          if (!el) return { ok: false, action, error: `${action.target} is not on screen` };
+          await this.leaveWizard(action.target);
+          const el = await this.reveal(action.target, action.wait);
+          if (!el) return action.optional ? { ok: true, action } : { ok: false, action, error: `${this.locator.label(action.target)} is not on screen` };
+          const over = this.dialogInTheWay(el);
+          if (over) return { ok: false, action, error: over };
           // Destructive confirmations ("Discard Changes", "Leave without saving") are styled btn-danger in the IDE.
           // The learner makes those decisions; the coach never clicks them, whatever the IDE's language.
           if (el.closest('.btn-danger, .btn-dangerRight')) {
@@ -108,19 +160,19 @@ export class Actuator {
           this.overlay.spotlight(action.target, action.note);
           await this.overlay.ghostTo(el);
           this.press(el);
-          if (action.target === 'pane.save') {
-            // Saving is asynchronous and re-renders the pane. Acting before it finishes edits a stale
-            // copy (renames then come back as duplicates), so wait until the pane is clean again.
-            const end = Date.now() + 8000;
-            while (Date.now() < end && this.locator.visible('pane.save')) await sleep(200);
-            await sleep(900);
-          } else await sleep(450);
+          if (action.target !== 'pane.save') await sleep(450);
+          else if (!(await this.settle())) {
+            const top = this.locator.openModals().slice(-1)[0];
+            return { ok: false, action, error: (top && this.dialogInTheWay(el)) || 'the IDE did not finish saving' };
+          }
           return { ok: true, action };
         }
         case 'fill': {
           if (!action.target) return { ok: false, action, error: 'fill needs a target' };
           const el = await this.reveal(action.target);
-          if (!el) return { ok: false, action, error: `${action.target} is not on screen` };
+          if (!el) return action.optional ? { ok: true, action } : { ok: false, action, error: `${this.locator.label(action.target)} is not on screen` };
+          const over = this.dialogInTheWay(el);
+          if (over) return { ok: false, action, error: over };
           await this.overlay.ghostTo(el);
           await this.typeValue(el, action.value ?? '');
           await sleep(150);
@@ -128,6 +180,8 @@ export class Actuator {
         }
         case 'openResource': {
           if (!action.resource || !action.id) return { ok: false, action, error: 'openResource needs resource and id' };
+          const top = this.locator.openModals().slice(-1)[0];
+          if (top) return { ok: false, action, error: 'a dialog is open in the IDE: finish or close it first' };
           const err = this.openResource(action.resource, action.id);
           await sleep(1200);
           return err ? { ok: false, action, error: err } : { ok: true, action };

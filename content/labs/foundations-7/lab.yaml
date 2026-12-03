@@ -1,0 +1,18 @@
+title: "System distribution and collaboration"
+videos:
+  - vimeo: "1234492955"
+    title: "Application System Catalog Architecture"
+    seconds: 420
+    uri: "vantiq://kr/catalog/context/E_EDAFound_142_DCL1_L7_7.1_DistCatalog.txt"
+  - vimeo: "1234492966"
+    title: "Service Collaborations"
+    seconds: 220
+    uri: "vantiq://kr/service/context/E_EDAFound_142_DCL1_L7_7.2_Collaborations.txt"
+  - vimeo: "1234496133"
+    title: "Vantiq Mobile App Clients"
+    seconds: 211
+    uri: "vantiq://kr/client/context/E_EDAFound_144_DCL1_L7_7.3_MobileApp.txt"
+links:
+  - { title: "Lab 7.1: The Service Catalog", url: "https://community.vantiq.com/courses/applications-developer-level-1/" }
+  - { title: "Lab 7.2: Service Collaborations", url: "https://community.vantiq.com/courses/applications-developer-level-1/" }
+  - { title: "Lab 7.3: Vantiq Mobile App Clients", url: "https://community.vantiq.com/courses/applications-developer-level-1/" }

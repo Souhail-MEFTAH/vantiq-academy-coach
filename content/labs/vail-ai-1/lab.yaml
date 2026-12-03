@@ -1,0 +1,12 @@
+title: "Tools"
+videos:
+  - vimeo: "1226084816/cdc1b436f1"
+    title: "AI Tools"
+    seconds: 357
+    uri: "vantiq://kr/ai/context/143_VAIL_AI_L1_1.1_AITools.txt"
+  - vimeo: "1226084822/6bd5504749"
+    title: "LLM Service"
+    seconds: 183
+    uri: "vantiq://kr/ai/context/143_VAIL_AI_L1_1.2_LLMSvc.txt"
+links:
+  - { title: "Lab 1.2: Build Your Own AI Tools", url: "https://community.vantiq.com/courses/vail-ai/" }

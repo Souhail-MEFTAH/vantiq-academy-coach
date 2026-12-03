@@ -1,0 +1,11 @@
+title: "Client Components"
+videos:
+  - vimeo: "1226084366/58be410a8c"
+    title: "Client Components"
+    seconds: 292
+    uri: "vantiq://kr/client/context/142_CliCom_L3_3.1_Component.txt"
+  - vimeo: "1226084329/3f41e9d304"
+    title: "Configuring Client Components"
+    seconds: 370
+links:
+  - { title: "Lab 3.2: Create Your Own Client Component", url: "https://community.vantiq.com/courses/client-layouts-templates-components/" }

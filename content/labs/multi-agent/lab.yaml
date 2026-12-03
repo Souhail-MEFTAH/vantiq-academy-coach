@@ -1,0 +1,27 @@
+title: "AI Multi-Agent Architecture"
+videos:
+  - vimeo: "1226085000/05517a65b3"
+    title: "Agents"
+    seconds: 329
+    uri: "vantiq://kr/ai/context/144_AIA_L1_1.1_Agents.txt"
+  - vimeo: "1226085019/32182143cc"
+    title: "LLM Planning Patterns"
+    seconds: 249
+    uri: "vantiq://kr/ai/context/144_AIA_L1_1.2_LLMPlanning.txt"
+  - vimeo: "1226085018/bbfa7b5c24"
+    title: "Discussions"
+    seconds: 159
+    uri: "vantiq://kr/ai/context/144_AIA_L1_1.3_DiscussionWidget.txt"
+  - vimeo: "1226085042/b7c350cca4"
+    title: "A2A Protocol and Features"
+    seconds: 313
+    uri: "vantiq://kr/ai/context/144_AIA_L1_1.4_A2AService.txt"
+  - vimeo: "1226085049/92cfc666ec"
+    title: "The Agent Service"
+    seconds: 172
+    uri: "vantiq://kr/ai/context/144_AIA_L1_1.5_AgentService.txt"
+links:
+  - { title: "Lab 1.1: Create Agents and Skills", url: "https://community.vantiq.com/courses/ai-multi-agent-architecture/" }
+  - { title: "Lab 1.2: LLM Planning Patterns", url: "https://community.vantiq.com/courses/ai-multi-agent-architecture/" }
+  - { title: "Lab 1.3: Create and Use a Discussion Widget", url: "https://community.vantiq.com/courses/ai-multi-agent-architecture/" }
+  - { title: "Lab 1.5: Using A2A Protocol and Agent Service Features", url: "https://community.vantiq.com/courses/ai-multi-agent-architecture/" }

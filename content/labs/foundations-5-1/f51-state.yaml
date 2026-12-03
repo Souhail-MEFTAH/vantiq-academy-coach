@@ -1,0 +1,30 @@
+id: f51-state
+title: Keep the latest and publish it
+minutes: 8
+summary: Hold the last levelled reading per pump in state, and send each one out.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: accumulate
+    title: Hold the latest reading
+    anchor: ["veh.task:Accumulator", "veh.task:AccumulateState", "veh.palette:AccumulateState", "veh.task:LevelProperties"]
+    text: |
+      In the **PumpEvent** handler, drag **AccumulateState** (from **Modifiers**) onto **LevelProperties** and name it `Accumulator`. Look at its procedure: by default it sets the state to the event, which is what you want. Leave it as it is.
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.LevelProperties.configuration.childStreams: { contains: Accumulator }, tasks.Accumulator.pattern: AccumulateState } }
+
+  - id: publish
+    title: Publish the statistics
+    anchor: ["veh.task:PublishToPumpStats", "veh.task:PublishToService", "veh.palette:PublishToService", "veh.task:Accumulator", pane.save]
+    text: |
+      Drag **PublishToService** onto **Accumulator**, name it `PublishToPumpStats`, with service `com.vantiq.pumps.AnalyzeService` and event type `PumpStats`. Save the service with **{{label:pane.save}}**.
+    verify:
+      - saved: services/com.vantiq.pumps.AnalyzeService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.Accumulator.configuration.childStreams: { contains: PublishToPumpStats }, assembly.PublishToPumpStats.configuration.eventTypeName: PumpStats } }

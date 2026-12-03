@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Deploy Academy resources from the VantiqAcademy/ tree to the Vantiq namespace.
+ * Deploy the coach's resources from the VantiqAcademy/ tree to the Vantiq namespace.
  *
  *   node tools/deploy.mjs proc <file.vail> [...]     upsert VAIL procedures, report vailErrors
  *   node tools/deploy.mjs res <resource> <file.json>  upsert any metadata resource from JSON

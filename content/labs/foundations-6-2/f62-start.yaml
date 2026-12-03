@@ -1,0 +1,65 @@
+id: f62-start
+title: Build the Start page
+minutes: 20
+summary: A table of the fleet, two bar charts, and a button that refreshes the table.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: widgets
+    title: Place the widgets
+    anchor: [cb.palette.column, cb.palette.group, cb.addTab]
+    text: |
+      On the **{{label:cb.addTab}}** tab, from **Data Display**, drag a **Table** to the top of the canvas and two **Bar** charts below it. Add an **Inline** button.
+
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.pumps.AnalyzeReportClient }
+
+  - id: table
+    title: Set up the table
+    anchor: cb.editTab
+    text: |
+      Select the table. Under **Common** name it `PumpTable`. Under **Data** choose the data stream `PumpArrayStream`, and pick the columns: the pump, its readings and the statistics.
+
+  - id: charts
+    title: Set up the charts
+    anchor: cb.editTab
+    text: |
+      Both charts use the data stream `PumpStatsStream` with `PumpId` as the Y-Axis:
+      - first chart: X-Axis `Temp`, **Threshold Value** `199`
+      - second chart: X-Axis `RPMS`, **Threshold Value** `4250`
+
+      Thresholds are under **Specific**; set **Display Threshold** to *Yes*, or the line stays invisible. Those are the limits you used for the failing pumps.
+    hints:
+      - "The IDE says there are no numerical values? Then RPMS or Temp is a String in the type PumpStats: correct it there."
+
+  - id: refresh
+    title: Make the button fetch the fleet
+    anchor: cb.editTab
+    text: |
+      Set the **Button Label** to `Refresh Table`. Under **Event ▸ On Click**, enter:
+
+      ```javascript
+      client.execute({}, "com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent", function (fleet) {
+          // the state holds the whole list that makePumpArray returned
+          client.getWidget("PumpTable").dataArray = fleet;
+      }, function (errors) {
+          client.showHttpErrors(errors, "Reading the fleet");
+      });
+      ```
+
+      Enter the same code for the Start page itself, so the table is filled from the beginning: **{{label:cb.editTab}}** tab ▸ the **</>** icon ▸ *Start* ▸ *On Start*.
+
+  - id: save
+    title: Save and run
+    anchor: pane.save
+    text: |
+      Save the client and click the **Play** icon at the top right of its pane. The charts follow the events; the button fills the table. **Stop** ends the run.
+    verify:
+      - resource: { kind: clients, id: com.vantiq.pumps.AnalyzeReportClient, expect: { views.Start: { matches: ["PumpTable", "DataTable", "dataStreamUUID"] }, controllers: { matches: "HoldStateStateGet_PumpEvent" } } }

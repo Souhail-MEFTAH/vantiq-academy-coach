@@ -1,0 +1,14 @@
+title: "Vantiq Command Line Interface"
+videos:
+  - vimeo: "1230769884/2b375501bf"
+    title: "Command Line Interface Installation"
+    seconds: 327
+    uri: "vantiq://kr/ide/context/135_CLI_L1_1.1_Install.txt"
+  - vimeo: "1230769885/eb14f1b6a7"
+    title: "CLI DML"
+    seconds: 105
+    uri: "vantiq://kr/ide/context/137_CLI_L1_1.3_Maintenance.txt"
+  - vimeo: "1230769886/655bbb73d2"
+    title: "CLI Maintenance Commands"
+    seconds: 144
+    uri: "vantiq://kr/ide/context/137_CLI_L1_1.3_Maintenance.txt"

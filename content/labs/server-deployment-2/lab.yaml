@@ -1,0 +1,14 @@
+title: "Deployment Steps"
+videos:
+  - vimeo: "1226084469/de93bf73cb"
+    title: "Vantiq Platform Deployment"
+    seconds: 303
+    uri: "vantiq://kr/deployment/context/142_InstallAdmin_L2_2.1_Deploy.txt"
+  - vimeo: "1231150418/867fa4dcf4"
+    title: "Vantiq Platform Users"
+    seconds: 295
+    uri: "vantiq://kr/administration/context/140_InstallAdmin_L2_2.2_Users.txt"
+  - vimeo: "1226084470/7ab8261d99"
+    title: "Integrated Software Set Up"
+    seconds: 168
+    uri: "vantiq://kr/api/context/142_InstallAdmin_L2_2.3_IntegrateSW.txt"

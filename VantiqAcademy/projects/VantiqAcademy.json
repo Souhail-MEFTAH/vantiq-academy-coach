@@ -6,7 +6,7 @@
     "filterBitArray": "ffffffffffffffffffffffffffffffff",
     "showGrid": true,
     "isModeloProject": true,
-    "description": "Vantiq Academy Coach: in-IDE, UI-aware training for new Vantiq partners.\n\nThe Coach Shell (document public/academy/coach/index.html, served at /ui/docs/NS/<namespace>/academy/coach/index.html) frames the IDE, runs deterministic lessons, and calls **Coach.turn** for questions; while a turn runs, the coach's tools add progress lines (**Coach.note** → **CoachProgress**) that the shell polls with **Coach.progress**. Coach.turn runs the **Coach.reason** GenAI procedure (Claude via **TutorLLM**), which reads the Vantiq KB MCP server through **Kb** / **KbSource**.\n\nCo-pilot mode: the coach can propose changes to the learner's own resources (procedures, services, types, sources, collaboration types, clients, design models, rules) inside the lesson's scope; the learner approves each one in the panel, the shell writes it with the learner's session, and every outcome lands in **CoachAction**. Inspect.problems / Inspect.resource / Inspect.list let the coach read compile and runtime errors.\n\nProgress: the shell records lesson events and per-lesson state (**LearnerEvent**, **LearnerProgress**) through **Progress.record**, resumes learners on any browser with **Progress.mine**, and **Progress.report** summarizes a cohort and its stuck steps (node tools/report.mjs).\n\nAdmin setup: set the secrets **AcademyAnthropicKey** (Anthropic API key) and **AcademyKbToken** (the KB Authorization header value, `Bearer <token>`), then reactivate KbSource. To turn the AI coach or co-pilot off, or change the daily per-learner turn limit, insert an **AcademyConfig** record with id \"default\" ({llmEnabled, copilotEnabled, dailyTurnLimit}).",
+    "description": "Vantiq Coach: in-IDE, UI-aware training for new Vantiq partners.\n\nThe Coach Shell (document public/coach/index.html, served at /ui/docs/NS/<namespace>/coach/index.html; public/academy/coach/index.html, its first address, redirects there) frames the IDE, runs deterministic labs, and calls **Coach.turn** for questions; while a turn runs, the coach's tools add progress lines (**Coach.note** → **CoachProgress**) that the shell polls with **Coach.progress**. Coach.turn runs the **Coach.reason** GenAI procedure (Claude via **TutorLLM**), which reads the Vantiq KB MCP server through **Kb** / **KbSource**.\n\nCo-pilot mode: the coach can propose changes to the learner's own resources (procedures, services, types, sources, collaboration types, clients, design models, rules) inside the lab's scope; the learner approves each one in the panel, the shell writes it with the learner's session, and every outcome lands in **CoachAction**. Inspect.problems / Inspect.resource / Inspect.list let the coach read compile and runtime errors.\n\nProgress: the shell records events and state per lab section (**LearnerEvent**, **LearnerProgress**) through **Progress.record**, resumes learners on any browser with **Progress.mine**, and **Progress.report** summarizes a cohort and its stuck steps (node tools/report.mjs).\n\nAdmin setup: set the secrets **AcademyAnthropicKey** (Anthropic API key) and **AcademyKbToken** (the KB Authorization header value, `Bearer <token>`), then reactivate KbSource. To turn the AI coach or co-pilot off, or change the daily per-learner turn limit, insert an **AcademyConfig** record with id \"default\" ({llmEnabled, copilotEnabled, dailyTurnLimit}).",
     "dockDimensions": {
       "right": 220,
       "bottom": 200,
@@ -26,12 +26,16 @@
       "com.vantiq.academy/services",
       "com.vantiq.academy/source",
       "com.vantiq.academy/type",
+      "document",
       "services/com.vantiq.academy.Coach",
       "services/com.vantiq.academy.Kb"
     ],
     "viewUUID": "MAINVIEW",
     "rootViewFlavor": 5,
     "type": "dev",
+    "exclusionList": [
+      "designmodel/com.vantiq.academy.Engine_Monitor"
+    ],
     "dockCollapsed": {
       "right": false,
       "bottom": false,
@@ -43,7 +47,7 @@
     "layoutStyle": "flex",
     "structure": {
       "fraction": 1,
-      "type": "R[2]"
+      "type": "R[6]"
     },
     "partitionsSettings": {}
   },
@@ -97,13 +101,25 @@
       "timestamp": "2026-12-01T07:08:34.537Z"
     },
     {
-      "resourceReference": "/types/com.vantiq.academy.CoachProgress"
+      "name": "com.vantiq.academy.CoachProgress",
+      "type": 1,
+      "resourceReference": "/types/com.vantiq.academy.CoachProgress",
+      "label": "com.vantiq.academy.CoachProgress",
+      "timestamp": "2026-12-02T03:57:40.739Z"
     },
     {
-      "resourceReference": "/types/com.vantiq.academy.LearnerEvent"
+      "name": "com.vantiq.academy.LearnerEvent",
+      "type": 1,
+      "resourceReference": "/types/com.vantiq.academy.LearnerEvent",
+      "label": "com.vantiq.academy.LearnerEvent",
+      "timestamp": "2026-12-01T19:44:42.802Z"
     },
     {
-      "resourceReference": "/types/com.vantiq.academy.LearnerProgress"
+      "name": "com.vantiq.academy.LearnerProgress",
+      "type": 1,
+      "resourceReference": "/types/com.vantiq.academy.LearnerProgress",
+      "label": "com.vantiq.academy.LearnerProgress",
+      "timestamp": "2026-12-01T19:44:43.510Z"
     },
     {
       "name": "com.vantiq.academy.Kb",
@@ -130,7 +146,7 @@
       "serviceName": "Kb",
       "procedureName": "fetch",
       "label": "com.vantiq.academy.Kb.fetch",
-      "timestamp": "2026-12-01T05:29:22.853Z"
+      "timestamp": "2026-12-01T17:41:21.747Z"
     },
     {
       "name": "com.vantiq.academy.Kb.read",
@@ -140,7 +156,7 @@
       "serviceName": "Kb",
       "procedureName": "read",
       "label": "com.vantiq.academy.Kb.read",
-      "timestamp": "2026-12-01T05:29:23.669Z"
+      "timestamp": "2026-12-02T04:02:59.703Z"
     },
     {
       "name": "com.vantiq.academy.Kb.subjects",
@@ -160,7 +176,7 @@
       "serviceName": "Kb",
       "procedureName": "find",
       "label": "com.vantiq.academy.Kb.find",
-      "timestamp": "2026-12-01T05:29:24.470Z"
+      "timestamp": "2026-12-02T03:57:44.829Z"
     },
     {
       "name": "com.vantiq.academy.Kb.logQuestion",
@@ -197,7 +213,7 @@
       "serviceName": "Inspect",
       "procedureName": "problems",
       "label": "com.vantiq.academy.Inspect.problems",
-      "timestamp": "2026-12-01T07:09:57.730Z"
+      "timestamp": "2026-12-02T03:57:45.883Z"
     },
     {
       "name": "com.vantiq.academy.Inspect.resource",
@@ -207,7 +223,7 @@
       "serviceName": "Inspect",
       "procedureName": "resource",
       "label": "com.vantiq.academy.Inspect.resource",
-      "timestamp": "2026-12-01T07:08:58.979Z"
+      "timestamp": "2026-12-02T03:57:46.510Z"
     },
     {
       "name": "com.vantiq.academy.Inspect.list",
@@ -217,14 +233,14 @@
       "serviceName": "Inspect",
       "procedureName": "list",
       "label": "com.vantiq.academy.Inspect.list",
-      "timestamp": "2026-12-01T07:09:29.792Z"
+      "timestamp": "2026-12-02T03:57:46.928Z"
     },
     {
       "name": "com.vantiq.academy.Coach",
       "type": 63,
       "resourceReference": "/services/com.vantiq.academy.Coach",
       "label": "com.vantiq.academy.Coach",
-      "timestamp": "2026-12-01T07:13:02.529Z"
+      "timestamp": "2026-12-02T03:58:17.597Z"
     },
     {
       "name": "com.vantiq.academy.Coach:reason",
@@ -241,7 +257,7 @@
       "serviceName": "Coach",
       "procedureName": "systemPrompt",
       "label": "com.vantiq.academy.Coach.systemPrompt",
-      "timestamp": "2026-12-01T07:28:51.199Z"
+      "timestamp": "2026-12-02T04:03:00.640Z"
     },
     {
       "name": "com.vantiq.academy.Coach.turn",
@@ -251,7 +267,7 @@
       "serviceName": "Coach",
       "procedureName": "turn",
       "label": "com.vantiq.academy.Coach.turn",
-      "timestamp": "2026-12-01T07:12:59.943Z"
+      "timestamp": "2026-12-02T03:57:47.259Z"
     },
     {
       "name": "com.vantiq.academy.Coach.config",
@@ -284,35 +300,87 @@
       "timestamp": "2026-12-01T07:09:58.745Z"
     },
     {
-      "resourceReference": "/procedures/com.vantiq.academy.Coach.note"
+      "name": "com.vantiq.academy.Coach.note",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Coach.note",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Coach",
+      "procedureName": "note",
+      "label": "com.vantiq.academy.Coach.note",
+      "timestamp": "2026-12-02T03:57:41.605Z"
     },
     {
-      "resourceReference": "/procedures/com.vantiq.academy.Coach.progress"
+      "name": "com.vantiq.academy.Coach.progress",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Coach.progress",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Coach",
+      "procedureName": "progress",
+      "label": "com.vantiq.academy.Coach.progress",
+      "timestamp": "2026-12-02T03:57:42.144Z"
     },
     {
-      "resourceReference": "/services/com.vantiq.academy.Progress"
+      "name": "com.vantiq.academy.Progress",
+      "type": 63,
+      "resourceReference": "/services/com.vantiq.academy.Progress",
+      "label": "com.vantiq.academy.Progress",
+      "timestamp": "2026-12-02T18:50:59.641Z"
     },
     {
-      "resourceReference": "/procedures/com.vantiq.academy.Progress.record"
+      "name": "com.vantiq.academy.Progress.record",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Progress.record",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Progress",
+      "procedureName": "record",
+      "label": "com.vantiq.academy.Progress.record",
+      "timestamp": "2026-12-01T19:44:45.120Z"
     },
     {
-      "resourceReference": "/procedures/com.vantiq.academy.Progress.mine"
+      "name": "com.vantiq.academy.Progress.mine",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Progress.mine",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Progress",
+      "procedureName": "mine",
+      "label": "com.vantiq.academy.Progress.mine",
+      "timestamp": "2026-12-01T19:44:45.874Z"
     },
     {
-      "resourceReference": "/procedures/com.vantiq.academy.Progress.report"
+      "name": "com.vantiq.academy.Progress.reset",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Progress.reset",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Progress",
+      "procedureName": "reset",
+      "label": "com.vantiq.academy.Progress.reset",
+      "timestamp": "2026-12-02T18:50:58.287Z"
+    },
+    {
+      "name": "com.vantiq.academy.Progress.report",
+      "type": 3,
+      "resourceReference": "/procedures/com.vantiq.academy.Progress.report",
+      "packageName": "com.vantiq.academy",
+      "serviceName": "Progress",
+      "procedureName": "report",
+      "label": "com.vantiq.academy.Progress.report",
+      "timestamp": "2026-12-02T18:51:01.509Z"
+    },
+    {
+      "resourceReference": "/documents/public/coach/index.html"
     },
     {
       "name": "public/academy/coach/index.html",
       "type": 19,
       "resourceReference": "/documents/public/academy/coach/index.html",
       "label": "public/academy/coach/index.html",
-      "timestamp": "2026-12-01T17:29:31.992Z"
+      "timestamp": "2026-12-02T19:03:31.065Z"
     }
   ],
   "ars_properties": {
     "importedProject": true
   },
-  "ars_version": 16,
+  "ars_version": 40,
   "links": [
     {
       "source": "procedure/com.vantiq.academy.Kb.logQuestion",
@@ -553,10 +621,135 @@
     {
       "source": "genaiflow/com.vantiq.academy.Coach:reason",
       "target": "procedure/com.vantiq.academy.Inspect.problems"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Inspect.problems",
+      "target": "procedure/com.vantiq.academy.Coach.note"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.turn",
+      "target": "procedure/com.vantiq.academy.Coach.note"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.turn",
+      "target": "type/com.vantiq.academy.CoachProgress"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.find",
+      "target": "procedure/com.vantiq.academy.Coach.note"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Inspect.resource",
+      "target": "procedure/com.vantiq.academy.Coach.note"
+    },
+    {
+      "source": "services/com.vantiq.academy.Coach",
+      "target": "procedure/com.vantiq.academy.Coach.note"
+    },
+    {
+      "source": "services/com.vantiq.academy.Coach",
+      "target": "procedure/com.vantiq.academy.Coach.progress"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.record",
+      "target": "type/com.vantiq.academy.LearnerProgress"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.record",
+      "target": "type/com.vantiq.academy.LearnerEvent"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.record",
+      "target": "services/com.vantiq.academy.Progress"
+    },
+    {
+      "source": "services/com.vantiq.academy.Progress",
+      "target": "procedure/com.vantiq.academy.Progress.record"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.progress",
+      "target": "type/com.vantiq.academy.CoachProgress"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.progress",
+      "target": "services/com.vantiq.academy.Coach"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.mine",
+      "target": "type/com.vantiq.academy.LearnerProgress"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.mine",
+      "target": "services/com.vantiq.academy.Progress"
+    },
+    {
+      "source": "services/com.vantiq.academy.Progress",
+      "target": "procedure/com.vantiq.academy.Progress.mine"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.report",
+      "target": "type/com.vantiq.academy.LearnerProgress"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.report",
+      "target": "type/com.vantiq.academy.LearnerEvent"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.report",
+      "target": "services/com.vantiq.academy.Progress"
+    },
+    {
+      "source": "services/com.vantiq.academy.Progress",
+      "target": "procedure/com.vantiq.academy.Progress.report"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.note",
+      "target": "type/com.vantiq.academy.CoachProgress"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Coach.note",
+      "target": "services/com.vantiq.academy.Coach"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.read",
+      "target": "type/com.vantiq.academy.KbDoc"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Kb.read",
+      "target": "procedure/com.vantiq.academy.Coach.note"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Inspect.list",
+      "target": "procedure/com.vantiq.academy.Coach.note"
+    },
+    {
+      "source": "services/com.vantiq.academy.Progress",
+      "target": "document/com.vantiq.academy.Progress.js"
+    },
+    {
+      "source": "services/com.vantiq.academy.Progress",
+      "target": "procedure/com.vantiq.academy.Progress.reset"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.reset",
+      "target": "services/com.vantiq.academy.Progress"
+    },
+    {
+      "source": "procedure/com.vantiq.academy.Progress.reset",
+      "target": "type/com.vantiq.academy.LearnerProgress"
     }
   ],
   "partitions": [],
   "tools": [
+    {
+      "name": "Documents",
+      "type": 26,
+      "isPinned": false,
+      "pane": {
+        "address": "R[0]"
+      },
+      "state": 8
+    },
     {
       "name": "Errors",
       "type": 13,
@@ -569,28 +762,76 @@
       "dockLocation": "top"
     },
     {
-      "name": "Namespaces",
-      "type": 60,
+      "name": "Project Contents",
+      "type": 2,
+      "isPinned": false
+    },
+    {
+      "name": "com.vantiq.academy.Coach",
+      "type": 109,
       "isPinned": false,
+      "resourceKey": "services/com.vantiq.academy.Coach",
       "pane": {
-        "address": "R[0]"
+        "address": "R[1]"
       },
       "state": 8
     },
     {
-      "name": "Project Contents",
-      "type": 2,
-      "isPinned": false
+      "name": "com.vantiq.academy.CoachAction",
+      "type": 6,
+      "isPinned": false,
+      "resourceKey": "type/com.vantiq.academy.CoachAction",
+      "pane": {
+        "address": "R[3]"
+      },
+      "state": 8
+    },
+    {
+      "name": "com.vantiq.academy.Inspect",
+      "type": 109,
+      "isPinned": false,
+      "resourceKey": "services/com.vantiq.academy.Inspect",
+      "pane": {
+        "address": "R[2]"
+      },
+      "state": 8
+    },
+    {
+      "name": "com.vantiq.academy.TutorLLM",
+      "type": 9,
+      "isPinned": false,
+      "resourceKey": "llm/com.vantiq.academy.TutorLLM",
+      "pane": {
+        "address": "R[4]"
+      },
+      "state": 8
+    },
+    {
+      "name": "my.souhail.DogSchema",
+      "type": 6,
+      "isPinned": false,
+      "resourceKey": "type/my.souhail.DogSchema",
+      "pane": {
+        "address": "R[5]",
+        "isActive": true,
+        "isActiveTool": true
+      },
+      "state": 8
     }
   ],
   "views": [
     {
       "name": "Project Contents",
       "projectToolKeys": [
+        "documents/Documents",
         "errorviewer/Errors",
         "tiledock/Inactive Panes",
-        "namespaces/Namespaces",
-        "list/Project Contents"
+        "list/Project Contents",
+        "services/com.vantiq.academy.Coach",
+        "subtypeeditor/com.vantiq.academy.CoachAction",
+        "services/com.vantiq.academy.Inspect",
+        "llmeeditor/com.vantiq.academy.TutorLLM",
+        "subtypeeditor/my.souhail.DogSchema"
       ]
     }
   ],

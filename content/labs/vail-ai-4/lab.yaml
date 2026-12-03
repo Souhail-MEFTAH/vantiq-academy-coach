@@ -1,0 +1,8 @@
+title: "Retrieval-Augmented Generative AI"
+videos:
+  - vimeo: "1226084886/d3663110a3"
+    title: "SemanticSearch Service"
+    seconds: 178
+    uri: "vantiq://kr/ai/context/143_VAIL_AI_L4_4.1_SemanticSearchSvc.txt"
+links:
+  - { title: "Lab 4.1: Performing Semantic Searches", url: "https://community.vantiq.com/courses/vail-ai/" }

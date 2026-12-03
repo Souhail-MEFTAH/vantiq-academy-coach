@@ -1,6 +1,6 @@
 /**
- * Lesson recorder for authors (page opened with ?author=1). The author does a task in the IDE; every click and
- * field change becomes a lesson step, with the anchor it touched, a demo action, and a check derived from what
+ * Lab recorder for authors (page opened with ?author=1). The author does a task in the IDE; every click and
+ * field change becomes a step of a section, with the anchor it touched, a demo action, and a check derived from what
  * the IDE did next (a dialog or menu opened, a dialog closed, a pane opened). Controls the UI map does not know
  * yet get a proposed anchor, built from the same text-free handles the locator uses and tested against the live
  * IDE before it is suggested. The result is YAML to paste into content/.
@@ -231,7 +231,7 @@ export class Recorder {
 
   // ----- output -----
 
-  /** Turn the recording into lesson steps: fills in one dialog plus the click that closes it make one step. */
+  /** Turn the recording into steps: fills in one dialog plus the click that closes it make one step. */
   steps(): Step[] {
     const out: Step[] = [];
     const used = new Set<string>();
@@ -288,15 +288,14 @@ export class Recorder {
       }
       parts.push('');
     }
-    parts.push('# Lesson skeleton: save as content/lessons/<track>/<id>.yaml, then write the text and hints.');
+    parts.push('# Section skeleton: save as content/labs/<lab>/<id>.yaml, add its id to lab.yaml, then write the text and hints.');
     parts.push(
       toYaml(
         {
-          id: 'new-lesson',
-          title: 'TODO lesson title',
-          track: 'track1',
+          id: 'new-section',
+          title: 'TODO section title',
           minutes: 5,
-          summary: 'TODO one or two sentences for the lesson card.',
+          summary: 'TODO one or two sentences about this section.',
           requires: { developer: true },
           steps: this.steps(),
         },

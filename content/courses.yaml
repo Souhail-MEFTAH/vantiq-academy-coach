@@ -1,0 +1,122 @@
+# The home screen, top to bottom: courses, each with its labs in order. A lab is a folder in content/labs/ (its id).
+# Courses, titles and lectures follow the Vantiq Academy course portal (docs/CURRICULUM.md). `group` is a heading, shown
+# where it changes. See docs/AUTHORING.md, "Adding a lab".
+courses:
+  - id: getting-started
+    group: Start here
+    title: Getting started with Vantiq
+    labs: [ide-basics, engine-monitor, agentic-coding]
+  - id: foundations
+    title: Application Developer Foundations
+    labs:
+      - foundations-1
+      - foundations-2-1
+      - foundations-2-3
+      - foundations-3-2
+      - foundations-3-3
+      - foundations-4-2
+      - foundations-5-1
+      - foundations-5-ai
+      - foundations-6-2
+      - foundations-7
+      - foundations-8
+  - id: vcs
+    group: Server Developer
+    title: "Version Control System"
+    labs: [vcs]
+  - id: testing
+    group: Server Developer
+    title: "Testing Tools"
+    labs: [testing]
+  - id: veh-ai
+    group: Server Developer
+    title: "Visual Event Handler AI Features"
+    labs: [veh-ai-1, veh-ai-2]
+  - id: procedures
+    group: Server Developer
+    title: "VAIL Procedures, Tools & Skills"
+    labs: [procedures]
+  - id: integration
+    group: Server Developer
+    title: "Integration"
+    labs: [integration-1, integration-2, integration-3, integration-4]
+  - id: dml
+    group: Server Developer
+    title: "VAIL DML"
+    labs: [dml]
+  - id: rules
+    group: Server Developer
+    title: "VAIL Rules"
+    labs: [rules]
+  - id: server-practices
+    group: Server Developer
+    title: "Server Developer Best Practices"
+    labs: [server-practices]
+  - id: components
+    group: Server Developer
+    title: "App & GenAI Components"
+    labs: [components]
+  - id: catalog
+    group: Server Developer
+    title: "The Vantiq Catalog"
+    labs: [catalog-1, catalog-2, catalog-3]
+  - id: assemblies
+    group: Server Developer
+    title: "Assemblies"
+    labs: [assemblies]
+  - id: deployment
+    group: Server Developer
+    title: "Distributed Deployment"
+    labs: [deployment]
+  - id: edge
+    group: Server Developer
+    title: "Vantiq Edge"
+    labs: [edge-1, edge-2, edge-3]
+  - id: genai-builder
+    group: AI Developer
+    title: "GenAI Builder"
+    labs: [genai-builder-1, genai-builder-2, genai-builder-3, genai-builder-4]
+  - id: vail-ai
+    group: AI Developer
+    title: "VAIL AI"
+    labs: [vail-ai-1, vail-ai-2, vail-ai-3, vail-ai-4]
+  - id: multi-agent
+    group: AI Developer
+    title: "AI Multi-Agent Architecture"
+    labs: [multi-agent]
+  - id: client-practices
+    group: UI Developer
+    title: "Client Developer Best Practices"
+    labs: [client-practices]
+  - id: client-layouts
+    group: UI Developer
+    title: "Client Layouts, Templates & Components"
+    labs: [client-layouts-1, client-layouts-2, client-layouts-3]
+  - id: launchable
+    group: UI Developer
+    title: "Launchable Clients"
+    labs: [launchable-1, launchable-2]
+  - id: dynamic-client
+    group: UI Developer
+    title: "Dynamic Client Content"
+    labs: [dynamic-client-1, dynamic-client-2, dynamic-client-3]
+  - id: system-model
+    group: Architect
+    title: "System Model"
+    labs: [system-model]
+  - id: server-deployment
+    group: Administrator
+    title: "Vantiq Server Deployment"
+    labs: [server-deployment-1, server-deployment-2]
+  - id: system-admin
+    group: Administrator
+    title: "System Administration"
+    labs: [system-admin-1, system-admin-2, system-admin-3]
+  - id: org-admin
+    group: Administrator
+    title: "Organization & Namespace Administration"
+    labs: [org-admin-1, org-admin-2]
+  - id: cli
+    group: Administrator
+    title: "Vantiq Command Line Interface"
+    labs: [cli]

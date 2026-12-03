@@ -1,8 +1,12 @@
-/** Where the shell is installed. The shell is served from /ui/docs/NS/<namespace>/academy/coach/index.html. */
+/** Where the shell is installed. The shell is served from /ui/docs/NS/<namespace>/coach/index.html. */
 const m = location.pathname.match(/\/ui\/docs\/NS\/([^/]+)\//);
 
-/** The namespace the Academy kit is installed in (Coach.turn and Progress live there). */
-export const ACADEMY_NS: string = m ? decodeURIComponent(m[1]) : new URLSearchParams(location.search).get('ns') || '';
+/**
+ * The namespace Vantiq Coach is installed in (Coach.turn and Progress live there). The product was first called Vantiq
+ * Academy: the package com.vantiq.academy, the project, the secrets and the storage keys keep that name, because
+ * renaming them would lose learners' progress and the audit log.
+ */
+export const COACH_NS: string = m ? decodeURIComponent(m[1]) : new URLSearchParams(location.search).get('ns') || '';
 /**
  * The framed IDE. `?locale=ja` (or zh-CN...) on the coach page is passed on, so authors can check lessons in the
  * IDE's other languages without changing anyone's settings; learners normally get their browser's language.

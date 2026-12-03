@@ -1,0 +1,74 @@
+id: f62-connect
+title: Connect the two pages
+minutes: 20
+summary: Click a row of the table to see that pump live.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: stream
+    title: A stream the client feeds itself
+    anchor: cb.dataStreams
+    text: |
+      On the **{{label:cb.editTab}}** tab, right-click **{{label:cb.dataStreams}}** ▸ **Add 'On Client Event'** and call the data stream `CurrentPumpStatusStream`. Let it take its schema from the type `com.vantiq.pumps.PumpStats`, group by `PumpId`, and save.
+
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.pumps.AnalyzeReportClient }
+
+  - id: data
+    title: Remember the chosen pump
+    anchor: cb.editTab
+    text: |
+      Under **Data Objects**, open the data object of **PumpDetailsPage** and add a *String* property `CurrentId`. Then bind the input to it: select `CurrentPumpInput` and set **Data** to `page.data.CurrentId`.
+
+  - id: start
+    title: Follow the pump while the page is open
+    anchor: cb.editTab
+    text: |
+      Open the page properties of **PumpDetailsPage** and enter for **On Start**:
+
+      ```javascript
+      this.data.CurrentId = parameters.PumpId;
+      var show = function () {
+          client.execute({ partitionKey: parameters.PumpId }, "com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent", function (latest) {
+              client.sendClientEvent("CurrentPumpStatusStream", latest);
+          }, function (errors) {
+              client.showHttpErrors(errors, "Reading the pump");
+          });
+      };
+      show();
+      client.data.refresh = client.setInterval(show, 5000);
+      ```
+
+      And for **On End**, so that it stops when the page closes:
+
+      ```javascript
+      client.clearInterval(client.data.refresh);
+      ```
+
+  - id: bind
+    title: Connect the gauges and the table
+    anchor: cb.editTab
+    text: |
+      - Give both gauges the data stream `CurrentPumpStatusStream`, with the property `Temp` and `RPMS`.
+      - On the Start page, select the table and enter under **Event ▸ On Select**:
+
+      ```javascript
+      client.popupPage("PumpDetailsPage", "", extra);
+      ```
+
+      `extra` is the row that was clicked.
+
+  - id: run
+    title: Save and try it
+    anchor: pane.save
+    text: |
+      Save, run the client, refresh the table and click a row. The page opens and its gauges move every five seconds. Try another pump.
+    verify:
+      - resource: { kind: clients, id: com.vantiq.pumps.AnalyzeReportClient, expect: { controllers: { matches: ["AccumulatorStateGet_PumpEvent", "popupPage"] }, "models.dataStreams[name=CurrentPumpStatusStream]": "*" } }

@@ -1,0 +1,89 @@
+id: f42-details
+title: Store where the pumps are
+minutes: 15
+summary: A standard type with locations, a natural key, and one record entered by hand.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: type
+    title: Create the PumpDetails type
+    anchor: [dialog.property.name, typePane.addProperty, dialog.newType.name, nav.add.type]
+    text: |
+      Create a **standard** type `PumpDetails` in package `com.vantiq.pumps` with three properties: `PumpId` (*String*), `IndoorLocation` (*GeoJSON*) and `OutdoorLocation` (*GeoJSON*). One location is the place in the building, the other the place on the map. Save it.
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.PumpDetails, expect: { role: standard, properties.PumpId.type: String, properties.IndoorLocation.type: GeoJSON, properties.OutdoorLocation.type: GeoJSON } }
+    demo:
+      - when: { not: { resource: { kind: types, id: com.vantiq.pumps.PumpDetails } } }
+        do:
+          - { type: click, target: nav.add.type }
+          - { type: click, target: dialog.addResource.new }
+          - { type: fill, target: dialog.newType.name, value: PumpDetails }
+          - { type: fill, target: dialog.newType.package, value: com.vantiq.pumps }
+          - { type: fill, target: dialog.newType.role, value: standard }
+          - { type: click, target: dialog.newType.create }
+      - when: { not: { paneOpen: com.vantiq.pumps.PumpDetails } }
+        do: [{ type: openResource, resource: types, id: com.vantiq.pumps.PumpDetails }]
+      - { type: click, target: typePane.propertiesTab }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: PumpId }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: IndoorLocation }
+      - { type: fill, target: dialog.property.type, value: GeoJSON }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: typePane.addProperty }
+      - { type: fill, target: dialog.property.name, value: OutdoorLocation }
+      - { type: fill, target: dialog.property.type, value: GeoJSON }
+      - { type: click, target: dialog.property.ok }
+      - { type: click, target: pane.save }
+
+  - id: key
+    title: One record per pump
+    anchor: [typePane.indexesTab]
+    text: |
+      1. **{{label:typePane.indexesTab}}** tab ▸ **Add Index**: tick *Is Index unique?*, choose `PumpId` instead of `_id`, and click **OK**.
+      2. **{{label:typePane.naturalKeysTab}}** tab ▸ **Edit Keys** ▸ **+ Keys**: choose `PumpId`, and click **OK**.
+      3. Save the type.
+
+      The index makes lookups fast and refuses doubles; the natural key says which property identifies a record.
+    demo:
+      - { type: openResource, resource: types, id: com.vantiq.pumps.PumpDetails }
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.PumpDetails, expect: { naturalKey: { contains: PumpId }, indexes: { matches: "PumpId" } } }
+
+  - id: pump1
+    title: Enter Pump1 by hand
+    anchor: typePane.addRecord
+    text: |
+      Click **{{label:typePane.addRecord}}** at the top of the type's pane and enter:
+      - **PumpId:** `Pump1`
+      - **IndoorLocation:** click *No location specified*, choose the location type *Point*, longitude `10`, latitude `20`
+      - **OutdoorLocation:** a *Point* as well, longitude `-119.572033`, latitude `37.737636`
+
+      Save the record.
+    verify:
+      - records: { type: com.vantiq.pumps.PumpDetails, min: 1 }
+
+  - id: import
+    title: Import the other four
+    anchor: [dialog.import.type, nav.projects.import]
+    file:
+      name: com.vantiq.pumps.PumpDetails.json
+      rows:
+        - { PumpId: Pump2, IndoorLocation: { type: Point, coordinates: [5, 25] }, OutdoorLocation: { type: Point, coordinates: [-122.06599, 37.90693] } }
+        - { PumpId: Pump3, IndoorLocation: { type: Point, coordinates: [10, 15] }, OutdoorLocation: { type: Point, coordinates: [-122.06599, 37.90693] } }
+        - { PumpId: Pump4, IndoorLocation: { type: Point, coordinates: [15, 15] }, OutdoorLocation: { type: Point, coordinates: [-122.06599, 37.90693] } }
+        - { PumpId: Pump5, IndoorLocation: { type: Point, coordinates: [40, 50] }, OutdoorLocation: { type: Point, coordinates: [-122.065269, 37.904087] } }
+    text: |
+      Save the data file below under its own name, and import it with **{{label:nav.projects}} ▸ {{label:nav.projects.import}}**, import type *Data*. **Show All Records** then lists Pump1 to Pump5.
+    verify:
+      - records: { type: com.vantiq.pumps.PumpDetails, min: 5 }
+    demo:
+      - { type: click, target: nav.projects.import }

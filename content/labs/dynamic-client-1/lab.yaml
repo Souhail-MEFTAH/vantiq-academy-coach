@@ -1,0 +1,10 @@
+title: "Dynamic Appearance"
+videos:
+  - vimeo: "1226084398/04c094d534"
+    title: "Widget Visibility & Appearance"
+    seconds: 187
+    uri: "vantiq://kr/client/context/142_CltDyn_L1_1.1_Visibility.txt"
+  - vimeo: "1226084406/f9765e244d"
+    title: "Widget Sizing & Position"
+    seconds: 224
+    uri: "vantiq://kr/client/context/142_CltDyn_L1_1.2_SizePosition.txt"

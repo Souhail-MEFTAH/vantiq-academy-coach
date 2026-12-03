@@ -1,0 +1,14 @@
+title: "Publishing & Subscribing"
+videos:
+  - vimeo: "1226084243/1e00581767"
+    title: "Non-Service Events & The Catalog"
+    seconds: 354
+    uri: "vantiq://kr/catalog/context/142_Catalog_L2_2.1_Topics.txt"
+  - vimeo: "1226084273/aae2fc90c7"
+    title: "Services & the Catalog"
+    seconds: 300
+    uri: "vantiq://kr/catalog/context/142_Catalog_L2_2.2_SvcAssbly.txt"
+  - vimeo: "1226084717/4c78391244"
+    title: "Semantic Indexes & the Catalog"
+    seconds: 183
+    uri: "vantiq://kr/catalog/context/143_Catalog_L2_2.3_SI.txt"

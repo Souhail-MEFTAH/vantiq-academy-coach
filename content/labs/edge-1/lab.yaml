@@ -1,0 +1,8 @@
+title: "Vantiq at the Edge"
+videos:
+  - vimeo: "1231157202/c39beee1b9"
+    title: "Vantiq at the Edge"
+    seconds: 266
+    uri: "vantiq://kr/deployment/context/137_Edge_L1_1.1_VantiqEdge.txt"
+links:
+  - { title: "Lesson 1 Lab: Vantiq at the Edge", url: "https://community.vantiq.com/courses/vantiq-edge-2/" }

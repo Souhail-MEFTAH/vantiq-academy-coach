@@ -173,6 +173,23 @@ anchors:
     find: [{ vnClick: "onCancelClicked()", inModal: AddArtifactPopupController.js }]
     label: Cancel
 
+  # ----- dialogs: a task's live event ▸ Create Data Type -----
+  dialog.taskEvent.createType:
+    find: [{ vnClick: "onCreateTypeClicked()", inModal: popups/dataControllers/EditObjectController.js }]
+    label: Create Data Type
+  dialog.taskEvent.ok:
+    find: [{ id: okBtn, inModal: popups/dataControllers/EditObjectController.js }]
+    label: OK
+  dialog.typeFromEvent.name:
+    find: [{ id: inputName, inModal: AskTypeNameController.js }]
+    label: Name
+  dialog.typeFromEvent.package:
+    find: [{ id: package, inModal: AskTypeNameController.js }]
+    label: Package
+  dialog.typeFromEvent.save:
+    find: [{ vnClick: "onOkClicked()", inModal: AskTypeNameController.js }]
+    label: Save
+
   # ----- dialog: New Type -----
   dialog.newType:
     find: [{ modal: AddTypePopupController.js }]
@@ -204,6 +221,11 @@ anchors:
     find: [{ id: paneBtnDiscard, within: "@activePane" }]
     label: Discard
     optional: true
+  pane.run:
+    find: [{ id: paneBtnRun, within: "@activePane" }]
+    label: Run
+    about: Pane title-bar Run button (clients)
+    optional: true
   pane.close:
     find: [{ id: paneBtnClose, within: "@activePane" }]
     label: Close pane
@@ -218,6 +240,15 @@ anchors:
   typePane.propertiesTab:
     find: [{ css: "a[id^='propertiesTab']", within: "@activePane" }]
     label: Properties
+  typePane.indexesTab:
+    find: [{ css: "a[id^='indexesTab']", within: "@activePane" }]
+    label: Indexes
+  typePane.naturalKeysTab:
+    find: [{ css: "a[id^='naturalkeysTab']", within: "@activePane" }]
+    label: Natural Keys
+  typePane.addRecord:
+    find: [{ id: paneBtnAdd, within: "@activePane" }]
+    label: Add New Record
   typePane.addProperty:
     find: [{ vnClick: "onEditPropertyClicked(null)", within: "@activePane" }]
     parent: typePane.propertiesTab
@@ -244,9 +275,38 @@ anchors:
     label: OK
 
   # ----- dialog: New Project wizard -----
+  dialog.newService.name:
+    find: [{ ngModel: model.name, inModal: AddServicePopupController.js }]
+    label: Name
+  dialog.newService.package:
+    find: [{ ngModel: model.packageName, inModal: AddServicePopupController.js }]
+    label: Package
+  dialog.newService.create:
+    find: [{ vnClick: "onOkClicked()", inModal: AddServicePopupController.js }]
+    label: Create
+  dialog.newModel.name:
+    find: [{ ngModel: model.config.designName, inModal: AddSystemModelPopupController.js }]
+    label: Model Name
+  dialog.newModel.package:
+    find: [{ ngModel: model.packageName, inModal: AddSystemModelPopupController.js }]
+    label: Package
+  dialog.newModel.create:
+    find: [{ vnClick: "onOkClicked()", inModal: AddSystemModelPopupController.js }]
+    label: Create
   dialog.newProject:
     find: [{ modal: NewProjectWizardController.js }]
     label: New Project dialog
+  dialog.newProject.add:
+    find: [{ id: createProject, inModal: NewProjectWizardController.js }]
+    label: Add Project
+    about: New Project wizard, first page - keep the project in the current namespace
+  dialog.newProject.empty:
+    find: [{ css: "input[value='empty']", inModal: NewProjectWizardController.js }]
+    label: Empty
+    about: New Project wizard, second page - a project without a Design Model or other start
+  dialog.newProject.name:
+    find: [{ id: theProjectName, inModal: NewProjectWizardController.js }]
+    label: Project Name
   dialog.newProject.cancel:
     find: [{ vnClick: "onCancelClicked()", inModal: NewProjectWizardController.js }]
     label: Cancel
@@ -294,6 +354,9 @@ anchors:
   dm.external:
     find: [{ css: "g.nodeGroup.dm_external", named: "$1", within: "@workspace" }]
     about: An External System node in the Design Model, by label
+  dm.palette:
+    find: [{ css: "td.gePaletteObject", named: "$1", within: "@activePane" }]
+    about: A part in the Design Model palette, by its name (New Service, Service, New Client, Client, External)
   dm.todo:
     find: [{ css: "tr[vn-click='errorClicked($index)']", within: "@workspace" }]
     label: To Do List
@@ -327,6 +390,15 @@ anchors:
   svc.iface.outbound:
     find: [{ css: "[id^='outboundInterfaceHeader']", within: "@activePane" }]
     label: Outbound
+  svc.iface.procedures:
+    find: [{ css: "[id^='procedureInterfaceHeader']", within: "@activePane" }]
+    label: Procedures
+    about: The procedures a service offers; the + adds one
+  svc.impl.unbound:
+    find: [{ css: "[id^='unboundProcedureImplementHeader']", within: "@activePane" }]
+    label: Unbound Procedures
+    about: Procedures of the interface that have no code yet (right-click one, Add Procedure)
+    optional: true
   svc.impl.public:
     find: [{ css: "[id^='publicEHImplementHeader']", within: "@activePane" }]
     label: Public
@@ -346,8 +418,83 @@ anchors:
     find: [{ css: "td.gePaletteObject", named: "$1", within: "@activePane" }]
     about: An activity in the event handler palette, by its name (AccumulateState, Filter, Transformation...)
   veh.task:
-    find: [{ css: "svg g", named: "$1", within: "@activePane" }]
+    find: [{ css: "svg g.nodeGroup:not(.type_taskcontext)", named: "$1", within: "@activePane" }]
     about: A task on the event handler canvas, by task name
+  veh.unselected:
+    find: [{ css: 'svg g.nodeGroup:not(.type_taskcontext):not(:has([style*="#selected"]))', named: "$1", within: "@activePane" }]
+    about: A task on the event handler canvas, by task name, while it is not the selected one
+  veh.taskEvents:
+    find: [{ id: showTaskEventsLabel, within: "@activePane" }]
+    label: View Task Events
+    about: Expands the list of live events of the selected task, at the bottom of its properties
+  veh.taskEvents.open:
+    find: [{ css: ".discloseOpen[vn-click='onShowTasksClicked()']", within: "@activePane" }]
+    about: The arrow of View Task Events while the list is open
+    optional: true
+  veh.taskEvent:
+    find: [{ vnClick: "onTaskEventClicked(arsMessage)", within: "@activePane" }]
+    label: the newest event
+    about: The newest live event of the selected task
+    optional: true
+  veh.delete:
+    find: [{ css: "#paneBtnDelete[vn-click='onDeleteClicked()']", within: "@activePane" }]
+    label: Delete
+    about: Trash can in the event handler toolbar; deletes the selected task
+
+  # ----- Client Builder -----
+  cb.addTab:
+    find: [{ css: "a.TabAdd", within: "@activePane" }]
+    label: Add
+    about: Client Builder tab with the widget palette
+  cb.editTab:
+    find: [{ css: "a.TabEdit", within: "@activePane" }]
+    label: Edit
+    about: Client Builder tab with the tree of pages, widgets and data streams
+  cb.dataStreams:
+    find: [{ css: ".FTDATASTREAMS .fancytree-expander", within: "@activePane" }]
+    label: Data Streams
+    about: The arrow that expands Data Streams in the Client Builder's Edit tab
+    optional: true
+  cb.stream:
+    find: [{ css: ".FTDATASTREAM .fancytree-title", named: "$1", within: "@activePane" }]
+    about: A data stream in the Client Builder's Edit tab, by name (click to edit it)
+  cb.palette.group:
+    find: [{ css: "#paletteList .cbpcContracted[vn-click^='model.showCategoryDataDisplay']", within: "@activePane" }]
+    parent: cb.addTab
+    label: Data Display
+    about: Expands Data Display in the Client Builder palette (charts, gauges, text)
+    optional: true
+  cb.palette.gauge:
+    find: [{ id: gaugePaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Gauge
+  cb.palette.line:
+    find: [{ id: lineChartPaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Line
+  cb.palette.column:
+    find: [{ id: colChartPaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Column
+  cb.palette.pie:
+    find: [{ id: piePaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Pie
+  dialog.stream:
+    find: [{ modal: EditDataStreamPopupController.js }]
+    label: Edit Data Stream dialog
+  dialog.stream.name:
+    find: [{ ngModel: model.editedDataStream.name, inModal: EditDataStreamPopupController.js }]
+    label: Data Stream Name
+  dialog.stream.service:
+    find: [{ ngModel: model.selectedServiceName, inModal: EditDataStreamPopupController.js }]
+    label: Service
+  dialog.stream.event:
+    find: [{ ngModel: model.selectedServiceOBE, inModal: EditDataStreamPopupController.js }]
+    label: Event
+  dialog.stream.save:
+    find: [{ id: dataStreamSave, inModal: EditDataStreamPopupController.js }]
+    label: Save
 
   # ----- Source pane (new or existing source) -----
   sourcePane.name:
@@ -373,6 +520,28 @@ anchors:
     find: [{ vnClick: "onEditTopicClicked(-1)", within: "@activePane" }]
     parent: sourcePane.topicTab
     label: Add Topic
+  sourcePane.propertiesTab:
+    find: [{ css: "a[id^='propertiesTab']", within: "@activePane" }]
+    label: Properties
+  sourcePane.messageType:
+    find: [{ ngModel: arsSource.messageType, within: "@activePane" }]
+    parent: sourcePane.propertiesTab
+    label: Message Type
+  sourcePane.uri:
+    find: [{ ngModel: arsSource.uri, within: "@activePane" }]
+    parent: sourcePane.propertiesTab
+    label: Server URI
+    about: Address of a REMOTE source
+  sourcePane.reading:
+    find: [{ vnClick: "onDataEntryClicked(arsMessage)", within: "@activePane" }]
+    label: the newest reading
+    about: The newest message in a source's Test Data Receipt view
+    optional: true
+  sourcePane.createType:
+    find: [{ vnClick: "onCreateTypeClicked()", within: "@activePane" }]
+    label: Create Data Type
+    about: Turns the opened message of a source into a type
+    optional: true
   sourcePane.testReceipt:
     find: [{ id: testButton, within: "@activePane" }]
     label: Test Data Receipt
@@ -391,13 +560,17 @@ anchors:
 
   # ----- Design Model toolbar -----
   dm.editMenu:
-    find: [{ id: editBtn, within: "@workspace" }]
+    find: [{ id: editBtn, within: "@activePane" }]
     label: Edit
-    about: Design Model toolbar menu with Undo, Redo and Delete
-  dm.editMenu.delete:
-    find: [{ css: "[id^='editMenu'] li:nth-child(3) a", within: "@workspace" }]
+    about: Design Model toolbar menu with Undo, Redo and Delete, only on a narrow pane (a wide one shows the three buttons)
+    optional: true
+  dm.delete:
+    find:
+      - { css: "button[vn-click='onDeleteClicked()']", within: "@activePane" }
+      - { css: "[id^='editMenu'] a[vn-click='onDeleteClicked()']", within: "@activePane" }
     parent: dm.editMenu
     label: Delete
+    about: Design Model toolbar, Delete (deletes the selected node); inside the Edit menu on a narrow pane
 
   # ----- Service Builder: Interface tab event editor -----
   svc.iface.event:

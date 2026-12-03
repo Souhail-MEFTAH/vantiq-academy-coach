@@ -1,0 +1,67 @@
+id: t1-8-dashboard
+title: Build the live dashboard
+minutes: 15
+summary: Lay out gauges and charts in the Client Builder, bind them to the data streams, and run the dashboard.
+sources:
+  - vantiq://kr/gettingstarted/context/tutorial.md
+  - vantiq://kr/client/context/cbuser.md
+requires:
+  developer: true
+# The co-pilot may change the tutorial project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
+steps:
+  - id: open-client
+    title: Open the client
+    anchor: "dm.client:EngineMonitor"
+    text: |
+      Right-click the **EngineMonitor** client in the Design Model ▸ **{{label:ctx.openClientBuilder}}**.
+    verify:
+      - active: clients/com.vantiq.engines.EngineMonitor
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.engines.EngineMonitor }
+
+  - id: widgets
+    title: Lay out the widgets
+    anchor: [cb.palette.gauge, cb.palette.group, cb.addTab]
+    text: |
+      On the **{{label:cb.addTab}}** tab, expand **Data Display** and drag onto the canvas: one **Line** chart, one **Column** chart, two **Gauge** widgets, one **Pie** chart, and one **Text** widget. Don't worry about the look yet.
+
+      Clicking a widget switches to the **{{label:cb.editTab}}** tab; go back to **{{label:cb.addTab}}** for the next one.
+    hints:
+      - "No Add tab, and the gauges are moving? The client is running: click the stop button at the top right of its pane."
+
+  - id: configure
+    title: Configure each widget
+    text: |
+      Click a widget: its properties open on the right. Titles and ranges are under **Specific**, the data under **Data**.
+      - **Text:** Text `Engine Simulation`
+      - **Line chart:** Title `Temperature`; Data Stream `EngineStatus`; X-Axis `Timestamp`; Y-Axis `temperature`
+      - **Column chart:** Title `Speed`; Data Stream `EngineSpeed`; X-Axis `Timestamp`; Y-Axis `speed`
+      - **Gauge 1:** Title `Speed`; Minimum `0`; Low, Medium, High Range Zones `0:45`, `45:55`, `55:65`; Maximum `65`; Data Stream `EngineSpeed`; Data Stream Property `speed`
+      - **Gauge 2:** Title `Temperature`; Minimum `180`; zones `180:200`, `200:210`, `210:220`; Maximum `220`; Data Stream `EngineStatus`; Data Stream Property `temperature`
+      - **Pie chart:** Title `Alert Status`; Data Stream `EngineStatus`; property `alertMsg`
+
+      For a Y-Axis, click *No properties selected*, then the **›** next to the property, then **OK**.
+    hints:
+      - Charts only offer numeric properties on the Y axis; that's why the schema types from {{section:t1-7-schema-types}} matter.
+
+  - id: save
+    title: Save the client
+    anchor: pane.save
+    text: |
+      Save the client with **{{label:pane.save}}** in its title bar. The check reads the saved page: two gauges, a pie, a line and a column chart, each bound to its property.
+    verify:
+      - resource:
+          kind: clients
+          id: com.vantiq.engines.EngineMonitor
+          expect:
+            # The saved page refers to data streams by an internal id, so the check looks at widgets and properties.
+            views: { matches: ["Gauge", "PieChart", "LineChart", "ColumnChart", "\"speed\"", "\"temperature\"", "\"alertMsg\""] }
+    hints:
+      - "If it doesn't pass, a widget is missing or has no data yet. Click each one and check its Data Stream and property."
+
+  - id: run
+    title: Run it
+    anchor: pane.run
+    text: |
+      Click the **Run** button (a triangle in a square) at the top right of the client pane. The dashboard runs inside the pane: the gauges and charts move with the live sensor data, about once a second. When temperature reaches 210, the alert pie shows which message fired. Click the same button again to stop.

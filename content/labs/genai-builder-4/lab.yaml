@@ -1,0 +1,12 @@
+title: "Conversation Management"
+videos:
+  - vimeo: "1226084753/a13f035302"
+    title: "Collaborations"
+    seconds: 212
+    uri: "vantiq://kr/service/context/143_GAB_L4_4.1_Collaborations.txt"
+  - vimeo: "1226084760/0cce5aa5fd"
+    title: "Conversations in the Client"
+    seconds: 389
+    uri: "vantiq://kr/ai/context/143_GAB_L4_4.2_AICollabClientConvo.txt"
+links:
+  - { title: "Lab 4.2: Manage a Contextual Conversation", url: "https://community.vantiq.com/courses/advanced-genai-applications/" }

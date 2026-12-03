@@ -14,7 +14,11 @@ import os from 'node:os';
 import * as esbuild from 'esbuild';
 import * as v from './vantiq.mjs';
 
-const content = JSON.parse(fs.readFileSync(path.join(v.REPO_ROOT, 'shell', 'src', 'generated', 'content.json'), 'utf8'));
+// TUTORIAL_PKG=<package> checks a renamed copy of the tutorial instead of com.vantiq.engines (see tools/tutorial.mjs).
+const raw = fs.readFileSync(path.join(v.REPO_ROOT, 'shell', 'src', 'generated', 'content.json'), 'utf8');
+const copy = process.env.TUTORIAL_PKG;
+const regexInJson = (pkg) => pkg.replaceAll('.', String.raw`\\.`); // a regex inside JSON text: two backslashes before each dot
+const content = JSON.parse(copy ? raw.replaceAll('com.vantiq.engines', copy).replaceAll(regexInJson('com.vantiq.engines'), regexInJson(copy)) : raw);
 const out = path.join(os.tmpdir(), `academy-verify-${process.pid}.mjs`);
 await esbuild.build({ entryPoints: [path.join(v.REPO_ROOT, 'shell', 'src', 'engine', 'verify.ts')], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
 const { getPath, satisfies, expand } = await import(`file://${out.replace(/\\/g, '/')}`);

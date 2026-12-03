@@ -4,7 +4,7 @@
  */
 import contentJson from './generated/content.json';
 import type { Content } from './types';
-import { ACADEMY_NS, AUTHOR_MODE, IDE_PATH } from './config';
+import { COACH_NS, AUTHOR_MODE, IDE_PATH } from './config';
 import { Recorder } from './author/recorder';
 import { IdeFrame } from './bridge/frame';
 import { Locator } from './bridge/locator';
@@ -17,6 +17,7 @@ import { ProgressSync } from './engine/progressSync';
 import { CoachClient } from './coach/client';
 import { Copilot } from './copilot/apply';
 import { Panel, type Gate } from './ui/panel';
+import { Player } from './ui/player';
 
 const content = contentJson as unknown as Content;
 
@@ -40,15 +41,21 @@ function boot(): void {
   const overlay = new Overlay(overlayHost, locator);
   const actuator = new Actuator(locator, overlay, frame);
   const platform = new Platform(frame);
-  const vars: Record<string, string> = { learnerPkg: 'my.app', ns: '', user: '', academyNs: ACADEMY_NS };
-  const engine = new LessonEngine(content, { locator, sensor, platform, vars, clicks: new Set() });
+  const vars: Record<string, string> = { learnerPkg: 'my.app', ns: '', user: '', userId: '', coachNs: COACH_NS };
+  const engine = new LessonEngine(content, { locator, sensor, platform, vars, clicks: new Set(), watched: new Set() });
   const progressSync = new ProgressSync(platform, engine);
   const coach = new CoachClient(platform);
   const copilot = new Copilot(platform, frame, actuator, (e) => coach.recordAction(e));
+  let codes: Promise<Record<string, string>> | null = null;
+  const player = new Player(document.getElementById('ac-stage') as HTMLElement, () => {
+    codes ??= platform.document('coach/video-codes.json', COACH_NS);
+    codes.catch(() => (codes = null)); // not signed in yet: ask again next time
+    return codes;
+  });
   const recorder = AUTHOR_MODE ? new Recorder(frame, locator, sensor, vars) : undefined;
-  const panel = new Panel(panelRoot, { content, engine, locator, overlay, actuator, sensor, platform, coach, copilot, recorder, vars, reloadIde: () => frame.reload() });
+  const panel = new Panel(panelRoot, { content, engine, locator, overlay, actuator, sensor, platform, coach, copilot, progressSync, player, recorder, vars, reloadIde: () => frame.reload(), openProject: (ns, project) => frame.open(ns, project) });
 
-  // Academy settings (AI coach on/off, co-pilot on/off), read once the IDE is in the Academy namespace.
+  // Settings (AI coach on/off, co-pilot on/off), read once the IDE is in the coach's namespace.
   let configLoaded = false;
   let configTried = 0;
   const loadConfig = () => {
@@ -82,10 +89,11 @@ function boot(): void {
     if (frame.state === 'loading') gate = { kind: 'loading' };
     else if (frame.state === 'login') gate = { kind: 'login' };
     else if (frame.state === 'unreachable') gate = { kind: 'unreachable' };
-    else if (ACADEMY_NS && s.namespace && s.namespace !== ACADEMY_NS) gate = { kind: 'namespace', ns: s.namespace };
+    else if (COACH_NS && s.namespace && s.namespace !== COACH_NS) gate = { kind: 'namespace', ns: s.namespace };
     if (s.user) {
       vars.user = s.user;
       vars.ns = s.namespace;
+      vars.userId = frame.session()?.userId || '';
       vars.learnerPkg = learnerPackage(s.user);
       engine.bindLearner(s.namespace, s.user);
       if (coach.bind(s.namespace, s.user)) panel.refreshChat();
@@ -95,7 +103,7 @@ function boot(): void {
       lastGate = key;
       panel.setGate(gate);
     }
-    if (!gate && s.namespace === ACADEMY_NS) {
+    if (!gate && s.namespace === COACH_NS) {
       loadConfig();
       if (s.user) void progressSync.bind(s.namespace, s.user);
     }
@@ -104,7 +112,7 @@ function boot(): void {
   sensor.onState(update);
 
   // Debug handle for the build's own verification scripts; exposes no credentials.
-  (window as any).__academy = { frame, locator, sensor, overlay, actuator, engine, panel, coach, copilot, progressSync, recorder, version: content.version };
+  (window as any).__coach = { frame, locator, sensor, overlay, actuator, engine, panel, coach, copilot, progressSync, player, recorder, version: content.version };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

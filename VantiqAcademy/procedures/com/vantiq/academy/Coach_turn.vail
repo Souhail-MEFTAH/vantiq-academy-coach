@@ -33,11 +33,11 @@ if (usage != null) {
 var runModel = true
 if (cfg.llmEnabled != true) {
     runModel = false
-    reply.say = "The AI coach is turned off by your administrator. The lessons still work: follow the steps and use Show me."
+    reply.say = "The AI coach is turned off by your administrator. The labs still work: follow the steps and use Show me."
     reply.disabled = true
 } else if (used >= cfg.dailyTurnLimit) {
     runModel = false
-    reply.say = "You've reached today's limit for coach questions. The lessons still work, and the limit resets tomorrow."
+    reply.say = "You've reached today's limit for coach questions. The labs still work, and the limit resets tomorrow."
     reply.limited = true
 }
 
@@ -209,7 +209,7 @@ if (runModel) {
         }
     }
     if (stopReason == "refusal" || blank) {
-        reply.say = "I can't help with that one. I can explain Vantiq features, point you to the right place in the IDE, or help with your current lesson step."
+        reply.say = "I can't help with that one. I can explain Vantiq features, point you to the right place in the IDE, or help with the lab step you are on."
         reply.actions = []
         reply.coverage = "none"
         reply.refused = (stopReason == "refusal")

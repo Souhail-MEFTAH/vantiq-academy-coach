@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+/**
+ * When a step moves on (shell/src/engine/lesson.ts), with a pretend IDE: only what the learner does moves them on. Run
+ * after changing the engine or verify.ts.
+ *
+ *   node tools/test-engine.mjs
+ */
+import path from 'node:path';
+import * as esbuild from 'esbuild';
+import { REPO_ROOT } from './vantiq.mjs';
+
+const store = new Map();
+globalThis.window = globalThis;
+globalThis.location = { pathname: '/ui/docs/NS/test/coach/index.html', search: '' };
+globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, x) => store.set(k, x) };
+const { outputFiles } = await esbuild.build({ entryPoints: [path.join(REPO_ROOT, 'shell', 'src', 'engine', 'lesson.ts')], bundle: true, format: 'esm', write: false, logLevel: 'error' });
+const { LessonEngine } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+
+let failed = 0;
+const is = (name, got, want) => {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  if (!ok) failed++;
+  console.log(`  ${ok ? '✓' : '✗'} ${name}${ok ? '' : `: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`}`);
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ADVANCED = 2600; // a tick, plus the moment the tick stays visible
+
+/** An engine on these steps, with menus and saved resources to play with. */
+function lab(steps) {
+  const ide = { menus: [], resources: new Set() };
+  const state = { menus: ide.menus, modals: [], panes: [], unsaved: [], active: '', project: 'P', namespace: 'test' };
+  const ctx = {
+    sensor: { state, onEvent: () => undefined, handler: () => null, treeText: () => '' },
+    locator: { visible: () => false },
+    platform: { get: async (kind, id) => (ide.resources.has(id) ? { name: id } : null) },
+    vars: {},
+    clicks: new Set(),
+    watched: new Set(),
+  };
+  const engine = new LessonEngine({ lessons: [{ id: 'L', title: 'L', steps }], labs: [], courses: [] }, ctx);
+  engine.bindLearner('test', String(Math.random()));
+  const at = () => [engine.view().index, engine.view().status];
+  return { engine, at, state, ide };
+}
+const menu = (id, m) => ({ id, text: id, verify: [{ menuOpen: m }] });
+const made = (id, r) => ({ id, text: id, verify: [{ resource: { kind: 'types', id: r } }] });
+const read = (id) => ({ id, text: id });
+
+await Promise.all([
+  (async () => {
+    const t = lab([menu('a', 'A'), read('b')]);
+    t.engine.start('L');
+    await wait(700);
+    is('a step waits for the learner', t.at(), [0, 'active']);
+    t.state.menus.push('A');
+    await wait(700);
+    is('doing it ticks it', t.at(), [0, 'verified']);
+    await wait(ADVANCED);
+    is('and then moves on', t.at(), [1, 'active']);
+  })(),
+  (async () => {
+    const t = lab([read('a'), made('b', 'T2'), read('c')]);
+    t.ide.resources.add('T2');
+    t.engine.start('L');
+    t.engine.next();
+    await wait(ADVANCED + 1500);
+    is('a step that is done already stays on screen', t.at(), [1, 'already']);
+    t.engine.next();
+    await wait(300);
+    is('until the learner presses Next', t.at(), [2, 'active']);
+    t.engine.back();
+    await wait(ADVANCED + 1500);
+    is('and Back stays there too', t.at(), [1, 'already']);
+  })(),
+  (async () => {
+    const t = lab([made('a', 'T3'), read('b')]);
+    t.ide.resources.add('T3');
+    t.engine.start('L');
+    await wait(700);
+    t.ide.resources.delete('T3');
+    await wait(5500);
+    is('taking the work away makes the step the learner’s to do', t.at(), [0, 'active']);
+    t.ide.resources.add('T3');
+    await wait(3500);
+    is('and doing it then counts', t.at()[1] === 'verified' || t.at()[0] === 1, true);
+  })(),
+  (async () => {
+    const t = lab([{ ...menu('import', 'Import'), already: { resource: { kind: 'projects', id: 'P1' } } }, read('b')]);
+    t.ide.resources.add('P1');
+    t.engine.start('L');
+    await wait(ADVANCED + 1500);
+    is('`already` marks a step that must not be repeated', t.at(), [0, 'already']);
+  })(),
+  (async () => {
+    const t = lab([read('a'), { ...read('b'), when: { menuOpen: 'never' } }, read('c')]);
+    t.engine.start('L');
+    t.engine.next();
+    await wait(1200);
+    is('a step that does not apply is passed over', t.at(), [2, 'active']);
+    t.engine.back();
+    await wait(1200);
+    is('in both directions', t.at(), [0, 'active']);
+  })(),
+  (async () => {
+    const t = lab([{ ...made('a', 'T6'), when: { menuOpen: 'M' } }, read('b')]);
+    t.state.menus.push('M');
+    t.engine.start('L');
+    await wait(700);
+    t.state.menus.length = 0; // e.g. the dialog the step is about closes when the learner answers it
+    await wait(1500);
+    is('a step does not vanish while the learner is on it', t.at(), [0, 'active']);
+  })(),
+  (async () => {
+    const t = lab([menu('a', 'A'), menu('b', 'A'), read('c')]);
+    t.engine.start('L');
+    await wait(700);
+    t.state.menus.push('A');
+    await wait(ADVANCED + 1500);
+    is('one action never carries the learner past the next step as well', t.at(), [1, 'already']);
+  })(),
+  (async () => {
+    const t = lab([made('a', 'T8'), read('b')]);
+    t.engine.setBlocked(true);
+    t.ide.resources.add('T8');
+    t.engine.start('L');
+    await wait(900);
+    t.engine.setBlocked(false);
+    await wait(ADVANCED + 1000);
+    is('what a card in front of the step changed is not the learner’s doing', t.at(), [0, 'already']);
+  })(),
+]);
+
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

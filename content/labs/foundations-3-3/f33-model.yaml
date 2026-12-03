@@ -1,0 +1,115 @@
+id: f33-model
+title: Connect AnalyzeService on a Design Model
+minutes: 15
+summary: Draw the system, create the second service from the drawing, and connect it to the pump events.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  Known IDE behavior (1.44): the first save of a Design Model after an existing service was placed on it resets the event
+  schema of that service's outbound events to empty. Setting the schema again on the Interface tab repairs it.
+steps:
+  - id: model
+    title: Create the Design Model
+    anchor: [dialog.newModel.name, dialog.addResource.new, nav.add.designModel]
+    text: |
+      Open **{{label:nav.add}} ▸ {{label:nav.add.designModel}}**, click **+ New Design Model**, name it `PumpMonitorDM` in package `com.vantiq.pumps`, and create it.
+
+      Names in this project say what a resource does, then what it is: `SenseService`, `TempSensorSource`, `PumpMonitorDM`. Types carry no ending.
+    verify:
+      - any:
+          - active: designmodels/com.vantiq.pumps.PumpMonitorDM
+          - resource: { kind: designmodels, id: com.vantiq.pumps.PumpMonitorDM }
+    demo:
+      - { type: click, target: nav.add.designModel }
+      - { type: click, target: dialog.addResource.new }
+      - { type: fill, target: dialog.newModel.name, value: PumpMonitorDM }
+      - { type: fill, target: dialog.newModel.package, value: com.vantiq.pumps }
+      - { type: click, target: dialog.newModel.create }
+
+  - id: external
+    title: Draw where the readings come from
+    anchor: ["dm.external:Sources", "dm.external:External1", "dm.palette:External"]
+    text: |
+      Drag **External** onto the canvas, double-click it, and change its label to `Sources`. It stands for the two sensors outside the application.
+    verify:
+      - anchorVisible: "dm.external:Sources"
+
+  - id: sense
+    title: Put SenseService next to it
+    anchor: ["dm.service:SenseService", "dm.palette:Service"]
+    text: |
+      Drag **Service** onto the canvas and choose `com.vantiq.pumps.SenseService`. Then **{{label:pane.save}}** the model.
+    verify:
+      - anchorVisible: "dm.service:SenseService"
+      - saved: designmodels/com.vantiq.pumps.PumpMonitorDM
+      - resource: { kind: designmodels, id: com.vantiq.pumps.PumpMonitorDM, expect: { "contents.objects[resourceName=com.vantiq.pumps.SenseService].label": SenseService } }
+
+  - id: lines
+    title: Draw the two lines
+    anchor: "dm.external:Sources"
+    text: |
+      Draw a line from the dot **below** *Sources* to the green **+** on **top** of *SenseService*, and a second one the same way: one line per sensor. Save the model.
+
+      Green dots are for systems outside Vantiq, blue ones for events between services.
+    verify:
+      - saved: designmodels/com.vantiq.pumps.PumpMonitorDM
+      - resource: { kind: designmodels, id: com.vantiq.pumps.PumpMonitorDM, expect: { contents.links: { minItems: 2 } } }
+
+  - id: repair
+    title: Give PumpEvent its schema back
+    anchor: [svc.iface.eventSchema, "svc.iface.event:PumpEvent", svc.iface.outbound, svc.tab.interface]
+    text: |
+      When an existing service is placed on a Design Model and the model is saved, the IDE empties the schema of the service's outbound events. Put it back before you go on:
+
+      Open **SenseService**, **{{label:svc.tab.interface}}** tab, unfold **{{label:svc.iface.outbound}}** and select **PumpEvent**. Set **{{label:svc.iface.eventSchema}}** to `com.vantiq.pumps.PumpEvent` again, and save the service.
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.SenseService }
+      - { type: click, target: svc.tab.interface }
+      - { when: { not: { anchorVisible: "svc.iface.event:PumpEvent" } }, do: [{ type: click, target: svc.iface.outbound }] }
+      - { type: click, target: "svc.iface.event:PumpEvent" }
+      - { type: fill, target: svc.iface.eventSchema, value: com.vantiq.pumps.PumpEvent }
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.SenseService
+      - resource: { kind: services, id: com.vantiq.pumps.SenseService, expect: { eventTypes.PumpEvent.eventSchema: com.vantiq.pumps.PumpEvent } }
+
+  - id: analyze
+    title: Create AnalyzeService from the drawing
+    anchor: ["dm.service:AnalyzeService", "dm.service:Service1", "dm.palette:New Service"]
+    text: |
+      Go back to **PumpMonitorDM**. Drag **New Service** onto the canvas and double-click it:
+      - **Label:** `AnalyzeService`
+      - **Service:** *Create New Service*. The IDE now puts the package of the model in front of the name.
+
+      Click **OK** and save the model: the service now exists.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService }
+
+  - id: connect
+    title: Send it the pump events
+    anchor: ["dm.service:AnalyzeService"]
+    text: |
+      Draw a line from the blue dot next to **PumpEvent** of *SenseService* to the blue **+** on the left of *AnalyzeService*. Name the inbound event `PumpEvent`, click **OK**, and save the model.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpEvent.direction: INBOUND } }
+      - resource: { kind: designmodels, id: com.vantiq.pumps.PumpMonitorDM, expect: { "serviceEventRoutes[eventTarget.eventTypeName=PumpEvent].eventSource.eventTypeName": PumpEvent } }
+
+  - id: schema
+    title: Check its schema
+    anchor: [svc.iface.eventSchema, "svc.iface.event:PumpEvent", svc.iface.inbound, svc.tab.interface]
+    text: |
+      Open **AnalyzeService**. On the **{{label:svc.tab.interface}}** tab, unfold **{{label:svc.iface.inbound}}** and select **PumpEvent**: the line you drew brought the schema `com.vantiq.pumps.PumpEvent` along. If it is empty, set it and save the service.
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
+      - { type: click, target: svc.tab.interface }
+      - { when: { not: { anchorVisible: "svc.iface.event:PumpEvent" } }, do: [{ type: click, target: svc.iface.inbound }] }
+      - { type: click, target: "svc.iface.event:PumpEvent" }
+      - { when: { not: { resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpEvent.eventSchema: com.vantiq.pumps.PumpEvent } } } }, do: [{ type: fill, target: svc.iface.eventSchema, value: com.vantiq.pumps.PumpEvent }, { type: click, target: pane.save, optional: true }] }
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpEvent.eventSchema: com.vantiq.pumps.PumpEvent } }

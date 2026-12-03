@@ -1,0 +1,12 @@
+title: "Generative AI in Vantiq"
+videos:
+  - vimeo: "1234476681"
+    title: "GenAI Builder"
+    seconds: 210
+    uri: "vantiq://kr/ai/context/E_EDAFound_144_DCL1_L5_5.4_GenAIBuilder.txt"
+  - vimeo: "1234476852"
+    title: "Prompt Templates"
+    seconds: 209
+    uri: "vantiq://kr/ai/context/E_EDAFound_144_DCL1_L5_5.5_PromptTemplates.txt"
+links:
+  - { title: "Lab 5.5: Agents and Skills", url: "https://community.vantiq.com/courses/applications-developer-level-1/" }

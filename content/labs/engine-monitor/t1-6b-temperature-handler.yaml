@@ -1,0 +1,205 @@
+id: t1-6b-temperature-handler
+title: Detect an overheating engine
+minutes: 20
+summary: Branch on temperature with filters, read the saved speed, and build the right alert message for the dashboard.
+sources:
+  - vantiq://kr/gettingstarted/context/tutorial.md
+  - vantiq://kr/service/context/apps.md
+requires:
+  developer: true
+# The co-pilot may change the tutorial project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
+coachNote: >
+  Until every event handler is finished ({{section:t1-6c-ingest-handlers}}), the IDE shows red task outlines, "Generation Error" and compile
+  errors for handlers that still use old event names or unconfigured tasks. That is expected; explain it, and only help
+  with the handler this section is about. Dragging tasks is done by the learner: the coach cannot drag.
+steps:
+  - id: open-handler
+    title: Open the temperature handler
+    anchor: dm.todo
+    text: |
+      In **EngineMonitor**, **{{label:svc.tab.implement}}** tab, open the handler **SensorReading1** (under **{{label:svc.impl.public}}**). It listens for `TemperatureEvent` and starts out like the speed handler did.
+
+      Both handlers have a task called **SensorReading**: check the handler's name before you start.
+    verify:
+      - handler: { id: com.vantiq.engines.EngineMonitor.SensorReading1 }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.engines.EngineMonitor.SensorReading1 }
+
+  - id: filters
+    title: Split hot from normal readings
+    anchor: ["veh.task:Filter", "veh.palette:Filter"]
+    text: |
+      From **Filters**, drag two **Filter** tasks onto **SensorReading**. Give each its name and, in **Click to Edit**, its **condition**:
+      1. `OverheatCheck`: `event.temperature >= 210`
+      2. `NoAlert`: `event.temperature < 210`
+
+      Type the condition as a *VAIL Conditional Expression* (the default), or choose *Visual Filter* and add the property, the comparator and the value: both work.
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading1
+          expect:
+            tasks.SensorReading.configuration.childStreams: { contains: OverheatCheck }
+            tasks.OverheatCheck.pattern: Filter
+            tasks.OverheatCheck.configuration.condition: { matches: ["temperature", ">=", "210"] }
+            tasks.NoAlert.pattern: Filter
+            tasks.NoAlert.configuration.condition: { matches: ["temperature", "<", "210"] }
+    hints:
+      - Both filters are children of SensorReading. If one ended up under the other, delete it and drop it on SensorReading again.
+
+  - id: clear-alert
+    title: No alert when it's normal
+    anchor: ["veh.task:ClearAlert", "veh.task:Transformation", "veh.palette:Transformation"]
+    text: |
+      From **Modifiers**, drag a **Transformation** onto **NoAlert**. When the IDE asks for the **DownstreamEvent**, keep *event* and click **OK**: it asks this for every task you drop on a Filter.
+
+      Rename the task `ClearAlert`. In **Click to Edit**, tick **transformInPlace**, then click the link next to **transformation** and add a *Visual Transformation*: **Outbound Property** `alertMsg`, **Transformation Expression** `""`.
+
+      Then right-click **ClearAlert** ▸ **Link Existing Task** ▸ *React*.
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading1
+          expect:
+            tasks.NoAlert.configuration.childStreams: { contains: ClearAlert }
+            tasks.ClearAlert.configuration.transformation: { matches: "alertMsg" }
+            tasks.ClearAlert.configuration.transformInPlace: true
+            tasks.ClearAlert.configuration.childStreams: { minItems: 1 }
+
+  - id: cleanup
+    title: Remove the analytics tasks
+    anchor: ["veh.task:Analytics", "veh.task:GetStatistics", "veh.task:DetectAnomaly", "veh.task:StoreAnalytics"]
+    demo:
+      - when: { anchorVisible: "veh.task:Analytics" }
+        do:
+          - { type: click, target: "veh.task:Analytics" }
+          - { type: click, target: veh.delete }
+      - when: { anchorVisible: "veh.task:GetStatistics" }
+        do:
+          - { type: click, target: "veh.task:GetStatistics" }
+          - { type: click, target: veh.delete }
+      - when: { anchorVisible: "veh.task:DetectAnomaly" }
+        do:
+          - { type: click, target: "veh.task:DetectAnomaly" }
+          - { type: click, target: veh.delete }
+      - when: { anchorVisible: "veh.task:StoreAnalytics" }
+        do:
+          - { type: click, target: "veh.task:StoreAnalytics" }
+          - { type: click, target: veh.delete }
+    text: |
+      Delete **Analytics**, **GetStatistics**, **DetectAnomaly** and **StoreAnalytics**, then remove the empty **Analysis** task context. If you like, put **ClearAlert** in the **React** context and **NoAlert** and **OverheatCheck** in **DetectSituation** (right-click a context ▸ **Add Task to Context**).
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading1
+          expect:
+            tasks.ClearAlert: "*"
+            tasks.Analytics: "!"
+            tasks.GetStatistics: "!"
+            tasks.DetectAnomaly: "!"
+            tasks.StoreAnalytics: "!"
+
+  - id: publish-status
+    title: Publish to EngineStatus
+    anchor: ["veh.task:PublishStatus", "veh.task:React"]
+    text: |
+      Rename **React** to `PublishStatus` and change its **eventTypeName** from `AnomalyDetected1` to `EngineStatus`.
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading1
+          expect:
+            tasks.PublishStatus.configuration.eventTypeName: EngineStatus
+            tasks.ClearAlert.configuration.childStreams: { contains: PublishStatus }
+
+  - id: retrieve-speed
+    title: Read the saved speed
+    anchor: ["veh.task:RetrieveSpeed", "veh.task:Transformation", "veh.task:OverheatCheck"]
+    text: |
+      Drag a **Transformation** onto **OverheatCheck** and rename it `RetrieveSpeed`: **Outbound Property** `speed`, **Transformation Expression** `com.vantiq.engines.EngineMonitor.speedGet()`, tick **transformInPlace**.
+
+      `speedGet()` is one of the procedures generated from the state you saved in {{section:t1-6a-speed-handler}}.
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading1
+          expect:
+            tasks.OverheatCheck.configuration.childStreams: { contains: RetrieveSpeed }
+            tasks.RetrieveSpeed.configuration.transformation: { matches: "speedGet" }
+            tasks.RetrieveSpeed.configuration.transformInPlace: true
+
+  - id: speed-branches
+    title: Two kinds of overheating
+    anchor: ["veh.task:Filter", "veh.task:RetrieveSpeed"]
+    text: |
+      Add two **Filter** tasks on **RetrieveSpeed**:
+      1. `SpeedOverheat`: `event.speed != null and event.speed >= 45`
+      2. `NonSpeedOverheat`: `event.speed != null and event.speed < 45`
+
+      In a *Visual Filter* each is two rows.
+
+      Speed can be null until the first speed reading arrives.
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading1
+          expect:
+            tasks.RetrieveSpeed.configuration.childStreams: { contains: SpeedOverheat }
+            tasks.SpeedOverheat.configuration.condition: { matches: ["speed", "null", ">=", "45"] }
+            tasks.NonSpeedOverheat.pattern: Filter
+            tasks.NonSpeedOverheat.configuration.condition: { matches: ["speed", "null", "<", "45"] }
+
+  - id: messages
+    title: Write the alert messages
+    anchor: ["veh.task:Transformation", "veh.task:SpeedOverheat"]
+    text: |
+      Add a **Transformation** under each filter, setting `alertMsg` with **transformInPlace** ticked:
+      1. `AddSpeedOverheat` under SpeedOverheat: `"Your engine is overheating: please reduce your speed."`
+      2. `AddNonSpeedOverheat` under NonSpeedOverheat: `"Your engine is overheating: check for a malfunctioning fan or a coolant leak."`
+
+      Keep the quotation marks: the expression is text. Link both to **PublishStatus** (right-click ▸ **Link Existing Task**).
+    verify:
+      - handler:
+          id: com.vantiq.engines.EngineMonitor.SensorReading1
+          expect:
+            tasks.AddSpeedOverheat.configuration.transformation: { matches: "alertMsg" }
+            tasks.AddSpeedOverheat.configuration.transformInPlace: true
+            tasks.AddSpeedOverheat.configuration.childStreams: { contains: PublishStatus }
+            tasks.AddNonSpeedOverheat.configuration.transformation: { matches: "alertMsg" }
+            tasks.AddNonSpeedOverheat.configuration.transformInPlace: true
+            tasks.AddNonSpeedOverheat.configuration.childStreams: { contains: PublishStatus }
+
+  - id: save
+    title: Tidy up and save
+    anchor: pane.save
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    text: |
+      Optionally put the new tasks into the **DetectSituation** and **React** contexts, then save **EngineMonitor** with **{{label:pane.save}}**. The check reads the saved handler from the server.
+    verify:
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.engines.EngineMonitor.SensorReading1
+          expect:
+            assembly.SensorReading.configuration.childStreams: { contains: OverheatCheck }
+            assembly.OverheatCheck.pattern: Filter
+            assembly.OverheatCheck.configuration.condition: { matches: ["temperature", ">=", "210"] }
+            assembly.OverheatCheck.configuration.childStreams: { contains: RetrieveSpeed }
+            assembly.NoAlert.configuration.condition: { matches: ["temperature", "<", "210"] }
+            assembly.NoAlert.configuration.childStreams: { contains: ClearAlert }
+            assembly.ClearAlert.configuration.transformInPlace: true
+            assembly.ClearAlert.configuration.childStreams: { contains: PublishStatus }
+            assembly.RetrieveSpeed.configuration.transformation: { matches: "speedGet" }
+            assembly.RetrieveSpeed.configuration.transformInPlace: true
+            assembly.RetrieveSpeed.configuration.childStreams: { contains: SpeedOverheat }
+            assembly.SpeedOverheat.configuration.condition: { matches: [">=", "45"] }
+            assembly.SpeedOverheat.configuration.childStreams: { contains: AddSpeedOverheat }
+            assembly.NonSpeedOverheat.configuration.condition: { matches: ["<", "45"] }
+            assembly.NonSpeedOverheat.configuration.childStreams: { contains: AddNonSpeedOverheat }
+            assembly.AddSpeedOverheat.configuration.transformInPlace: true
+            assembly.AddSpeedOverheat.configuration.childStreams: { contains: PublishStatus }
+            assembly.AddNonSpeedOverheat.configuration.transformInPlace: true
+            assembly.AddNonSpeedOverheat.configuration.childStreams: { contains: PublishStatus }
+            assembly.PublishStatus.configuration.eventTypeName: EngineStatus
+            assembly.Analytics: "!"
+            assembly.GetStatistics: "!"
+            assembly.DetectAnomaly: "!"
+            assembly.StoreAnalytics: "!"
+    hints:
+      - Every path must end at PublishStatus. Check ClearAlert, AddSpeedOverheat and AddNonSpeedOverheat are each linked to it.
+      - All four Transformation tasks need **transformInPlace** ticked; otherwise the event loses its other properties.

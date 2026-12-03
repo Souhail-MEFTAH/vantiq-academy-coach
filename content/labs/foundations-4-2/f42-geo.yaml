@@ -1,0 +1,120 @@
+id: f42-geo
+title: Look up an address with VAIL
+minutes: 20
+summary: A REMOTE source for OpenStreetMap and a service with two procedures that use it.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: source
+    title: Connect OpenStreetMap
+    anchor: [sourcePane.uri, sourcePane.name, dialog.addResource.new, nav.add.source]
+    text: |
+      Create a source `OpenStreetMapSource` in package `com.vantiq.pumps`, type **REMOTE**. On its **Properties** tab set the server URI to `https://nominatim.openstreetmap.org` and save. The service is free and needs no password.
+
+      Create the source before the procedure that uses it: a procedure that names a missing source does not compile.
+    verify:
+      - resource: { kind: sources, id: com.vantiq.pumps.OpenStreetMapSource, expect: { type: REMOTE, config: { matches: "nominatim\\.openstreetmap\\.org" } } }
+    demo:
+      - { type: click, target: nav.add.source }
+      - { type: click, target: dialog.addResource.new }
+      - { type: fill, target: sourcePane.name, value: OpenStreetMapSource }
+      - { type: fill, target: sourcePane.package, value: com.vantiq.pumps }
+      - { type: fill, target: sourcePane.type, value: REMOTE }
+      - { type: click, target: sourcePane.propertiesTab }
+      - { type: fill, target: sourcePane.uri, value: "https://nominatim.openstreetmap.org" }
+      - { type: click, target: pane.save }
+
+  - id: service
+    title: Create GeoService
+    anchor: [dialog.newService.name, dialog.addResource.new, nav.add.service]
+    text: |
+      Create a service `GeoService` in package `com.vantiq.pumps`, with **GenAI Agent** off.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.GeoService }
+    demo:
+      - { type: click, target: nav.add.service }
+      - { type: click, target: dialog.addResource.new }
+      - { type: fill, target: dialog.newService.name, value: GeoService }
+      - { type: fill, target: dialog.newService.package, value: com.vantiq.pumps }
+      - { type: click, target: dialog.newService.create }
+
+  - id: declare
+    title: Declare the two procedures
+    anchor: [svc.iface.procedures, svc.tab.interface]
+    text: |
+      A service first says what it offers. On the **{{label:svc.tab.interface}}** tab of **GeoService**, click the **+** next to **{{label:svc.iface.procedures}}** and fill in the form, once for each:
+      - `OpenStreetMapsReverseGeoCode`: **New Parameter** `location` of type *GeoJSON*, return type *String*
+      - `lookupAddress`: **New Parameter** `evt` of type *Object*, return type *Object*
+
+      Save the service.
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.GeoService }
+      - { type: click, target: svc.tab.interface }
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.GeoService, expect: { "interface[name=OpenStreetMapsReverseGeoCode].returnType.type": String, "interface[name=lookupAddress].returnType.type": Object } }
+
+  - id: geocode
+    title: From a point to an address
+    anchor: [svc.impl.unbound, svc.tab.implement]
+    text: |
+      Now the code. On the **{{label:svc.tab.implement}}** tab, unfold **{{label:svc.impl.unbound}}** at the bottom, right-click `OpenStreetMapsReverseGeoCode` ▸ **Add Procedure**, and replace the text in the editor with:
+
+      ```vail
+      // Returns the street address of a GeoJSON point, from OpenStreetMap.
+      package com.vantiq.pumps
+
+      PROCEDURE GeoService.OpenStreetMapsReverseGeoCode(location GeoJSON): String
+
+      var longitude = location.coordinates[0]
+      var latitude = location.coordinates[1]
+      var query = format("/reverse?format=geojson&lat={0}&lon={1}", latitude, longitude)
+      var found = SELECT FROM SOURCE com.vantiq.pumps.OpenStreetMapSource WITH path = query
+      return found[0].features[0].properties.display_name
+      ```
+
+      Save it. `SELECT FROM SOURCE` calls the web service, and `WITH path` adds to the source's address.
+    verify:
+      - resource: { kind: procedures, id: com.vantiq.pumps.GeoService.OpenStreetMapsReverseGeoCode }
+    hints:
+      - "Not listed as unbound? Save the service first, or go back: it has to be declared in the Interface tab."
+
+  - id: lookup
+    title: Add the address to an event
+    anchor: [svc.impl.unbound, svc.tab.implement]
+    text: |
+      Do the same for `lookupAddress`, the other unbound procedure:
+
+      ```vail
+      // Adds the pump's street address to an event that already carries its PumpDetails.
+      package com.vantiq.pumps
+
+      PROCEDURE GeoService.lookupAddress(evt Object): Object
+
+      var address = GeoService.OpenStreetMapsReverseGeoCode(evt.PumpDetails.OutdoorLocation)
+      if (address == null) {
+          address = "Unknown address"
+      }
+      evt.Address = address
+      return evt
+      ```
+
+      Save the service.
+    verify:
+      - resource: { kind: procedures, id: com.vantiq.pumps.GeoService.lookupAddress }
+
+  - id: try
+    title: Try it
+    anchor: pane.run
+    text: |
+      Open **OpenStreetMapsReverseGeoCode**, click **Execute**, and give it a point with longitude `-1.461254` and latitude `51.21617`. An address in Hampshire, England comes back.
+
+      Want to see it run line by line? Switch on **Tracing** for the procedure, execute it again, and open the run under **Autopsies** in the panel at the bottom.
+    demo:
+      - { type: openResource, resource: procedures, id: com.vantiq.pumps.GeoService.OpenStreetMapsReverseGeoCode }

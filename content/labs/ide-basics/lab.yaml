@@ -1,0 +1,21 @@
+title: Find your way around the IDE
+summary: Tour the Vantiq IDE, then create your first schema type in it.
+videos:
+  - vimeo: 1239915265
+    title: Meet the Vantiq IDE
+    seconds: 41
+    uri: vantiq://kr/ide/context/IDEIntro.txt
+    text: |
+      A first look at the IDE (Modelo), where you do all the hands-on work.
+  - vimeo: 1234480551
+    title: Types and state
+    seconds: 297
+    uri: vantiq://kr/type/context/E_EDAFound_142_DCL1_L2_2.2_Types.txt
+    text: |
+      Look out for:
+      - the difference between a **schema** type and a **standard** type (you create a schema type in this lab);
+      - where a new type is created in the IDE;
+      - why running applications keep data in **state** rather than in the database.
+sections:
+  - t1-0-ide-tour
+  - t1-p-schema-type

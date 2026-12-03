@@ -1,9 +1,10 @@
 /**
- * Lesson engine: runs a lesson's steps against the live IDE with no model calls.
- * A step is done when all its verify conditions hold (checked every tick and right after IDE events),
- * or when the learner presses Next on a step with no conditions. Progress persists per namespace and user.
+ * Lesson engine: runs the steps of a lab's section (a `Lesson` in the code) against the live IDE with no model calls.
+ * A step is done when all its verify conditions come to hold while the learner is on it (checked every tick and right
+ * after IDE events), or when the learner presses Next. One that is done before they get there stays on screen, marked
+ * so, until they press Next: they are here to learn how, and only their own doing moves them on. Progress persists per namespace and user.
  */
-import type { Content, Lesson, Step } from '../types';
+import type { Condition, Content, Lesson, Step } from '../types';
 import { STORAGE_PREFIX } from '../config';
 import { holds, hasResourceCheck, invalidateResources, type EvalContext } from './verify';
 
@@ -32,12 +33,15 @@ export interface RemoteProgress {
   step: number;
   done: boolean;
   completed?: string[];
-  startedAt?: string;
+  startedAt?: string | null; // null: reset by the learner and not started again (Progress.reset)
   updatedAt?: string;
   finishedAt?: string;
 }
 
-export type StepStatus = 'active' | 'verified' | 'skipped';
+/** `already`: what the step asks for was there before the learner reached it. */
+export type StepStatus = 'active' | 'verified' | 'already' | 'skipped';
+
+const ADVANCE_MS = 1600; // long enough to see the tick
 
 export interface EngineView {
   lesson: Lesson | null;
@@ -60,6 +64,9 @@ export class LessonEngine {
   private advanceTimer = 0;
   private storageKey = '';
   private enteredAt = 0;
+  private blocked = false;
+  private passed = new Set<number>(); // steps of this run that did not apply, so Back does not bounce off them
+  private untested = true; // the step has not been evaluated since the learner reached it
   private trackFns: ((e: TrackEvent) => void)[] = [];
   private changeFns: ((lessonId: string) => void)[] = [];
 
@@ -132,7 +139,13 @@ export class LessonEngine {
       if (this.lesson?.id === r.lessonId) continue;
       const local = this.progress[r.lessonId];
       const remoteAt = Date.parse(r.updatedAt || '') || 0;
-      if (!local || (local.updatedAt || 0) < remoteAt) {
+      if (!r.startedAt) {
+        // Reset in another browser after this one last changed the lesson: take the reset.
+        if (local && (local.updatedAt || 0) < remoteAt) {
+          delete this.progress[r.lessonId];
+          changed = true;
+        }
+      } else if (!local || (local.updatedAt || 0) < remoteAt) {
         this.progress[r.lessonId] = {
           step: r.step || 0,
           done: !!r.done,
@@ -186,6 +199,7 @@ export class LessonEngine {
     const l = this.lessonById(id);
     if (!l) return;
     this.lesson = l;
+    this.passed.clear();
     const p = this.progress[id];
     if (!p || restart || p.done) {
       this.progress[id] = { step: 0, done: false, completed: [], startedAt: Date.now(), restarted: !!p };
@@ -193,6 +207,36 @@ export class LessonEngine {
     }
     this.save(id);
     this.enter(this.progress[id].step);
+  }
+
+  /** Put sections back to their start, because their work was taken back. Returns what they were, for `restore`. */
+  restartSections(ids: string[]): Record<string, LessonProgress> {
+    const was: Record<string, LessonProgress> = {};
+    for (const id of ids) {
+      if (!this.progress[id]) continue;
+      was[id] = this.progress[id];
+      this.progress[id] = { step: 0, done: false, completed: [], startedAt: Date.now(), restarted: true };
+      this.save(id);
+    }
+    return was;
+  }
+
+  restoreSections(was: Record<string, LessonProgress>): void {
+    for (const [id, p] of Object.entries(was)) {
+      this.progress[id] = { ...p };
+      this.save(id);
+    }
+    this.emit();
+  }
+
+  /** Forget all progress in this browser (ProgressSync.resetAll does the server's copy). */
+  resetAll(): void {
+    this.lesson = null;
+    this.index = 0;
+    clearTimeout(this.advanceTimer);
+    this.progress = {};
+    this.save();
+    this.emit();
   }
 
   exit(): void {
@@ -205,8 +249,10 @@ export class LessonEngine {
     clearTimeout(this.advanceTimer);
     this.index = i;
     this.status = 'active';
+    this.untested = true;
     this.hintLevel = 0;
     this.ctx.clicks.clear();
+    this.ctx.watched.clear();
     this.enteredAt = Date.now();
     if (this.lesson) {
       this.progress[this.lesson.id].step = i;
@@ -240,10 +286,11 @@ export class LessonEngine {
   }
 
   back(): void {
-    if (this.lesson && this.index > 0) {
-      this.track('back', Date.now() - this.enteredAt);
-      this.enter(this.index - 1);
-    }
+    let to = this.index - 1;
+    while (this.passed.has(to)) to--;
+    if (!this.lesson || to < 0) return;
+    this.track('back', Date.now() - this.enteredAt);
+    this.enter(to);
   }
 
   hint(): void {
@@ -252,35 +299,74 @@ export class LessonEngine {
     this.emit();
   }
 
-  /** Evaluate the current step. Skips steps whose `when` does not hold; auto-advances verified steps. */
+  /** A training video was watched. */
+  watched(video: string): void {
+    this.ctx.watched.add(video);
+    void this.tick(true);
+  }
+
+  /** While blocked (wrong project open, earlier lessons missing), steps neither verify nor skip themselves. */
+  setBlocked(on: boolean): void {
+    if (this.blocked === on) return;
+    this.blocked = on;
+    if (!on) void this.tick(true);
+  }
+
+  /** Does this condition hold right now? Platform reads are fresh. */
+  check(c: Condition): Promise<boolean> {
+    return holds(c, this.ctx, true);
+  }
+
+  /** Go to a step of the running lesson (after the coach finished the work). */
+  goTo(index: number): void {
+    if (this.lesson && index >= 0 && index < this.lesson.steps.length) this.enter(index);
+  }
+
+  /** Evaluate the current step. Passes over steps whose `when` does not hold; moves on from a step the learner has just done. */
   async tick(fresh: boolean): Promise<void> {
-    if (!this.lesson || this.checking || this.status !== 'active') return;
+    if (!this.lesson || this.checking || this.blocked || (this.status !== 'active' && this.status !== 'already')) return;
     const step = this.lesson.steps[this.index];
     if (!step) return;
     this.checking = true;
     try {
-      if (step.when && !(await holds(step.when, this.ctx, false))) {
+      const first = this.untested;
+      if (first && step.when && !(await holds(step.when, this.ctx, true))) {
+        if (this.lesson?.steps[this.index] !== step) return;
         this.status = 'skipped';
+        this.passed.add(this.index);
         this.emit();
         this.advanceTimer = window.setTimeout(() => this.next(), 50);
         return;
       }
       const conds = step.verify || [];
-      if (!conds.length) return;
-      const needsPlatform = conds.some(hasResourceCheck);
-      if (needsPlatform && !fresh && Date.now() - this.lastPlatformCheck < 2500) return;
+      if (!conds.length && !step.already) return;
+      const needsPlatform = [...conds, ...(step.already ? [step.already] : [])].some(hasResourceCheck);
+      // The first look decides between "already there" and "the learner's doing", so it is never put off or cached.
+      if (needsPlatform && !fresh && !first && Date.now() - this.lastPlatformCheck < 2500) return;
       if (needsPlatform) this.lastPlatformCheck = Date.now();
-      let all = true;
+      let all = conds.length > 0;
       for (const c of conds) {
-        if (!(await holds(c, this.ctx, fresh))) {
+        if (!(await holds(c, this.ctx, fresh || first))) {
           all = false;
           break;
         }
       }
-      if (all && this.status === 'active' && this.lesson.steps[this.index] === step) {
+      const there = all || (!!step.already && (first || this.status === 'already') && (await holds(step.already, this.ctx, fresh || first)));
+      if (this.lesson?.steps[this.index] !== step) return;
+      this.untested = false;
+      if (first && there) {
+        this.status = 'already';
+        this.emit();
+      } else if (this.status === 'already') {
+        // The learner closed the menu, deleted the resource...: the step is theirs to do after all.
+        if (!there) {
+          this.status = 'active';
+          this.emit();
+        }
+      } else if (all && this.status === 'active') {
         this.status = 'verified';
         this.emit();
-        this.advanceTimer = window.setTimeout(() => this.next(), 1100);
+        this.advanceTimer = window.setTimeout(() => this.next(), ADVANCE_MS);
       }
     } catch {
       // Platform errors (offline, signed out) leave the step active; the shell shows the session state.

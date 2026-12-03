@@ -1,0 +1,71 @@
+id: f21-project
+title: Start the pump monitor project
+minutes: 4
+summary: What the seven labs build, and an empty project to build it in.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: about
+    title: What you'll build
+    text: |
+      Five HVAC pumps keep a smart building comfortable. Each has a temperature sensor and a speed (RPM) sensor. Over the Foundations labs you build the application that watches them:
+      - **SenseService** takes the readings in and works out which pump each belongs to.
+      - **AnalyzeService** spots pumps that run too hot and too fast, and keeps statistics.
+      - **AnalyzeReportClient** is the operator's dashboard.
+
+  - id: wizard
+    title: Open the New Project wizard
+    anchor: nav.projects.new
+    already:
+      resource: { kind: projects, id: PumpMonitorProject }
+    text: |
+      Open **{{label:nav.projects}}** and choose **{{label:nav.projects.new}}**. (Without an open project the IDE may show the wizard by itself.)
+    verify:
+      - modalOpen: NewProjectWizardController.js
+    demo:
+      - { type: click, target: nav.projects.new }
+
+  - id: add
+    title: Stay in this namespace
+    anchor: [dialog.newProject.empty, dialog.newProject.add, nav.projects.new]
+    already:
+      resource: { kind: projects, id: PumpMonitorProject }
+    text: |
+      The wizard suggests a new namespace. Vantiq recommends one per project, but here you stay where you are: choose **{{label:dialog.newProject.add}}**, then **{{label:dialog.newProject.continue}}**.
+    verify:
+      - anchorVisible: dialog.newProject.empty
+    demo:
+      - { type: click, target: dialog.newProject.add }
+      - { type: click, target: dialog.newProject.continue }
+
+  - id: empty
+    title: Start with an empty project
+    anchor: [dialog.newProject.name, dialog.newProject.empty, nav.projects.new]
+    already:
+      resource: { kind: projects, id: PumpMonitorProject }
+    text: |
+      Choose **{{label:dialog.newProject.empty}}** and **{{label:dialog.newProject.continue}}**.
+    verify:
+      - anchorVisible: dialog.newProject.name
+    demo:
+      - { type: click, target: dialog.newProject.empty }
+      - { type: click, target: dialog.newProject.continue }
+
+  - id: name
+    title: Name it
+    anchor: [dialog.newProject.name, nav.projects.new]
+    text: |
+      Name it `PumpMonitorProject` and click **Finish**. The IDE opens the new project and saves it.
+    verify:
+      - projectOpen: PumpMonitorProject
+      - resource: { kind: projects, id: PumpMonitorProject }
+    demo:
+      - { type: fill, target: dialog.newProject.name, value: PumpMonitorProject }
+      - { type: click, target: dialog.newProject.continue }

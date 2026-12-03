@@ -13,6 +13,7 @@ export interface EvalContext {
   platform: Platform;
   vars: Record<string, string>;
   clicks: Set<string>; // anchors clicked since the step started
+  watched: Set<string>; // videos finished since the step started
 }
 
 export function expand(text: string, vars: Record<string, string>): string {
@@ -36,7 +37,7 @@ function segments(path: string): string[] {
   return out;
 }
 
-/** Dotted path; `list[key=value]` selects the first array element whose `key` equals `value`. */
+/** Dotted path; `list[key=value]` selects the first array element whose `key` (itself a path) equals `value`. */
 export function getPath(obj: any, path: string): unknown {
   let cur = obj;
   for (const seg of segments(path)) {
@@ -45,7 +46,7 @@ export function getPath(obj: any, path: string): unknown {
     if (m) {
       const list = m[1] ? cur[m[1]] : cur;
       if (!Array.isArray(list)) return undefined;
-      cur = list.find((x) => x && String(x[m[2]]) === m[3]);
+      cur = list.find((x) => x && String(getPath(x, m[2])) === m[3]);
     } else cur = cur[seg];
   }
   return cur;
@@ -113,7 +114,7 @@ async function resourceHolds(ctx: EvalContext, check: ResourceCheck, fresh: bool
 }
 
 export function hasResourceCheck(c: Condition): boolean {
-  if (c.resource) return true;
+  if (c.resource || c.records) return true;
   if (c.not) return hasResourceCheck(c.not);
   if (c.any) return c.any.some(hasResourceCheck);
   return false;
@@ -125,7 +126,14 @@ export async function holds(c: Condition, ctx: EvalContext, fresh = false): Prom
   if (c.modalOpen !== undefined && !s.modals.includes(c.modalOpen)) return false;
   if (c.modalClosed !== undefined && s.modals.includes(c.modalClosed)) return false;
   if (c.anchorVisible !== undefined && !ctx.locator.visible(expand(c.anchorVisible, ctx.vars))) return false;
-  if (c.projectOpen !== undefined && !!s.project !== c.projectOpen) return false;
+  if (c.projectOpen !== undefined && (typeof c.projectOpen === 'string' ? s.project !== c.projectOpen : !!s.project !== c.projectOpen)) return false;
+  if (c.active !== undefined && s.active !== expand(c.active, ctx.vars)) return false;
+  if (c.saved !== undefined && s.unsaved.includes(expand(c.saved, ctx.vars))) return false;
+  if (c.handler !== undefined) {
+    const h = ctx.sensor.handler(expand(c.handler.id, ctx.vars));
+    if (!h) return false;
+    for (const [path, want] of Object.entries(c.handler.expect || {})) if (!satisfies(getPath(h, path), want, ctx.vars)) return false;
+  }
   if (c.namespace !== undefined && s.namespace !== expand(c.namespace, ctx.vars)) return false;
   if (c.paneOpen !== undefined) {
     const want = expand(c.paneOpen, ctx.vars).toLowerCase();
@@ -133,6 +141,7 @@ export async function holds(c: Condition, ctx: EvalContext, fresh = false): Prom
   }
   if (c.treeHas !== undefined && !ctx.sensor.treeText().toLowerCase().includes(expand(c.treeHas, ctx.vars).toLowerCase())) return false;
   if (c.clicked !== undefined && !ctx.clicks.has(c.clicked)) return false;
+  if (c.watched !== undefined && !ctx.watched.has(c.watched)) return false;
   if (c.any !== undefined) {
     let one = false;
     for (const sub of c.any) if (await holds(sub, ctx, fresh)) one = true;
@@ -140,5 +149,10 @@ export async function holds(c: Condition, ctx: EvalContext, fresh = false): Prom
   }
   if (c.not !== undefined && (await holds(c.not, ctx, fresh))) return false;
   if (c.resource !== undefined && !(await resourceHolds(ctx, c.resource, fresh))) return false;
+  if (c.records !== undefined) {
+    // A type that is not there yet has no records, and asking for them is an error.
+    const n = await ctx.platform.records(expand(c.records.type, ctx.vars), c.records.min).then((x) => x.length, () => 0);
+    if (n < c.records.min) return false;
+  }
   return true;
 }

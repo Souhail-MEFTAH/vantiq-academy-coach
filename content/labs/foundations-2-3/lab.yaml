@@ -1,0 +1,20 @@
+title: "Lab: Stored data and simulated events"
+summary: Store which sensor belongs to which pump, then capture live events and replay them without the sensors.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+videos:
+  - vimeo: 1234480551
+    title: "Types and state"
+    seconds: 297
+    uri: vantiq://kr/type/context/E_EDAFound_142_DCL1_L2_2.2_Types.txt
+    text: |
+      Look out for what a **standard** type has that a **schema** type has not.
+  - vimeo: 1234481729
+    title: "Simulating events"
+    seconds: 182
+    uri: vantiq://kr/test/context/E_EDAFound_142_DCL1_L2_2.3_EventGenerator.txt
+    text: |
+      Look out for the two ways to get events without the real sensors: a **capture** and a **generator**.
+sections:
+  - f23-sensors
+  - f23-simulate

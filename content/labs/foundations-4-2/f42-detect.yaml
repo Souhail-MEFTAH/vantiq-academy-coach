@@ -1,0 +1,71 @@
+id: f42-detect
+title: Spot the failing pumps
+minutes: 12
+summary: Split the stream by pump, and let an event through only when a pump is too fast and too hot for five seconds.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: data
+    title: Start the training data
+    text: |
+      Vantiq's training data generator plays the part of ten sensors on five pumps. Open the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) in a new tab, paste your user ID and submit it:
+
+      `${userId}`
+
+      It sends for **one hour**. Submit the ID again whenever the events stop.
+
+  - id: open
+    title: Open the PumpEvent handler
+    anchor: svc.canvas
+    text: |
+      Open **AnalyzeService**, **{{label:svc.tab.implement}}** tab, handler **PumpEvent** (it can be listed under **{{label:svc.impl.unconfigured}}**).
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent }
+
+  - id: stream
+    title: Name the stream
+    anchor: ["veh.task:PumpStatusStream", svc.canvas]
+    text: |
+      Click the first task, **EventStream**, and rename it `PumpStatusStream`. Its badge counts the events that come from **SenseService**.
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.PumpStatusStream: "*" } }
+
+  - id: split
+    title: One stream per pump
+    anchor: ["veh.task:SplitByPump", "veh.task:SplitByGroup", "veh.palette:SplitByGroup", "veh.task:PumpStatusStream"]
+    text: |
+      From **Flow Control**, drag a **SplitByGroup** onto **PumpStatusStream**. Name it `SplitByPump` and set **groupBy** to `event.PumpId`. Everything after it now works per pump.
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.PumpStatusStream.configuration.childStreams: { contains: SplitByPump }, tasks.SplitByPump.pattern: SplitByGroup, tasks.SplitByPump.configuration.groupBy: { matches: "PumpId" } } }
+
+  - id: dwell
+    title: Too fast and too hot, for five seconds
+    anchor: ["veh.task:PumpStatusCheck", "veh.task:Dwell", "veh.palette:Dwell", "veh.task:SplitByPump"]
+    text: |
+      From **Filters**, drag a **Dwell** onto **SplitByPump** and name it `PumpStatusCheck`:
+      - **condition:** a *Visual Filter* with `RPMS > 4250` and `Temp > 199`
+      - **duration:** 5 seconds
+
+      A single high reading may be noise. A **Dwell** passes an event on only when the condition has held for the whole time.
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.SplitByPump.configuration.childStreams: { contains: PumpStatusCheck }, tasks.PumpStatusCheck.pattern: Dwell, tasks.PumpStatusCheck.configuration.condition: { matches: ["RPMS", "4250", "Temp", "199"] }, tasks.PumpStatusCheck.configuration.duration: "*" } }
+
+  - id: save
+    title: Save, and wait for one
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**. A failing pump turns up every few minutes, and is reported once until it has recovered. Watch the badge on **PumpStatusCheck**, or look at its live events.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.AnalyzeService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.SplitByPump.configuration.groupBy: { matches: "PumpId" }, assembly.PumpStatusCheck.configuration.condition: { matches: ["RPMS", "Temp"] } } }

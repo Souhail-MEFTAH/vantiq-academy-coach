@@ -1,0 +1,10 @@
+title: "System Model"
+videos:
+  - vimeo: "1231033899/1055250afb"
+    title: "Capturing Business Requirements"
+    seconds: 260
+    uri: "vantiq://kr/designmodel/context/141_CaptureDesign_L1_1.1_BusReq.txt"
+  - vimeo: "1231033901/a3a24f354a"
+    title: "System Model"
+    seconds: 290
+    uri: "vantiq://kr/designmodel/context/141_CaptureDesign_L1_1.2_SysMod.txt"

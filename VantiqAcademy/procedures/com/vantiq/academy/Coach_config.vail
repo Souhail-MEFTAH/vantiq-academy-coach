@@ -1,4 +1,4 @@
-// Academy settings the Coach Shell reads at start-up: whether the AI coach and co-pilot mode are on, and the daily per-learner turn limit.
+// Settings the Coach Shell reads at start-up: whether the AI coach and co-pilot mode are on, and the daily per-learner turn limit.
 // An administrator changes them by editing the AcademyConfig record with id "default".
 package com.vantiq.academy
 

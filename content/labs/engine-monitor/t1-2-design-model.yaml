@@ -1,0 +1,64 @@
+id: t1-2-design-model
+title: Read the Design Model
+minutes: 5
+summary: What each node in the engine monitor's Design Model does, and how events flow from the sensors to the dashboard.
+sources:
+  - vantiq://kr/gettingstarted/context/tutorial.md
+  - vantiq://kr/designmodel/context/designmodeler.md
+# The co-pilot may change the tutorial project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
+steps:
+  - id: open-model
+    title: Open the Design Model
+    anchor: dock.projectContents
+    text: |
+      Open **com.vantiq.engines.EngineMonitor** under *Design Model* in **{{label:dock.projectContents}}** (double-click it).
+    verify:
+      - anchorVisible: "dm.service:EngineMonitor"
+    demo:
+      - { type: openResource, resource: designmodels, id: com.vantiq.engines.EngineMonitor }
+
+  - id: sensors
+    title: Sensors (External System)
+    anchor: "dm.external:Sensors"
+    text: |
+      **Sensors** is an *External System* node: it documents where data comes from outside Vantiq, here the engine's temperature and speed sensors. External System nodes are documentation only; they don't run anything.
+
+  - id: ingest-service
+    title: EngineMonitorSensors (Service)
+    anchor: "dm.service:EngineMonitorSensors"
+    text: |
+      **EngineMonitorSensors** is a *Service* (green title bar). Its only job is to receive raw sensor messages and forward them as events to the EngineMonitor service. Keeping ingestion separate means EngineMonitor can be reused with other sensors.
+
+  - id: monitor-service
+    title: EngineMonitor (Service)
+    anchor: "dm.service:EngineMonitor"
+    text: |
+      **EngineMonitor** does the real work. One event handler keeps the latest **speed** in memory (service *global state*, not the database). Another checks each **temperature** reading: at 210°F or more the engine is overheating, and it builds an alert message using the current speed. It then publishes status events for the dashboard.
+
+  - id: client
+    title: EngineMonitor (Client)
+    anchor: "dm.client:EngineMonitor"
+    text: |
+      **EngineMonitor** is also a *Client* (purple title bar): the dashboard. It receives the service's outbound events through **data streams** and shows them in gauges and charts.
+
+  - id: unused
+    title: Nodes you won't need
+    anchor: "dm.external:DataWarehouse"
+    text: |
+      **DataWarehouse** and **OutsideWorld** are placeholders. This system works on live events in memory and stores nothing, so you'll delete both in {{section:t1-5-clean-model}}.
+
+  - id: todo
+    title: The To Do List
+    anchor: dm.todo
+    when:
+      anchorVisible: dm.todo
+    text: |
+      The **{{label:dm.todo}}** in the lower left lists what is still unfinished in the services, such as event handlers that aren't configured yet. Clicking an item takes you straight to the problem. It's empty when the app is complete.
+
+  - id: why-memory
+    title: Why process events in memory?
+    text: |
+      Sensors send about one reading per second here, but real systems send thousands. Handling each event as it arrives and keeping working state in memory scales; writing every event to a database and querying it back does not.
+
+      Ask the coach below if anything on this canvas is unclear.

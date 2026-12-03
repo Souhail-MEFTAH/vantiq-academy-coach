@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Verify the Academy backend.
+ * Verify the Vantiq Coach backend.
  *
- *   node tools/verify.mjs compile          every Academy procedure, flow and service compiles (no ERROR vailErrors)
+ *   node tools/verify.mjs compile          every coach procedure, flow and service compiles (no ERROR vailErrors)
  *   node tools/verify.mjs evals [ids...]   run evals/questions.yaml and evals/injection.yaml through Coach.turn
  *
  * Evals call the real model (Anthropic key in the AcademyAnthropicKey secret) and cost money:

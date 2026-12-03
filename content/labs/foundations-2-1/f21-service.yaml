@@ -1,0 +1,76 @@
+id: f21-service
+title: Take the readings into a service
+minutes: 12
+summary: Create SenseService with a visual event handler that listens to both sources.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: service
+    title: Create SenseService
+    anchor: [dialog.newService.name, dialog.addResource.new, nav.add.service]
+    text: |
+      Open **{{label:nav.add}} ▸ {{label:nav.add.service}}** and click **+ New Service**. Name it `SenseService`, package `com.vantiq.pumps`, leave **GenAI Agent** off, and create it.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.SenseService }
+    demo:
+      - { type: click, target: nav.add.service }
+      - { type: click, target: dialog.addResource.new }
+      - { type: fill, target: dialog.newService.name, value: SenseService }
+      - { type: fill, target: dialog.newService.package, value: com.vantiq.pumps }
+      - { type: click, target: dialog.newService.create }
+
+  - id: handler
+    title: Add a source event handler
+    anchor: svc.impl.source
+    text: |
+      On the **{{label:svc.tab.implement}}** tab, click the **+** next to **{{label:svc.impl.source}}** and choose **Add Source Visual Event Handler**. Name it `IngestSensorEventsVEH` and create it.
+    verify:
+      - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH }
+
+  - id: temp-stream
+    title: Listen to the temperatures
+    anchor: ["veh.task:TempSensor", "veh.task:Initiate"]
+    text: |
+      Click the **Initiate** task and rename it `TempSensor` in the property pane. Next to **Configuration**, use **Click to Edit**:
+      - **inboundResource:** `sources`
+      - **inboundResourceId:** `com.vantiq.pumps.TempSensorSource`
+      - **schema:** `com.vantiq.pumps.TempReading`
+    verify:
+      - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.TempSensor.configuration.inboundResource: sources, tasks.TempSensor.configuration.inboundResourceId: com.vantiq.pumps.TempSensorSource } }
+    hints:
+      - Click an empty part of the canvas to put the property pane away.
+
+  - id: rpms-stream
+    title: And to the speeds
+    anchor: ["veh.task:RPMSSensor", "veh.task:EventStream", "veh.palette:EventStream", "veh.task:TempSensor"]
+    text: |
+      From **Flow Control**, drag an **EventStream** onto the canvas. Rename it `RPMSSensor` and configure it the same way for `com.vantiq.pumps.RPMSSensorSource` and `com.vantiq.pumps.RPMSReading`.
+    verify:
+      - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.RPMSSensor.pattern: EventStream, tasks.RPMSSensor.configuration.inboundResourceId: com.vantiq.pumps.RPMSSensorSource } }
+
+  - id: save
+    title: Save and watch the badges
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**. Numbered badges on both tasks count up as readings arrive. One service may listen to several sources; larger systems often give each source its own.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.SenseService
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH
+          expect:
+            assembly.TempSensor.configuration.inboundResourceId: com.vantiq.pumps.TempSensorSource
+            assembly.RPMSSensor.configuration.inboundResourceId: com.vantiq.pumps.RPMSSensorSource
+    hints:
+      - "No badges? Submit your ID to the training data generator again: it stops after an hour."

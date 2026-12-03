@@ -3,7 +3,7 @@
  * transcript and replays it as plain text (said / did / observed). Co-pilot proposals live on the
  * coach turn that made them, so the cards survive a reload of the page.
  */
-import { ACADEMY_NS, COACH_PROC, STORAGE_PREFIX } from '../config';
+import { COACH_NS, COACH_PROC, STORAGE_PREFIX } from '../config';
 import { PlatformError, type Platform } from '../bridge/platform';
 import type { UiAction } from '../types';
 import type { AuditEntry, Proposal } from '../copilot/apply';
@@ -86,7 +86,7 @@ export class CoachClient {
   async turn(message: string, snapshot: Record<string, unknown>, lesson: unknown, mode: string, scope: string[], turnId?: string): Promise<CoachReply> {
     const history = this.history.slice(-12).map((h) => ({ role: h.role, text: h.text }));
     const request = { message, history, snapshot, lesson, mode, scope, sessionId: this.sessionId, turnId };
-    return (await this.platform.execute(COACH_PROC, { request }, ACADEMY_NS || undefined)) as CoachReply;
+    return (await this.platform.execute(COACH_PROC, { request }, COACH_NS || undefined)) as CoachReply;
   }
 
   private noProgress = false;
@@ -95,7 +95,7 @@ export class CoachClient {
   async progress(turnId: string): Promise<CoachProgress | null> {
     if (this.noProgress) return null;
     try {
-      return (await this.platform.execute('com.vantiq.academy.Coach.progress', { turnId }, ACADEMY_NS || undefined)) as CoachProgress;
+      return (await this.platform.execute('com.vantiq.academy.Coach.progress', { turnId }, COACH_NS || undefined)) as CoachProgress;
     } catch (e) {
       // An older kit has no Coach.progress: stop asking. Anything else (a slow server) just skips this poll.
       if (e instanceof PlatformError && (e.status === 404 || e.status === 400 || e.status === 403)) this.noProgress = true;
@@ -104,11 +104,11 @@ export class CoachClient {
   }
 
   async config(): Promise<AcademyConfig> {
-    return (await this.platform.execute('com.vantiq.academy.Coach.config', {}, ACADEMY_NS || undefined)) as AcademyConfig;
+    return (await this.platform.execute('com.vantiq.academy.Coach.config', {}, COACH_NS || undefined)) as AcademyConfig;
   }
 
   /** Audit log entry for a co-pilot action. Best effort: a logging failure never blocks the learner. */
   recordAction(e: AuditEntry): void {
-    this.platform.execute('com.vantiq.academy.Coach.recordAction', { action: { ...e, sessionId: this.sessionId } }, ACADEMY_NS || undefined).catch(() => undefined);
+    this.platform.execute('com.vantiq.academy.Coach.recordAction', { action: { ...e, sessionId: this.sessionId } }, COACH_NS || undefined).catch(() => undefined);
   }
 }

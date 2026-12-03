@@ -1,0 +1,17 @@
+title: "The Vantiq API"
+videos:
+  - vimeo: "1233798932"
+    title: "REST/HTTPS & The Vantiq API"
+    seconds: 426
+    uri: "vantiq://kr/api/context/145_Integration_L2_2.1_HTTP.txt"
+  - vimeo: "1237658665"
+    title: "Websockets, VAIL & The Vantiq API"
+    seconds: 312
+    uri: "vantiq://kr/source/context/139_Integration_L2_2.2_ACDemo.txt"
+  - vimeo: "1229015212/fbca95570b"
+    title: "Vantiq SDKs"
+    seconds: 178
+    uri: "vantiq://kr/api/context/138_Integration_L1_1.4_SDK.txt"
+links:
+  - { title: "Lab 2.1: REST/HTTPS & The Vantiq API", url: "https://community.vantiq.com/courses/vantiq-integration/" }
+  - { title: "Lab 2.2: Websockets, VAIL & The Vantiq API", url: "https://community.vantiq.com/courses/vantiq-integration/" }

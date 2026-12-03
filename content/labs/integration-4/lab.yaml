@@ -1,0 +1,6 @@
+title: "MCP Servers"
+videos:
+  - vimeo: "1234462036"
+    title: "Vantiq MCP Servers"
+    seconds: 363
+    uri: "vantiq://kr/ai/context/145_Integration_L5_5.1_MCPServers.txt"

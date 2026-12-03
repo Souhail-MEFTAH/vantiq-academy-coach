@@ -1,0 +1,33 @@
+// Put the calling learner's own lessons back to "not started", for "Reset all lessons" in the Coach Shell. Records are kept as markers
+// (startedAt null, updatedAt now) instead of being deleted, so a browser holding older progress takes the reset instead of undoing it.
+// Lesson events stay for the cohort report. Returns how many lessons were reset.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Progress.reset(lessonIds String Array DESCRIPTION "Lessons this browser has progress for, at most 100; the learner's lessons on the server are always included"): Integer
+
+var me = Context.username()
+var at = now()
+var ids = []
+for (r in SELECT lessonId FROM LearnerProgress WHERE user == Context.username()) {
+    ids = ids + [r.lessonId]
+}
+var given = []
+if (lessonIds != null) {
+    given = lessonIds
+}
+var taken = 0
+for (g in given) {
+    if (taken < 100) {
+        if (typeOf(g) == "String") {
+            if (g.length() > 0 && g.length() <= 100 && !ids.includes(g)) {
+                ids = ids + [g]
+            }
+        }
+        taken = taken + 1
+    }
+}
+for (lessonId in ids) {
+    UPSERT LearnerProgress(key: me + "|" + lessonId, user: me, lessonId: lessonId, step: 0, done: false, completed: [],
+                           startedAt: null, updatedAt: at, finishedAt: null)
+}
+return ids.size()

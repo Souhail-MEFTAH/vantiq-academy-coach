@@ -15,6 +15,8 @@ export interface IdeState {
   modals: string[]; // dialog templates, bottom to top
   menus: string[]; // anchor ids of open dropdown menus
   panes: string[]; // titles of open panes in the workspace
+  active: string; // resource shown in the pane in front, "kind/id", or ''
+  unsaved: string[]; // resources with unsaved changes in any pane, also those behind other tabs
 }
 
 export interface IdeEvent {
@@ -23,10 +25,19 @@ export interface IdeEvent {
   target: string;
 }
 
+/** The IDE's project keys ("designmodel/com.acme.Orders") use their own prefixes for some kinds. */
+const KEY_KIND: Record<string, string> = { designmodel: 'designmodels', client: 'clients', app: 'collaborationtypes', type: 'types', source: 'sources', procedure: 'procedures', service: 'services' };
+
+/** An event handler as the IDE's editor holds it. */
+export interface OpenHandler {
+  tasks: Record<string, any>;
+  contexts: Record<string, any>;
+}
+
 const SECRET_FIELD = /pass(word)?|secret|token|apikey|credential/i;
 
 export class Sensor {
-  state: IdeState = { frame: 'loading', namespace: '', user: '', developer: false, project: null, modals: [], menus: [], panes: [] };
+  state: IdeState = { frame: 'loading', namespace: '', user: '', developer: false, project: null, modals: [], menus: [], panes: [], active: '', unsaved: [] };
   recent: IdeEvent[] = [];
   ideVersion = '';
   private listeners: ((e: IdeEvent) => void)[] = [];
@@ -73,7 +84,7 @@ export class Sensor {
 
   private read(): IdeState {
     const frameState = this.frame.state;
-    const s: IdeState = { frame: frameState, namespace: '', user: '', developer: false, project: null, modals: [], menus: [], panes: [] };
+    const s: IdeState = { frame: frameState, namespace: '', user: '', developer: false, project: null, modals: [], menus: [], panes: [], active: '', unsaved: [] };
     if (frameState !== 'ready') return s;
     const sess = this.frame.session();
     if (sess) {
@@ -95,7 +106,68 @@ export class Sensor {
         .filter(Boolean)
         .slice(0, 12);
     }
+    s.active = this.activeResource(M);
+    s.unsaved = this.unsavedResources(M);
     return s;
+  }
+
+  /** The resource in the active pane. Right after loading the IDE has no active pane yet: then the only one on screen. */
+  private activeResource(M: any): string {
+    const key = this.resourceKey(M?.project?.activeDashboardPane?.projectToolKey);
+    if (key) return key;
+    const d = this.frame.doc;
+    const tools: any[] = Array.isArray(M?.project?.projectTools) ? M.project.projectTools : [];
+    const shown = tools.filter((t) => t?.dashboardPane?.name && !/^(list|errorviewer|tiledock)\//.test(String(t.key)) && isVisible(d?.getElementById(t.dashboardPane.name) || null));
+    return shown.length === 1 ? this.resourceKey(shown[0].key) : '';
+  }
+
+  /** "designmodel/com.acme.Orders" -> "designmodels/com.acme.Orders". */
+  private resourceKey(key: unknown): string {
+    const k = typeof key === 'string' ? key : '';
+    const i = k.indexOf('/');
+    return i < 0 ? k : `${KEY_KIND[k.slice(0, i)] || k.slice(0, i)}/${k.slice(i + 1)}`;
+  }
+
+  /** The test the IDE itself makes before it leaves a project: panes showing a Save button, whether in front or not. */
+  private unsavedResources(M: any): string[] {
+    const tools: any[] = Array.isArray(M?.project?.projectTools) ? M.project.projectTools : [];
+    if (!tools.length) return [];
+    let saveIcon = 0;
+    try {
+      saveIcon = Number(new (this.frame.win as any).Function('return typeof DashboardPane === "undefined" ? 0 : DashboardPane.SAVE_PANE_ICON')()) || 0;
+    } catch {
+      return [];
+    }
+    if (!saveIcon) return [];
+    return tools
+      .filter((t) => t?.dashboardPane && (t.dashboardPane.iconMask & saveIcon) === saveIcon && typeof t.controllerScope?.onSaveClicked === 'function')
+      .filter((t) => !this.onlyViewChanged(t))
+      .map((t) => this.resourceKey(t.key) || String(t.dashboardPane.title || 'a pane'));
+  }
+
+  /** Opening a Design Model fits it to the window, which the IDE counts as an edit. Without any action to undo there is nothing to lose. */
+  private onlyViewChanged(t: any): boolean {
+    const c = t.controllerScope;
+    const dm = String(t.key).startsWith('designmodel/') ? c?.designModel : null;
+    return !!dm && Array.isArray(dm.actions) && !dm.actions.length && !!c.targetObject?.name && (dm.description || '') === (c.targetObject.description || '');
+  }
+
+  /** The event handler `id` as it is in the editor now, or null when it is not the one on screen. */
+  handler(id: string): OpenHandler | null {
+    const pane = this.locator.activePane();
+    const ng = (this.frame.win as any)?.angular;
+    if (!pane || !ng) return null;
+    const canvas = [...pane.querySelectorAll('svg')].filter((e) => isVisible(e));
+    for (const el of canvas) {
+      for (let s: any = ng.element(el).scope(); s; s = s.$parent) {
+        const a = Object.prototype.hasOwnProperty.call(s, 'arsCollaborationType') ? s.arsCollaborationType : null;
+        if (!a) continue;
+        if (a.name !== id || !a.assembly) break;
+        const list: any[] = Array.isArray(a.assembly) ? a.assembly : Object.values(a.assembly);
+        return { tasks: Object.fromEntries(list.filter(Boolean).map((t) => [t.name, t])), contexts: { ...(a.contextHash || a.contextualizedAssembly || {}) } };
+      }
+    }
+    return null;
   }
 
   private poll(): void {
@@ -110,6 +182,11 @@ export class Sensor {
     if (next.project !== prev.project && next.project) this.emit('project', next.project);
     if (next.namespace !== prev.namespace && next.namespace) this.emit('namespace', next.namespace);
     if (JSON.stringify(prev) !== JSON.stringify(next)) for (const fn of this.stateListeners) fn(next);
+  }
+
+  /** The IDE has a save of the open project pending (layout, added resources). Not `projectWasModified`: that only says it tidied the list on opening. */
+  projectSavePending(): boolean {
+    return this.frame.modeloscope()?.project?._hasBeenModified === true;
   }
 
   /** Project Contents tree text, for "does my new resource show up" checks. */
@@ -149,6 +226,7 @@ export class Sensor {
       .slice(0, 40);
     return {
       v: 1,
+      unsaved: s.unsaved.slice(0, 6),
       ide: this.ideVersion,
       lang: d?.documentElement.lang || navigator.language,
       ns: s.namespace,

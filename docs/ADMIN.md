@@ -1,6 +1,8 @@
-# Vantiq Academy Coach: administrator guide
+# Vantiq Coach: administrator guide
 
-The Academy Coach teaches new partners Vantiq inside the real IDE. Learners open one web page. It shows their own Vantiq IDE on the left and a coach panel on the right. The panel runs step-by-step lessons that point at the exact controls and check the learner's work, and it has an AI coach that answers questions from the Vantiq knowledge base.
+Vantiq Coach teaches new partners Vantiq inside the real IDE. Learners open one web page. It shows their own Vantiq IDE on the left and a coach panel on the right. The panel runs labs: a short Vantiq training video, then step-by-step hands-on sections that point at the exact controls and check the learner's work. It also has an AI coach that answers questions from the Vantiq knowledge base.
+
+The product was first called Vantiq Academy. The names inside the namespace still say so (the package `com.vantiq.academy`, the project `VantiqAcademy`, the secrets `AcademyAnthropicKey` and `AcademyKbToken`): renaming them would lose learners' progress and the audit log, and you would have to enter the secrets again.
 
 This guide covers installing the kit into a namespace, the settings you control, what data leaves the namespace, and how to remove it.
 
@@ -8,9 +10,10 @@ This guide covers installing the kit into a namespace, the settings you control,
 
 ```
 Learner's browser
-  Coach page  /ui/docs/NS/<namespace>/academy/coach/index.html
+  Coach page  /ui/docs/NS/<namespace>/coach/index.html     (the first address, …/academy/coach/index.html, redirects here)
    ├─ the Vantiq IDE, in a frame, signed in as the learner
-   ├─ lessons (run in the browser, no AI involved)
+   ├─ labs (run in the browser, no AI involved)
+   ├─ training videos, played from Vimeo                                   → player.vimeo.com
    └─ coach panel ──► Coach.turn (in your namespace)
                          ├─ Claude, through the LLM resource TutorLLM      → api.anthropic.com
                          ├─ the Vantiq knowledge base, through KbSource   → dev.vantiq.com (KB MCP server)
@@ -26,7 +29,8 @@ Everything the coach changes in the IDE, it changes in the learner's browser wit
 - An Anthropic API key.
 - A token for the Vantiq KB MCP server (`https://dev.vantiq.com/mcp/com.vantiq.KB.KB`), from Vantiq.
 - Outbound HTTPS from the Vantiq server to `api.anthropic.com` and `dev.vantiq.com`.
-- For the Introductory tutorial track: the **IntroductoryStarter** contribution must be available to import on your server (lesson 1 imports it).
+- For the training videos: learners' browsers must reach `player.vimeo.com` and the Vimeo servers it loads the video from. Without it the labs still work; learners skip the video.
+- For the engine monitor lab: the **IntroductoryStarter** contribution must be available to import on your server (section 1 imports it).
 - On the machine that runs the installer: Node.js 20 or later, and a clone of this repository with `npm install` done.
 
 ## Install
@@ -41,7 +45,7 @@ Everything the coach changes in the IDE, it changes in the learner's browser wit
    ```
    node tools/install.mjs --url https://your.vantiq.server --namespace <namespace> --dry-run
    ```
-   The preflight stops if the token belongs to a different namespace. It also reports whether the lessons' UI anchors match your server's IDE build.
+   The preflight stops if the token belongs to a different namespace. It also reports whether the labs' UI anchors match your server's IDE build.
 5. **Install:**
    ```
    node tools/install.mjs --url https://your.vantiq.server --namespace <namespace>
@@ -55,7 +59,7 @@ Everything the coach changes in the IDE, it changes in the learner's browser wit
    node tools/install.mjs --url https://your.vantiq.server --namespace <namespace> --smoke
    ```
    This re-runs the install, which is harmless, and asks the coach one real question. It costs one model call.
-9. **Send learners the coach page URL** the installer prints. They sign in to the IDE (in the page, or in another tab) and pick a lesson.
+9. **Send learners the coach page URL** the installer prints. They sign in to the IDE (in the page, or in another tab) and pick a lab.
 
 Installer options: `--model <id>` sets the LLM model (default `anthropic/claude-opus-5-5`); `--kb-url <url>` points at another KB server; `--no-build` uploads the existing `dist/coach.html`; `--skip-drift` skips the IDE build check.
 
@@ -72,7 +76,7 @@ Defaults: the AI coach is on, co-pilot mode is on, and each learner may ask 200 
 | Field | Meaning |
 |---|---|
 | `id` | Always `default` |
-| `llmEnabled` | `false` turns the AI coach off. Lessons keep working; the chat says the coach is off |
+| `llmEnabled` | `false` turns the AI coach off. Labs keep working; the chat says the coach is off |
 | `copilotEnabled` | `false` hides co-pilot mode. Guide and Show me remain |
 | `dailyTurnLimit` | Questions per learner per day (UTC). Usage is counted in `com.vantiq.academy.CoachUsage` |
 
@@ -91,8 +95,8 @@ Steps marked as assessments (`assist: none`) allow highlights and tips only, in 
 ### What co-pilot may change
 
 - Only these kinds: procedures, services, types, sources, collaboration types (event handlers), clients, design models and rules.
-- Only names inside the learner's package (`my.<username>.*`) and the resources of the lesson they are in (the Introductory tutorial allows `com.vantiq.engines.*`).
-- Never the Academy's own resources (`com.vantiq.academy.*`), secrets, users, profiles, tokens, namespaces or LLMs. Never a definition that references a secret.
+- Only names inside the learner's package (`my.<username>.*`) and the resources of the section they are in (the engine monitor lab allows `com.vantiq.engines.*`).
+- Never the coach's own resources (`com.vantiq.academy.*`), secrets, users, profiles, tokens, namespaces or LLMs. Never a definition that references a secret.
 - At most two proposals per answer.
 
 These rules are enforced twice: on the server (`Coach.policy`) and again in the browser before anything runs. The browser also checks that the IDE is still in the same namespace, that the resource has no unsaved edits in an open pane, and that nobody changed it since the learner saw the diff.
@@ -101,9 +105,29 @@ These rules are enforced twice: on the server (`Coach.policy`) and again in the 
 
 Every proposal a learner applies, rejects or undoes, and every proposal the rules block, is a record of `com.vantiq.academy.CoachAction`: time, user, namespace, operation, resource, summary, status (`applied`, `rejected`, `blocked`, `failed`) and error. Query it in the IDE or through the REST API.
 
+### The Engine Monitor project
+
+The engine monitor lab's project, `EngineMonitorProject`, is one per namespace and shared: every learner in the namespace works on the same `com.vantiq.engines.*` resources and sees the others' changes. For a class where everyone should do the whole lab, give each learner a namespace.
+
+When a learner opens a section of that lab, the coach checks that the right project is open and that the earlier sections' work is in place. If not, it says what is missing and offers to open the project or to **Catch me up**. In any section, **Finish this section for me** brings the project to the section's finished state. When a section's work is there already, the coach asks whether the learner wants to do it themselves: **Start this section over** sets the project back to where the section starts (the work of later sections goes back with it). All three:
+
+- list the resources they will change and wait for the learner to confirm;
+- run in the learner's browser with the learner's own rights, and write only `com.vantiq.engines.*` and the project's resource list;
+- refuse while the IDE has unsaved edits (the learner can let the coach save them first);
+- reload the IDE afterwards, and can be undone until the page is closed or another one is run;
+- are recorded in `CoachAction`, one record per resource written.
+
+In the first section, **Start this lab over** removes the project and its resources for everyone in the namespace, so that it can be imported again. It lists what goes, says how many other learners have progress in the lab, and needs the project's name typed in. This one cannot be undone.
+
+They work without the AI coach. Two MQTT sources in this project read simulated engine data from `public.vantiq.com:1883` about once a second for as long as they are active; deactivate `SpeedSensor` and `TemperatureSensor` when a class is over.
+
 ## Learner progress and the cohort report
 
-The coach page keeps each learner's progress in this namespace as well as in their browser, so they pick up where they left off on any computer. As they work, it records lesson events: a step reached, verified by the IDE, passed with **Next**, skipped, gone back from, a hint, **Show me**, a question to the coach, a lesson finished. They are stored in `com.vantiq.academy.LearnerEvent`; each learner's position in each lesson is in `com.vantiq.academy.LearnerProgress`.
+The coach page keeps each learner's progress in this namespace as well as in their browser, so they pick up where they left off on any computer. As they work, it records events: a step reached, verified by the IDE, passed with **Next**, skipped, gone back from, a hint, **Show me**, a question to the coach, a section finished. They are stored in `com.vantiq.academy.LearnerEvent`; each learner's position in each section is in `com.vantiq.academy.LearnerProgress`.
+
+**Reset all labs…** on the coach's home screen puts the learner's own labs back to the start, in every browser they use. It lists what the labs created and still exists: items in the learner's own package are ticked for deletion, shared ones (the tutorial's `com.vantiq.engines.*`) are not. It does not undo changes made inside the Engine Monitor project, and it does not touch other learners' progress.
+
+A separate choice, off by default, also removes **EngineMonitorProject** for everyone in the namespace, so section 1 imports a fresh copy. It lists the resources that go (named `com.vantiq.engines.*`), says how many other learners have progress in the lab, and needs the project's name typed in. It refuses while the IDE has unsaved edits, keeps anything outside that package, and leaves alone (and reports) anything that was not on the list. Nothing can be undone. A reset section no longer counts as started in the report until the learner starts it again; its events stay.
 
 To see how a cohort is doing:
 
@@ -111,22 +135,24 @@ To see how a cohort is doing:
 node tools/report.mjs --url https://your.vantiq.server --namespace <namespace> [--days 30]
 ```
 
-It lists how many learners started and finished each lesson, then the steps where learners struggle most. Skips weigh most, then questions to the coach, then hints, Show me and time spent. Add `--json` for every step's numbers. Lesson authors use the stuck list to decide which steps to rewrite, give better hints, or split. The same data is available to other tools through the procedure `com.vantiq.academy.Progress.report`.
+It lists how many learners started and finished each section of each lab (its video counts as one), then the steps where learners struggle most. Skips weigh most, then questions to the coach, then hints, Show me and time spent. Add `--json` for every step's numbers. Lab authors use the stuck list to decide which steps to rewrite, give better hints, or split. The same data is available to other tools through the procedure `com.vantiq.academy.Progress.report`.
 
 ## Data and privacy
 
 What leaves your namespace when a learner asks the coach a question:
 
-- **To Anthropic (Claude):** the learner's question, the recent conversation, a description of what the IDE shows (open dialog fields with any password or secret field hidden, open panes, visible controls, project resource names), the current lesson step, and any of the learner's resource definitions the coach chooses to read. Source credentials are shown to the model as `(hidden)`.
+- **To Anthropic (Claude):** the learner's question, the recent conversation, a description of what the IDE shows (open dialog fields with any password or secret field hidden, open panes, visible controls, project resource names), the current section step, and any of the learner's resource definitions the coach chooses to read. Source credentials are shown to the model as `(hidden)`.
 - **To the Vantiq KB server (dev.vantiq.com):** search terms and document reads. The learner's question, the documents read and whether the KB covered it also go to the KB's question log, which Vantiq uses to improve the knowledge base. A random session id is sent with them; the learner's name is not.
 
-Stays in your namespace: lesson progress and lesson events (user id, the name shown in the IDE, lesson, step, what happened and how long it took), the co-pilot audit log and daily usage counts. Anyone with Developer rights in the namespace can read them.
+When a learner opens a training video, it plays in their browser from **Vimeo**, which sees their IP address and that your Vantiq server embeds it. The coach asks Vimeo not to track (`dnt`), and nothing about the learner or their work is sent. The video loads only when they click it. Most lectures are *unlisted* on Vimeo: they play only with a code, which Vantiq gives to registered partners through its course portal. The coach page is public and does not contain these codes. They are in the document `coach/video-codes.json`, which only signed-in users of the namespace can read; give access to the namespace accordingly.
+
+Stays in your namespace: section progress and events (user id, the name shown in the IDE, section, step, what happened and how long it took), the co-pilot audit log and daily usage counts. Anyone with Developer rights in the namespace can read them.
 
 While the coach answers, the chat shows what it is doing ("Searching the docs for …", "Reading your procedure …"). Those lines are kept in `com.vantiq.academy.CoachProgress`: one record per line with the user id, the search terms, document titles and resource names, replaced at the learner's next question. A learner can only read their own (`Coach.progress`).
 
-Stays in the browser: the conversation (session storage, cleared when the tab closes) and a local copy of lesson progress.
+Stays in the browser: the conversation (session storage, cleared when the tab closes) and a local copy of section progress.
 
-Lessons themselves make no AI calls. With `llmEnabled: false`, nothing leaves the namespace.
+Labs themselves make no AI calls. With `llmEnabled: false`, nothing leaves the namespace.
 
 ## Costs
 
@@ -148,8 +174,14 @@ This lists what it would delete and stops. Add `--yes` to delete: the project, t
 | Answers never cite documents, or the installer says the knowledge base is not reachable | `AcademyKbToken` must be `Bearer <token>`, including the word Bearer. Reactivate `KbSource` after changing it. The server needs outbound HTTPS to dev.vantiq.com |
 | "The coach is turned off by your administrator" | `AcademyConfig` record `default` has `llmEnabled: false` |
 | "You've reached today's limit" | Raise `dailyTurnLimit`, or delete the learner's record in `CoachUsage` for today |
-| A lesson's highlight points at nothing | Your IDE build differs from the one the lessons were written for. Run `node tools/drift.mjs https://your.vantiq.server` and tell the lesson authors which anchors are missing |
+| A section's highlight points at nothing | Your IDE build differs from the one the labs were written for. Run `node tools/drift.mjs https://your.vantiq.server` and tell the lab authors which anchors are missing |
 | Sign-in with Google, Microsoft or another provider does nothing inside the page | Some providers refuse to run inside a frame. Sign in to the IDE in another tab; the coach page picks up the session |
+| "This video is not set up in this namespace" | The document `coach/video-codes.json` is missing: run the installer again |
+| A training video stays black | The network blocks Vimeo. The player offers **Open on Vimeo**; **Skip the video** goes on without it |
+| Steps say *Already done* | The work was there before the learner reached the step (an earlier run, a colleague in the shared project). **I want to do it myself** in the step, or **Start this section over** below it, sets it back |
+| The Engine Monitor sections say earlier work is missing | Someone changed or removed part of the shared project. **Catch me up** repairs it |
+| An Engine Monitor diagram opens empty | The wrong project is open. Close the diagram and answer **No** to saving it, then use **Open it for me** in the lab. Saving an empty one can overwrite the real diagram |
+| The IDE asks to switch to a project that "was updated unexpectedly" | Somebody else in the namespace saved that project. Answer **No** to stay in yours |
 | Switching namespace from the coach is stuck on "Leave Project" | The IDE has unsaved changes. Save or discard them; the coach never decides that for the learner |
 
 ## Security note

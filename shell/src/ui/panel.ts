@@ -1,10 +1,13 @@
 /**
- * The coach panel: lesson list, the current step, "Show me", hints, and chat with the coach.
+ * The coach panel: courses and labs, the lab in progress with its current step, "Show me", hints, and chat with the coach.
  * Pure DOM; every piece of untrusted text is either escaped or passed through renderMarkdown.
  */
-import type { Content, Lesson, Step, UiAction } from '../types';
-import type { LessonEngine, EngineView } from '../engine/lesson';
-import { expand } from '../engine/verify';
+import type { ProgressSync } from '../engine/progressSync';
+import type { Condition, Content, Course, DemoItem, Lab, Lesson, Solution, Step, UiAction, Video } from '../types';
+import type { LessonEngine, EngineView, LessonProgress } from '../engine/lesson';
+import { begun, chainOf, currentLab, labAfter, labOf, labState, lessonOf, nextIn, resourceOf, sectionName } from '../engine/labs';
+import { expand, invalidateResources } from '../engine/verify';
+import { applySolution, isAt, listInProject, outcomes, preview, sealWritten, setBack, startOf, undoSolution, unfinished, withFollowers, type SolutionApi, type Target, type Written } from '../engine/solutions';
 import type { Locator } from '../bridge/locator';
 import type { Overlay } from '../bridge/overlay';
 import type { Actuator } from '../bridge/actuator';
@@ -12,7 +15,8 @@ import type { Sensor } from '../bridge/sensor';
 import type { Platform } from '../bridge/platform';
 import type { AcademyConfig, CoachClient, Turn } from '../coach/client';
 import { renderMarkdown } from './markdown';
-import { ACADEMY_NS, AUTHOR_MODE, STORAGE_PREFIX } from '../config';
+import { clock, vimeoUrl, type Player } from './player';
+import { COACH_NS, AUTHOR_MODE, STORAGE_PREFIX } from '../config';
 import type { Recorder } from '../author/recorder';
 import { screen, type CoachMode } from '../copilot/policy';
 import type { Copilot, Proposal } from '../copilot/apply';
@@ -43,6 +47,58 @@ function h(tag: string, attrs: Record<string, any> = {}, ...children: Child[]): 
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** A lab's shared project, as "Reset all labs" and "Start this lab over" remove it: listed, and its name typed. */
+interface SharedProject {
+  name: string;
+  pkg: string;
+  resources: { kind: string; id: string }[];
+  others: number | null; // other learners with progress in the lab
+  checked: boolean;
+  typed: string;
+}
+
+interface ResetAll {
+  ns: string;
+  loading: boolean;
+  working: boolean;
+  error: string;
+  items: { kind: string; id: string; own: boolean; checked: boolean }[];
+  projects: SharedProject[];
+}
+
+/** Whether the running section of a shared-project lab can start: the project exists, and the earlier sections are done. */
+interface Readiness {
+  lessonId: string;
+  checking: boolean;
+  exists: boolean; // the project
+  partial: boolean; // some of its resources exist, though the project does not
+  earlier: { lesson: Lesson; stepId: string; why: string }[];
+  goOn: boolean; // the learner chose to continue without the earlier sections
+}
+
+/** "Finish this section for me", "Catch me up" and "Start this section over": what would be written, before the learner confirms. */
+interface Rescue {
+  title: string;
+  lessons: Lesson[];
+  finish: boolean; // the running section is one of them
+  changes: { kind: string; id: string; what: 'change' | 'create' | 'remove' }[];
+  back?: { targets: Target[]; later: Lesson[] }; // start over: the state to return to, and later sections whose work goes with it
+  loading: boolean;
+  working: string;
+  error: string;
+  unsaved?: boolean; // the error is about edits the coach can save
+}
+
+/** Kinds a tutorial project holds, dependents first. Rules and documents are mostly generated and go with these. */
+const TUTORIAL_KINDS = ['clients', 'designmodels', 'collaborationtypes', 'services', 'sources', 'types', 'procedures'];
+const GENERATED_KINDS = ['rules', 'documents'];
+/** Does this check look at work in the project, rather than at what happens to be open in the IDE? */
+const isWork = (c: Condition): boolean => !!(c.resource || c.handler || c.not || c.any?.some(isWork));
+const kindName = (kind: string) => ({ collaborationtypes: 'event handler', designmodels: 'design model' })[kind] || kind.replace(/s$/, '');
+
+/** How long the IDE may take to open a project after it has loaded. */
+const PROJECT_GRACE = 5000;
+
 /** Starter questions while the chat is empty. */
 const STARTERS = ['What is a schema type?', 'Where do I create a service?', 'What should I learn next?'];
 
@@ -56,9 +112,12 @@ export interface PanelDeps {
   platform: Platform;
   coach: CoachClient;
   copilot: Copilot;
+  progressSync: ProgressSync;
+  player: Player;
   recorder?: Recorder; // only with ?author=1
   vars: Record<string, string>;
   reloadIde: () => void;
+  openProject: (ns: string, project?: string) => void; // loads the IDE afresh there
 }
 
 export class Panel {
@@ -79,8 +138,26 @@ export class Panel {
   private compileChecking = '';
   private statusEl: HTMLElement;
   private busy = false;
+  /** The open "Reset all labs" confirmation, with what the labs created and still exists. */
+  private resetAllState: ResetAll | null = null;
   private lastSpotStep = '';
+  private ready: Readiness | null = null;
+  private rescue: Rescue | null = null;
+  /** The section was opened and its work is there already: offer to do it for real. */
+  private prior: { lessonId: string; found: boolean } | null = null;
+  /** The open "Start this lab over" confirmation. */
+  private over: { lab: Lab; ns: string; project: SharedProject | null; loading: boolean; working: boolean; error: string } | null = null;
+  /** The last rescue, to undo it. */
+  private rescued: { ns: string; project: string; lessonId: string; from: number; text: string; written: Written[]; progress?: Record<string, LessonProgress> } | null = null;
+  private lastProject: string | null = null;
+  private frameReadyAt = 0;
   private confirming: null | (() => void) = null;
+  /** Home: the labs whose section list is open, and the courses the learner opened or closed. */
+  private openLabs = new Set<string>();
+  private courseOpen = new Map<string, boolean>();
+  private filter = '';
+  /** In a lab: whether the sections before and after the current one are unfolded. */
+  private unfolded = { lesson: '', before: false, after: false };
 
   constructor(private root: HTMLElement, private d: PanelDeps) {
     // Co-pilot needs the learner's consent and the administrator's switch (checked again in setConfig).
@@ -127,6 +204,8 @@ export class Panel {
       this.statusEl,
     );
     d.engine.onChange((v) => {
+      this.checkReady(v.lesson);
+      this.checkPrior(v);
       this.renderMain(v);
       this.renderSuggestions();
     });
@@ -135,7 +214,21 @@ export class Panel {
     d.recorder?.onChange(() => {
       if (!this.d.engine.view().lesson) this.renderMain(this.d.engine.view());
     });
-    d.sensor.onState(() => {
+    d.sensor.onState((s) => {
+      if (s.frame !== 'ready') this.frameReadyAt = 0;
+      else if (!this.frameReadyAt) {
+        this.frameReadyAt = Date.now();
+        setTimeout(() => this.renderMain(this.d.engine.view()), PROJECT_GRACE + 100);
+      }
+      if (s.project !== this.lastProject) {
+        // Another project was opened: is it the one the running section needs, and is everything there?
+        this.lastProject = s.project;
+        const l = this.d.engine.view().lesson;
+        if (l && this.projectOf(l)) {
+          if (s.project) this.checkReady(l, true);
+          this.renderMain(this.d.engine.view());
+        }
+      }
       this.renderStatus();
       this.renderChatAvailability();
     });
@@ -150,7 +243,7 @@ export class Panel {
     return h(
       'header',
       { class: 'ac-head' },
-      h('div', { class: 'ac-brand' }, h('span', { class: 'ac-logo' }, 'V'), h('div', {}, h('div', { class: 'ac-title' }, 'Vantiq Academy'), h('div', { class: 'ac-sub' }, 'Your coach inside the IDE'))),
+      h('div', { class: 'ac-brand' }, h('span', { class: 'ac-logo' }, 'V'), h('div', {}, h('div', { class: 'ac-title' }, 'Vantiq Coach'), h('div', { class: 'ac-sub' }, 'Hands-on training'))),
       h(
         'div',
         { class: 'ac-modes', role: 'group', 'aria-label': 'Coach mode' },
@@ -180,7 +273,7 @@ export class Panel {
     this.renderMain(this.d.engine.view());
   }
 
-  /** Academy settings from the server: hide Co-pilot when it is off, disable chat when the AI coach is off. */
+  /** Settings from the server: hide Co-pilot when it is off, disable chat when the AI coach is off. */
   setConfig(cfg: AcademyConfig): void {
     this.config = cfg;
     if (this.copilotSeg) this.copilotSeg.hidden = !this.copilotAvailable();
@@ -201,7 +294,7 @@ export class Panel {
               'In Co-pilot mode the coach can also **propose changes to your own resources**, for example fixing a procedure that does not compile.',
               '',
               '- You see every change as a diff, and nothing is written until you click **Apply**. You can undo an applied change.',
-              `- The coach can only change resources named \`${this.d.vars.learnerPkg}.*\` and those of the lesson you are in, never the Academy itself, secrets or users.`,
+              `- The coach can only change resources named \`${this.d.vars.learnerPkg}.*\` and those of the lab you are in, never the coach itself, secrets or users.`,
               '- Every change you apply or reject is logged in this namespace.',
               '- To answer you, your question, what the IDE shows and the resources the coach looks at are sent to Anthropic’s Claude model.',
             ].join('\n'),
@@ -223,7 +316,7 @@ export class Panel {
     );
   }
 
-  /** Resource names the co-pilot may change right now: the learner's package plus the active lesson's. */
+  /** Resource names the co-pilot may change right now: the learner's package plus the active section's. */
   scope(): string[] {
     const l = this.d.engine.view().lesson;
     return [`${this.d.vars.learnerPkg}.*`, ...(l?.writes || []).map((w) => expand(w, this.d.vars))];
@@ -234,9 +327,10 @@ export class Panel {
     this.gateEl.replaceChildren();
     this.gateEl.classList.toggle('on', !!g);
     this.root.classList.toggle('ac-gated', !!g);
+    if (g && g.kind !== 'loading') this.d.player.close(); // the learner has to see the sign-in page or the IDE
     if (g) {
       this.gateEl.append(this.gateCard(g));
-      if (g.kind === 'namespace') this.d.overlay.spotlight('nav.namespace', `Switch to ${ACADEMY_NS}`);
+      if (g.kind === 'namespace') this.d.overlay.spotlight('nav.namespace', `Switch to ${COACH_NS}`);
     } else if (this.lastSpotStep === '') this.d.overlay.clear();
     this.renderMain(this.d.engine.view());
     this.renderChat(); // proposal buttons are disabled while a gate is up
@@ -273,32 +367,33 @@ export class Panel {
           'div',
           { class: 'ac-card' },
           h('h3', {}, 'Switch namespace'),
-          h('p', { html: renderMarkdown(`The Academy is installed in **${ACADEMY_NS}**, and your IDE is in **${g.ns || 'another namespace'}**. Click the namespace name in the top-right corner of the IDE (highlighted) and switch to **${ACADEMY_NS}**.`) }),
-          h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', onclick: () => void this.switchNamespace() }, 'Switch for me')),
+          h('p', { html: renderMarkdown(`Vantiq Coach is installed in **${COACH_NS}**, and your IDE is in **${g.ns || 'another namespace'}**. Click the namespace name in the top-right corner of the IDE (highlighted) and switch to **${COACH_NS}**.`) }),
+          h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', onclick: () => this.switchNamespace() }, 'Switch for me')),
         );
       case 'notDeveloper':
-        return h('div', { class: 'ac-card' }, h('h3', {}, 'Developer access needed'), h('p', {}, `You can read this namespace but not create resources in it. Ask an administrator of ${ACADEMY_NS} to give you Developer access.`));
+        return h('div', { class: 'ac-card' }, h('h3', {}, 'Developer access needed'), h('p', {}, `You can read this namespace but not create resources in it. Ask an administrator of ${COACH_NS} to give you Developer access.`));
     }
   }
 
-  /** Open the IDE's Change Namespace dialog and pick the Academy namespace, the way the learner would. */
-  private async switchNamespace(): Promise<void> {
-    const run = (a: UiAction) => this.d.actuator.run(a);
-    let r = await run({ type: 'click', target: 'nav.namespace' });
-    if (r.ok) r = await run({ type: 'fill', target: 'dialog.namespace.filter', value: ACADEMY_NS });
-    if (r.ok) {
-      await sleep(500);
-      r = await run({ type: 'click', target: `dialog.namespace.pick:${ACADEMY_NS}` });
-    }
-    if (!r.ok) this.d.overlay.toast(`I couldn't switch for you (${r.error}). Pick ${ACADEMY_NS} in the Change Namespace dialog.`);
+  /** Load the IDE in the coach's namespace. Edits that are not saved would be lost, so those come first. */
+  private switchNamespace(): void {
+    const unsaved = this.d.sensor.state.project ? this.unsavedInIde() : null;
+    if (unsaved) return this.d.overlay.toast(unsaved, 9000);
+    // Back to the lab's project when the learner is in one that has one; otherwise the namespace's last project.
+    const l = this.d.engine.view().lesson;
+    const p = l && this.projectOf(l);
+    this.d.openProject(COACH_NS, p && this.ready?.exists && this.ready.earlier !== undefined ? p.name : undefined);
   }
 
-  // ----- lessons -----
+  // ----- labs -----
 
   private renderMain(v: EngineView): void {
     this.mainEl.replaceChildren(v.lesson ? this.lessonView(v) : this.homeView(v));
     if (this.consenting) this.mainEl.prepend(this.consentCard());
-    if (!v.lesson) {
+    const blocker = v.lesson ? this.blocker(v.lesson) : null;
+    this.d.engine.setBlocked(!!blocker || !!this.rescue || !!this.over || this.offersRedo(v));
+    // No step on screen (home, section finished, a card in its place): nothing to point at.
+    if (!v.lesson || !v.step || blocker || this.over || this.offersRedo(v)) {
       if (this.lastSpotStep && !this.gate) this.d.overlay.clear();
       this.lastSpotStep = '';
       return;
@@ -312,18 +407,513 @@ export class Panel {
     }
   }
 
-  private lessonStatus(l: Lesson, v: EngineView): string {
-    const p = v.progress[l.id];
-    if (!p) return 'Not started';
-    if (p.done) return 'Done ✓';
-    return `Step ${Math.min(p.step + 1, l.steps.length)} of ${l.steps.length}`;
+  // ----- sections in a shared project: is everything in place, and the way back when it is not -----
+
+  /** The shared project a section works in; the videos need none. */
+  private projectOf(l: Lesson): Lab['project'] {
+    return l.kind === 'video' ? undefined : labOf(this.d.content, l.id)?.project;
   }
 
-  /** Author tools (?author=1): record a task in the IDE and get anchors plus a lesson skeleton as YAML. */
+  /** A section's solution, with the learner's own values in it (their user id in an MQTT topic). */
+  private solution(id: string): Solution {
+    const s = this.d.content.solutions[id];
+    return s && JSON.parse(expand(JSON.stringify(s), this.d.vars));
+  }
+
+  /** Platform calls pinned to one namespace. */
+  private api(ns: string): SolutionApi {
+    const p = this.d.platform;
+    return { get: (k, id) => p.get(k, id, ns), upsert: (k, def) => (k === 'procedures' ? p.saveProcedure((def as { script: string }).script, ns) : p.upsert(k, def, ns)), remove: (k, id) => p.remove(k, id, ns), records: (t, n) => p.records(t, n, ns), addRecords: (t, rows) => p.addRecords(t, rows, ns) };
+  }
+
+  /** Look at the server once per section start (and again with `again`): the project, and the earlier sections' work. */
+  private checkReady(l: Lesson | null, again = false): void {
+    const lab = l && labOf(this.d.content, l.id);
+    const project = l && this.projectOf(l);
+    if (!l || !lab || !project) {
+      this.ready = null;
+      this.rescue = null;
+      return;
+    }
+    if (this.ready?.lessonId === l.id && !again) return;
+    if (this.ready?.lessonId !== l.id) this.rescue = null;
+    const r: Readiness = { lessonId: l.id, checking: true, exists: true, partial: false, earlier: [], goOn: this.ready?.lessonId === l.id && this.ready.goOn };
+    // While re-checking, keep showing what was known instead of flashing "checking".
+    if (this.ready?.lessonId === l.id) Object.assign(r, { checking: this.ready.checking, exists: this.ready.exists, partial: this.ready.partial, earlier: this.ready.earlier });
+    this.ready = r;
+    const ns = this.d.sensor.state.namespace || this.d.vars.ns;
+    const { name, package: pkg } = project;
+    void (async () => {
+      const api = this.api(ns);
+      const exists = !!(await api.get('projects', name));
+      const partial = !exists && (await this.d.platform.listPackage('services', pkg, ns)).length > 0;
+      const before = this.sectionsBefore(lab, l).filter((x) => outcomes(x).length);
+      const earlier = exists ? await unfinished(api, before, this.d.vars) : [];
+      return { exists, partial, earlier };
+    })()
+      .then((found) => Object.assign(r, found))
+      .catch(() => undefined) // offline or signed out: the gate says so; do not hold the learner back for this
+      .finally(() => {
+        r.checking = false;
+        if (this.ready === r) this.renderMain(this.d.engine.view());
+      });
+  }
+
+  /** Is this section's work there already, from an earlier run or a colleague? Looked up once, as the section opens. */
+  private checkPrior(v: EngineView): void {
+    const l = v.lesson;
+    if (!l || l.kind === 'video') {
+      this.prior = null;
+      this.over = null;
+      return;
+    }
+    if (this.prior?.lessonId === l.id) return;
+    const p = { lessonId: l.id, found: false };
+    this.prior = p;
+    this.over = null;
+    if (v.index > 0 || !this.redoOf(l)) return;
+    const ns = this.d.sensor.state.namespace || this.d.vars.ns;
+    void (async () => {
+      if (this.redoOf(l) !== 'reset') return outcomes(l).length > 0 && !(await unfinished(this.api(ns), [l], this.d.vars)).length;
+      for (const x of l.reset || []) if (await this.d.platform.get(x.kind, expand(x.id, this.d.vars), ns)) return true;
+      return false;
+    })()
+      .then((found) => {
+        p.found = found;
+        if (found && this.prior === p) this.renderMain(this.d.engine.view());
+      })
+      .catch(() => undefined);
+  }
+
+  /** The offer is about starting, so it stands in for the first step only. */
+  private offersRedo(v: EngineView): boolean {
+    return !!this.prior?.found && v.index === 0 && this.prior.lessonId === v.lesson?.id;
+  }
+
+  /** How a learner can do a section for real when its work is there already. */
+  private redoOf(l: Lesson): 'startOver' | 'setBack' | 'reset' | null {
+    if (l.steps.some((s) => s.assist === 'none')) return null;
+    const lab = labOf(this.d.content, l.id);
+    if (!lab?.project) return l.reset?.length ? 'reset' : null;
+    if (chainOf(this.d.content, lab)[0] === l.id) return 'startOver'; // it brings the project in
+    return this.d.content.solutions[l.id] ? 'setBack' : null;
+  }
+
+  private redo(l: Lesson): void {
+    const how = this.redoOf(l);
+    if (how === 'startOver') void this.openStartOver(labOf(this.d.content, l.id)!);
+    if (how === 'setBack') void this.openSetBack(l);
+    if (how === 'reset') {
+      if (this.prior) this.prior.found = false; // the confirmation is under the step
+      this.askReset();
+      this.mainEl.querySelector('.ac-confirm')?.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  private priorCard(l: Lesson): HTMLElement {
+    const project = this.projectOf(l);
+    return h(
+      'div',
+      { class: 'ac-card ac-prior' },
+      h('h3', {}, 'This section’s work is already here'),
+      h('p', {}, `It is in ${project ? project.name : 'this namespace'} from an earlier run${project ? ', or a colleague did it' : ''}. Do you want to do it yourself, or read through how it is done?`),
+      h(
+        'div',
+        { class: 'ac-row' },
+        h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate || this.busy, onclick: () => this.redo(l) }, 'Do it myself…'),
+        h('button', { class: 'ac-btn', onclick: () => {
+          if (this.prior) this.prior.found = false;
+          this.renderMain(this.d.engine.view());
+        } }, 'Read through it'),
+      ),
+    );
+  }
+
+  private sectionsBefore(lab: Lab, l: Lesson): Lesson[] {
+    const chain = chainOf(this.d.content, lab);
+    return chain.slice(0, chain.indexOf(l.id)).map((id) => lessonOf(this.d.content, id));
+  }
+
+  /** Why the running section cannot go on as things are, or null. */
+  private blocker(l: Lesson): 'checking' | 'noProject' | 'otherProject' | 'earlier' | null {
+    const project = this.projectOf(l);
+    const r = this.ready;
+    if (!project || !r || r.lessonId !== l.id || this.d.sensor.state.frame !== 'ready') return null;
+    if (r.checking) return 'checking';
+    const first = chainOf(this.d.content, labOf(this.d.content, l.id)!)[0] === l.id;
+    if (!r.exists) return first && !r.partial ? null : 'noProject'; // the first section imports it
+    const open = this.d.sensor.state.project;
+    if (!open && Date.now() - this.frameReadyAt < PROJECT_GRACE) return 'checking'; // the IDE opens its last project a moment after it loads
+    if (open !== project.name) return 'otherProject';
+    return r.earlier.length && !r.goOn ? 'earlier' : null;
+  }
+
+  private blockerCard(l: Lesson, why: NonNullable<ReturnType<Panel['blocker']>>): HTMLElement {
+    const lab = labOf(this.d.content, l.id)!;
+    const p = lab.project!;
+    const locked = !!this.gate || this.busy;
+    const card = h('div', { class: 'ac-card ac-blocker' });
+    const missing = this.ready?.earlier || [];
+    if (why === 'checking') card.append(h('div', { class: 'ac-row' }, h('div', { class: 'ac-spinner sm' }), h('span', {}, `Checking ${p.name}…`)));
+    if (why === 'noProject')
+      card.append(
+        h('h3', {}, `${p.name} is not in this namespace yet`),
+        h('p', {}, this.ready?.partial ? 'Some of its resources are here, but the project itself is missing. I can put the project back and leave everything that exists as it is.' : 'The lab’s first section brings it in. Do that first, or let me create it and bring you to this section.'),
+        h(
+          'div',
+          { class: 'ac-row' },
+          this.ready?.partial ? null : h('button', { class: 'ac-btn ac-primary', onclick: () => this.d.engine.start(chainOf(this.d.content, lab)[0]) }, 'Go to the first section'),
+          h('button', { class: `ac-btn${this.ready?.partial ? ' ac-primary' : ''}`, disabled: locked, onclick: () => void this.openRescue(l, false) }, this.ready?.partial ? 'Put it back…' : 'Catch me up…'),
+        ),
+      );
+    if (why === 'otherProject') {
+      const open = this.d.sensor.state.project;
+      card.append(
+        h('h3', {}, `Open ${p.name}`),
+        h('p', { html: renderMarkdown(`This lab works in **${p.name}**, and your IDE has ${open ? `**${open}**` : 'no project'} open. From another project the lab's Design Model opens **empty**. If you see an empty canvas with a Save button, close it and answer **No**: saving it could replace your work.`) }),
+        h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: locked, onclick: () => this.openLabProject(p.name) }, 'Open it for me')),
+      );
+    }
+    if (why === 'earlier')
+      card.append(
+        h('h3', {}, missing.length === 1 ? 'An earlier section is not finished' : `${missing.length} earlier sections are not finished`),
+        h('p', {}, 'This section builds on them, so its steps may not work yet:'),
+        h('ul', { class: 'ac-missing' }, ...missing.map((m) => h('li', {}, h('button', { class: 'ac-link', onclick: () => this.d.engine.start(m.lesson.id, true) }, m.lesson.title), h('div', { class: 'ac-meta', title: m.why }, `Not done: ${m.lesson.steps.find((x) => x.id === m.stepId)?.title || m.stepId}`)))),
+        h(
+          'div',
+          { class: 'ac-row' },
+          h('button', { class: 'ac-btn ac-primary', disabled: locked, onclick: () => void this.openRescue(l, false) }, 'Catch me up…'),
+          h('button', { class: 'ac-btn', onclick: () => this.d.engine.start(missing[0].lesson.id, true) }, lab.sections.includes(missing[0].lesson.id) ? `Go to ${sectionName(this.d.content, missing[0].lesson.id)}` : 'Go to the first one'),
+          h('button', { class: 'ac-btn ac-ghost', onclick: () => {
+            if (this.ready) this.ready.goOn = true;
+            this.renderMain(this.d.engine.view());
+          } }, 'Continue anyway'),
+        ),
+      );
+    return card;
+  }
+
+  private openLabProject(name: string): void {
+    const unsaved = this.d.sensor.state.project ? this.unsavedInIde() : null;
+    if (unsaved) return this.d.overlay.toast(unsaved, 9000);
+    this.d.openProject(this.d.sensor.state.namespace, name);
+  }
+
+  /** Can the coach finish this section? Not where a step is the learner's own assessment. */
+  private canFinish(l: Lesson): boolean {
+    return !!this.d.content.solutions[l.id] && !l.steps.some((s) => s.assist === 'none');
+  }
+
+  /** Show what would be written; nothing happens until the learner confirms. */
+  private async openRescue(l: Lesson, finish: boolean): Promise<void> {
+    const lab = labOf(this.d.content, l.id);
+    if (!lab?.project || this.busy || this.gate) return;
+    const s: Rescue = { title: finish ? `Finish “${l.title}” for you?` : 'Catch up?', lessons: [], finish, changes: [], loading: true, working: '', error: '' };
+    this.rescue = s;
+    this.renderMain(this.d.engine.view());
+    try {
+      const api = this.api(this.d.sensor.state.namespace);
+      const missing = await unfinished(api, this.sectionsBefore(lab, l).filter((x) => outcomes(x).length), this.d.vars);
+      const before = this.sectionsBefore(lab, l).map((x) => x.id);
+      const run = withFollowers(before, missing.map((m) => m.lesson.id), this.d.content.solutions);
+      s.lessons = [...run.map((id) => lessonOf(this.d.content, id)), ...(finish ? [l] : [])].filter((x) => this.canFinish(x));
+      s.changes = (await preview(api, s.lessons.map((x) => this.solution(x.id)))).map((c) => ({ kind: c.kind, id: c.id, what: c.create ? 'create' : 'change' }));
+      if (!s.lessons.length) s.error = 'Nothing is missing: the earlier sections are done.';
+    } catch (e) {
+      s.error = `I could not look at the project: ${(e as Error).message}`;
+    }
+    s.loading = false;
+    if (this.rescue === s) this.renderMain(this.d.engine.view());
+  }
+
+  /** Back to the start of a section, so the learner can do it: show what that would change first. */
+  private async openSetBack(l: Lesson): Promise<void> {
+    const lab = labOf(this.d.content, l.id);
+    if (!lab?.project || this.busy || this.gate) return;
+    const s: Rescue = { title: `Start “${l.title}” over?`, lessons: [], finish: false, changes: [], loading: true, working: '', error: '', back: { targets: [], later: [] } };
+    this.rescue = s;
+    this.renderMain(this.d.engine.view());
+    try {
+      const api = this.api(this.d.sensor.state.namespace);
+      const chain = chainOf(this.d.content, lab);
+      const at = chain.indexOf(l.id);
+      const targets = startOf(chain.map((id) => this.solution(id)), at);
+      for (const t of targets) {
+        const now = await api.get(t.kind, t.id);
+        if (!isAt(t, now)) s.changes.push({ kind: t.kind, id: t.id, what: !t.def ? 'remove' : now ? 'change' : 'create' });
+      }
+      const after = chain.slice(at + 1).map((id) => lessonOf(this.d.content, id)).filter((x) => outcomes(x).length);
+      const open = await unfinished(api, after, this.d.vars);
+      s.back = { targets, later: after.filter((x) => !open.some((o) => o.lesson === x)) };
+      if (!s.changes.length) s.error = 'There is nothing to set back: the project is where this section starts.';
+    } catch (e) {
+      s.error = `I could not look at the project: ${(e as Error).message}`;
+    }
+    s.loading = false;
+    if (this.rescue === s) this.renderMain(this.d.engine.view());
+  }
+
+  private closeRescue(): void {
+    this.rescue = null;
+    this.renderMain(this.d.engine.view());
+  }
+
+  private rescueCard(s: Rescue): HTMLElement {
+    const p = this.projectOf(this.d.engine.view().lesson!);
+    const card = h('div', { class: 'ac-card ac-rescue' }, h('h3', {}, s.title));
+    if (s.loading) card.append(h('p', { class: 'ac-meta' }, 'Looking at what is there…'));
+    else if (s.lessons.length || s.changes.length) {
+      if (s.back) {
+        card.append(h('p', {}, 'I will set the project back to where this section starts, so that you can do the work yourself.'));
+        if (s.back.later.length) card.append(h('p', {}, 'These later sections build on it, so their work goes back too:'), h('ul', { class: 'ac-missing' }, ...s.back.later.map((x) => h('li', {}, x.title))));
+      } else card.append(h('p', {}, 'I will bring these sections to their finished state:'), h('ul', { class: 'ac-missing' }, ...s.lessons.map((x) => h('li', {}, h('strong', {}, x.title), h('div', { class: 'ac-meta' }, this.d.content.solutions[x.id].summary)))));
+      const list = (title: string, items: Rescue['changes']) =>
+        items.length ? [h('p', { class: 'ac-reset-head' }, title), h('ul', { class: 'ac-reset-list' }, ...items.map((c) => h('li', {}, h('code', {}, c.id), h('span', { class: 'ac-meta' }, ` ${kindName(c.kind)}`))))] : [];
+      const of = (what: string) => s.changes.filter((c) => c.what === what);
+      card.append(...list(s.back ? 'Goes back to how it was:' : 'Changes or replaces:', of('change')), ...list('Creates:', of('create')), ...list('Deletes:', of('remove')));
+      card.append(h('p', { class: 'ac-meta' }, `${p?.name} is shared by everyone in this namespace, so they see these changes too. The IDE reloads afterwards. You can undo it.`));
+    }
+    if (s.error) card.append(h('p', { class: 'ac-reset-error' }, s.error));
+    if (s.working) {
+      card.append(h('div', { class: 'ac-row' }, h('div', { class: 'ac-spinner sm' }), h('span', {}, s.working)));
+      card.append(h('p', { class: 'ac-meta' }, 'This can take a minute or two. The IDE may ask whether to reload the project: leave that question, I reload it at the end.'));
+    }
+    card.append(
+      h(
+        'div',
+        { class: 'ac-row' },
+        s.unsaved ? h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate || !!s.working, onclick: () => void this.saveThenRescue(s) }, 'Save and go on') : null,
+        (s.back ? s.changes.length : s.lessons.length) && !s.unsaved ? h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate || s.loading || !!s.working, onclick: () => void this.runRescue(s) }, s.back ? 'Set it back' : s.finish ? 'Finish it for me' : 'Catch me up') : null,
+        h('button', { class: 'ac-btn', disabled: !!s.working, onclick: () => this.closeRescue() }, 'Cancel'),
+      ),
+    );
+    return card;
+  }
+
+  /** Wait until the IDE is loaded again with this project open. */
+  private async waitForProject(name: string, ms = 45000): Promise<boolean> {
+    const end = Date.now() + ms;
+    await sleep(1500);
+    while (Date.now() < end) {
+      const s = this.d.sensor.state;
+      if (s.frame === 'ready' && s.project === name) {
+        await sleep(1500);
+        return true;
+      }
+      await sleep(300);
+    }
+    return false;
+  }
+
+  /** Are all unsaved edits in editors of this project, so that saving them is safe? (The IDE repairs a Design Model itself as it opens one.) */
+  private canSaveOpen(project: string): boolean {
+    const s = this.d.sensor.state;
+    return !s.modals.length && s.project === project && !!s.unsaved.length && s.unsaved.every((u) => u.includes('/'));
+  }
+
+  private async saveThenRescue(s: Rescue): Promise<void> {
+    if (s.working || this.busy || this.gate) return;
+    this.busy = true;
+    let error = '';
+    for (const key of [...this.d.sensor.state.unsaved]) {
+      s.working = `Saving ${key.split('/').pop()}…`;
+      this.renderMain(this.d.engine.view());
+      const i = key.indexOf('/');
+      let r = await this.d.actuator.run({ type: 'openResource', resource: key.slice(0, i), id: key.slice(i + 1) });
+      if (r.ok) r = await this.d.actuator.run({ type: 'click', target: 'pane.save' });
+      if (!r.ok) error = `I could not save ${key.split('/').pop()}: ${r.error}. Nothing was changed.`;
+      if (error) break;
+    }
+    await sleep(600);
+    s.working = '';
+    s.unsaved = false;
+    this.busy = false;
+    if (error) s.error = error;
+    else return this.runRescue(s);
+    this.renderMain(this.d.engine.view());
+  }
+
+  private async runRescue(s: Rescue): Promise<void> {
+    const l = this.d.engine.view().lesson;
+    const project = l && this.projectOf(l);
+    if (!l || !project || s.working || this.busy || this.gate) return;
+    const ns = this.d.sensor.state.namespace;
+    const unsaved = this.d.sensor.state.project ? this.unsavedInIde() : null;
+    if (unsaved) {
+      s.error = `Nothing was changed. ${unsaved}`;
+      s.unsaved = this.canSaveOpen(project.name);
+      return this.renderMain(this.d.engine.view());
+    }
+    this.busy = true;
+    s.error = '';
+    s.unsaved = false;
+    const say = (text: string) => {
+      s.working = text;
+      this.renderMain(this.d.engine.view());
+    };
+    const api = this.api(ns);
+    const written: Written[] = [];
+    let failed = '';
+    try {
+      if (s.back) {
+        say('Setting the project back…');
+        await setBack(api, s.back.targets, written, project.name);
+      }
+      for (const x of s.lessons) {
+        say(`Working on ${x.title}…`);
+        await applySolution(api, this.solution(x.id), written, project.name);
+      }
+      say('Checking the result…');
+      const still = await unfinished(api, s.lessons, this.d.vars);
+      if (still.length) failed = `Some of it is still not right: ${still.map((x) => `${x.lesson.title}, “${x.lesson.steps.find((y) => y.id === x.stepId)?.title}”`).join('; ')}.`;
+    } catch (e) {
+      failed = `I had to stop: ${(e as Error).message}`;
+    }
+    await sealWritten(api, written).catch(() => undefined);
+    for (const w of written) this.d.coach.recordAction({ op: !w.before ? 'create' : w.after === '' ? 'delete' : 'update', kind: w.kind, resourceId: w.id, summary: s.back ? `Start this section over: ${l.id}` : `${s.finish ? 'Finish this section' : 'Catch me up'}: ${s.lessons.map((x) => x.id).join(', ')}`, status: 'applied' });
+    const sections = chainOf(this.d.content, labOf(this.d.content, l.id)!);
+    const from = s.finish || s.back ? this.d.engine.view().index : -1;
+    // Work that was taken back is no longer done.
+    const progress = s.back && !failed ? this.d.engine.restartSections(sections.slice(sections.indexOf(l.id))) : undefined;
+    const text = s.back ? `I set ${sectionName(this.d.content, l.id)} back to its start.` : `I finished ${s.lessons.map((x) => `“${x.title}”`).join(', ')} for you.`;
+    this.rescued = written.length ? { ns, project: project.name, lessonId: l.id, from, text, written, progress } : this.rescued;
+    invalidateResources();
+    say('Reloading the IDE…');
+    this.d.openProject(ns, project.name);
+    const back = await this.waitForProject(project.name);
+    const open = s.lessons.length ? this.d.content.solutions[s.lessons[s.lessons.length - 1].id].open : undefined;
+    if (back && open) await this.d.actuator.run({ type: 'openResource', resource: open.kind, id: open.id });
+    this.busy = false;
+    this.rescue = null;
+    if (s.finish && !failed) {
+      this.d.engine.track('skip');
+      this.d.engine.goTo(l.steps.length - 1);
+    }
+    if (s.back && !failed) {
+      this.prior = { lessonId: l.id, found: false };
+      this.d.engine.start(l.id, true);
+    }
+    this.checkReady(l, true);
+    this.renderMain(this.d.engine.view());
+    this.renderChatAvailability();
+    this.d.overlay.toast(failed || (back ? (s.back ? 'The project is back at the start of this section. Now it is yours to do.' : 'Done. Have a look at what changed, then go on.') : `Done, but the IDE did not open ${project.name} again. Open it from the Projects menu.`), failed ? 12000 : 6000);
+  }
+
+  private async undoRescue(): Promise<void> {
+    const r = this.rescued;
+    if (!r || this.busy || this.gate) return;
+    if (this.d.sensor.state.namespace !== r.ns) return this.d.overlay.toast(`That was done in ${r.ns}. Switch there to undo it.`);
+    const unsaved = this.unsavedInIde();
+    if (unsaved) return this.d.overlay.toast(unsaved, 9000);
+    this.busy = true;
+    this.renderMain(this.d.engine.view());
+    let left: string[];
+    try {
+      left = await undoSolution(this.api(r.ns), r.written);
+      await listInProject(this.api(r.ns), r.project, r.written.filter((w) => w.before)); // what had been deleted left the project's list too
+      if (r.progress) this.d.engine.restoreSections(r.progress);
+    } catch (e) {
+      left = [(e as Error).message];
+    }
+    this.rescued = null;
+    invalidateResources();
+    this.d.openProject(r.ns, r.project);
+    await this.waitForProject(r.project);
+    this.busy = false;
+    const l = this.d.engine.view().lesson;
+    if (l && l.id === r.lessonId && r.from >= 0) this.d.engine.goTo(r.from); // back to the step the learner was on
+    if (l) this.checkReady(l, true);
+    this.renderMain(this.d.engine.view());
+    this.renderChatAvailability();
+    this.d.overlay.toast(left.length ? `Undone, except ${left.join(', ')}: changed since, so I left it alone.` : 'Undone. Everything is as it was before.', 8000);
+  }
+
+  /** Below a section: "Finish this section for me", and Undo after a rescue. */
+  private rescueFoot(l: Lesson): HTMLElement | null {
+    const links: Node[] = [];
+    if (this.canFinish(l) && this.d.engine.view().index < l.steps.length) links.push(h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => void this.openRescue(l, true) }, 'Finish this section for me…'));
+    const how = this.redoOf(l);
+    if (how === 'setBack' || how === 'startOver') links.push(h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => this.redo(l) }, how === 'setBack' ? 'Start this section over…' : 'Start this lab over…'));
+    if (this.rescued) links.push(h('span', {}, `${this.rescued.text} `, h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => void this.undoRescue() }, 'Undo')));
+    return links.length ? h('div', { class: 'ac-foot ac-rescue-foot' }, ...links) : null;
+  }
+
+  // ----- start a lab over: its project goes, so the import is there to do again -----
+
+  private async openStartOver(lab: Lab): Promise<void> {
+    if (this.busy || this.gate) return;
+    const s: NonNullable<Panel['over']> = { lab, ns: this.d.sensor.state.namespace, project: null, loading: true, working: false, error: '' };
+    this.over = s;
+    this.renderMain(this.d.engine.view());
+    try {
+      s.project = await this.findProject(s.ns, lab);
+      if (s.project) s.project.checked = true;
+      else s.error = `${lab.project?.name} is not in this namespace, so there is nothing to remove. Start with the first section.`;
+    } catch (e) {
+      s.error = `I could not look at the project: ${(e as Error).message}`;
+    }
+    s.loading = false;
+    if (this.over === s) this.renderMain(this.d.engine.view());
+  }
+
+  private overCard(s: NonNullable<Panel['over']>): HTMLElement {
+    const t = s.project;
+    const card = h('div', { class: 'ac-card ac-reset-all' }, h('h3', {}, `Start ${s.lab.project!.name} over?`));
+    if (s.loading) card.append(h('p', { class: 'ac-meta' }, 'Looking at what is there…'));
+    const locked = () => !!this.gate || s.loading || s.working || !t || t.typed.trim() !== t.name;
+    const go = h('button', { class: 'ac-btn ac-danger', disabled: locked(), onclick: () => void this.startOver() }, s.working ? 'Removing… (about a minute)' : 'Remove the project and start over') as HTMLButtonElement;
+    if (t) card.append(h('p', {}, `The first section brings in ${t.name}. To do that yourself, the project has to go first. Your progress in the labs that use it goes back to the start.`), ...this.removalDetails(t, s.working, () => (go.disabled = locked())));
+    if (s.error) card.append(h('p', { class: 'ac-reset-error' }, s.error));
+    card.append(
+      h('div', { class: 'ac-row' }, t ? go : null, h('button', { class: 'ac-btn', disabled: s.working, onclick: () => {
+        this.over = null;
+        this.renderMain(this.d.engine.view());
+      } }, 'Cancel')),
+    );
+    return card;
+  }
+
+  private async startOver(): Promise<void> {
+    const s = this.over;
+    const t = s?.project;
+    if (!s || !t || s.working || this.busy || this.gate || t.typed.trim() !== t.name) return;
+    // Everything was listed for one namespace; deleting by name in another would hit different resources.
+    if (this.d.sensor.state.namespace !== s.ns) s.error = `Nothing was removed: the IDE is no longer in ${s.ns}.`;
+    else s.error = this.unsavedInIde() || '';
+    if (s.error) return this.renderMain(this.d.engine.view());
+    s.working = true;
+    this.renderMain(this.d.engine.view());
+    let left: string[];
+    try {
+      left = await this.removeTutorial(t, s.ns);
+    } catch (e) {
+      left = [`${t.name} (${(e as Error).message})`];
+    }
+    invalidateResources();
+    this.rescued = null; // its resources are gone: there is nothing left to undo
+    // The IDE still holds the deleted project: load it afresh rather than let it save its old copy.
+    this.d.reloadIde();
+    s.working = false;
+    if (left.length) {
+      s.error = `Not everything could be removed: ${left.join(', ')}.`;
+      s.project = null;
+      return this.renderMain(this.d.engine.view());
+    }
+    this.over = null;
+    const chain = chainOf(this.d.content, s.lab);
+    this.d.engine.restartSections(chain);
+    this.ready = null; // look again: the project is gone
+    this.prior = { lessonId: chain[0], found: false };
+    this.d.engine.start(chain[0], true);
+    this.mainEl.scrollTop = 0;
+    this.d.overlay.toast(`${t.name} is removed. The first section brings it back.`, 8000);
+  }
+
+  /** Author tools (?author=1): record a task in the IDE and get anchors plus a section skeleton as YAML. */
   private recorderCard(): HTMLElement | null {
     const r = this.d.recorder;
     if (!AUTHOR_MODE || !r) return null;
-    const card = h('div', { class: 'ac-card ac-author' }, h('h3', {}, 'Lesson recorder'));
+    const card = h('div', { class: 'ac-card ac-author' }, h('h3', {}, 'Lab recorder'));
     if (r.recording) {
       card.append(
         h('p', {}, `Recording: ${r.actions.length} action${r.actions.length === 1 ? '' : 's'}. Do the task in the IDE, then stop.`),
@@ -360,31 +950,382 @@ export class Panel {
     const rec = this.recorderCard();
     if (rec) wrap.append(rec);
     const anyProgress = Object.keys(v.progress).length > 0;
-    wrap.append(
+    const current = currentLab(c, v.progress);
+    const next = current && nextIn(current, v.progress);
+    if (current && next)
+      wrap.append(
+        h(
+          'div',
+          { class: 'ac-card ac-continue' },
+          h('div', { class: 'ac-meta' }, 'Pick up where you left off'),
+          h('h3', {}, lessonOf(c, next).title),
+          h('div', { class: 'ac-meta' }, `${current.title} · ${next === current.video ? 'before you start' : sectionName(c, next)}`),
+          h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate, onclick: () => this.d.engine.start(next) }, 'Resume')),
+        ),
+      );
+    else
+      wrap.append(
+        h('div', { class: 'ac-intro', html: renderMarkdown(anyProgress ? 'Welcome back. Pick a lab, or ask the coach anything below.' : 'Learn Vantiq by building real things in this IDE. Each lab starts with a short video, then points at the exact control to use and checks your work as you go. Ask the coach any question at the bottom of this panel.') }),
+      );
+    const list = h('div', {});
+    const draw = () => {
+      const find = this.filter.trim().toLowerCase();
+      const hit = (text?: string) => !!text && text.toLowerCase().includes(find);
+      const blocks: HTMLElement[] = [];
+      let group = '';
+      for (const course of c.courses) {
+        // Looking for something: the courses it occurs in, open, with the labs it occurs in (or all, when the course itself matches).
+        const labs = course.labs.map((id) => c.labs.find((x) => x.id === id)!).filter((lab) => !find || hit(course.title) || hit(lab.title) || hit(lab.summary) || [lab.video, ...lab.sections].some((id) => id && (hit(lessonOf(c, id).title) || hit(lessonOf(c, id).summary))));
+        if (!labs.length) continue;
+        if (course.group && course.group !== group) blocks.push(h('div', { class: 'ac-group' }, (group = course.group)));
+        blocks.push(...this.courseBlock(course, labs, current, v, !!find));
+      }
+      list.replaceChildren(...(blocks.length ? blocks : [h('p', { class: 'ac-meta' }, 'Nothing found. Ask the coach below what covers it.')]));
+    };
+    if (c.labs.length > 6) {
+      const box = h('input', { type: 'search', class: 'ac-find', placeholder: 'Find a course, lab or video…', 'aria-label': 'Find a course, lab or video', value: this.filter }) as HTMLInputElement;
+      box.addEventListener('input', () => {
+        this.filter = box.value;
+        draw();
+      });
+      wrap.append(box);
+    }
+    draw();
+    wrap.append(list);
+    if (anyProgress || this.resetAllState) wrap.append(this.resetAllCard());
+    return wrap;
+  }
+
+  /** A course: a heading that folds its labs. Open at first: the one the learner is in, else the first. */
+  private courseBlock(course: Course, labs: Lab[], current: Lab | null, v: EngineView, found: boolean): HTMLElement[] {
+    const c = this.d.content;
+    const open = found || (this.courseOpen.get(course.id) ?? (current ? labs.includes(current) : c.courses[0] === course));
+    const done = labs.filter((lab) => labState(c, lab, v.progress).finished).length;
+    const hands = labs.filter((lab) => lab.sections.length).length;
+    const what = [hands ? `${hands} lab${hands === 1 ? '' : 's'}` : '', labs.length - hands ? `${labs.length - hands} video lesson${labs.length - hands === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
+    const head = h(
+      'button',
+      {
+        class: 'ac-course',
+        'aria-expanded': String(open),
+        onclick: () => {
+          this.courseOpen.set(course.id, !open);
+          this.renderMain(this.d.engine.view());
+        },
+      },
+      h('span', { class: 'ac-chev' }, open ? '▾' : '▸'),
+      h('span', { class: 'ac-grow' }, course.title),
+      h('span', { class: 'ac-meta' }, done ? `${done} of ${labs.length} done` : what),
+    );
+    return [head, ...(open ? labs.map((lab) => this.labCard(lab, v)) : [])];
+  }
+
+  private labCard(lab: Lab, v: EngineView): HTMLElement {
+    const c = this.d.content;
+    const s = labState(c, lab, v.progress);
+    const next = nextIn(lab, v.progress);
+    const open = this.openLabs.has(lab.id);
+    const videos = lab.video ? lessonOf(c, lab.video).steps.length : 0;
+    const card = h(
+      'div',
+      { class: `ac-lab${s.finished ? ' done' : ''}`, 'data-lab': lab.id },
+      h('div', { class: 'ac-lab-top' }, h('strong', {}, lab.title), h('span', { class: 'ac-meta' }, `${s.minutes} min`)),
+      lab.summary ? h('p', {}, lab.summary) : null,
+      h('div', { class: 'ac-meta' }, s.finished ? (lab.sections.length ? 'Lab done ✓' : 'Watched ✓') : !lab.sections.length ? `${videos} video${videos === 1 ? '' : 's'}` : s.done ? `${s.done} of ${s.total} sections done` : `${videos ? `${videos} video${videos === 1 ? '' : 's'}, then ` : ''}${s.total} hands-on section${s.total === 1 ? '' : 's'}`),
+    );
+    if (s.started && !s.finished && lab.sections.length) card.append(this.bar(s.done / s.total));
+    card.append(
       h(
         'div',
-        { class: 'ac-intro', html: renderMarkdown(anyProgress ? 'Welcome back. Pick up where you left off, or ask the coach anything below.' : 'Learn Vantiq by doing real work in this IDE. Each lesson points at the exact control to use and checks your work as you go. Ask the coach any question at the bottom of this panel.') },
+        { class: 'ac-row' },
+        next ? h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate, onclick: () => this.d.engine.start(next) }, !lab.sections.length ? 'Watch' : s.started ? 'Resume lab' : 'Start lab') : null,
+        h(
+          'button',
+          {
+            class: 'ac-btn ac-ghost',
+            'aria-expanded': String(open),
+            onclick: () => {
+              if (open) this.openLabs.delete(lab.id);
+              else this.openLabs.add(lab.id);
+              this.renderMain(this.d.engine.view());
+            },
+          },
+          `${open ? 'Hide' : 'Show'} ${lab.sections.length ? 'sections' : 'videos'}`,
+        ),
       ),
     );
-    for (const t of c.tracks) {
-      wrap.append(h('h3', { class: 'ac-track' }, t.title));
-      for (const id of t.lessons) {
-        const l = c.lessons.find((x) => x.id === id);
-        if (!l) continue;
-        const p = v.progress[l.id];
-        const label = !p ? 'Start' : p.done ? 'Review' : 'Resume';
-        wrap.append(
-          h(
-            'div',
-            { class: `ac-lesson${p?.done ? ' done' : ''}` },
-            h('div', { class: 'ac-lesson-top' }, h('strong', {}, l.title), h('span', { class: 'ac-meta' }, `${l.minutes ? `${l.minutes} min · ` : ''}${this.lessonStatus(l, v)}`)),
-            h('p', {}, l.summary),
-            h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate, onclick: () => this.d.engine.start(l.id, !!p?.done) }, label),
-          ),
-        );
+    if (open) card.append(this.outline(lab, [...(lab.video ? [lab.video] : []), ...lab.sections], v));
+    if (open && lab.links?.length) card.append(this.portalLinks(lab));
+    return card;
+  }
+
+  /** Width via CSSOM: the page CSP forbids inline style attributes. */
+  private bar(part: number): HTMLElement {
+    const bar = h('div', { class: 'ac-bar' });
+    bar.style.width = `${Math.round(Math.min(1, part) * 100)}%`;
+    return h('div', { class: 'ac-progress' }, bar);
+  }
+
+  /** Labs the portal has and the coach does not (yet). */
+  private portalLinks(lab: Lab): HTMLElement {
+    return h('div', { class: 'ac-portal' }, h('div', { class: 'ac-meta' }, 'Hands-on, on the Vantiq course portal:'), ...(lab.links || []).map((x) => h('a', { href: x.url, target: '_blank', rel: 'noopener' }, `${x.title} ↗`)));
+  }
+
+  /** Rows of a lab: its videos (they play at once) and its sections (they start, or start over once done). */
+  private outline(lab: Lab, ids: string[], v: EngineView): HTMLElement {
+    const c = this.d.content;
+    const list = h('ul', { class: 'ac-outline' });
+    for (const id of ids) {
+      const l = lessonOf(c, id);
+      if (id === lab.video) {
+        for (const s of l.steps)
+          list.append(h('li', {}, h('button', { class: 'ac-sec', onclick: () => this.d.player.open(s.video!, () => this.d.engine.watched(s.video!.vimeo)) }, h('span', { class: 'ac-sec-no play' }, '▶'), h('span', { class: 'ac-grow' }, s.title || ''), h('span', { class: 'ac-meta' }, clock(s.video!.seconds)))));
+        continue;
+      }
+      const p = v.progress[id];
+      const no = h('span', { class: `ac-sec-no${p?.done ? ' done' : ''}` }, p?.done ? '✓' : String(lab.sections.indexOf(id) + 1));
+      const meta = h('span', { class: 'ac-meta' }, p && begun(p) ? `Step ${Math.min(p.step + 1, l.steps.length)} of ${l.steps.length}` : `${l.minutes} min`);
+      list.append(
+        p?.done
+          ? h('li', { class: 'ac-sec' }, no, h('span', { class: 'ac-grow' }, l.title), h('button', { class: 'ac-link', disabled: !!this.gate, title: `Start “${l.title}” from its first step`, onclick: () => {
+              this.prior = null; // look again whether its work is there
+              this.d.engine.start(id, true);
+            } }, 'Do again'))
+          : h('li', {}, h('button', { class: 'ac-sec', disabled: !!this.gate, title: l.summary, onclick: () => this.d.engine.start(id) }, no, h('span', { class: 'ac-grow' }, l.title), meta)),
+      );
+    }
+    return list;
+  }
+
+  // ----- reset all labs -----
+
+  private resetAllCard(): HTMLElement {
+    const s = this.resetAllState;
+    if (!s) return h('div', { class: 'ac-reset-all' }, h('button', { class: 'ac-btn', disabled: !!this.gate, onclick: () => void this.openResetAll() }, 'Reset all labs…'));
+    const locked = !!this.gate || s.loading || s.working;
+    const count = Object.keys(this.d.engine.view().progress).length;
+    const card = h('div', { class: 'ac-card ac-reset-all' }, h('h3', {}, 'Reset all labs?'));
+    card.append(h('p', {}, `Your progress in ${count} section${count === 1 ? '' : 's'} goes back to the start, in every browser you use.`));
+    if (s.loading) card.append(h('p', { class: 'ac-meta' }, 'Looking for what the labs created…'));
+    else if (s.items.length) {
+      const group = (title: string, items: ResetAll['items']) => {
+        if (!items.length) return;
+        card.append(h('p', { class: 'ac-reset-head' }, title));
+        for (const it of items) {
+          const box = h('input', { type: 'checkbox', checked: it.checked, disabled: s.working, onchange: (e: Event) => (it.checked = (e.target as HTMLInputElement).checked) });
+          card.append(h('label', { class: 'ac-reset-item' }, box, h('span', {}, h('code', {}, it.id), h('span', { class: 'ac-meta' }, ` ${kindName(it.kind)}`))));
+        }
+      };
+      group('Also delete what you created:', s.items.filter((i) => i.own));
+      // With the whole tutorial ticked, its resources are covered by that.
+      group('Shared by everyone in this namespace. Delete only if nobody else needs them:', s.items.filter((i) => !i.own && !s.projects.some((t) => t.checked && i.id.startsWith(`${t.pkg}.`))));
+    }
+    const going = s.projects.filter((t) => t.checked);
+    const ready = () => going.every((t) => t.typed.trim() === t.name);
+    const go = h('button', { class: 'ac-btn ac-danger', disabled: locked || !ready(), onclick: () => void this.resetAll() }, s.working ? 'Resetting…' : going.length ? `Reset all and remove ${going.length === 1 ? 'the project' : `${going.length} projects`}` : 'Reset all') as HTMLButtonElement;
+    for (const t of s.projects) card.append(this.tutorialChoice(s, t, () => (go.disabled = locked || !ready())));
+    if (going.length < s.projects.length) card.append(h('p', { class: 'ac-meta' }, 'Work inside a project that stays is still there when you start again. The coach then offers to set it back.'));
+    if (s.error) card.append(h('p', { class: 'ac-reset-error' }, s.error));
+    card.append(
+      h(
+        'div',
+        { class: 'ac-row' },
+        go,
+        h('button', { class: 'ac-btn', disabled: s.working, onclick: () => this.closeResetAll() }, 'Cancel'),
+      ),
+    );
+    return card;
+  }
+
+  /** The separate, unticked choice to remove the tutorial's shared project: what goes, who it affects, and its name to type. */
+  private tutorialChoice(s: ResetAll, t: SharedProject, changed: () => void): HTMLElement {
+    const box = h('input', {
+      type: 'checkbox',
+      checked: t.checked,
+      disabled: s.working,
+      onchange: (e: Event) => {
+        t.checked = (e.target as HTMLInputElement).checked;
+        t.typed = '';
+        s.error = '';
+        this.renderMain(this.d.engine.view());
+      },
+    });
+    const wrap = h('div', { class: 'ac-reset-tutorial' }, h('label', { class: 'ac-reset-item' }, box, h('strong', {}, `Also remove ${t.name}, for everyone in this namespace`)));
+    if (t.checked) wrap.append(...this.removalDetails(t, s.working, changed));
+    return wrap;
+  }
+
+  /** What goes with a shared project, who it affects, and its name to type. */
+  private removalDetails(t: SharedProject, working: boolean, changed: () => void): HTMLElement[] {
+    const others = t.others === null ? 'I could not check whether other learners are using it.' : t.others ? `${t.others} other learner${t.others === 1 ? ' has' : 's have'} progress in this lab and would lose this project.` : 'No other learner has progress in this lab.';
+    const name = h('input', { type: 'text', class: 'ac-reset-name', value: t.typed, disabled: working, 'aria-label': `Type ${t.name} to confirm`, autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
+    name.addEventListener('input', () => {
+      t.typed = name.value;
+      changed();
+    });
+    return [
+      h('p', { class: t.others === 0 ? '' : 'ac-reset-error' }, others),
+      h('p', {}, `This deletes the project and these ${t.resources.length} resources, with everything the server generated from them. It cannot be undone. The lab’s first section brings in a fresh copy.`),
+      h('ul', { class: 'ac-reset-list' }, ...t.resources.map((r) => h('li', {}, h('code', {}, r.id), h('span', { class: 'ac-meta' }, ` ${kindName(r.kind)}`)))),
+      h('p', {}, 'Anything outside ', h('code', {}, `${t.pkg}.*`), ' stays, even if it was added to the project.'),
+      h('p', {}, 'Type ', h('code', {}, t.name), ' to confirm:'),
+      name,
+    ];
+  }
+
+  /** What a lab's shared project holds, and how many other learners have progress in the lab. */
+  private async findProject(ns: string, lab: Lab): Promise<SharedProject | null> {
+    if (!lab?.project) return null;
+    const { name, package: pkg } = lab.project;
+    const resources: { kind: string; id: string }[] = [];
+    for (const kind of TUTORIAL_KINDS) for (const id of await this.d.platform.listPackage(kind, pkg, ns)) resources.push({ kind, id });
+    if (!resources.length && !(await this.d.platform.get('projects', name, ns))) return null;
+    let others: number | null = null;
+    try {
+      const report = (await this.d.platform.execute('com.vantiq.academy.Progress.report', { days: 1 }, ns)) as { lessons?: { lessonId: string; started: number }[] };
+      const mine = this.d.engine.view().progress;
+      others = Math.max(0, ...(report.lessons || []).filter((l) => chainOf(this.d.content, lab).includes(l.lessonId)).map((l) => l.started - (mine[l.lessonId] ? 1 : 0)));
+    } catch {
+      others = null;
+    }
+    return { name, pkg, resources, others, checked: false, typed: '' };
+  }
+
+  /** Unsaved work in the IDE that removing the project would destroy, or null. */
+  private unsavedInIde(): string | null {
+    const s = this.d.sensor.state;
+    if (s.modals.length) return 'Close the open dialog in the IDE first.';
+    if (!s.unsaved.length) return this.d.sensor.projectSavePending() ? 'The IDE is still saving the open project. Try again in a few seconds.' : null;
+    // Panes behind other tabs count too. A Design Model opened from the wrong project is an empty canvas: not to be saved.
+    const stray = !this.d.content.labs.some((x) => x.project?.name === s.project) && s.unsaved.some((u) => u.startsWith('designmodels/'));
+    const what = s.unsaved.map((u) => (u.includes('/') ? `${u.split('/').pop()} (${kindName(u.split('/')[0])})` : u)).join(', ');
+    return `The IDE has unsaved edits in ${what}; its tab has a red dot. ${stray ? 'If that Design Model is an empty canvas, close it and answer No. Otherwise save or discard it' : 'Save or discard them'} first, then try again.`;
+  }
+
+  /**
+   * Delete the resources the confirmation listed, then the project. Several passes: some can only go after others.
+   * Anything else in the package (created meanwhile, or not generated from the listed ones) is left alone and returned,
+   * and the project is then kept.
+   */
+  private async removeTutorial(t: SharedProject, ns: string): Promise<string[]> {
+    const listed = new Set(t.resources.map((r) => `${r.kind}/${r.id}`));
+    let left: string[] = [];
+    for (let pass = 0; pass < 4; pass++) {
+      left = [];
+      let deleted = 0;
+      for (const kind of [...TUTORIAL_KINDS, ...GENERATED_KINDS])
+        for (const id of await this.d.platform.listPackage(kind, t.pkg, ns)) {
+          if (!listed.has(`${kind}/${id}`)) {
+            left.push(id);
+            continue;
+          }
+          try {
+            await this.d.platform.remove(kind, id, ns);
+            deleted++;
+          } catch {
+            left.push(id);
+          }
+        }
+      if (!left.length || !deleted) break;
+    }
+    if (!left.length && (await this.d.platform.get('projects', t.name, ns))) {
+      try {
+        await this.d.platform.remove('projects', t.name, ns);
+      } catch {
+        left.push(t.name);
       }
     }
-    return wrap;
+    return left;
+  }
+
+  private closeResetAll(): void {
+    this.resetAllState = null;
+    this.renderMain(this.d.engine.view());
+  }
+
+  private async openResetAll(): Promise<void> {
+    const s: ResetAll = { ns: this.d.sensor.state.namespace, loading: true, working: false, error: '', items: [], projects: [] };
+    this.resetAllState = s;
+    this.renderMain(this.d.engine.view());
+    this.mainEl.querySelector('.ac-reset-all')?.scrollIntoView({ block: 'nearest' });
+    const own = `${this.d.vars.learnerPkg}.`;
+    const seen = new Set<string>();
+    for (const l of this.d.content.lessons)
+      for (const r of l.reset || []) {
+        const id = expand(r.id, this.d.vars);
+        if (seen.has(`${r.kind}/${id}`)) continue;
+        seen.add(`${r.kind}/${id}`);
+        try {
+          // Ticked only when it is the learner's own: the tutorial's resources belong to everyone in the namespace.
+          if (await this.d.platform.get(r.kind, id, s.ns)) s.items.push({ kind: r.kind, id, own: id.startsWith(own), checked: id.startsWith(own) });
+        } catch (e) {
+          s.error = `Could not check ${id}: ${(e as Error).message}`;
+        }
+      }
+    try {
+      const seen = new Set<string>();
+      for (const lab of this.d.content.labs) {
+        if (!lab.project || seen.has(lab.project.name)) continue;
+        seen.add(lab.project.name);
+        const t = await this.findProject(s.ns, lab);
+        if (t) s.projects.push(t);
+      }
+    } catch (e) {
+      s.error = `Could not look up the labs’ projects: ${(e as Error).message}`;
+    }
+    s.loading = false;
+    if (this.resetAllState !== s) return;
+    this.renderMain(this.d.engine.view());
+    this.mainEl.querySelector('.ac-reset-all')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  private async resetAll(): Promise<void> {
+    const s = this.resetAllState;
+    if (!s || s.working || s.loading || this.gate) return;
+    // Everything was listed for one namespace; deleting by name in another would hit different resources.
+    if (this.d.sensor.state.namespace !== s.ns) return this.closeResetAll();
+    const going = s.projects.filter((t) => t.checked);
+    if (going.some((t) => t.typed.trim() !== t.name)) return;
+    const unsaved = going.length ? this.unsavedInIde() : null;
+    if (unsaved) {
+      s.error = `Nothing was reset. ${unsaved}`;
+      return this.renderMain(this.d.engine.view());
+    }
+    s.working = true;
+    s.error = '';
+    this.renderMain(this.d.engine.view());
+    try {
+      await this.d.progressSync.resetAll();
+    } catch (e) {
+      s.working = false;
+      s.error = `Nothing was reset: the server did not accept it (${(e as Error).message}).`;
+      return this.renderMain(this.d.engine.view());
+    }
+    const removed: string[] = [];
+    const failed: string[] = [];
+    for (const it of s.items.filter((i) => i.checked && !going.some((t) => i.id.startsWith(`${t.pkg}.`)))) {
+      try {
+        await this.d.platform.remove(it.kind, it.id, s.ns);
+        removed.push(it.id);
+      } catch {
+        failed.push(it.id);
+      }
+    }
+    for (const t of going) {
+      let left: string[];
+      try {
+        left = await this.removeTutorial(t, s.ns);
+      } catch (e) {
+        left = [`${t.name} (${(e as Error).message})`];
+      }
+      if (left.length) failed.push(...left);
+      else removed.push(`${t.name} and its resources`);
+    }
+    // The IDE may still hold a deleted project: load it afresh rather than let it save its old copy.
+    if (going.length) this.d.reloadIde();
+    this.closeResetAll();
+    this.mainEl.scrollTop = 0;
+    this.d.overlay.toast(`All labs are back to the start.${removed.length ? ` Deleted ${removed.join(', ')}${going.length ? '' : '; close any pane still showing it'}.` : ''}${failed.length ? ` Could not delete ${failed.join(', ')}.` : ''}`, 9000);
   }
 
   private text(s: string): string {
@@ -392,46 +1333,126 @@ export class Panel {
     return expand(withLabels, this.d.vars).replace(/\{\{ns\}\}/g, this.d.vars.ns || '').replace(/\{\{user\}\}/g, this.d.vars.user || '');
   }
 
+  /** The lab, as one thing: what came before and what comes after folded up, the current section in between. */
   private lessonView(v: EngineView): HTMLElement {
+    const c = this.d.content;
     const l = v.lesson!;
-    const total = l.steps.length;
-    const wrap = h('div', { class: 'ac-lesson-view' });
-    // Width via CSSOM: the page CSP forbids inline style attributes.
-    const bar = h('div', { class: 'ac-bar' });
-    bar.style.width = `${Math.round((Math.min(v.index, total) / total) * 100)}%`;
-    wrap.append(
-      h('div', { class: 'ac-crumbs' }, h('button', { class: 'ac-link', onclick: () => this.d.engine.exit() }, '← All lessons'), h('span', { class: 'ac-meta' }, l.title)),
-      h('div', { class: 'ac-progress' }, bar),
+    const lab = labOf(c, l.id)!;
+    const s = labState(c, lab, v.progress);
+    const all = [...(lab.video ? [lab.video] : []), ...lab.sections];
+    const at = all.indexOf(l.id);
+    const isVideo = l.kind === 'video';
+    if (this.unfolded.lesson !== l.id) this.unfolded = { lesson: l.id, before: false, after: false };
+    // The section in progress counts by its steps, unless it was already done once.
+    const lesson = !lab.sections.length; // a video lesson: the videos are all of it
+    const part = (isVideo && !lesson) || v.progress[l.id]?.done ? 0 : Math.min(v.index, l.steps.length) / l.steps.length;
+    const wrap = h(
+      'div',
+      { class: 'ac-lesson-view' },
+      h('div', { class: 'ac-crumbs' }, h('button', { class: 'ac-link', onclick: () => this.d.engine.exit() }, '← All labs'), h('span', { class: 'ac-meta' }, lesson ? `${l.steps.length} video${l.steps.length === 1 ? '' : 's'}` : isVideo && !s.done ? `${s.total} sections after the video` : `${s.done} of ${s.total} sections done`)),
+      h('h2', { class: 'ac-lab-title' }, lab.title),
+      this.bar((s.done + part) / s.total),
     );
-    if (v.index >= total) {
-      const t = this.d.content.tracks.find((x) => x.lessons.includes(l.id));
-      const nextId = t ? t.lessons[t.lessons.indexOf(l.id) + 1] : undefined;
+    const fold = (key: 'before' | 'after', ids: string[], text: string) => {
+      if (!ids.length) return;
+      const open = this.unfolded[key];
       wrap.append(
         h(
-          'div',
-          { class: 'ac-card ac-done' },
-          h('h3', {}, 'Lesson complete ✓'),
-          h('p', {}, `Nice work: you finished “${l.title}”.`),
-          h(
-            'div',
-            { class: 'ac-row' },
-            nextId ? h('button', { class: 'ac-btn ac-primary', onclick: () => this.d.engine.start(nextId) }, 'Next lesson') : null,
-            h('button', { class: 'ac-btn', onclick: () => this.d.engine.exit() }, 'All lessons'),
-          ),
+          'button',
+          {
+            class: 'ac-fold',
+            'aria-expanded': String(open),
+            onclick: () => {
+              this.unfolded[key] = !open;
+              this.renderMain(this.d.engine.view());
+            },
+          },
+          h('span', { class: 'ac-chev' }, open ? '▾' : '▸'),
+          text,
         ),
       );
-      return wrap;
+      if (open) wrap.append(this.outline(lab, ids, v));
+    };
+    const before = all.slice(0, at);
+    const sections = before.filter((id) => id !== lab.video);
+    const doneBefore = sections.filter((id) => v.progress[id]?.done).length;
+    const video = before.length > sections.length ? (sections.length ? 'Video and ' : 'Video') : '';
+    const beforeText = !sections.length ? video : doneBefore === sections.length ? `${sections.length} section${sections.length === 1 ? '' : 's'} done` : `${sections.length} earlier section${sections.length === 1 ? '' : 's'}, ${doneBefore} done`;
+    fold('before', before, sections.length ? `${video}${beforeText}` : beforeText);
+    wrap.append(
+      h('div', { class: 'ac-sec ac-now' }, h('span', { class: `ac-sec-no now${isVideo ? ' play' : ''}` }, isVideo ? '▶' : String(lab.sections.indexOf(l.id) + 1)), h('strong', { class: 'ac-grow' }, l.title), h('span', { class: 'ac-meta' }, `${l.minutes} min`)),
+      ...this.sectionBody(v, lab),
+    );
+    const after = all.slice(at + 1);
+    const upNext = after.find((id) => !v.progress[id]?.done);
+    if (after.length) fold('after', after, `${after.length} more section${after.length === 1 ? '' : 's'}${upNext ? `, next: ${lessonOf(c, upNext).title}` : ', all done'}`);
+    return wrap;
+  }
+
+  /** The section is over: on to the next one, or to the next lab. */
+  private doneCard(v: EngineView, lab: Lab): HTMLElement {
+    const c = this.d.content;
+    const l = v.lesson!;
+    const open = (id: string) => !v.progress[id]?.done;
+    const next = lab.sections.slice(lab.sections.indexOf(l.id) + 1).find(open) || lab.sections.find(open);
+    const go = (id: string, label: string) => h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate, onclick: () => this.d.engine.start(id) }, label);
+    const home = h('button', { class: 'ac-btn', onclick: () => this.d.engine.exit() }, 'All labs');
+    if (l.kind === 'video' && next) return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Now build it yourself'), h('p', {}, `The hands-on part has ${lab.sections.length} sections. The video stays available above whenever you want to look something up.`), h('div', { class: 'ac-row' }, go(next, labState(c, lab, v.progress).done ? 'Continue the lab' : 'Start the hands-on part'), home));
+    if (next) return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Section done ✓'), h('p', {}, `Next: ${lessonOf(c, next).title} (${lessonOf(c, next).minutes} min).`), h('div', { class: 'ac-row' }, go(next, `Continue to ${sectionName(c, next)}`), home));
+    const after = labAfter(c, lab, v.progress);
+    const first = after && nextIn(after, v.progress);
+    return h('div', { class: 'ac-card ac-done' }, h('h3', {}, lab.sections.length ? 'Lab complete ✓' : 'All watched ✓'), h('p', {}, `You finished “${lab.title}”.${after ? ` Next: ${after.title}.` : ''}`), lab.links?.length ? this.portalLinks(lab) : null, h('div', { class: 'ac-row' }, first ? go(first, 'Go on to it') : null, home));
+  }
+
+  /** A training video to watch: plays large, over the IDE. */
+  private videoCard(v: EngineView, step: Step, video: Video): HTMLElement {
+    const total = v.lesson!.steps.length;
+    const watched = v.status === 'verified';
+    return h(
+      'div',
+      { class: `ac-card ac-step${watched ? ' ok' : ''}` },
+      h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, total > 1 ? `Video ${v.index + 1} of ${total}` : 'Video'), watched ? h('span', { class: 'ac-pill ok' }, '✓ Watched') : h('span', { class: 'ac-pill' }, clock(video.seconds))),
+      h('h3', {}, video.title),
+      h('button', { class: 'ac-play', onclick: () => this.d.player.open(video, () => this.d.engine.watched(video.vimeo)) }, h('span', { class: 'ac-play-icon', 'aria-hidden': 'true' }, '▶'), h('span', {}, `Watch the video (${clock(video.seconds)})`)),
+      step.text ? h('div', { class: 'ac-step-text', html: renderMarkdown(this.text(step.text)) }) : null,
+      h('div', { class: 'ac-meta' }, 'Vantiq training, played from Vimeo.'),
+      h(
+        'div',
+        { class: 'ac-row' },
+        h('span', { class: 'ac-grow' }),
+        v.index > 0 ? h('button', { class: 'ac-btn ac-ghost', onclick: () => this.d.engine.back() }, 'Back') : null,
+        h('button', { class: `ac-btn ${watched ? 'ac-primary' : 'ac-ghost'}`, onclick: () => this.d.engine.next() }, watched ? 'Next' : 'Skip the video'),
+      ),
+    );
+  }
+
+  private sectionBody(v: EngineView, lab: Lab): HTMLElement[] {
+    const l = v.lesson!;
+    const total = l.steps.length;
+    const out: HTMLElement[] = [];
+    if (this.rescue) return [this.rescueCard(this.rescue)];
+    if (this.over) return [this.overCard(this.over)];
+    if (v.index >= total) {
+      out.push(this.doneCard(v, lab));
+      const foot = this.rescueFoot(l);
+      if (foot) out.push(foot);
+      return out;
     }
+    const blocker = this.blocker(l);
+    if (blocker) return [this.blockerCard(l, blocker)];
+    if (this.offersRedo(v)) return [this.priorCard(l)];
     if (l.requires?.developer && this.d.sensor.state.frame === 'ready' && !this.d.sensor.state.developer) {
-      wrap.append(this.gateCard({ kind: 'notDeveloper' }));
+      out.push(this.gateCard({ kind: 'notDeveloper' }));
     }
     const step = v.step as Step;
-    const verified = v.status === 'verified';
+    if (step.video) return [this.videoCard(v, step, step.video)];
+    const already = v.status === 'already';
+    const verified = v.status === 'verified' || already;
     const hasVerify = !!(step.verify && step.verify.length);
     const card = h(
       'div',
       { class: `ac-card ac-step${verified ? ' ok' : ''}` },
-      h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, `Step ${v.index + 1} of ${total}`), verified ? h('span', { class: 'ac-pill ok' }, '✓ Done') : hasVerify ? h('span', { class: 'ac-pill' }, 'Waiting for you') : null),
+      h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, `Step ${v.index + 1} of ${total}`), verified ? h('span', { class: 'ac-pill ok' }, already ? '✓ Already done' : '✓ Done') : hasVerify ? h('span', { class: 'ac-pill' }, 'Waiting for you') : null),
       step.title ? h('h3', {}, step.title) : null,
       h('div', { class: 'ac-step-text', html: renderMarkdown(this.text(step.text)) }),
     );
@@ -439,34 +1460,54 @@ export class Panel {
       const hints = step.hints.slice(0, v.hintLevel);
       card.append(h('div', { class: 'ac-hints' }, ...hints.map((x) => h('div', { class: 'ac-hint', html: renderMarkdown(`💡 ${this.text(x)}`) }))));
     }
+    if (step.file) {
+      const f = step.file;
+      card.append(
+        h('button', { class: 'ac-btn ac-file', onclick: () => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(f.rows, null, 2)], { type: 'application/json' }));
+          a.download = f.name;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        } }, `Save ${f.name}`),
+      );
+    }
     if (step.kb?.length) {
       card.append(h('div', { class: 'ac-sources' }, 'From the docs: ', ...step.kb.map((k) => h('span', { class: 'ac-chip', title: k.uri }, k.note || k.uri.split('/').pop() || k.uri))));
     }
+    if (already) {
+      const note = h('div', { class: 'ac-already' }, h('p', {}, 'This was in place before you got here. Read how it is done, then press Next.'));
+      if (this.redoOf(l) && [...(step.verify || []), ...(step.already ? [step.already] : [])].some(isWork)) note.append(h('button', { class: 'ac-link', disabled: !!this.gate || this.busy, onclick: () => this.redo(l) }, 'I want to do it myself…'));
+      card.append(note);
+    }
     const canShow = step.assist !== 'none' && !!(step.demo?.length || step.anchor);
+    const doesIt = this.mode !== 'guide' && !already && this.actsIn(step.demo || []);
     card.append(
       h(
         'div',
         { class: 'ac-row' },
-        canShow ? h('button', { class: 'ac-btn', disabled: !!this.gate || this.busy, onclick: () => void this.showMe(step) }, this.mode !== 'guide' ? 'Show me (do it)' : 'Show me where') : null,
+        canShow ? h('button', { class: 'ac-btn', disabled: !!this.gate || this.busy, onclick: () => void this.showMe(step) }, doesIt ? 'Show me (do it)' : 'Show me where') : null,
         step.hints?.length && v.hintLevel < step.hints.length ? h('button', { class: 'ac-btn', onclick: () => this.d.engine.hint() }, 'Hint') : null,
         h('span', { class: 'ac-grow' }),
         v.index > 0 ? h('button', { class: 'ac-btn ac-ghost', onclick: () => this.d.engine.back() }, 'Back') : null,
         h('button', { class: `ac-btn ${hasVerify && !verified ? 'ac-ghost' : 'ac-primary'}`, onclick: () => this.d.engine.next() }, hasVerify && !verified ? 'Skip' : v.index + 1 >= total ? 'Finish' : 'Next'),
       ),
     );
-    wrap.append(card);
-    if (l.reset?.length) {
-      wrap.append(
+    out.push(card);
+    const foot = this.rescueFoot(l);
+    if (foot) out.push(foot);
+    if (this.redoOf(l) === 'reset') {
+      out.push(
         h(
           'div',
           { class: 'ac-foot' },
           this.confirming
-            ? h('span', { class: 'ac-confirm' }, 'Delete what this lesson created and start over? ', h('button', { class: 'ac-link danger', onclick: () => void this.resetLesson(l) }, 'Yes, reset'), ' ', h('button', { class: 'ac-link', onclick: () => this.cancelConfirm() }, 'Cancel'))
-            : h('button', { class: 'ac-link', onclick: () => this.askReset() }, 'Reset lesson'),
+            ? h('span', { class: 'ac-confirm' }, 'Delete what this section created and start over? ', h('button', { class: 'ac-link danger', onclick: () => void this.resetLesson(l) }, 'Yes, reset'), ' ', h('button', { class: 'ac-link', onclick: () => this.cancelConfirm() }, 'Cancel'))
+            : h('button', { class: 'ac-link', onclick: () => this.askReset() }, 'Reset section'),
         ),
       );
     }
-    return wrap;
+    return out;
   }
 
   private askReset(): void {
@@ -497,32 +1538,98 @@ export class Panel {
     this.d.engine.start(l.id, true);
   }
 
+  /** Does this demo do anything, or only point? */
+  private actsIn(items: DemoItem[]): boolean {
+    return items.some((a) => ('do' in a ? this.actsIn(a.do) : a.type !== 'highlight' && a.type !== 'callout'));
+  }
+
+  /** Run demo entries in order, or only point at each control. Returns a reason when one could not be done. */
+  private async runDemo(items: DemoItem[], point = this.mode === 'guide'): Promise<string | null> {
+    for (const a0 of items) {
+      if ('do' in a0) {
+        // While only pointing, nothing changes between entries, so show every one of them.
+        if (point || (await this.d.engine.check(a0.when).catch(() => false))) {
+          const why = await this.runDemo(a0.do, point);
+          if (why) return why;
+        }
+        continue;
+      }
+      const a: UiAction = { ...a0, value: a0.value !== undefined ? expand(a0.value, this.d.vars) : undefined, id: a0.id !== undefined ? expand(a0.id, this.d.vars) : undefined };
+      if (point || a.type === 'highlight') {
+        if (!a.target) continue;
+        const note = a.note || (a.type === 'fill' ? `Type: ${a.value}` : a.type === 'click' ? `Click ${this.d.locator.label(a.target)}` : undefined);
+        this.d.overlay.spotlight(a.target, note);
+        await sleep(1900);
+        continue;
+      }
+      const r = await this.d.actuator.run(a);
+      if (!r.ok) return r.error || 'it did not work';
+    }
+    return null;
+  }
+
+  private firstOnScreen(anchor: string | string[]): string {
+    if (!Array.isArray(anchor)) return anchor;
+    return anchor.find((a) => this.d.locator.visible(a)) || anchor[0];
+  }
+
+  /**
+   * Nothing this step points at is on screen, usually because its pane is closed (after a reload, for example). Guide
+   * mode says where to open it; the other modes open it. Opening a pane changes nothing in the project.
+   */
+  private async bringUp(step: Step, point: boolean): Promise<void> {
+    const anchor = step.anchor!;
+    const v = this.d.engine.view();
+    const at = v.lesson && resourceOf(v.lesson, v.index);
+    if (this.d.overlay.canPoint(anchor)) return;
+    if (this.d.locator.openModals().length) {
+      this.d.overlay.toast('A dialog is open in the IDE: finish or close it first, then ask me again.', 8000);
+      return;
+    }
+    if (!at) {
+      this.d.overlay.toast('What this step needs is not on screen. Follow its text, or go Back to the step that opens it.', 8000);
+      return;
+    }
+    const id = expand(at.id, this.d.vars);
+    const parts = id.split('.');
+    const name = parts[parts.length - 1];
+    const what = at.resource === 'collaborationtypes' ? `${parts[parts.length - 2]}, then its event handler ${name}` : name;
+    if (point && this.d.locator.visible('dock.projectContents')) {
+      this.d.overlay.spotlight('dock.projectContents', `Open ${what}`);
+      await sleep(4000);
+      return;
+    }
+    const r = await this.d.actuator.run({ type: 'openResource', resource: at.resource, id });
+    for (const end = Date.now() + 6000; r.ok && Date.now() < end && !this.d.overlay.canPoint(anchor); ) await sleep(250);
+    if (!r.ok) this.d.overlay.toast(`I couldn't open ${name}: ${r.error}.`, 8000);
+    else this.d.overlay.toast(this.d.overlay.canPoint(anchor) ? `I opened ${name} for you.` : `I opened ${name}. The control itself is not on screen yet: follow the step's text.`, 6000);
+  }
+
   /** Guide mode: point at each target in turn. Show-me mode: perform the demo actions in the IDE. */
   private async showMe(step: Step): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     this.d.engine.track('showMe');
+    // What is already done is never done twice: show where it is done.
+    const point = this.mode === 'guide' || this.d.engine.view().status === 'already';
     this.renderMain(this.d.engine.view());
-    const demo: UiAction[] = step.demo?.length ? step.demo : step.anchor ? [{ type: 'highlight', target: step.anchor, note: step.title }] : [];
     try {
-      for (const a0 of demo) {
-        const a: UiAction = { ...a0, value: a0.value !== undefined ? expand(a0.value, this.d.vars) : undefined };
-        if (this.mode === 'guide' || a.type === 'highlight') {
-          if (!a.target) continue;
-          const note = a.note || (a.type === 'fill' ? `Type: ${a.value}` : a.type === 'click' ? `Click ${this.d.locator.label(a.target)}` : undefined);
-          this.d.overlay.spotlight(a.target, note);
-          await sleep(1900);
-        } else {
-          const r = await this.d.actuator.run(a);
-          if (!r.ok) {
-            this.d.overlay.toast(`I couldn't do that step for you (${r.error}). Try it yourself; the highlight shows where.`);
-            break;
-          }
-        }
+      if (step.anchor && (point || !this.actsIn(step.demo || []))) await this.bringUp(step, point);
+      const demo: DemoItem[] = step.demo?.length ? step.demo : step.anchor ? [{ type: 'highlight', target: this.firstOnScreen(step.anchor), note: step.title }] : [];
+      const why = await this.runDemo(demo, point);
+      const l = this.d.engine.view().lesson;
+      const rescue = l && this.canFinish(l) ? ' “Finish this section for me”, below, always works.' : '';
+      if (why) this.d.overlay.toast(`I couldn't do that step for you: ${why}. Try it yourself; the highlight shows where.${rescue}`, 10000);
+      else if (!point && this.actsIn(demo) && step.verify?.length) {
+        // The work is done; give the check a moment, and say so if it still does not agree.
+        const end = Date.now() + 8000;
+        const waiting = () => this.d.engine.view().step === step && this.d.engine.view().status === 'active';
+        while (waiting() && Date.now() < end) await sleep(300);
+        if (waiting()) this.d.overlay.toast(`I did my part, but the check does not pass yet. See whether the IDE shows a message.${rescue}`, 10000);
       }
     } finally {
       this.busy = false;
-      if (step.anchor) this.d.overlay.spotlight(step.anchor, step.title);
+      if (step.anchor && this.d.engine.view().step === step) this.d.overlay.spotlight(step.anchor, step.title);
       this.renderMain(this.d.engine.view());
       // The IDE changed while we were busy, which disabled the chat; enable it again now.
       this.renderChatAvailability();
@@ -550,7 +1657,7 @@ export class Panel {
 
   /**
    * Up to three questions above the chat box. Context first: a procedure open with compile errors, an open dialog,
-   * the current lesson step, the resource open in the active pane. With an empty chat, general starters fill the rest.
+   * the current lab step, the resource open in the active pane. With an empty chat, general starters fill the rest.
    */
   private renderSuggestions(): void {
     const ready = !this.chatSend.disabled && !this.busy;
@@ -577,7 +1684,8 @@ export class Panel {
     if (kind === 'Procedure' && name && this.compileErrorsOf(name) > 0) out.push(`Why doesn't ${short} compile?`);
     if (this.d.sensor.state.modals.length) out.push('What do the fields in this dialog mean?');
     const v = this.d.engine.view();
-    if (v.lesson && v.step && v.status !== 'verified') out.push('Explain this step another way');
+    if (v.step?.video) out.push(`Summarize the video “${v.step.video.title}”`);
+    else if (v.lesson && v.step && v.status !== 'verified') out.push('Explain this step another way');
     if (name && !out.some((q) => q.includes(short))) out.push(`Explain ${short}`);
     return out;
   }
@@ -694,16 +1802,16 @@ export class Panel {
   private renderChatAvailability(): void {
     const s = this.d.sensor.state;
     const off = this.config?.llmEnabled === false;
-    const ok = s.frame === 'ready' && s.namespace === ACADEMY_NS && !off;
+    const ok = s.frame === 'ready' && s.namespace === COACH_NS && !off;
     this.chatInput.disabled = !ok || this.busy;
     this.chatSend.disabled = !ok || this.busy;
     this.chatNote.textContent = ok
       ? ''
       : s.frame !== 'ready'
         ? 'The coach is available once the IDE is signed in.'
-        : s.namespace !== ACADEMY_NS
-          ? `The coach runs in ${ACADEMY_NS}; switch the IDE there to chat.`
-          : 'The AI coach is turned off by your administrator. The lessons still work.';
+        : s.namespace !== COACH_NS
+          ? `The coach runs in ${COACH_NS}; switch the IDE there to chat.`
+          : 'The AI coach is turned off by your administrator. The labs still work.';
     this.renderSuggestions();
   }
 
@@ -719,7 +1827,7 @@ export class Panel {
     this.chatInput.value = '';
     this.busy = true;
     this.renderChatAvailability();
-    this.d.engine.track('ask'); // a question asked during a step is a sign the step is hard (no-op outside a lesson)
+    this.d.engine.track('ask'); // a question asked during a step is a sign the step is hard (no-op outside a lab)
     this.d.coach.add({ role: 'learner', text: message });
     this.renderChat();
     const think = this.thinkingBubble();
@@ -733,7 +1841,8 @@ export class Panel {
       for (let hop = 0; hop < 3; hop++) {
         const v = this.d.engine.view();
         const assist = v.step?.assist || 'full';
-        const lesson = v.lesson && v.step ? { id: v.lesson.id, title: v.lesson.title, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), assist, verified: v.status === 'verified' } : null;
+        const lab = v.lesson && labOf(this.d.content, v.lesson.id);
+        const lesson = v.lesson && v.step ? { id: v.lesson.id, lab: lab?.title, title: v.lesson.title, section: v.step.video ? undefined : sectionName(this.d.content, v.lesson.id), video: v.step.video && { ...v.step.video, link: v.step.video.unlisted ? undefined : vimeoUrl(v.step.video) }, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), assist, verified: v.status === 'verified' || v.status === 'already', note: v.lesson.coachNote } : null;
         const mode = this.mode;
         const scope = this.scope();
         const turnId = crypto.randomUUID();
@@ -773,7 +1882,7 @@ export class Panel {
         msg = '';
       }
     } catch (e) {
-      this.d.coach.add({ role: 'coach', text: `Sorry, I couldn't reach the coach (${(e as Error).message}). The lessons still work without it.` });
+      this.d.coach.add({ role: 'coach', text: `Sorry, I couldn't reach the coach (${(e as Error).message}). The labs still work without it.` });
     } finally {
       think.stop();
       thinking.remove();

@@ -2,8 +2,8 @@
 /**
  * Build the Coach Shell into one self-contained HTML file: dist/coach.html.
  *
- * 1. Compile content/ (UI map, tracks, lessons; YAML) into shell/src/generated/content.json and
- *    validate every reference (anchors, lessons, condition keys).
+ * 1. Compile content/ (UI map, courses, labs and their sections; YAML) into shell/src/generated/content.json and
+ *    validate every reference (anchors, sections, condition keys).
  * 2. Bundle shell/src/main.ts with esbuild (IIFE, minified).
  * 3. Inline CSS and JS into shell/index.html with a strict CSP that allows exactly those two blocks (sha256).
  *
@@ -16,6 +16,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import * as esbuild from 'esbuild';
+import { loadContent } from '../tools/content.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -45,16 +46,9 @@ for (const [id, a] of Object.entries(uiDoc.anchors || {})) {
 for (const [id, a] of Object.entries(uiMap)) if (a.parent && !uiMap[a.parent]) err(`ui-map ${id}`, `unknown parent ${a.parent}`);
 const takesArg = (base) => !!uiMap[base]?.find.some((s) => s.named === '$1');
 
-const tracksDoc = readYaml(path.join(CONTENT, 'tracks.yaml'));
-const lessons = [];
-const lessonDir = path.join(CONTENT, 'lessons');
-for (const dir of fs.readdirSync(lessonDir)) {
-  const full = path.join(lessonDir, dir);
-  if (!fs.statSync(full).isDirectory()) continue;
-  for (const f of fs.readdirSync(full).filter((x) => x.endsWith('.yaml')).sort()) lessons.push({ ...readYaml(path.join(full, f)), _file: `${dir}/${f}` });
-}
+const { courses, labs, lessons, solutions, videoCodes } = loadContent(err);
 
-const CONDITION_KEYS = new Set(['menuOpen', 'modalOpen', 'modalClosed', 'anchorVisible', 'projectOpen', 'paneOpen', 'treeHas', 'namespace', 'clicked', 'resource', 'not', 'any']);
+const CONDITION_KEYS = new Set(['menuOpen', 'modalOpen', 'modalClosed', 'anchorVisible', 'projectOpen', 'paneOpen', 'treeHas', 'namespace', 'clicked', 'resource', 'handler', 'active', 'saved', 'watched', 'records', 'not', 'any']);
 const ACTION_TYPES = new Set(['highlight', 'callout', 'click', 'fill', 'openResource', 'proposeChange']);
 const anchorRef = (where, id) => {
   if (id === undefined) return;
@@ -71,46 +65,88 @@ function checkCondition(where, c) {
   anchorRef(where, c.clicked);
   if (c.menuOpen && !uiMap[c.menuOpen]?.menu) err(where, `menuOpen target ${c.menuOpen} has no menu`);
   if (c.resource && (!c.resource.kind || !c.resource.id)) err(where, 'resource needs kind and id');
+  if (c.handler && !c.handler.id) err(where, 'handler needs an id');
+  if (c.records && !(c.records.type && c.records.min > 0)) err(where, 'records needs type and min');
+  for (const k of ['active', 'saved']) if (c[k] !== undefined && !/^[a-z]+\/[\w.${}]+$/.test(c[k])) err(where, `${k} must be "kind/id"`);
   if (c.not) checkCondition(where, c.not);
   for (const s of c.any || []) checkCondition(where, s);
 }
 
+/** Demo entries are actions, or { when, do } groups that only run while the condition holds. */
+function checkDemo(where, list) {
+  for (const a of list || []) {
+    if (a.do) {
+      if (!a.when || Object.keys(a).length !== 2) err(where, 'a demo group has exactly "when" and "do"');
+      else checkCondition(where, a.when);
+      checkDemo(where, a.do);
+      continue;
+    }
+    if (!ACTION_TYPES.has(a.type)) err(where, `unknown demo action ${a.type}`);
+    if (a.type === 'openResource' && (!a.resource || !a.id)) err(where, 'openResource needs resource and id');
+    anchorRef(where, a.target);
+  }
+}
+
 const ids = new Set();
 for (const l of lessons) {
-  const where = `lesson ${l._file}`;
+  const where = `section ${l.id}`;
   if (!l.id || !l.title || !l.summary || !Array.isArray(l.steps)) err(where, 'needs id, title, summary and steps');
-  if (ids.has(l.id)) err(where, `duplicate lesson id ${l.id}`);
+  if (!l.minutes) err(where, 'needs minutes (a lab shows how long it takes)');
+  if (ids.has(l.id)) err(where, `duplicate section id ${l.id}`);
   ids.add(l.id);
   const stepIds = new Set();
   for (const [i, s] of (l.steps || []).entries()) {
     const sw = `${where} step ${i + 1} (${s.id})`;
-    if (!s.id || !s.text) err(sw, 'needs id and text');
+    if (!s.id || !(s.text || s.video)) err(sw, 'needs id and text');
     if (stepIds.has(s.id)) err(sw, 'duplicate step id');
     stepIds.add(s.id);
-    anchorRef(sw, s.anchor);
+    for (const a of Array.isArray(s.anchor) ? s.anchor : [s.anchor]) anchorRef(sw, a);
     for (const c of s.verify || []) checkCondition(sw, c);
     if (s.when) checkCondition(sw, s.when);
-    for (const a of s.demo || []) {
-      if (!ACTION_TYPES.has(a.type)) err(sw, `unknown demo action ${a.type}`);
-      if (a.type === 'openResource' && (!a.resource || !a.id)) err(sw, 'openResource needs resource and id');
-      anchorRef(sw, a.target);
-    }
+    if (s.already) checkCondition(sw, s.already);
+    checkDemo(sw, s.demo);
+    if (s.file && !(s.file.name && Array.isArray(s.file.rows))) err(sw, 'file needs name and rows');
     for (const m of (s.text || '').matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
     for (const hnt of s.hints || []) for (const m of hnt.matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
   }
-  delete l._file;
 }
-for (const t of tracksDoc.tracks || []) for (const id of t.lessons) if (!ids.has(id)) err(`track ${t.id}`, `unknown lesson ${id}`);
+for (const lab of labs) {
+  if (!lab.project) continue;
+  const where = `lab ${lab.id}`;
+  // "Reset all labs" deletes everything in this package: it must be a specific one, and never the coach's own.
+  if (!lab.project.name || !/^\w+(\.\w+){2,}$/.test(lab.project.package || '')) err(where, 'project needs a name and a package with at least three parts');
+  if (/^com\.vantiq\.academy\b/.test(lab.project.package || '') || lab.project.name === 'VantiqAcademy') err(where, "project must not be the coach's own");
+}
+
+// Known-good end states per section (content/labs/<lab>/solution.json), for "Finish this section for me" and "Catch me up".
+const OP_KEYS = new Set(['kind', 'id', 'create', 'put', 'merge', 'unset', 'removeNodes', 'resave', 'rows']);
+for (const a of labs) for (const b of labs) if (a.project && b.project && a.project.name === b.project.name && a.project.package !== b.project.package) err(`lab ${a.id}`, `${a.project.name} has another package in lab ${b.id}`);
+for (const [id, s] of Object.entries(solutions)) {
+  const where = `solution ${id}`;
+  const lab = labs.find((x) => x.sections.includes(id));
+  if (!lab) err(where, 'unknown section');
+  else if (!lab.project) err(where, 'its lab has no shared project');
+  else for (const op of s.ops) if (!op.id.startsWith(`${lab.project.package}.`) && !(op.kind === 'projects' && op.id === lab.project.name)) err(where, `${op.id} is outside the lab's project`);
+  for (const op of s.ops) for (const k of Object.keys(op)) if (!OP_KEYS.has(k)) err(where, `unknown key "${k}"`);
+}
+// A section in a shared project that checks saved resources must be recoverable, or a learner can get stuck in it.
+const hasResource = (c) => !!(c.resource || (c.not && hasResource(c.not)) || (c.any || []).some(hasResource));
+for (const lab of labs)
+  if (lab.project) for (const id of lab.sections) if (!solutions[id] && lessons.find((l) => l.id === id)?.steps.some((s) => s.outcome !== false && (s.verify || []).some(hasResource))) err(`section ${id}`, 'has server checks but no solution');
 
 if (errors.length) {
   console.error(`Content has ${errors.length} problem(s):\n  ${errors.join('\n  ')}`);
   process.exit(1);
 }
+if (lessons.some((l) => JSON.stringify(l).match(new RegExp(Object.values(videoCodes).join('|') || '^$')))) {
+  console.error('A private video code would end up in the public page.');
+  process.exit(1);
+}
 const builtAt = new Date().toISOString();
-const content = { version: `${pkg.version}+${builtAt.slice(0, 16).replace(/[-:T]/g, '')}`, builtAt, ide: uiDoc.ide || '', uiMap, tracks: tracksDoc.tracks, lessons };
+const content = { version: `${pkg.version}+${builtAt.slice(0, 16).replace(/[-:T]/g, '')}`, builtAt, ide: uiDoc.ide || '', uiMap, courses, labs, lessons, solutions };
 fs.mkdirSync(GEN, { recursive: true });
 fs.writeFileSync(path.join(GEN, 'content.json'), JSON.stringify(content, null, 1));
-console.log(`  ✓ content: ${Object.keys(uiMap).length} anchors, ${lessons.length} lessons, ${lessons.reduce((n, l) => n + l.steps.length, 0)} steps`);
+console.log(`  ✓ content: ${Object.keys(uiMap).length} anchors, ${labs.length} labs, ${lessons.length} sections, ${lessons.reduce((n, l) => n + l.steps.length, 0)} steps, ${Object.keys(solutions).length} solutions`);
 if (process.argv.includes('--check')) process.exit(0);
 
 // ---------- bundle ----------
@@ -127,6 +163,13 @@ const result = await esbuild.build({
 const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // Browsers hash inline blocks after turning CRLF into LF, so hash (and inline) the LF form whatever the editor saved.
 const css = fs.readFileSync(path.join(HERE, 'src', 'styles.css'), 'utf8').replace(/\r\n?/g, '\n');
+// Two @keyframes with one name: the later one silently replaces the earlier (the spotlight once flashed this way).
+const keyframes = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
+const repeated = keyframes.filter((k, i) => keyframes.indexOf(k) !== i);
+if (repeated.length) {
+  console.error(`styles.css defines @keyframes twice: ${repeated.join(', ')}`);
+  process.exit(1);
+}
 const sha = (s) => `'sha256-${crypto.createHash('sha256').update(s, 'utf8').digest('base64')}'`;
 const tpl = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
 const html = tpl
@@ -136,4 +179,6 @@ const html = tpl
   .replace('<script>__SCRIPT__</script>', () => `<script>${js}</script>`);
 fs.mkdirSync(DIST, { recursive: true });
 fs.writeFileSync(path.join(DIST, 'coach.html'), html);
+// Not part of the page: it is public, and these codes are what keeps the unlisted videos unlisted.
+fs.writeFileSync(path.join(DIST, 'video-codes.json'), JSON.stringify(videoCodes));
 console.log(`  ✓ dist/coach.html ${(html.length / 1024).toFixed(1)} KB (version ${content.version})`);

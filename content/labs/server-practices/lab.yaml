@@ -1,0 +1,14 @@
+title: "Server Developer Best Practices"
+videos:
+  - vimeo: "1226084552/98716d07ac"
+    title: "Development Conventions"
+    seconds: 269
+    uri: "vantiq://kr/service/context/142_ServDevBest_L1_1.1_Conventions.txt"
+  - vimeo: "1226084566/e0e45b0f07"
+    title: "Optimal Service Architecture"
+    seconds: 247
+    uri: "vantiq://kr/service/context/142_ServDevBest_L1_1.2_Architecture.txt"
+  - vimeo: "1226084569/85f64e1bcb"
+    title: "Platform Resources Best Practices"
+    seconds: 435
+    uri: "vantiq://kr/deployment/context/142_ServDevBest_L1_1.3_Resources.txt"

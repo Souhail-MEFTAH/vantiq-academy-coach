@@ -1,0 +1,67 @@
+id: f32-enrich
+title: Add the pump to each reading
+minutes: 10
+summary: Enrich both streams from the Sensors type.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag. A
+  saved Enrich whose foreignKeys have several rows usually finds nothing: only SensorId = event.SensorId should be left.
+steps:
+  - id: data
+    title: Start the training data
+    text: |
+      Vantiq's training data generator plays the part of ten sensors on five pumps. Open the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) in a new tab, paste your user ID and submit it:
+
+      `${userId}`
+
+      It sends for **one hour**. Submit the ID again whenever the events stop.
+
+  - id: open
+    title: Open the ingest handler
+    anchor: svc.canvas
+    text: |
+      Open **SenseService** in the Service Builder, **{{label:svc.tab.implement}}** tab, handler **IngestSensorEventsVEH**.
+    verify:
+      - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH }
+
+  - id: temp
+    title: Enrich the temperatures
+    anchor: ["veh.task:EnrichTemp", "veh.task:Enrich", "veh.palette:Enrich", "veh.task:TempSensor"]
+    text: |
+      From **Modifiers**, drag an **Enrich** onto **TempSensor**: the task turns green, and the new one is linked below it. Name it `EnrichTemp` and open its configuration:
+      - **associatedType:** `com.vantiq.pumps.Sensors`
+      - **foreignKeys:** the dialog suggests a row for every property of the event. Keep only `SensorId` with `event.SensorId` and delete the others with their trash icons
+    verify:
+      - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.TempSensor.configuration.childStreams: { contains: EnrichTemp }, tasks.EnrichTemp.pattern: Enrich, tasks.EnrichTemp.configuration.associatedType: com.vantiq.pumps.Sensors, tasks.EnrichTemp.configuration.foreignKeys: { matches: "SensorId" } } }
+
+  - id: rpms
+    title: Enrich the speeds
+    anchor: ["veh.task:EnrichRPMS", "veh.task:Enrich", "veh.palette:Enrich", "veh.task:RPMSSensor"]
+    text: |
+      Do the same under **RPMSSensor** with a second **Enrich** called `EnrichRPMS`. The type and the key are the same.
+    verify:
+      - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.RPMSSensor.configuration.childStreams: { contains: EnrichRPMS }, tasks.EnrichRPMS.pattern: Enrich, tasks.EnrichRPMS.configuration.associatedType: com.vantiq.pumps.Sensors, tasks.EnrichRPMS.configuration.foreignKeys: { matches: "SensorId" } } }
+
+  - id: save
+    title: Save, and look at an event
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**. Then click **EnrichTemp** and open **{{label:veh.taskEvents}}** at the bottom of its properties. Each event now carries a `Sensors` part that says which pump it came from.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.SenseService
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH
+          expect:
+            assembly.EnrichTemp.configuration.associatedType: com.vantiq.pumps.Sensors
+            assembly.EnrichRPMS.configuration.associatedType: com.vantiq.pumps.Sensors

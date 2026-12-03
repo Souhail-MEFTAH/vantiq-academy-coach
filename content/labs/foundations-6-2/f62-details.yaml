@@ -1,0 +1,47 @@
+id: f62-details
+title: A page for one pump
+minutes: 12
+summary: A second page with an input and two gauges.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: page
+    title: Add the page
+    anchor: cb.editTab
+    text: |
+      On the **{{label:cb.editTab}}** tab, click the **+** in the small circle to add a page, and name it `PumpDetailsPage`.
+
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.pumps.AnalyzeReportClient }
+
+  - id: widgets
+    title: Place its widgets
+    anchor: cb.addTab
+    text: |
+      Drag three **Text** widgets and two **Gauge** widgets (**Data Display**) and one **String** input (**Data Input**) onto the page.
+      - Texts: `CurrentPump` above the input, `Temp` and `RPMS` below the gauges
+      - Input, **Common ▸ Name**: `CurrentPumpInput`
+
+  - id: gauges
+    title: Set the ranges of the gauges
+    anchor: cb.editTab
+    text: |
+      - `PumpTempGauge`: Low, Medium and High Range Zones `0:150`, `150:199`, `199:250`, maximum `250`
+      - `PumpRPMSGauge`: minimum `2000`, zones `2000:3000`, `3000:4250`, `4250:4500`, maximum `4500`
+
+      The red zones start at the limits of a failing pump.
+
+  - id: save
+    title: Save the client
+    anchor: pane.save
+    text: |
+      Save the client with **{{label:pane.save}}**.
+    verify:
+      - resource: { kind: clients, id: com.vantiq.pumps.AnalyzeReportClient, expect: { views: { matches: ["PumpDetailsPage", "CurrentPumpInput", "PumpTempGauge", "PumpRPMSGauge"] } } }

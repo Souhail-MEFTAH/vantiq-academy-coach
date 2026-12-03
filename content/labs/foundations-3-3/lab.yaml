@@ -1,0 +1,7 @@
+title: "Lab: Outbound events and the Design Model"
+summary: Publish the clean events from SenseService and connect a second service to them on a Design Model.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+sections:
+  - f33-publish
+  - f33-model

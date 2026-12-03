@@ -1,0 +1,9 @@
+title: "Introduction to the Vantiq platform"
+videos:
+  - vimeo: "1234473313"
+    title: "What the course is like"
+    seconds: 161
+  - vimeo: "1234475151"
+    title: "Vantiq application architecture"
+    seconds: 346
+    uri: "vantiq://kr/gettingstarted/context/E_EDAFound_144_DCL1_L1_1.3_AppArch.txt"

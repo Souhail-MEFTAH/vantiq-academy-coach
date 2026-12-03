@@ -1,0 +1,202 @@
+id: t1-4-rename-events
+title: Name the events
+minutes: 12
+summary: Give the generated event types and data streams meaningful names in the Service Builder and Client Builder.
+sources:
+  - vantiq://kr/gettingstarted/context/tutorial.md
+  - vantiq://kr/service/context/services.md
+requires:
+  developer: true
+# The co-pilot may change the tutorial project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
+coachNote: >
+  After the renames in this section, compile errors and To Do List items about the old event names (Sensor0, Sensor1,
+  AnomalyDetected0, AnomalyDetected1) are expected until {{section:t1-6c-ingest-handlers}}, because the event handlers still use the old names.
+  Do not suggest fixing them in this section.
+steps:
+  - id: open-sensors
+    title: Open EngineMonitorSensors
+    anchor: "dm.service:EngineMonitorSensors"
+    text: |
+      In the Design Model, right-click **EngineMonitorSensors** and choose **{{label:ctx.openServiceBuilder}}**. The service opens in the **Service Builder**.
+
+      From here until {{section:t1-6c-ingest-handlers}}, the IDE shows some errors and To Do items. That is expected: the event handlers still use the old names, and you fix them one by one when you build the handlers.
+    verify:
+      - active: services/com.vantiq.engines.EngineMonitorSensors
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.engines.EngineMonitorSensors }
+
+  - id: rename-outbound
+    title: Rename its outbound events
+    anchor: svc.iface.outbound
+    text: |
+      On the **{{label:svc.tab.interface}}** tab, expand **Outbound**:
+      1. Select **Sensor0** and change its **Name** to `SpeedEvent`.
+      2. Select **Sensor1** and change its **Name** to `TemperatureEvent`.
+
+      Click **{{label:pane.save}}** in the pane's title bar after each change, and **wait until the saving message is gone** before you select the next event. The IDE reconnects the Design Model during the save.
+    verify:
+      - resource:
+          kind: services
+          id: com.vantiq.engines.EngineMonitorSensors
+          expect:
+            eventTypes.SpeedEvent.direction: OUTBOUND
+            eventTypes.TemperatureEvent.direction: OUTBOUND
+            eventTypes.Sensor0: "!"
+            eventTypes.Sensor1: "!"
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.engines.EngineMonitorSensors }
+      - { type: click, target: svc.tab.interface }
+      - when: { resource: { kind: services, id: com.vantiq.engines.EngineMonitorSensors, expect: { eventTypes.Sensor0: "*", eventTypes.SpeedEvent: "!" } } }
+        do:
+          - { when: { not: { anchorVisible: "svc.iface.event:Sensor0" } }, do: [{ type: click, target: svc.iface.outbound }] }
+          - { type: click, target: "svc.iface.event:Sensor0" }
+          - { type: fill, target: svc.iface.eventName, value: SpeedEvent }
+          - { type: click, target: pane.save }
+      - when: { resource: { kind: services, id: com.vantiq.engines.EngineMonitorSensors, expect: { eventTypes.Sensor1: "*", eventTypes.TemperatureEvent: "!" } } }
+        do:
+          - { when: { not: { anchorVisible: "svc.iface.event:Sensor1" } }, do: [{ type: click, target: svc.iface.outbound }] }
+          - { type: click, target: "svc.iface.event:Sensor1" }
+          - { type: fill, target: svc.iface.eventName, value: TemperatureEvent }
+          - { type: click, target: pane.save }
+    hints:
+      - Outbound events are what a service publishes for others to consume.
+      - "If an old name is still listed next to the new one, delete the old event (the trash can next to it) and save."
+
+  - id: open-monitor
+    title: Open EngineMonitor
+    anchor: "dm.service:EngineMonitor"
+    text: |
+      Go back to the Design Model, right-click the **EngineMonitor** service (green title bar) and choose **{{label:ctx.openServiceBuilder}}**.
+    verify:
+      - active: services/com.vantiq.engines.EngineMonitor
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.engines.EngineMonitor }
+
+  - id: rename-monitor
+    title: Rename its events
+    anchor: svc.iface.inbound
+    text: |
+      On the **{{label:svc.tab.interface}}** tab:
+      1. **Inbound:** `SensorReading0` → `SpeedEvent`, `SensorReading1` → `TemperatureEvent`
+      2. **Outbound:** `AnomalyDetected0` → `EngineStatus`, `AnomalyDetected1` → `EngineSpeed`
+
+      Save after each change, and wait until the saving message is gone before you select the next event.
+    verify:
+      - resource:
+          kind: services
+          id: com.vantiq.engines.EngineMonitor
+          expect:
+            eventTypes.SpeedEvent.direction: INBOUND
+            eventTypes.TemperatureEvent.direction: INBOUND
+            eventTypes.EngineStatus.direction: OUTBOUND
+            eventTypes.EngineSpeed.direction: OUTBOUND
+            eventTypes.SensorReading0: "!"
+            eventTypes.SensorReading1: "!"
+            eventTypes.AnomalyDetected0: "!"
+            eventTypes.AnomalyDetected1: "!"
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.engines.EngineMonitor }
+      - { type: click, target: svc.tab.interface }
+      - when: { resource: { kind: services, id: com.vantiq.engines.EngineMonitor, expect: { eventTypes.SensorReading0: "*", eventTypes.SpeedEvent: "!" } } }
+        do:
+          - { when: { not: { anchorVisible: "svc.iface.event:SensorReading0" } }, do: [{ type: click, target: svc.iface.inbound }] }
+          - { type: click, target: "svc.iface.event:SensorReading0" }
+          - { type: fill, target: svc.iface.eventName, value: SpeedEvent }
+          - { type: click, target: pane.save }
+      - when: { resource: { kind: services, id: com.vantiq.engines.EngineMonitor, expect: { eventTypes.SensorReading1: "*", eventTypes.TemperatureEvent: "!" } } }
+        do:
+          - { when: { not: { anchorVisible: "svc.iface.event:SensorReading1" } }, do: [{ type: click, target: svc.iface.inbound }] }
+          - { type: click, target: "svc.iface.event:SensorReading1" }
+          - { type: fill, target: svc.iface.eventName, value: TemperatureEvent }
+          - { type: click, target: pane.save }
+      - when: { resource: { kind: services, id: com.vantiq.engines.EngineMonitor, expect: { eventTypes.AnomalyDetected0: "*", eventTypes.EngineStatus: "!" } } }
+        do:
+          - { when: { not: { anchorVisible: "svc.iface.event:AnomalyDetected0" } }, do: [{ type: click, target: svc.iface.outbound }] }
+          - { type: click, target: "svc.iface.event:AnomalyDetected0" }
+          - { type: fill, target: svc.iface.eventName, value: EngineStatus }
+          - { type: click, target: pane.save }
+      - when: { resource: { kind: services, id: com.vantiq.engines.EngineMonitor, expect: { eventTypes.AnomalyDetected1: "*", eventTypes.EngineSpeed: "!" } } }
+        do:
+          - { when: { not: { anchorVisible: "svc.iface.event:AnomalyDetected1" } }, do: [{ type: click, target: svc.iface.outbound }] }
+          - { type: click, target: "svc.iface.event:AnomalyDetected1" }
+          - { type: fill, target: svc.iface.eventName, value: EngineSpeed }
+          - { type: click, target: pane.save }
+    hints:
+      - Inbound events are what the service listens for; they now match the names EngineMonitorSensors publishes.
+      - "If an old name is still listed next to the new one, delete the old event (the trash can next to it) and save."
+
+  - id: open-client
+    title: Open the EngineMonitor client
+    anchor: "dm.client:EngineMonitor"
+    text: |
+      Go back to the Design Model, right-click the **EngineMonitor** client (purple title bar) and choose **{{label:ctx.openClientBuilder}}**.
+    verify:
+      - active: clients/com.vantiq.engines.EngineMonitor
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.engines.EngineMonitor }
+
+  - id: rename-streams
+    title: Point the data streams at the new events
+    anchor: cb.editTab
+    text: |
+      In the Client Builder, click the **{{label:cb.editTab}}** tab on the left and expand **Data Streams**.
+      1. Click **AnomalyDetected0**: set **Data Stream Name** `EngineStatus`, **Service** `com.vantiq.engines.EngineMonitor`, **Event** `EngineStatus`, then **{{label:dialog.stream.save}}**.
+      2. Click **AnomalyDetected1**: name `EngineSpeed`, same service, **Event** `EngineSpeed`, then **{{label:dialog.stream.save}}**.
+
+      Save the client with **{{label:pane.save}}** in the pane's title bar.
+    verify:
+      - resource:
+          kind: clients
+          id: com.vantiq.engines.EngineMonitor
+          expect:
+            "models.dataStreams[name=EngineStatus].serviceEventName": EngineStatus
+            "models.dataStreams[name=EngineStatus].service": com.vantiq.engines.EngineMonitor
+            "models.dataStreams[name=EngineSpeed].serviceEventName": EngineSpeed
+            "models.dataStreams[name=EngineSpeed].service": com.vantiq.engines.EngineMonitor
+            "models.dataStreams[name=AnomalyDetected0]": "!"
+            "models.dataStreams[name=AnomalyDetected1]": "!"
+    demo:
+      - { type: openResource, resource: clients, id: com.vantiq.engines.EngineMonitor }
+      - { type: click, target: cb.editTab }
+      - { when: { not: { any: [{ anchorVisible: "cb.stream:AnomalyDetected0" }, { anchorVisible: "cb.stream:AnomalyDetected1" }] } }, do: [{ type: click, target: cb.dataStreams }] }
+      - when: { anchorVisible: "cb.stream:AnomalyDetected0" }
+        do:
+          - { type: click, target: "cb.stream:AnomalyDetected0" }
+          - { type: fill, target: dialog.stream.name, value: EngineStatus }
+          - { type: fill, target: dialog.stream.service, value: com.vantiq.engines.EngineMonitor }
+          - { type: fill, target: dialog.stream.event, value: EngineStatus }
+          - { type: click, target: dialog.stream.save }
+      - when: { anchorVisible: "cb.stream:AnomalyDetected1" }
+        do:
+          - { type: click, target: "cb.stream:AnomalyDetected1" }
+          - { type: fill, target: dialog.stream.name, value: EngineSpeed }
+          - { type: fill, target: dialog.stream.service, value: com.vantiq.engines.EngineMonitor }
+          - { type: fill, target: dialog.stream.event, value: EngineSpeed }
+          - { type: click, target: dialog.stream.save }
+      - { type: click, target: pane.save, optional: true }
+    hints:
+      - The **Event** list only fills in after **Service** holds the full service name.
+
+  - id: save-model
+    title: Save the Design Model
+    anchor: "dm.service:EngineMonitor"
+    text: |
+      Go back to the Design Model. The nodes now show the new event and data stream names, and two lines still connect **EngineMonitorSensors** to **EngineMonitor**. If **{{label:pane.save}}** is in its title bar, click it.
+
+      The check reads the saved model: both events must be connected under their new names.
+    verify:
+      - saved: designmodels/com.vantiq.engines.EngineMonitor
+      - resource:
+          kind: designmodels
+          id: com.vantiq.engines.EngineMonitor
+          expect:
+            "serviceEventRoutes[eventTarget.eventTypeName=SpeedEvent].eventSource.eventTypeName": SpeedEvent
+            "serviceEventRoutes[eventTarget.eventTypeName=TemperatureEvent].eventSource.eventTypeName": TemperatureEvent
+            "serviceEventRoutes[eventSource.eventTypeName=Sensor0]": "!"
+            "serviceEventRoutes[eventSource.eventTypeName=Sensor1]": "!"
+    demo:
+      - { type: openResource, resource: designmodels, id: com.vantiq.engines.EngineMonitor }
+      - { type: click, target: pane.save, optional: true }
+    hints:
+      - "If it doesn't pass, a connection still uses an old event name. **Finish this section for me**, below, reconnects both."

@@ -1,6 +1,8 @@
-# Vantiq Academy Coach
+# Vantiq Coach
 
-In-IDE, UI-aware training for new Vantiq partners. A hosted page (the **Coach Shell**) frames the real Vantiq IDE, runs deterministic lessons against it, and calls a small Vantiq backend (`com.vantiq.academy`) that uses Claude plus the Vantiq KB MCP server for questions.
+In-IDE, UI-aware training for new Vantiq partners. A hosted page (the **Coach Shell**) frames the real Vantiq IDE, runs deterministic labs against it, and calls a small Vantiq backend (`com.vantiq.academy`) that uses Claude plus the Vantiq KB MCP server for questions.
+
+The product is called **Vantiq Coach** (since 2026-12-02; "Vantiq Academy" before, which is also the name of Vantiq's own course portal). Use the new name in everything people read. Identifiers keep the old one on purpose: package `com.vantiq.academy`, project `VantiqAcademy`, type `AcademyConfig`, secrets `Academy…`, storage keys `vantiqAcademy.v1.*`. Older sections below still say Academy, track and lesson.
 
 Approved plan: `C:\Users\souha\.claude\plans\given-everything-you-know-cheerful-liskov-of-f149185c-7ad5-483d-ba2f-8cf5e2e7bc75.md`.
 
@@ -8,9 +10,9 @@ Approved plan: `C:\Users\souha\.claude\plans\given-everything-you-know-cheerful-
 
 - `VantiqAcademy/` resource files in the VIA project-files layout (procedures as `.vail`, everything else JSON). The server is the source of truth for compiled fields; `node tools/sync.mjs pull` rewrites these files from the namespace.
 - `shell/` Coach Shell (TypeScript, bundled to one self-contained HTML file).
-- `content/` UI map and lessons (data, compiled into the shell bundle).
-- `tools/` Node tooling: `vantiq.mjs` (REST + KB JSON-RPC helper; reads URL/token from `.mcp.json`; `createClient(url, token)` for other servers), `deploy.mjs` (procedures, resources, interfaces, documents), `sync.mjs` (pull resources, upsert project from `tools/project-manifest.json`), `install.mjs` (install, upgrade or uninstall the kit in any namespace), `report.mjs` (cohort progress and stuck steps).
-- `docs/ADMIN.md` (install, settings, data and privacy, uninstall) and `docs/AUTHORING.md` (lessons, conditions, UI map, testing). Keep them in step with the code.
+- `content/` the UI map, `courses.yaml` and one folder per lab in `labs/` (`lab.yaml`, a file per section, `solution.json`); data, compiled into the shell bundle by `tools/content.mjs` + `shell/build.mjs`.
+- `tools/` Node tooling: `vantiq.mjs` (REST + KB JSON-RPC helper; reads URL/token from `.mcp.json`; `createClient(url, token)` for other servers), `deploy.mjs` (procedures, resources, interfaces, documents), `sync.mjs` (pull resources, upsert project from `tools/project-manifest.json`), `content.mjs` (loads `content/`), `install.mjs` (install, upgrade or uninstall the kit in any namespace), `report.mjs` (cohort progress and stuck steps), `tutorial.mjs` (the Introductory tutorial's solutions, and the regression test for every lab project), `pumps.mjs` (the Foundations labs' golden application).
+- `docs/ADMIN.md` (install, settings, data and privacy, uninstall) and `docs/AUTHORING.md` (labs, sections, conditions, UI map, testing). Keep them in step with the code. `docs/CURRICULUM.md` maps Vantiq's courses to labs.
 - `spike/` Phase 0 throwaway probe page.
 
 ## Environment
@@ -45,8 +47,8 @@ Approved plan: `C:\Users\souha\.claude\plans\given-everything-you-know-cheerful-
 
 ## Phase 1 (2026-12-01): Coach Shell live
 
-- Build: `npm run build` (validates `content/`, type-checks nothing; run `npx tsc -p tsconfig.json` too) → `dist/coach.html` (one file, strict CSP with sha256 hashes: no inline `style` attributes, set styles via CSSOM). Deploy: `node tools/deploy.mjs doc public/academy/coach/index.html dist/coach.html text/html`.
-- Live at `https://dev.vantiq.com/ui/docs/NS/sm_Training_Playground/academy/coach/index.html`.
+- Build: `npm run build` (validates `content/`, type-checks nothing; run `npx tsc -p tsconfig.json` too) → `dist/coach.html` (one file, strict CSP with sha256 hashes: no inline `style` attributes, set styles via CSSOM). Deploy: `node tools/deploy.mjs doc public/coach/index.html dist/coach.html text/html`.
+- Live at `https://dev.vantiq.com/ui/docs/NS/sm_Training_Playground/coach/index.html` (`…/academy/coach/index.html` redirects there: `shell/redirect.html`).
 - Verified in Chrome: IDE ready in ~1.5s; tour (10 steps, 5 auto-verified by real clicks) and the schema-type lesson complete; reload resumes at the same step; Show me drives dialogs, tabs, fields and Save; a wrong property type keeps the final check pending; Reset deletes the lesson's resources; chat answers in ~14s with KB grounding and a working highlight.
 - Later verified (Phase 6c): anchors with the IDE in Japanese. Still not verified: sign-in inside the frame.
 
@@ -140,7 +142,7 @@ Bridge facts learned in Phase 4:
 
 ## Live demo video (2026-12-01)
 
-- `deck/video/Vantiq-Academy-Coach-live-demo.mp4` (re-recorded 2026-12-02 for the show-and-tell features: 2:15, 1080p 11.5 MB, + `-720p` 5.4 MB): a real screen recording, not stills, taken in one run (two model waits sped up to about 5 s each). The demo resources (`my.partner.DogSchema`, `my.partner.averageOf`) were deleted afterwards (`reset.mjs --clean`); `reset.mjs` recreates the starting state. How it is made: `deck/video/live/README.md` (`driver.js` in the page, `reset.mjs`, `record.py` with ffmpeg gdigrab, `edit.py`).
+- `deck/video/Vantiq-Academy-Coach-live-demo.mp4` (third take, 2026-12-02: 2:19, 1080p 6.7 MB, + `-720p` 3.2 MB; `flicker.py`: 0 flashes, 0 blinks, against 15 and 10 in the second): a real screen recording, not stills, taken in one run (two model waits sped up to about 5 s each). The demo resources (`my.partner.DogSchema`, `my.partner.averageOf`) were deleted afterwards (`reset.mjs --clean`); `reset.mjs` recreates the starting state. How it is made: `deck/video/live/README.md` (`driver.js` in the page, `reset.mjs`, `record.py` with ffmpeg gfxcapture of the demo window, `edit.py`, `flicker.py`). Earlier versions were captured with gdigrab, which tears Chrome's GPU-drawn frames; ddagrab loses access on this machine (887a0026, with NVIDIA driver errors in the Windows log).
 - Chrome on this machine is on the 3440x1440 monitor at virtual x 1920; the page's 1745x982 CSS px at the browser's 110% zoom is exactly 1920x1080, at y 121 with no infobar.
 - Every Claude in Chrome call shows Chrome's "started debugging this browser" bar (pushes the page down 60 px for about 25 s) and a "Claude is working here" pill: schedule the run and do not call the extension while recording. A background tab still reports `document.hidden == false` while the extension is attached, so dry runs work without the tab in front.
 - Bug found by the dry run and fixed: after Show me, the chat stayed disabled (the IDE changed while the panel was busy) until the next IDE change. `showMe` now calls `renderChatAvailability()` when it finishes.
@@ -151,9 +153,88 @@ Bridge facts learned in Phase 4:
 - **Code blocks.** `renderMarkdown` renders ``` fences as `.ac-code` blocks with a Copy button (one delegated listener in the panel; the CSP forbids inline handlers; falls back to selecting the code). The prompt asks for fenced VAIL/JSON. The clipboard API needs a real click: a scripted call hangs.
 - **Context chips** above the chat box (max 3): "Why doesn't X compile?" when the active pane is a procedure with compile errors (read from the server, 10 s cache, cleared after Apply/Undo), "What do the fields in this dialog mean?", "Explain this step another way", "Explain <resource>". Starters fill in while the chat is empty; questions just asked are skipped. The active pane is not in the sensor state, so the panel re-checks every 1.5 s (redraws only on change). Pane titles are parsed in English ("Procedure: my.app.x").
 - **Show me types**: `fill` types into text fields a character at a time (18–45 ms per character, about a second at most), at once for selects, long values or reduced motion. Verified: the whole schema-type lesson passes in Show me, including the property type field with suggestions.
-- **Deck and video updated** for these features: the live demo was re-recorded (2:15; scenes in `deck/video/live/README.md`: the compile-error chip, progress lines, an answer with code blocks and Copy, then "Can you fix it for me?" in Co-pilot); one caption ("from the Vantiq documentation") was overpainted afterwards with ffmpeg drawbox + drawtext (Calibri 25 px at x 268) because that answer said it had not found `round` in the docs. The deck has a new slide 10, "While it works, the partner sees what it is doing" (18 slides). Its stills were captured fresh rather than taken from the video: `#ac-panel` zoomed (1.2–1.75), `.ac-main` hidden and `.ac-chat` max-height lifted, then the extension's region zoom (730 px wide crops). Zooming `document.documentElement` instead breaks the extension's zoom regions (it divides them by the page zoom).
-- **Numbered lists split by a code block** restarted at 1 ("1. Line 7 … 1. Line 12"); `renderMarkdown` now opens `<ol start="n">` with the number the reply gave. The video's take predates the fix and still shows "1." twice.
+- **Deck and video updated** for these features: the live demo was re-recorded (scenes in `deck/video/live/README.md`: the compile-error chip, progress lines, an answer with code blocks and Copy, then "Can you fix it for me?" in Co-pilot). The deck has a new slide 10, "While it works, the partner sees what it is doing" (18 slides). Its stills were captured fresh rather than taken from the video: `#ac-panel` zoomed (1.2–1.75), `.ac-main` hidden and `.ac-chat` max-height lifted, then the extension's region zoom (730 px wide crops). Zooming `document.documentElement` instead breaks the extension's zoom regions (it divides them by the page zoom).
+- **Numbered lists split by a code block** restarted at 1 ("1. Line 7 … 1. Line 12"); `renderMarkdown` now opens `<ol start="n">` with the number the reply gave.
+- **Flashing spotlight (`adef246` to 2026-12-02, fixed).** The progress list's dot animation was also named `ac-pulse`; the later `@keyframes` replaced the spotlight's, so the dimming around every spotlight faded from 1 to 0.3 and back every 1.6 s for learners in both namespaces. It is `ac-think-dot` now, and `build.mjs` refuses a stylesheet with two `@keyframes` of one name. Stills did not show it: check animation in motion (sample `getComputedStyle` over time, or `deck/video/live/flicker.py` on a recording).
+- **Callouts that stay out of the way (2026-12-02).** The callout used to go directly below its target whatever was there (the next dialog field, the open menu). `bridge/placement.ts` now scores spots around the target and beside its dialog by what `elementFromPoint` finds under them (control > diagram node > text > nothing) and takes the best; if every spot would cover a control, the callout stays hidden and only the ring shows. `Overlay.placeBubble` places it once the target has been still for 140 ms, keeps it there unless something important appears underneath (checked every 500 ms), and fades the callout and the toast while the mouse is over them. `node tools/test-placement.mjs` tests the rules. Checked live: tour, open menu, the whole schema-type lesson, dialogs down to 1100x600, Design Model nodes (connector lines may still be covered). Placing takes about 2 ms, 4 ms at most.
+- **Reset all lessons (2026-12-02).** Button under the welcome text, shown when there is progress. `Progress.reset(lessonIds)` keeps the learner's `LearnerProgress` rows as markers (`startedAt` null, `updatedAt` now) so `mergeRemote` in another browser drops its older copy instead of pushing it back; `Progress.report` skips them. `ProgressSync.resetAll` does the server first (nothing is reset if it fails) and blocks batches meanwhile. The card lists the union of the lessons' `reset` resources that exist; own package ticked, shared ones not. Unticked extra: remove the track's shared project (`tracks.yaml` `project`), confirmed by typing its name; deletes only what the card listed in `<package>.*`, then the project, then reloads the IDE frame. Unsaved check: visible `paneBtnSave`, open dialogs, and `MODELOSCOPE.project._hasBeenModified` (a project save pending; with autosave it could write the project back). `MODELOSCOPE.projectWasModified` is NOT unsaved work: the IDE sets it when it tidies the resource list on opening. Tested on a renamed copy of the tutorial (`com.vantiq.resettest`, `ResetTestProject`), never on the real one; event handlers' rules and services' `.js` documents go with their parents. Not tested: lesson 1's import right after a real removal. **The dev and install tokens are the user's own account:** running `Progress.reset` with them wipes the user's real progress, so back up the rows first and restore them after.
 - **Inline CSS must be LF.** Browsers hash an inline `<style>` after turning CRLF into LF; a CRLF `styles.css` (Python on Windows writes CRLF in text mode) made the page unstyled under its own CSP. `build.mjs` now normalizes the CSS. Write files with Python in binary mode or with the Edit tool.
+
+## Engine Monitor made reliable (2026-12-02)
+
+- **Readiness.** Opening a tutorial lesson checks, in order: the project exists, it is the one open in the IDE, and every earlier lesson's `resource` checks hold (`panel.checkReady`, `engine/solutions.ts` `unfinished`). Otherwise a card replaces the step: **Open it for me** (deep link `/ui/ide/index.html?targetNS=<ns>&targetProject=<project>`) or **Catch me up**. **Finish this lesson for me** is under every tutorial lesson; both can be undone, both write `CoachAction` rows. They refuse while the IDE has unsaved edits and offer **Save and go on**.
+- **Solutions.** `content/solutions/track1-intro.json` (9 lessons) is generated by `node tools/tutorial.mjs build <starter> <finished>` from Vantiq's published projects. `node tools/tutorial.mjs test` proves them on `com.vantiq.goldentest` in the install-token namespace (5 min). It makes an IDE open there ask about switching projects, so do not run it during a live walk. `clean` removes the copy (it has active MQTT sources).
+- **Walked live in `sm_Academy_Install`**, lessons 3 to 8: 4, 5 and 7 by Show me; 6a by hand with drag and drop; 6b, 6c and 8 partly by hand, then Finish. The finished app runs on live sensor data (badges, both types from real events, dashboard with both gauges, charts and alert pie). Lesson 1's import after really deleting the project has not been re-run.
+- New lesson tools (docs/AUTHORING.md): conditions `active`, `saved`, `handler`, `projectOpen: <name>`; `anchor` lists (first one on screen); demo groups (`when`/`do`), `optional`, `wait`; `coachNote`.
+- `RetrieveSpeed` shows an undefined `speedGet` error until 6a is saved with its state: expected, in the `coachNote`s. `event.speed != null and event.speed >= 45` compiles and is false for a null or missing speed.
+
+IDE facts learned:
+- **A Design Model that is not in the open project opens as an empty canvas with Save enabled**; saving creates or overwrites. `openResource` refuses that.
+- Opening a Design Model or a client can mark its pane edited with nothing changed (layout fit, upgrade). `sensor.onlyViewChanged` ignores the Design Model case (`designModel.actions` empty); clients still count as unsaved.
+- Panes behind tabs are parked off-screen (left about -4787), not hidden: `isVisible` treats them as hidden.
+- Design Model toolbar: Undo/Redo/Delete buttons on a wide pane, an Edit menu on a narrow one; both stay in the DOM. `locator.resolve` takes the first strategy on screen.
+- Event handler canvas: tasks are `g.nodeGroup` without `.type_taskcontext` ("React" is both a task and a context); the selected task's shape is filled with `url("#selected…Brush")`; trash can `#paneBtnDelete[vn-click='onDeleteClicked()']`. Dropping a task on a Filter asks for the downstream event (keep *event*). **Delete Task and Reconnect Children** (right-click) removes a middle task in one click.
+- A task's live events: `#showTaskEventsLabel`, rows `onTaskEventClicked(arsMessage)`, then Create Data Type. The Task Event dialog stays open after the type is saved. Its template comment includes a folder (`popups/dataControllers/EditObjectController.js`).
+- Client Builder: clicking a widget switches to the Edit tab; Run plays the client inside the pane.
+- Saving a service blocks the IDE for 2 to 8 s. The actuator waits for it.
+- The IDE's leave-page prompt (`onbeforeunload`) is cleared only for the coach's own project opens, after its unsaved check.
+- The spotlight is a ring without dimming on canvases and palettes (`WORK_AREA` in `overlay.ts`), and hides while a dialog or right-click menu covers its target (`locator.covered`).
+
+## Labs, videos and the new name (2026-12-02)
+
+- **Course → lab → section → step.** A section is a `Lesson` in the code and in the server's types (`lessonId`). The home screen shows lab cards that unfold; in a lab the sections before and after the current one are folded (`panel.lessonView`). `engine/labs.ts` decides what Start, Resume and Continue open (`node tools/test-labs.mjs`). Section ids did not change, so progress carried over.
+- **Videos** (`videos:` in `lab.yaml`) become a generated first section `<lab>-video`, one step per video with `verify: watched`. It does not count towards the lab being done, and people who started before it existed are not sent back to it. `ui/player.ts` plays it over the IDE.
+- **Vimeo, not YouTube** (the user's decision). The portal plays lectures from Vantiq's Vimeo account; the KB links YouTube copies. `coachNote` and `video.link` make the AI coach link the Vimeo one for lab videos; for other questions it still passes on the KB's YouTube links. `frame-src` in `shell/index.html` allows `player.vimeo.com` only.
+- Vimeo player over postMessage without its library: send `{method: 'addEventListener', value: 'timeupdate' | 'ended'}` as JSON; it answers `playProgress` and `finish` (old names), with `data.seconds`. The iframe needs `referrerPolicy` (the page's own is `same-origin`). Both lab videos are embeddable from dev.vantiq.com (checked live).
+- Verified live in `sm_Academy_Install`: redirect, home, player (plays, remembers the place, resumes, ends → step done), folded lab view, lab complete, the coach summarizing the video, and the Finish card. The wrong-project card and Reset all were only renamed, not re-run. `tutorial.mjs test` passes after the move.
+- **Curriculum**: `docs/CURRICULUM.md`. The Foundations labs on the portal (12, HVAC pumps, edition 144) are not the ones in the KB (5, dogs, edition 143). Their text is inside the lab kit zip. community.vantiq.com blocks curl (Cloudflare) and needs the user's sign-in in the Browser pane; add a query string if it redirects to the dashboard.
+- The deck and the videos still show the old name and the old lesson list.
+- `sync.mjs` and the installer write the project's list from the manifest; the IDE adds the generated `<service>.js` documents itself.
+- Git Bash here rejects long heredocs containing apostrophes: write scripts to a file with the Write tool.
+
+## Steps wait for the learner (2026-12-02)
+
+- The user's report: "certain steps just get skipped". Cause (seen in `LearnerEvent`): steps whose checks held on arrival ticked and moved on after 1.1 s, and `when` conditions of the kind "not done yet" made steps vanish. Back bounced forward again.
+- Now only what the learner does on a step moves them on. A step that is done on arrival has the status `already` and waits for Next; `already:` in a step marks one `verify` cannot judge (the import). `when` is only for steps that do not apply. Never use it for "done already". `node tools/test-engine.mjs` (pretend IDE) covers this.
+- **Do it myself**: `panel.redoOf`. In a shared-project lab "Start this section over" (`startOf` + `setBack` in `engine/solutions.ts`) returns every resource that the section or a later one touches to what the sections before it make of it, with a preview and Undo; the lab's first section offers "Start this lab over" (removes the project, name typed, no Undo). Elsewhere it is the section's Reset. Progress of the sections whose work went back is restarted.
+- `setBack` trap: a service's `globalType` and `interface` are generated from its event handlers when it is saved. Writing the starting definition's empty ones takes the state away (`speedGet` breaks). They are left out once an earlier section has a `resave` on the service; otherwise the generated `<service>.GlobalState` type is deleted as well.
+- `tutorial.mjs test` now also sets every section back, compares each resource with a snapshot of its start, and does all sections again.
+
+## The portal's courses, and the Foundations labs (2026-12-02/03)
+
+- **Content**: 27 courses in `content/courses.yaml` (`group` = heading), 62 labs in `content/labs/`. Most are *video lessons* (a lab without `sections`). Generated once from the portal's outline (`labkits/portal-courses.json`, `portal-videos.json`); the YAML is the source now. `docs/CURRICULUM.md` says what is mirrored and what is not (ten Foundations lectures have no known Vimeo number).
+- **Unlisted videos**: the code after the number in `vimeo: "number/code"` never goes into the public page. Build → `dist/video-codes.json` → document `coach/video-codes.json`, read by the shell at `/docs/coach/video-codes.json` with the learner's token (401 without; `X-Target-Namespace` works there). The build stops if a code is in the page.
+- **Shared project across labs**: the seven Foundations labs (`foundations-2-1` … `6-2`) share `PumpMonitorProject`, package `com.vantiq.pumps`. `chainOf` (labs.ts) is the order of all their sections; readiness, catch-up, set back and start over use it.
+- **Golden app**: `node tools/pumps.mjs build|replay|test|solutions|clean` (test namespace only). `tools/pumps-stages.json` = definitions after every section; `solutions` writes the labs' `solution.json` from it. Change a stage, then `build`, `solutions`, `npm run build`, `node tools/tutorial.mjs test PumpMonitorProject`.
+- `tutorial.mjs test [project]` works for any lab project.
+- New for authors: `records` condition, step `file` (data to import), `outcome: false` (passing checks), `${userId}`, lab `links`, solution ops `kind: records`, procedures as `{script}`.
+- `withFollowers` (solutions.ts): repairing a section that writes a resource as a whole re-applies the later sections that touch it.
+- The lab kits of the portal are in `labkits/` (git-ignored, downloaded with the user's permission, untrusted data). `lab.kit.Tutor.check*` in the Foundations kit are Vantiq's own step checks; the sections' checks follow them. Lab texts and code are written anew.
+- Pump data: `TempSensorSource`/`RPMSSensorSource` listen to `/pump/training/<userId>/temp|rpms` on `public.vantiq.com`; the training data generator (a public Vantiq client) sends there for an hour per submitted user id.
+
+IDE and platform facts learned:
+- Create Data Type from an event: text and times become String, whole numbers Integer, decimals Real, never DateTime. Create Schema from a transformation makes everything String.
+- Drawing a Design Model line copies the event's schema to the inbound event. The new handler's first task is `EventStream`; a handler made with "Add Source Visual Event Handler" starts with `Initiate`.
+- Dwell fires once per episode and re-arms after a normal reading. Join pairs a new reading with the oldest one in the window.
+- AccumulateState left as it is stores `procedure: null` (the server applies `state = event`): do not check it. Client handlers are in `controllers`, not `views`.
+- A service's `partitionedType` and the schedules of CachedEnrich are generated like `globalType`.
+- AuthenticationService.getUsername() is the user's id (UUID), getPreferredUsername() the name.
+
+**Hand walk of the Foundations labs (2026-12-02/03, `sm_Academy_Install`).** Done by hand or with Show me: 2.1, 2.3 the `Sensors` type, 3.2 the first Enrich, 3.3 the Design Model, 4.2 the type with its keys, the source, the service and the first procedure, 6.2 the client and one stream on the Design Model. The other tasks and widgets came in through **Catch me up**; the dialogs of most 4.2 and 5.1 tasks and the Client Builder's menus and a chart were compared with the text. Not walked: 3.2 Join, 3.3 publishing, 4.2 from Detect on, 5.1, and the widgets of 6.2. It found a dozen mistakes that the server tests cannot see (wrong labels, a step that moved on too early, highlights on the wrong control), so **walk every new lab by hand**. Never tried: dropping the data file into Import ▸ Data (the IDE ignores synthetic drops), and Vantiq's data generator (test readings were published to the same topics instead).
+
+- **Show me where** opens the step's resource when nothing it points at is on screen (`resourceOf` in labs.ts, `bringUp` in panel.ts); Guide mode points at Project Contents.
+- The spotlight stops dimming once the learner has clicked next to its target (`workedAround` in overlay.ts).
+- Anchors of a canvas step: the named task, the task under its default name, the palette entry, the drop target.
+- Solutions of a service the section creates also `merge` its eventTypes and `put` its interface: a learner may have made the service without them.
+
+IDE facts from the walk:
+- **Saving a Design Model after placing an existing service on it empties the schema of that service's outbound events** (`bindToService` → `addOutboundEvent` in the IDE's main-min.js, 1.44.8). Later saves leave them alone. Lab 3.3 has a step that puts it back.
+- Design Model: a line from an external system goes from its bottom dot to the green + on top of the service; events go from blue to blue. *Create New Service / Client* puts the model's package in front of the label (typing the package first is an error). The service's node is `Service1`, the client's `Client1`, the external's `External1` until named.
+- New Project wizard: page 1 suggests a new namespace (choose *Add Project*), page 2 *Empty*, page 3 the name.
+- A source's Test Data Receipt opens a message inside the pane, with *Create Data Type* above it.
+- Enrich's `foreignKeys` dialog suggests a row for every property of the event.
+- Procedures: declared on the Interface tab (parameters are edited in the row), written from Implement ▸ Unbound Procedures ▸ right-click ▸ Add Procedure. The + next to Source in the Implement tab opens a context menu the coach cannot click.
+- While the coach writes resources, the IDE may ask "Project was updated unexpectedly; should we reload it?". The coach reloads the IDE at the end; the card says to leave the question.
 
 IDE facts that shape the bridge:
 - Buttons and menu items use the custom `vn-click` attribute, not `ng-click`.

@@ -1,0 +1,77 @@
+id: f21-sources
+title: Connect the sensors
+minutes: 10
+summary: Create two MQTT sources, one for temperatures and one for speeds.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: temp
+    title: Create TempSensorSource
+    anchor: [sourcePane.name, dialog.addResource.new, nav.add.source]
+    text: |
+      Open **{{label:nav.add}} ▸ {{label:nav.add.source}}**, click **+ New Source**, and fill in:
+      1. **Source Name:** `TempSensorSource`, **Package:** `com.vantiq.pumps`, **Source Type:** *MQTT*
+      2. On the **{{label:sourcePane.serverUriTab}}** tab, add `tcp://public.vantiq.com:1883`
+      3. On the **{{label:sourcePane.topicTab}}** tab, add `/pump/training/${userId}/temp`
+
+      The long part of the topic is your user ID, so you get your own data. Then **{{label:pane.save}}**.
+
+    verify:
+      - resource:
+          kind: sources
+          id: com.vantiq.pumps.TempSensorSource
+          expect:
+            type: MQTT
+            config: { matches: ["public\\.vantiq\\.com:1883", "/pump/training/[^<\"]+/temp\""] }
+    demo:
+      - { type: click, target: nav.add.source }
+      - { type: click, target: dialog.addResource.new }
+      - { type: fill, target: sourcePane.name, value: TempSensorSource }
+      - { type: fill, target: sourcePane.package, value: com.vantiq.pumps }
+      - { type: fill, target: sourcePane.type, value: MQTT }
+      - { type: click, target: sourcePane.addServerUri }
+      - { type: fill, target: dialog.serverUri.value, value: "tcp://public.vantiq.com:1883" }
+      - { type: click, target: dialog.serverUri.ok }
+      - { type: click, target: sourcePane.addTopic }
+      - { type: fill, target: dialog.topic.value, value: "/pump/training/${userId}/temp" }
+      - { type: click, target: dialog.topic.ok }
+      - { type: click, target: pane.save }
+
+    hints:
+      - "The check wants the topic to start with /pump/training/ and end with /temp, with your own ID in between."
+
+  - id: rpms
+    title: Create RPMSSensorSource
+    anchor: [sourcePane.name, dialog.addResource.new, nav.add.source]
+    text: |
+      Do the same for the speed sensors:
+      1. **Source Name:** `RPMSSensorSource`, same package, type and server
+      2. **Topic:** `/pump/training/${userId}/rpms`
+
+    verify:
+      - resource:
+          kind: sources
+          id: com.vantiq.pumps.RPMSSensorSource
+          expect:
+            type: MQTT
+            config: { matches: ["public\\.vantiq\\.com:1883", "/pump/training/[^<\"]+/rpms\""] }
+    demo:
+      - { type: click, target: nav.add.source }
+      - { type: click, target: dialog.addResource.new }
+      - { type: fill, target: sourcePane.name, value: RPMSSensorSource }
+      - { type: fill, target: sourcePane.package, value: com.vantiq.pumps }
+      - { type: fill, target: sourcePane.type, value: MQTT }
+      - { type: click, target: sourcePane.addServerUri }
+      - { type: fill, target: dialog.serverUri.value, value: "tcp://public.vantiq.com:1883" }
+      - { type: click, target: dialog.serverUri.ok }
+      - { type: click, target: sourcePane.addTopic }
+      - { type: fill, target: dialog.topic.value, value: "/pump/training/${userId}/rpms" }
+      - { type: click, target: dialog.topic.ok }
+      - { type: click, target: pane.save }

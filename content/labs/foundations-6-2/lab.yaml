@@ -1,0 +1,16 @@
+title: "Lab: The operator dashboard"
+summary: Build the client that shows the fleet in a table and charts, and opens a page with gauges for one pump.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+videos:
+  - vimeo: 1234491711
+    title: "Client Builder widgets"
+    seconds: 226
+    uri: vantiq://kr/client/context/E_EDAFound_142_DCL1_L6_6.2_ClientWidgets.txt
+    text: |
+      Look out for how a widget gets its data from a **data stream**.
+sections:
+  - f62-client
+  - f62-start
+  - f62-details
+  - f62-connect

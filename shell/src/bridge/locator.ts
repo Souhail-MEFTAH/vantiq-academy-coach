@@ -19,6 +19,9 @@ export function isVisible(el: Element | null): boolean {
   if (!el) return false;
   const r = el.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
+  // Panes behind other tabs stay rendered, parked far to the left of the window.
+  const pane = el.closest('[id^="DashboardPane"]');
+  if (pane && pane.getBoundingClientRect().right <= 0) return false;
   const style = el.ownerDocument.defaultView?.getComputedStyle(el);
   return !style || (style.visibility !== 'hidden' && style.display !== 'none');
 }
@@ -66,6 +69,15 @@ export class Locator {
     const d = this.frame.doc;
     if (!d) return [];
     return [...d.querySelectorAll('.modal')].filter((m) => isVisible(m));
+  }
+
+  /** Is a dialog or a right-click menu open that this element is not part of? */
+  covered(el: Element): boolean {
+    const d = el.ownerDocument;
+    const menu = [...d.querySelectorAll('.context-menu-list')].filter((m) => isVisible(m));
+    if (menu.length) return !menu.some((m) => m.contains(el));
+    const modals = this.openModals();
+    return modals.length > 0 && !modals.some((m) => m.contains(el));
   }
 
   modalByTemplate(template: string): Element | null {
@@ -125,11 +137,14 @@ export class Locator {
     const { base, arg } = this.split(id);
     const a = this.map[base];
     if (!a) return null;
+    // The first one on screen: some toolbars show buttons on a wide pane and a menu on a narrow one, and keep both in the page.
+    let first: Element | null = null;
     for (const s of a.find) {
       const el = this.byStrategy(s, arg);
-      if (el) return el;
+      if (el && isVisible(el)) return el;
+      first = first || el;
     }
-    return null;
+    return first;
   }
 
   visible(id: string): boolean {

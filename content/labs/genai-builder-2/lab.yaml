@@ -1,0 +1,15 @@
+title: "RAG Management"
+videos:
+  - vimeo: "1226084149/207b25e728"
+    title: "Document Management Components"
+    seconds: 379
+    uri: "vantiq://kr/ai/context/141_GAB_L2_2.1_DocMgmt.txt"
+  - vimeo: "1228592854/11822de6e7"
+    title: "Document Retrieval Components"
+    seconds: 203
+    uri: "vantiq://kr/ai/context/141_GAB_L2_2.2_DocRetriev.txt"
+  - vimeo: "1233216120/21e6fc4d20"
+    title: "Lab 2.2: Using the GenAI Builder"
+    seconds: 26
+links:
+  - { title: "Lab 2.2: Using the GenAI Builder", url: "https://community.vantiq.com/courses/advanced-genai-applications/" }

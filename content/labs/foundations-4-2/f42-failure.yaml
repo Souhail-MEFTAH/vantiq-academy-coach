@@ -1,0 +1,43 @@
+id: f42-failure
+title: Publish the failures
+minutes: 10
+summary: A schema from the transformation, an outbound event, and the task that publishes it.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: type
+    title: Create the PumpFailure schema
+    anchor: "veh.task:Transform"
+    text: |
+      Open the configuration of **Transform**. At the top of the visual list, click **Create Schema**: name it `PumpFailure`, package `com.vantiq.pumps`, role *schema*. **Create Schema** makes every property a *String*. Open the new type, set `Time` to *DateTime*, `RPMS` and `Temp` to *Integer* and both locations to *GeoJSON*, and save it.
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.PumpFailure, expect: { role: schema, properties.PumpId: "*", properties.Address: "*", properties.Time.type: DateTime } }
+
+  - id: outbound
+    title: Declare the outbound event
+    anchor: svc.iface.outbound
+    text: |
+      On the **{{label:svc.tab.interface}}** tab of **AnalyzeService**, add an outbound event `PumpFailure` with the schema `com.vantiq.pumps.PumpFailure`, and save.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpFailure.direction: OUTBOUND } }
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
+      - { type: click, target: svc.tab.interface }
+
+  - id: publish
+    title: Publish and save
+    anchor: ["veh.task:PublishFailure", "veh.task:PublishToService", "veh.palette:PublishToService", "veh.task:Transform", pane.save]
+    text: |
+      Drag **PublishToService** onto **Transform**, name it `PublishFailure`, set the service to `com.vantiq.pumps.AnalyzeService` and the event type to `PumpFailure`. Save the service with **{{label:pane.save}}**.
+
+      The service now tells the world about every failing pump, with its place in the building and its address.
+    verify:
+      - saved: services/com.vantiq.pumps.AnalyzeService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.Transform.configuration.childStreams: { contains: PublishFailure }, assembly.PublishFailure.configuration.eventTypeName: PumpFailure } }

@@ -1,0 +1,26 @@
+title: "VAIL Procedures, Tools & Skills"
+videos:
+  - vimeo: "1226085069/3e62d77586"
+    title: "Procedures, Tools & Skills"
+    seconds: 168
+    uri: "vantiq://kr/vail/context/144_PROC_L1_1.1_ToolsSkills.txt"
+  - vimeo: "1226085078/b495bed45f"
+    title: "Procedure Declarations"
+    seconds: 294
+    uri: "vantiq://kr/vail/context/144_PROC_L1_1.2_Declarations.txt"
+  - vimeo: "1226085115/dac402b278"
+    title: "The WITH Clause & Dynamic Procedure Calls"
+    seconds: 289
+    uri: "vantiq://kr/vail/context/144_PROC_L1_1.3_WITHDYN.txt"
+  - vimeo: "1226085135/505b1cb089"
+    title: "Stateful Service Procedures"
+    seconds: 447
+    uri: "vantiq://kr/service/context/144_PROC_L1_1.4_ServProcState.txt"
+  - vimeo: "1226085134/241213a309"
+    title: "Remote Processing"
+    seconds: 382
+    uri: "vantiq://kr/vail/context/144_PROC_L1_1.5_RemoteExec.txt"
+  - vimeo: "1226085133/4db16e7647"
+    title: "Tracing & Autopsies"
+    seconds: 187
+    uri: "vantiq://kr/vail/context/144_PROC_L1_1.6_TraceAutopsy.txt"

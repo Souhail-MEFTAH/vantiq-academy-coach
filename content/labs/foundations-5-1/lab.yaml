@@ -1,0 +1,8 @@
+title: "Lab: Statistics and service state"
+summary: Keep rolling statistics for every pump in the service's memory and publish them for the dashboard.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+sections:
+  - f51-statistics
+  - f51-state
+  - f51-fleet

@@ -1,0 +1,61 @@
+id: f23-simulate
+title: Simulate the sensors
+minutes: 12
+summary: Capture half a minute of live events, make a generator from them, and run it with the sources switched off.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: data
+    title: Start the training data
+    text: |
+      Vantiq's training data generator plays the part of ten sensors on five pumps. Open the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) in a new tab, paste your user ID and submit it:
+
+      `${userId}`
+
+      It sends for **one hour**. Submit the ID again whenever the events stop.
+
+  - id: capture
+    title: Capture live events
+    anchor: nav.test
+    text: |
+      Open **{{label:nav.test}} ▸ Captures** and choose **Targeted Capture**. Pick the **Sources** resource, add both of your sources, and start the capture. Give it at least 30 seconds, then refresh the list and click the capture to see what it holds.
+
+  - id: generator
+    title: Make a generator from it
+    text: |
+      In the capture, choose **Create ▸ Generator from Capture** and create the generator. It can now replay those events at any time: the same data, as often as you like.
+
+  - id: off
+    outcome: false # for a moment only: the next steps undo it
+    title: Switch the sources off
+    anchor: nav.bar
+    text: |
+      Click the **Active Resource Control Center** icon next to the magnifying glass in the top bar and switch both MQTT sources off. The badges in **SenseService** stop counting.
+
+      Sources that feed nothing still cost load, so switching them off is a good habit too.
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH }
+    verify:
+      - resource: { kind: sources, id: com.vantiq.pumps.TempSensorSource, expect: { active: false } }
+      - resource: { kind: sources, id: com.vantiq.pumps.RPMSSensorSource, expect: { active: false } }
+
+  - id: run
+    title: Run the generator
+    text: |
+      Find the generator in **{{label:dock.projectContents}}** and run it from its context menu (right-click). The badges in the event handler count again, with no sensor anywhere.
+
+  - id: back-on
+    outcome: false
+    title: Switch the sources on again
+    text: |
+      Switch both sources back on in the **Active Resource Control Center**: the next labs need them.
+    verify:
+      - not: { resource: { kind: sources, id: com.vantiq.pumps.TempSensorSource, expect: { active: false } } }
+      - not: { resource: { kind: sources, id: com.vantiq.pumps.RPMSSensorSource, expect: { active: false } } }

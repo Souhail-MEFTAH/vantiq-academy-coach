@@ -25,8 +25,12 @@ consent, "Can you fix it for me?", the diff, Apply → closing slate.
 - `reset.mjs`: puts the namespace back in the starting state (deletes `my.partner.DogSchema`, restores the broken
   `my.partner.averageOf`); `--page` also uploads `dist/coach.html` there; `--clean` deletes both demo resources.
   Token: `VANTIQ_INSTALL_TOKEN`.
-- `record.py`: ffmpeg `gdigrab` capture of a 1920x1080 screen region (OS pointer hidden) until a stop file appears
-  or `--max` seconds pass. Writes `<out>.json` with the start time.
+- `record.py`: ffmpeg `gfxcapture` (Windows Graphics Capture) of a 1920x1080 region of the demo window only, until a stop
+  file appears or `--max` seconds pass. Writes `<out>.json` with the start time. Not `gdigrab` (torn, half-white frames,
+  one frame in ten missing) and not `ddagrab` (lost access after 1-50 s here, each time with an NVIDIA driver error).
+  It follows the window, not the tab: trim or delete what was recorded after the demo.
+- `flicker.py`: checks a video for flashes and blinks; exit code 1 when it finds any. Stills cannot show flicker, so run
+  it on every cut before handing it over.
 - `edit.py`: syncs the recording to the page clock on the intro slate, speeds up each `ff-start`/`ff-end` wait to
   about 5 s, fades in, and writes the 1080p and 720p MP4s. Warns if the caption strip leaves the frame.
 
@@ -35,14 +39,18 @@ consent, "Can you fix it for me?", the diff, Apply → closing slate.
 1. Open the coach page in Chrome on the monitor you will record and let the IDE finish loading in
    `sm_Academy_Install` with `EngineMonitorProject` open.
 2. `node deck/video/live/reset.mjs`, close any `Type:`/`Procedure:` panes, show the Design Model pane.
-3. Paste `driver.js`, run `await __demo.prep()`. The page is laid out at 1745x982 CSS px, which is 1920x1080 at
+3. Load `driver.js` (paste it, or add a file input to the page, upload the file into it and `eval` its text from the
+   extension's JavaScript tool), run `await __demo.prep()`. The page is laid out at 1745x982 CSS px, which is 1920x1080 at
    the browser's 110% zoom here. A dry run of the model scenes: `__demo.run(['ask', 'copilot'])`, then reset again.
-4. Calibrate: put 20 px magenta squares at the page's top-left and bottom-right, grab one desktop frame with
-   ffmpeg and find them (the region here was x 1920, y 121 on the virtual desktop). Remove them.
-5. Schedule the run (`setTimeout(() => __demo.run(), 45000)`), start `record.py --max 270` in the background, and
+4. Calibrate: put 20 px magenta squares at the page's top-left and bottom-right, grab one frame of
+   the monitor with ffmpeg and find them (here `--x 0 --y 121`, relative to the window).
+   Remove them. The window must be maximized on the ultrawide; the laptop screen is too short.
+5. Schedule the run (`setTimeout(() => __demo.run(), 45000)`), start `record.py --x 0 --y 121 --max 250` in the background, and
    do not touch the tab until it stops. Every Claude in Chrome call shows Chrome's "started debugging this browser"
    bar, which pushes the page down about 60 px and stays about 25 s, plus a "Claude is working here" pill.
-6. Read `__demo.marks` into a JSON file and run `edit.py raw.mkv marks.json ../Vantiq-Academy-Coach-live-demo.mp4`.
-7. `node deck/video/live/reset.mjs --clean` afterwards.
+6. Keep the tab open until its marks are read (if it is gone, rebuild them: the slates are navy and the "Sped up" badge
+   is on screen exactly during each wait). Read `__demo.marks` into a JSON file and run `edit.py raw.mkv marks.json ../Vantiq-Academy-Coach-live-demo.mp4`.
+7. `python flicker.py ../Vantiq-Academy-Coach-live-demo.mp4`, then watch it once.
+8. `node deck/video/live/reset.mjs --clean` afterwards.
 
 A run takes about 2.5 minutes, about 25 s of it waiting for the model; the cut is about 2:20.

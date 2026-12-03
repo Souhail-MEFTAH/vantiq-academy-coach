@@ -40,8 +40,8 @@ export function proposalProblem(a: UiAction, scope: readonly string[]): string |
   if (!OPS.includes(a.op as any)) return `unknown operation ${a.op}`;
   if (!WRITE_KINDS.includes(a.resource as any)) return `resource kind ${a.resource} cannot be changed by the coach`;
   if (!validId(id)) return 'proposal has no valid id';
-  if (id.startsWith(KIT_PREFIX)) return "the Academy's own resources cannot be changed";
-  if (!inScope(id, scope)) return `${id} is outside what this lesson may change`;
+  if (id.startsWith(KIT_PREFIX)) return "the coach's own resources cannot be changed";
+  if (!inScope(id, scope)) return `${id} is outside what this section may change`;
   if (a.op === 'delete') return null;
   if (!isObj) return 'proposal has no definition';
   if (JSON.stringify(def).toLowerCase().includes('@secrets(')) return 'definition references a secret';

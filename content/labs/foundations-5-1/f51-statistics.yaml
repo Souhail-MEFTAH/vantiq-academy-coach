@@ -1,0 +1,93 @@
+id: f51-statistics
+title: Calculate the statistics
+minutes: 15
+summary: Analyze speed and temperature per pump, and lift the numbers you need to the top of the event.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: data
+    title: Start the training data
+    text: |
+      Vantiq's training data generator plays the part of ten sensors on five pumps. Open the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) in a new tab, paste your user ID and submit it:
+
+      `${userId}`
+
+      It sends for **one hour**. Submit the ID again whenever the events stop.
+
+  - id: analytics
+    title: Analyze the readings
+    anchor: ["veh.task:AnalyzeReadings", "veh.task:Analytics", "veh.palette:Analytics", "veh.task:SplitByPump"]
+    text: |
+      In the **PumpEvent** handler of **AnalyzeService**, drag **Analytics** (from **Math**) onto **SplitByPump** and name it `AnalyzeReadings`:
+      - **inboundProperties:** `RPMS` and `Temp`
+      - **reservoirType:** *Sliding Time Window*, **windowLength:** 1 hour
+      - **operations:** everything from *Count* to *StandardDeviation*
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.SplitByPump.configuration.childStreams: { contains: AnalyzeReadings }, tasks.AnalyzeReadings: "*", tasks.AnalyzeReadings.configuration.inboundProperties: { matches: ["RPMS", "Temp"] } } }
+
+  - id: collect
+    title: Fetch them from the state
+    anchor: ["veh.task:CollectPumpInfo", "veh.task:Transformation", "veh.palette:Transformation", "veh.task:AnalyzeReadings"]
+    text: |
+      Drag a **Transformation** onto **AnalyzeReadings** (downstream event: *event*), name it `CollectPumpInfo`, and add one property:
+      - `Statistics`: `com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent(event.PumpId)`
+
+      **Analytics** keeps its numbers in the state of the service. The service generates a procedure to read them; that is what you call here.
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.AnalyzeReadings.configuration.childStreams: { contains: CollectPumpInfo }, tasks.CollectPumpInfo.configuration.transformation: { matches: "AnalyzeReadingsStateGet_PumpEvent" } } }
+    hints:
+      - "The generated procedure is listed with the public procedures of the service when you switch on Generated."
+
+  - id: level
+    title: Put the numbers on one level
+    anchor: ["veh.task:LevelProperties", "veh.task:Transformation", "veh.palette:Transformation", "veh.task:CollectPumpInfo"]
+    text: |
+      Drag another **Transformation** onto **CollectPumpInfo** and name it `LevelProperties`. Keep the other properties, and replace `Statistics` by:
+      - `RPMSMean`: `event.Statistics.RPMS.mean`
+      - `RPMSStdDeviation`: `event.Statistics.RPMS.stdDev`
+      - `TempMean`: `event.Statistics.Temp.mean`
+      - `TempStdDeviation`: `event.Statistics.Temp.stdDev`
+
+      Save the service.
+    verify:
+      - saved: services/com.vantiq.pumps.AnalyzeService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.CollectPumpInfo.configuration.childStreams: { contains: LevelProperties }, assembly.LevelProperties.configuration.transformation: { matches: ["RPMSMean", "RPMSStdDeviation", "TempMean", "TempStdDeviation"] } } }
+
+  - id: type
+    title: Create the PumpStats schema
+    anchor: [dialog.typeFromEvent.save, dialog.taskEvent.createType, "veh.unselected:LevelProperties", veh.taskEvent, veh.taskEvents]
+    text: |
+      From a live event of **LevelProperties**, create the schema type `PumpStats` in package `com.vantiq.pumps`. **Check every property before you save:** `PumpId` is a *String*, `Time` a *DateTime*, and the six numbers are *Real*.
+
+      The IDE takes the time for text, and a mean that happens to be whole for an *Integer*. Nothing complains now, but the charts of the dashboard later refuse such an axis.
+    verify:
+      - resource:
+          kind: types
+          id: com.vantiq.pumps.PumpStats
+          expect:
+            role: schema
+            properties.Time.type: DateTime
+            properties.RPMS.type: { matches: "^(Real|Integer|Decimal)$" }
+            properties.Temp.type: { matches: "^(Real|Integer|Decimal)$" }
+            properties.RPMSMean.type: { matches: "^(Real|Decimal)$" }
+            properties.RPMSStdDeviation.type: { matches: "^(Real|Decimal)$" }
+            properties.TempMean.type: { matches: "^(Real|Decimal)$" }
+            properties.TempStdDeviation.type: { matches: "^(Real|Decimal)$" }
+
+  - id: outbound
+    title: Declare the outbound event
+    anchor: svc.iface.outbound
+    text: |
+      On the **{{label:svc.tab.interface}}** tab of **AnalyzeService**, add an outbound event `PumpStats` with the schema `com.vantiq.pumps.PumpStats`, and save.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpStats.direction: OUTBOUND, eventTypes.PumpStats.eventSchema: com.vantiq.pumps.PumpStats } }
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
+      - { type: click, target: svc.tab.interface }

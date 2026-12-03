@@ -126,9 +126,9 @@ for (act in list) {
         } else if (!idOk) {
             why = "proposal has no valid id"
         } else if (id.startsWith("com.vantiq.academy.")) {
-            why = "the Academy's own resources cannot be changed"
+            why = "the coach's own resources cannot be changed"
         } else if (!inScope) {
-            why = id + " is outside what this lesson may change"
+            why = id + " is outside what this section may change"
         } else if (defWhy != null) {
             why = defWhy
         } else if (proposals >= 2) {

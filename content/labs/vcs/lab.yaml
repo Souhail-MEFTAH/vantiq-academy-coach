@@ -1,0 +1,8 @@
+title: "Version Control System"
+videos:
+  - vimeo: "1231159427/8d6685c203"
+    title: "The Vantiq VCS"
+    seconds: 522
+    uri: "vantiq://kr/gettingstarted/context/134_VCS_L1_1.1_VCS_Long.txt"
+links:
+  - { title: "Lab 1.1: Using Vantiq's VCS", url: "https://community.vantiq.com/courses/vantiq-version-control-system/" }

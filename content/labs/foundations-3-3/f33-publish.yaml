@@ -1,0 +1,72 @@
+id: f33-publish
+title: Publish the pump events
+minutes: 12
+summary: A schema type for the result, an outbound event that uses it, and a task that publishes.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: data
+    title: Start the training data
+    text: |
+      Vantiq's training data generator plays the part of ten sensors on five pumps. Open the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) in a new tab, paste your user ID and submit it:
+
+      `${userId}`
+
+      It sends for **one hour**. Submit the ID again whenever the events stop.
+
+  - id: type
+    title: Create PumpEvent from a live event
+    anchor: [dialog.typeFromEvent.save, dialog.taskEvent.createType, "veh.unselected:TransformEvents", veh.taskEvent, veh.taskEvents]
+    text: |
+      In **IngestSensorEventsVEH**, click **TransformEvents**, open **{{label:veh.taskEvents}}**, click an event, then **{{label:dialog.taskEvent.createType}}**. Name it `PumpEvent`, package `com.vantiq.pumps`, role *schema*, and save.
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.PumpEvent, expect: { role: schema, properties.PumpId: "*", properties.Temp: "*", properties.RPMS: "*" } }
+
+  - id: time
+    title: Make Time a DateTime
+    anchor: [dialog.property.type, typePane.editProperty]
+    text: |
+      The IDE guesses the property types from one event: whole numbers become *Integer*, decimals *Real*, and the time is taken for text. Open **PumpEvent**, **{{label:typePane.propertiesTab}}** tab, edit `Time` with the pencil, set its type to *DateTime*, and save the type.
+    demo:
+      - { type: openResource, resource: types, id: com.vantiq.pumps.PumpEvent }
+    verify:
+      - resource: { kind: types, id: com.vantiq.pumps.PumpEvent, expect: { properties.Time.type: DateTime } }
+
+  - id: outbound
+    title: Declare the outbound event
+    anchor: svc.iface.outbound
+    text: |
+      In **SenseService**, on the **{{label:svc.tab.interface}}** tab, click the **+** next to **{{label:svc.iface.outbound}}**. Name it `PumpEvent` and choose the schema `com.vantiq.pumps.PumpEvent`.
+
+      Look at the delivery choices. *At least once* keeps every event until the receiver has confirmed it: right for an alarm, expensive for readings that are replaced a moment later. Leave it on **At most once** and save.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.SenseService, expect: { eventTypes.PumpEvent.direction: OUTBOUND, eventTypes.PumpEvent.eventSchema: com.vantiq.pumps.PumpEvent } }
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.SenseService }
+      - { type: click, target: svc.tab.interface }
+
+  - id: publish
+    title: Publish to it
+    anchor: ["veh.task:PublishPumpEvent", "veh.task:PublishToService", "veh.palette:PublishToService", "veh.task:TransformEvents"]
+    text: |
+      Back on the **{{label:svc.tab.implement}}** tab, drag **PublishToService** (from **Actions**) onto **TransformEvents**. Name it `PublishPumpEvent`, set the service to `com.vantiq.pumps.SenseService` and the event type to `PumpEvent`.
+    verify:
+      - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.TransformEvents.configuration.childStreams: { contains: PublishPumpEvent }, tasks.PublishPumpEvent.pattern: PublishToService, tasks.PublishPumpEvent.configuration.eventTypeName: PumpEvent } }
+
+  - id: save
+    title: Save the service
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**. The badge on **PublishPumpEvent** counts the events that now leave the service.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.SenseService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { assembly.PublishPumpEvent.configuration.eventTypeName: PumpEvent } }

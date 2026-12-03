@@ -1,0 +1,10 @@
+title: "Administration Tasks"
+videos:
+  - vimeo: "1235617308/fd923a7920"
+    title: "Organization Administration"
+    seconds: 303
+    uri: "vantiq://kr/administration/context/140_OrgAdmin_L1_1.1_OrgAdmin.txt"
+  - vimeo: "1235617216/e83786970d"
+    title: "Namespace Administration"
+    seconds: 162
+    uri: "vantiq://kr/administration/context/140_OrgAdmin_L1_1.2_NSAdmin.txt"

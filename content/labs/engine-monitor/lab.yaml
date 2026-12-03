@@ -1,0 +1,29 @@
+title: Build a real-time engine monitor
+summary: Build a complete Vantiq application. Sensors stream live readings, services detect an overheating engine, and a dashboard shows it as it happens.
+# Shared by every learner in the namespace. "Reset all labs" can remove it (off by default): this project and
+# everything named <package>.*, nothing else. The first section imports it again.
+project: { name: EngineMonitorProject, package: com.vantiq.engines }
+videos:
+  - vimeo: 1234475151
+    title: The parts of a Vantiq application
+    seconds: 346
+    uri: vantiq://kr/gettingstarted/context/E_EDAFound_144_DCL1_L1_1.3_AppArch.txt
+    text: |
+      The video builds a small pump monitor. You'll build the same kind of application for an engine. Look out for:
+      - the five parts: **outside entities**, **schema**, **services**, **clients** and **data**;
+      - how a line drawn in the **Design Model** becomes an event or a data stream;
+      - the event handler that takes sensor readings in, and the widget that shows them.
+
+      You don't need to remember the clicks: the lab takes you through each one.
+sections:
+  - t1-1-import-project
+  - t1-2-design-model
+  - t1-3-sources
+  - t1-4-rename-events
+  - t1-5-clean-model
+  - t1-6a-speed-handler
+  - t1-6b-temperature-handler
+  - t1-6c-ingest-handlers
+  - t1-7-schema-types
+  - t1-8-dashboard
+  - t1-9-next

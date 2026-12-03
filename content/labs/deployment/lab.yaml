@@ -1,0 +1,23 @@
+title: "Distributed Deployment"
+videos:
+  - vimeo: "1228591995/23d3afa238"
+    title: "Terminology & Concepts"
+    seconds: 173
+    uri: "vantiq://kr/deployment/context/136_Deploy_L1_1.1_Terms.txt"
+  - vimeo: "1228591994/de2c36650b"
+    title: "Nodes"
+    seconds: 261
+    uri: "vantiq://kr/deployment/context/136_Deploy_L1_1.2_Nodes.txt"
+  - vimeo: "1228591997/bf2b74d8db"
+    title: "Deployment Steps"
+    seconds: 296
+    uri: "vantiq://kr/deployment/context/136_Deploy_L1_1.3_Steps.txt"
+  - vimeo: "1228591996/eaee26b7f0"
+    title: "Deployment"
+    seconds: 103
+    uri: "vantiq://kr/deployment/context/136_Deploy_L1_1.4_Deploy.txt"
+  - vimeo: "1229013598/5ed4771d64"
+    title: "Deployment Lab"
+    seconds: 51
+links:
+  - { title: "1.4.1 Deployment Lab", url: "https://community.vantiq.com/courses/distributed-deployment/" }

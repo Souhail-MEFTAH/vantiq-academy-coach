@@ -1,0 +1,20 @@
+title: "VAIL DML"
+videos:
+  - vimeo: "1242697642"
+    title: "Vantiq & Persistent Data"
+    seconds: 237
+    uri: "vantiq://kr/vail/context/145_DML_L1_1.1_V&PD.txt"
+  - vimeo: "1242697558"
+    title: "The VAIL SELECT Query"
+    seconds: 350
+    uri: "vantiq://kr/vail/context/145_DML_L1_1.2_Select.txt"
+  - vimeo: "1242697559"
+    title: "Database Writes in VAIL"
+    seconds: 284
+    uri: "vantiq://kr/vail/context/145_DML_L1_1.3_DBWrites.txt"
+  - vimeo: "1242697554"
+    title: "CREATE, ALTER & DROP"
+    seconds: 183
+    uri: "vantiq://kr/vail/context/145_DML_L1_1.4_CAD.txt"
+links:
+  - { title: "1.5: VAIL DML Lab", url: "https://community.vantiq.com/courses/vail-dml/" }

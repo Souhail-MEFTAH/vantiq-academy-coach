@@ -1,0 +1,10 @@
+title: "Quotas & Credits"
+videos:
+  - vimeo: "1230724928/e6b802a8f8"
+    title: "Limit & Execution Quotas"
+    seconds: 320
+    uri: "vantiq://kr/administration/context/140_SysAdmin_L2_2.1_ExecutionQuotas.txt"
+  - vimeo: "1230725078/b448359fa5"
+    title: "Limit & Frequency Quotas"
+    seconds: 231
+    uri: "vantiq://kr/administration/context/140_SysAdmin_L2_2.2_RestofQuotas.txt"

@@ -1,0 +1,56 @@
+id: f42-address
+title: Add the details and the address
+minutes: 12
+summary: Enrich the failing pumps from PumpDetails, call your procedure, and tidy up the event.
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
+  com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
+  world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
+  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: details
+    title: Add the pump's details
+    anchor: ["veh.task:AddDetails", "veh.task:CachedEnrich", "veh.palette:CachedEnrich", "veh.task:PumpStatusCheck"]
+    text: |
+      From **Modifiers**, drag a **CachedEnrich** onto **PumpStatusCheck** (downstream event: *event*). Name it `AddDetails`:
+      - **associatedType:** `com.vantiq.pumps.PumpDetails`
+      - **foreignKeys:** keep only the row `PumpId` with `event.PumpId`
+      - **refreshInterval:** 1 hour
+
+      The details hardly ever change, so reading them from memory is enough.
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.PumpStatusCheck.configuration.childStreams: { contains: AddDetails }, tasks.AddDetails.pattern: CachedEnrich, tasks.AddDetails.configuration.associatedType: com.vantiq.pumps.PumpDetails, tasks.AddDetails.configuration.foreignKeys: { matches: "PumpId" } } }
+
+  - id: address
+    title: Look up the address
+    anchor: ["veh.task:AddressLookup", "veh.task:Procedure", "veh.palette:Procedure", "veh.task:AddDetails"]
+    text: |
+      From **Actions**, drag a **Procedure** onto **AddDetails**. Name it `AddressLookup`, choose `com.vantiq.pumps.GeoService.lookupAddress`, and set the return behavior to **Use Return Value as Outbound event**.
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.AddDetails.configuration.childStreams: { contains: AddressLookup }, tasks.AddressLookup.pattern: Procedure, tasks.AddressLookup.configuration.procedure: { matches: "lookupAddress" } } }
+
+  - id: transform
+    title: Tidy up the event
+    anchor: ["veh.task:Transform", "veh.task:Transformation", "veh.palette:Transformation", "veh.task:AddressLookup"]
+    text: |
+      From **Modifiers**, drag a **Transformation** onto **AddressLookup** (downstream event: *event*) and name it `Transform`. In the *Visual Transformation*, remove the `PumpDetails` row and have these seven:
+      - `IndoorLocation`: `event.PumpDetails.IndoorLocation`
+      - `OutdoorLocation`: `event.PumpDetails.OutdoorLocation`
+      - `PumpId`, `RPMS`, `Temp`, `Time`, `Address`: the property of the same name, e.g. `event.PumpId`
+    verify:
+      - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.AddressLookup.configuration.childStreams: { contains: Transform }, tasks.Transform.pattern: Transformation, tasks.Transform.configuration.transformation: { matches: ["IndoorLocation", "OutdoorLocation", "PumpId", "Address"] } } }
+
+  - id: save
+    title: Save the service
+    anchor: pane.save
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    demo:
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - saved: services/com.vantiq.pumps.AnalyzeService
+      - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.AddDetails.configuration.associatedType: com.vantiq.pumps.PumpDetails, assembly.AddressLookup.configuration.childStreams: { contains: Transform }, assembly.Transform.configuration.transformation: { matches: "Address" } } }

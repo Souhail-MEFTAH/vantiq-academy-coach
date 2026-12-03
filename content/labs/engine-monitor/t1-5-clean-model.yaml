@@ -1,0 +1,65 @@
+id: t1-5-clean-model
+title: Remove what you don't need
+minutes: 3
+summary: Delete the two unused External System nodes so the Design Model documents the real system.
+sources:
+  - vantiq://kr/gettingstarted/context/tutorial.md
+requires:
+  developer: true
+# The co-pilot may change the tutorial project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
+steps:
+  - id: open-model
+    title: Open the Design Model
+    anchor: dock.projectContents
+    text: |
+      Open **com.vantiq.engines.EngineMonitor** under *Design Model* in **{{label:dock.projectContents}}**.
+    verify:
+      - active: designmodels/com.vantiq.engines.EngineMonitor
+      - anchorVisible: "dm.service:EngineMonitor"
+    demo:
+      - { type: openResource, resource: designmodels, id: com.vantiq.engines.EngineMonitor }
+
+  - id: delete-warehouse
+    title: Delete DataWarehouse
+    anchor: "dm.external:DataWarehouse"
+    text: |
+      Click **DataWarehouse** to select it, then click **{{label:dm.delete}}** in the Design Model toolbar (or press the Delete key). On a narrow screen it is inside the toolbar's **{{label:dm.editMenu}}** menu.
+    verify:
+      - anchorVisible: "dm.service:EngineMonitorSensors"
+      - not:
+          anchorVisible: "dm.external:DataWarehouse"
+    demo:
+      - { type: click, target: "dm.external:DataWarehouse" }
+      - { type: click, target: dm.delete }
+
+  - id: delete-outside
+    title: Delete OutsideWorld
+    anchor: "dm.external:OutsideWorld"
+    text: |
+      Do the same for **OutsideWorld**.
+    verify:
+      - anchorVisible: "dm.service:EngineMonitorSensors"
+      - not:
+          anchorVisible: "dm.external:OutsideWorld"
+    demo:
+      - { type: click, target: "dm.external:OutsideWorld" }
+      - { type: click, target: dm.delete }
+
+  - id: save
+    title: Save the Design Model
+    text: |
+      Save the Design Model with **Save Changes** in its title bar. The check reads the saved model from the server.
+    anchor: pane.save
+    demo:
+      - { type: openResource, resource: designmodels, id: com.vantiq.engines.EngineMonitor }
+      - { type: click, target: pane.save, optional: true }
+    verify:
+      - resource:
+          kind: designmodels
+          id: com.vantiq.engines.EngineMonitor
+          expect:
+            "contents.objects[label=DataWarehouse]": "!"
+            "contents.objects[label=OutsideWorld]": "!"
+            "contents.objects[label=EngineMonitorSensors]": "*"
+            "contents.objects[label=EngineMonitor]": "*"

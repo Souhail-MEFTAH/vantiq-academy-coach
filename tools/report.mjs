@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cohort report: who started and finished each lesson, and the steps where learners get stuck.
+ * Cohort report: who started and finished each section of each lab, and the steps where learners get stuck.
  *
  *   node tools/report.mjs [--days 30] [--json]                                  the namespace in .mcp.json
  *   node tools/report.mjs --url https://server --namespace <ns> [--days 30]     with VANTIQ_INSTALL_TOKEN (env or tools/.env)
@@ -8,9 +8,7 @@
  * Reads com.vantiq.academy.Progress.report, which the Coach Shell feeds as learners work. A step's stuck score
  * weighs skips (3), coach questions (2), hints (1), Show me (0.5) per learner who reached it, plus time on the step.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import yaml from 'js-yaml';
+import { loadContent } from './content.mjs';
 import * as v from './vantiq.mjs';
 
 const argv = process.argv.slice(2);
@@ -28,17 +26,10 @@ if (url && !token) {
 }
 const c = v.createClient(url || v.VANTIQ_URL, token);
 
-// Lesson and step titles from the content, in track order.
-const lessons = new Map();
-const lessonDir = path.join(v.REPO_ROOT, 'content', 'lessons');
-for (const dir of fs.readdirSync(lessonDir)) {
-  for (const f of fs.readdirSync(path.join(lessonDir, dir)).filter((x) => x.endsWith('.yaml'))) {
-    const l = yaml.load(fs.readFileSync(path.join(lessonDir, dir, f), 'utf8'));
-    lessons.set(l.id, l);
-  }
-}
-const tracks = yaml.load(fs.readFileSync(path.join(v.REPO_ROOT, 'content', 'tracks.yaml'), 'utf8')).tracks;
-const order = tracks.flatMap((t) => t.lessons);
+// Lab, section and step titles from the content, in course order.
+const content = loadContent();
+const lessons = new Map(content.lessons.map((l) => [l.id, l]));
+const groups = content.labs.map((lab) => ({ title: lab.title, ids: [...(lab.video ? [lab.video] : []), ...lab.sections] }));
 const title = (id) => lessons.get(id)?.title || id;
 const stepTitle = (lessonId, stepId) => lessons.get(lessonId)?.steps.find((s) => s.id === stepId)?.title || stepId;
 const pad = (s, n) => String(s ?? '').slice(0, n).padEnd(n);
@@ -51,22 +42,24 @@ if (argv.includes('--json')) {
   process.exit(0);
 }
 
-console.log(`\nVantiq Academy cohort report${ns ? ` for ${ns}` : ''}: last ${r.days} days, ${r.learners} learner(s), ${r.events} events\n`);
+console.log(`\nVantiq Coach cohort report${ns ? ` for ${ns}` : ''}: last ${r.days} days, ${r.learners} learner(s), ${r.events} events\n`);
 if (!r.lessons.length) {
   console.log('  No learner progress yet.');
   process.exit(0);
 }
-console.log(`  ${pad('Lesson', 52)} Started  Done`);
+console.log(`  ${pad('Lab and section', 52)} Started  Done`);
 const byLesson = new Map(r.lessons.map((l) => [l.lessonId, l]));
-for (const id of [...order, ...r.lessons.map((l) => l.lessonId).filter((x) => !order.includes(x))]) {
-  const l = byLesson.get(id);
-  if (l) console.log(`  ${pad(title(id), 52)} ${num(l.started, 7)} ${num(l.done, 5)}`);
+const known = groups.flatMap((g) => g.ids);
+for (const g of [...groups, { title: 'No longer in a lab', ids: r.lessons.map((l) => l.lessonId).filter((id) => !known.includes(id)) }]) {
+  const rows = g.ids.map((id) => byLesson.get(id)).filter(Boolean);
+  if (rows.length) console.log(`  ${g.title}`);
+  for (const l of rows) console.log(`    ${pad(title(l.lessonId), 50)} ${num(l.started, 7)} ${num(l.done, 5)}`);
 }
 
 console.log('\n  Where learners get stuck (highest score first)');
 if (!r.stuck.length) console.log('  Nothing stands out yet.');
 else {
-  console.log(`  ${pad('Lesson', 34)} ${pad('Step', 30)} Reached Skips  Asks Hints ShowMe  Time Score`);
+  console.log(`  ${pad('Section', 34)} ${pad('Step', 30)} Reached Skips  Asks Hints ShowMe  Time Score`);
   for (const s of r.stuck) {
     console.log(`  ${pad(title(s.lessonId), 34)} ${pad(`${s.step}. ${stepTitle(s.lessonId, s.stepId)}`, 30)} ${num(s.reached, 7)} ${num(s.skipped, 5)} ${num(s.asks, 5)} ${num(s.hints, 5)} ${num(s.showMe, 6)} ${secs(s.avgSeconds)} ${num(s.score, 5)}`);
   }
