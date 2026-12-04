@@ -16,16 +16,22 @@ steps:
   - id: cli
     title: The Vantiq CLI
     text: |
-      The IDE cannot write to your disk by itself: the **Vantiq CLI** does it for it. Install the CLI as its [reference](${server}/docs/system/cli/index.html) describes (it needs Java), and Git if you do not have it.
+      The IDE cannot write to your disk by itself: the **Vantiq CLI** does it for it. Download it from **{{label:nav.help}} ▸ Developer Resources** (`vantiq.zip`, about 33 MB) and unzip it, as its [reference](${server}/docs/system/cli/index.html) describes. It needs Java 11 or later, and you need Git.
+
+      On Windows, unzip it into a short folder such as `C:\vantiq`: its start script lists every library by its full path, and a long one makes Windows refuse it.
 
   - id: server
     title: Start the VCS server
     text: |
-      In a terminal, start the CLI as the IDE's VCS server and leave it running:
+      In a terminal, in the CLI's `bin` folder, start it as the IDE's VCS server and leave it running:
 
       `vantiq VCSSERVER`
 
-      On Windows: `vantiq.bat VCSSERVER`. It listens on `localhost:4347`, where the IDE in this browser finds it.
+      On Windows: `vantiq.bat VCSSERVER`. It answers *Server active* and listens on `localhost:4347`, where the IDE in this browser finds it.
+
+      The IDE's **New Project** dialog may still say *No VCS server is running*: it asks before it knows your folder. The {{label:nav.projects}} ▸ {{label:nav.projects.sync}} menu works all the same.
+    hints:
+      - "Windows answers *The input line is too long*: the CLI's folder path is too long. Move the unzipped folder to a short one such as `C:\\vantiq`, or start `bin/vantiq VCSSERVER` from Git Bash."
 
   - id: repo
     title: A folder under Git
@@ -36,6 +42,8 @@ steps:
 
       `cd pump-vcs`
 
-      `git init`
+      `git init -b main`
 
       Remember the folder's full path: the IDE asks for it.
+    hints:
+      - "Git asks who you are when you first commit: in the folder, `git config user.name \"Your Name\"` and `git config user.email you@example.com`."

@@ -41,11 +41,11 @@ Decided on 2026-12-02: learners use **OpenAI with a key of their own**. Each sto
 Added on 2026-12-03. The learner makes the extra namespaces in the IDE (`${learnerTag}_Catalog`, `_Field`, `_Consumer`, `_DPNode1`, `_DPNode2`, `_Branch`); a lab lists them under `namespaces`, so the coach stays open there (AUTHORING: *Labs in more than one namespace*).
 
 - **Foundations 7.1** (*The service catalog*): a catalog in `${learnerTag}_Catalog`, AnalyzeService of the pump application published to it, and a field team's namespace that subscribes and draws a RepairService on a Design Model. The portal's `pump.repair.RepairService` is `com.vantiq.field.RepairService` here, so that it is not taken for the RepairService of labs 7.2 and 7.3. Walked by hand.
-- **Assemblies**: a small application of our own (a client that asks the learner's model for maintenance tips, with the instructions and the client theme as configuration) instead of the dog picture. Converted, configured, published, installed in `${learnerTag}_Consumer` and updated. Walked by hand, without an OpenAI key.
+- **Assemblies**: a small application of our own (a client that asks the learner's model for maintenance tips, with the instructions and the client theme as configuration) instead of the dog picture. Converted, configured, published, installed in `${learnerTag}_Consumer` and updated. Walked by hand, without an OpenAI key in that namespace; the answer of a real model was seen in `own-labs --real`.
 - **Distributed Deployment 1.4.1**: an application of our own split over two partitions and deployed to two namespaces through nodes, an environment and a deployment with records as a parameter. Walked by hand.
 - **Organization Administration 2.2** (Grafana): a project of its own with an event generator that keeps the namespace busy, then the Grafana dashboards. Walked by hand.
 - **Edge 1 and 3**: Docker on the learner's computer, so the coach cannot see those steps. The cloud side of lab 3 (partitions, environment, deployment, token, node template and configuration) was walked by hand; nothing on an Edge server was tried.
-- **Version Control 1.1**: needs the Vantiq CLI running as the IDE's VCS server on the learner's computer (`vantiq VCSSERVER`). Proved by own-labs, not walked: no CLI on this machine.
+- **Version Control 1.1**: needs the Vantiq CLI running as the IDE's VCS server on the learner's computer (`vantiq VCSSERVER`). Walked by hand with the CLI 1.44.8 and Git, and proved by own-labs.
 
 The instructions of these labs are in the kits' project descriptions (`labkits/texts/`, extracted) and partly in the knowledge base (`labkits/kb/`).
 

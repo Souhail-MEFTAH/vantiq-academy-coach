@@ -39,9 +39,9 @@ steps:
     title: The first version
     anchor: nav.projects.syncToVcs
     text: |
-      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncToVcs}}**. The first time, the IDE asks for the folder: give the full path of your Git folder and click **Sync Project to Directory**. It remembers the folder from now on.
+      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncToVcs}}**. The dialog asks for the folder: give the full path of your Git folder and click **Sync Project to Directory**. Next time it is filled in.
 
-      In the folder there is now a directory per kind of resource, with `WorkOrder` and `openOrders` in them. Commit:
+      In the folder there is now a folder named after the project, `${learnerTag}Versioned`, with a directory per kind of resource (`types`, `procedures`, `projects`) and the package as subfolders: `procedures/…/vcs/openOrders.vail`. Commit:
 
       `git add .`
 
@@ -50,10 +50,24 @@ steps:
   - id: change
     title: A change
     text: |
-      In the IDE, open `openOrders` and change `ORDER BY Opened` to `ORDER BY Opened DESC`, so that the newest comes first. Save, and **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncToVcs}}** again.
-
-      `git diff` shows exactly that line. Commit it too: from now on, Git holds every version of the project.
+      In the IDE, open `openOrders` and change `ORDER BY Opened` to `ORDER BY Opened DESC`, so that the newest comes first. Save.
     verify:
       - resource: { kind: procedures, id: "${learnerPkg}.vcs.openOrders", expect: { script: { matches: "ORDER BY Opened DESC" } } }
     proof:
       - {"kind": "procedures", "id": "${learnerPkg}.vcs.openOrders", "set": {"script": "// The work orders that are still open, oldest first.\npackage ${learnerPkg}.vcs\nPROCEDURE openOrders()\n\nvar orders = SELECT OrderId, PumpId, Opened FROM ${learnerPkg}.vcs.WorkOrder WHERE Status == \"open\" ORDER BY Opened DESC\nreturn orders\n"}}
+
+  - id: change-commit
+    title: The change in Git
+    anchor: nav.projects.syncToVcs
+    text: |
+      **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncToVcs}}** again, then in the folder:
+
+      `git diff`
+
+      It shows your line in `openOrders.vail`. The project file changes too: it keeps the IDE's layout, such as the open panes. Commit:
+
+      `git add .`
+
+      `git commit -m "Newest first"`
+
+      From now on, Git holds every version of the project.

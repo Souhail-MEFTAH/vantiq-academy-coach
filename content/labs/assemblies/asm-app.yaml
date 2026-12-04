@@ -59,5 +59,6 @@ steps:
       - clicked: pane.run
     proof:
       - {"run": "${learnerPkg}.tips.TipService.ask", "with": {"input": "The pump is loud, what do I check first?", "config": {}}, "answers": ["Check the bearings first."], "gives": "bearings"}
+      - {"run": "${learnerPkg}.tips.TipService.ask", "with": {"input": "The pump is loud, what do I check first?", "config": {}}, "real": "bearing|cavitat|impeller|align|vibrat|coupling|mount|suction|lubric"}
     hints:
       - "*The requested instance … of the secrets resource could not be found*: this namespace has no `${learnerPkg}.OpenAIKey` yet. The lab *Your own OpenAI key* makes it. An error about the key itself? Its last step says what to do."

@@ -17,7 +17,9 @@ steps:
     title: A second namespace
     anchor: [nsPane.name, nsList.add, nav.admin.namespaces]
     text: |
-      Another developer works in a namespace of their own. Play that part: **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, **⊕ Namespace**, name it `${learnerTag}_Branch`, save, and switch to it (project: **Empty**).
+      Another developer works in a namespace of their own. Play that part: **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, **⊕ Namespace**, name it `${learnerTag}_Branch`, save, and switch to it.
+
+      When the IDE asks for a project there, choose **Empty** and name it `${learnerTag}Versioned`, like the project in your folder: *Sync Project from VCS* loads the folder's project with the name of the open one.
     verify:
       - namespace: "${learnerTag}_Branch"
 
@@ -29,7 +31,7 @@ steps:
 
       `git switch -c field-work`
 
-      In the IDE, choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncFromVcs}}**, pick your folder and the project `${learnerTag}Versioned`. It arrives in `${learnerTag}_Branch`, as it was committed.
+      In the IDE, with `${learnerTag}Versioned` open, choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncFromVcs}}**, confirm, and give your folder. The project arrives in `${learnerTag}_Branch` as it was committed, and the IDE reloads.
     verify:
       - resource: { kind: procedures, id: "${learnerPkg}.vcs.openOrders", ns: "${learnerTag}_Branch" }
 
@@ -47,13 +49,18 @@ steps:
       return orderId + " closed"
       ```
 
-      Then **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncToVcs}}**, and commit on the branch:
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.vcs.closeOrder", ns: "${learnerTag}_Branch", expect: { vailErrors: "!" } }
+
+  - id: work-commit
+    title: Commit it on the branch
+    anchor: nav.projects.syncToVcs
+    text: |
+      **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncToVcs}}**, and commit on the branch:
 
       `git add .`
 
       `git commit -m "Close a work order"`
-    verify:
-      - resource: { kind: procedures, id: "${learnerPkg}.vcs.closeOrder", ns: "${learnerTag}_Branch", expect: { vailErrors: "!" } }
 
   - id: combine
     title: Combine it into your project
@@ -61,7 +68,7 @@ steps:
     text: |
       Switch back to `${coachNs}` and open `${learnerTag}Versioned`. Your Git folder still has the branch checked out, with `closeOrder` in it.
 
-      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.combineFromVcs}}**, pick the folder and the project, and give a view name such as *Field work*: a tab of that name lists what came in. `closeOrder` is now in your project too.
+      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.combineFromVcs}}**. The folder is filled in; choose the project `${learnerTag}Versioned` under *VCS Project*, and give a view name such as *Field work*: a tab of that name appears on the left edge, next to Project Contents, and lists what came in. `closeOrder` is now in your project too.
 
       Combining copies resources by name: one with the same name in both is overwritten by the folder's. Records do not travel.
     verify:
