@@ -1,5 +1,6 @@
 /**
- * The coach panel: courses and labs, the lab in progress with its current step, "Show me", hints, and chat with the coach.
+ * The coach panel: courses and labs, the lab in progress with its current step, "Show me" and "Do it", and chat with the
+ * coach (which also gets the step's hints).
  * Pure DOM; every piece of untrusted text is either escaped or passed through renderMarkdown.
  */
 import type { ProgressSync } from '../engine/progressSync';
@@ -123,10 +124,13 @@ export interface PanelDeps {
 }
 
 export class Panel {
-  mode: Mode = (localStorage.getItem(`${STORAGE_PREFIX}.mode`) as Mode) || 'guide';
+  // One mode for learning (the server's "demonstrate": the coach may click when asked) and Co-pilot. The old "guide"
+  // mode was merged into it on 2026-12-03, now that every step has Show me and Do it.
+  mode: Mode = localStorage.getItem(`${STORAGE_PREFIX}.mode`) === 'copilot' ? 'copilot' : 'demonstrate';
   config: AcademyConfig | null = null;
   private consenting = false;
   private copilotSeg: HTMLElement | null = null;
+  private modesEl: HTMLElement | null = null;
   private gate: Gate | null = { kind: 'loading' };
   private gateEl: HTMLElement;
   private mainEl: HTMLElement;
@@ -244,18 +248,19 @@ export class Panel {
     const seg = (m: Mode, label: string, title: string) =>
       h('button', { class: `ac-seg${this.mode === m ? ' on' : ''}`, 'data-mode': m, title, onclick: () => this.setMode(m) }, label);
     this.copilotSeg = seg('copilot', 'Co-pilot', 'The coach may also propose changes to your resources; you approve each one');
-    this.copilotSeg.hidden = true;
+    // With Co-pilot off there is nothing to choose, so the switch shows only where Co-pilot is available.
+    this.modesEl = h(
+      'div',
+      { class: 'ac-modes', role: 'group', 'aria-label': 'Coach mode' },
+      seg('demonstrate', 'Guide', 'The coach guides you: Show me points, Do it does the step, and the chat answers your questions'),
+      this.copilotSeg,
+    );
+    this.modesEl.hidden = true;
     return h(
       'header',
       { class: 'ac-head' },
       h('div', { class: 'ac-brand' }, h('span', { class: 'ac-logo' }, 'V'), h('div', {}, h('div', { class: 'ac-title' }, 'Vantiq Coach'), h('div', { class: 'ac-sub' }, 'Hands-on training'))),
-      h(
-        'div',
-        { class: 'ac-modes', role: 'group', 'aria-label': 'Coach mode' },
-        seg('guide', 'Guide', 'The coach points; you do every click'),
-        seg('demonstrate', 'Show me', 'The coach may click and type in the IDE to demonstrate a step'),
-        this.copilotSeg,
-      ),
+      this.modesEl,
       h('button', { class: 'ac-icon', title: 'Collapse the coach', onclick: () => document.body.classList.toggle('ac-collapsed') }, '⇥'),
     );
   }
@@ -281,7 +286,7 @@ export class Panel {
   /** Settings from the server: hide Co-pilot when it is off, disable chat when the AI coach is off. */
   setConfig(cfg: AcademyConfig): void {
     this.config = cfg;
-    if (this.copilotSeg) this.copilotSeg.hidden = !this.copilotAvailable();
+    if (this.modesEl) this.modesEl.hidden = !this.copilotAvailable();
     if (this.mode === 'copilot' && !this.copilotAvailable()) this.setMode('demonstrate');
     this.renderChatAvailability();
   }
@@ -1507,10 +1512,6 @@ export class Panel {
       step.title ? h('h3', {}, step.title) : null,
       h('div', { class: 'ac-step-text', html: renderMarkdown(this.text(step.text)) }),
     );
-    if (v.hintLevel > 0 && step.hints?.length) {
-      const hints = step.hints.slice(0, v.hintLevel);
-      card.append(h('div', { class: 'ac-hints' }, ...hints.map((x) => h('div', { class: 'ac-hint', html: renderMarkdown(`💡 ${this.text(x)}`) }))));
-    }
     if (step.file) {
       const f = step.file;
       card.append(
@@ -1532,14 +1533,17 @@ export class Panel {
       if (this.redoOf(l) && [...(step.verify || []), ...(step.already ? [step.already] : [])].some(isWork)) note.append(h('button', { class: 'ac-link', disabled: !!this.gate || this.busy, onclick: () => this.redo(l) }, 'I want to do it myself…'));
       card.append(note);
     }
-    const canShow = step.assist !== 'none' && !!(step.demo?.length || step.anchor);
-    const doesIt = this.mode !== 'guide' && !already && this.actsIn(step.demo || []);
+    // "Show me" points at where the step is done; "Do it" does it in the IDE. Each only where the step allows it.
+    const helps = step.assist !== 'none';
+    const canPoint = helps && !!(step.demo?.length || step.anchor);
+    const canDo = helps && !verified && this.actsIn(step.demo || []);
+    const off = !!this.gate || this.busy;
     card.append(
       h(
         'div',
         { class: 'ac-row' },
-        canShow ? h('button', { class: 'ac-btn', disabled: !!this.gate || this.busy, onclick: () => void this.showMe(step) }, doesIt ? 'Show me (do it)' : 'Show me where') : null,
-        step.hints?.length && v.hintLevel < step.hints.length ? h('button', { class: 'ac-btn', onclick: () => this.d.engine.hint() }, 'Hint') : null,
+        canPoint ? h('button', { class: 'ac-btn', disabled: off, title: 'Point at where this step is done', onclick: () => void this.showMe(step, 'point') }, 'Show me') : null,
+        canDo ? h('button', { class: 'ac-btn', disabled: off, title: 'Let the coach do this step in the IDE', onclick: () => void this.showMe(step, 'do') }, 'Do it') : null,
         h('span', { class: 'ac-grow' }),
         v.index > 0 ? h('button', { class: 'ac-btn ac-ghost', onclick: () => this.d.engine.back() }, 'Back') : null,
         h('button', { class: `ac-btn ${hasVerify && !verified ? 'ac-ghost' : 'ac-primary'}`, onclick: () => this.d.engine.next() }, hasVerify && !verified ? 'Skip' : v.index + 1 >= total ? 'Finish' : 'Next'),
@@ -1596,7 +1600,7 @@ export class Panel {
   }
 
   /** Run demo entries in order, or only point at each control. Returns a reason when one could not be done. */
-  private async runDemo(items: DemoItem[], point = this.mode === 'guide'): Promise<string | null> {
+  private async runDemo(items: DemoItem[], point = false): Promise<string | null> {
     for (const a0 of items) {
       if ('do' in a0) {
         // While only pointing, nothing changes between entries, so show every one of them.
@@ -1702,13 +1706,13 @@ export class Panel {
     else this.d.overlay.toast(this.d.overlay.canPoint(anchor) ? `I opened ${name} for you.` : `I opened ${name}. The control itself is not on screen yet: follow the step's text.`, 6000);
   }
 
-  /** Guide mode: point at each target in turn. Show-me mode: perform the demo actions in the IDE. */
-  private async showMe(step: Step): Promise<void> {
+  /** "Show me": point at each target in turn. "Do it": perform the demo actions in the IDE. */
+  private async showMe(step: Step, how: 'point' | 'do'): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     this.d.engine.track('showMe');
     // What is already done is never done twice: show where it is done.
-    const point = this.mode === 'guide' || this.d.engine.view().status === 'already';
+    const point = how === 'point' || this.d.engine.view().status === 'already';
     this.renderMain(this.d.engine.view());
     try {
       if (step.anchor && (point || !this.actsIn(step.demo || []))) await this.bringUp(step, point);
@@ -1945,7 +1949,7 @@ export class Panel {
         const v = this.d.engine.view();
         const assist = v.step?.assist || 'full';
         const lab = v.lesson && labOf(this.d.content, v.lesson.id);
-        const lesson = v.lesson && v.step ? { id: v.lesson.id, lab: lab?.title, title: v.lesson.title, section: v.step.video ? undefined : sectionName(this.d.content, v.lesson.id), video: v.step.video && { ...v.step.video, link: v.step.video.unlisted ? undefined : vimeoUrl(v.step.video) }, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), assist, verified: v.status === 'verified' || v.status === 'already', note: v.lesson.coachNote } : null;
+        const lesson = v.lesson && v.step ? { id: v.lesson.id, lab: lab?.title, title: v.lesson.title, section: v.step.video ? undefined : sectionName(this.d.content, v.lesson.id), video: v.step.video && { ...v.step.video, link: v.step.video.unlisted ? undefined : vimeoUrl(v.step.video) }, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), hints: v.step.hints?.length ? v.step.hints.map((x) => this.text(x)) : undefined, assist, verified: v.status === 'verified' || v.status === 'already', note: v.lesson.coachNote } : null;
         const mode = this.mode;
         const scope = this.scope();
         const turnId = crypto.randomUUID();

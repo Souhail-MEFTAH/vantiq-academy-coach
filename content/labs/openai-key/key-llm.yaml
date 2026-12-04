@@ -82,4 +82,6 @@ steps:
       - **404, the model does not exist:** your account has no access to this model. Choose another one in the LLM.
 
       Then ask again.
+    hints:
+      - "The Playground and VAIL code always use the LLM as it is now. A GenAI procedure (the GenAI Builder labs, agents) may not: on some servers it keeps the copy of the LLM it loaded the first time, and no save of the LLM or the procedure changes that. If one still gives its old answer or error while the Playground works, make a copy of the LLM under another name (for example `Gpt2`) and choose that in its tasks."
 

@@ -112,7 +112,7 @@ export interface Step {
   already?: Condition; // done before the learner got here, though `verify` cannot tell (an import that must not be repeated)
   outcome?: boolean; // false: what the step checks is passing, not part of the section's result
   hints?: string[];
-  demo?: DemoItem[]; // "Show me": run in Demonstrate mode, highlighted only in Guide mode
+  demo?: DemoItem[]; // what "Do it" does; "Show me" only points at its targets
   video?: Video; // a step of the generated video section
   assist?: 'full' | 'guide' | 'none';
   kb?: { uri: string; note?: string }[];

@@ -77,7 +77,7 @@ Defaults: the AI coach is on, co-pilot mode is on, and each learner may ask 200 
 |---|---|
 | `id` | Always `default` |
 | `llmEnabled` | `false` turns the AI coach off. Labs keep working; the chat says the coach is off |
-| `copilotEnabled` | `false` hides co-pilot mode. Guide and Show me remain |
+| `copilotEnabled` | `false` hides co-pilot mode, and with it the mode switch: the coach guides |
 | `dailyTurnLimit` | Questions per learner per day (UTC). Usage is counted in `com.vantiq.academy.CoachUsage` |
 
 The coach page reads these when it starts, and the server checks them on every question.
@@ -86,8 +86,7 @@ To change the model, edit `com.vantiq.academy.TutorLLM` (`modelName`) or re-run 
 
 ## Modes
 
-- **Guide**: the coach only highlights controls and shows tips. The learner does every click.
-- **Show me**: the coach may click, type and open panes in the IDE to demonstrate a step. It types each value a character at a time so the learner can follow (at once when the browser asks for reduced motion).
+- **Guide** (the default, and the only mode when co-pilot is off): every step has **Show me**, which points at the controls, and, where the coach can, **Do it**, which clicks, types and opens panes in the IDE to do the step. It types each value a character at a time so the learner can follow (at once when the browser asks for reduced motion). From the chat, the coach may point at controls and, when the learner asks, do a step the same way.
 - **Co-pilot**: the coach may also propose changes to the learner's own resources, for example a fix for a procedure that does not compile. Each proposal appears as a card with a line-by-line diff. Nothing is written until the learner clicks **Apply**, and an applied change can be undone. The first time a learner turns co-pilot on, they see a consent notice.
 
 Steps marked as assessments (`assist: none`) allow highlights and tips only, in every mode.

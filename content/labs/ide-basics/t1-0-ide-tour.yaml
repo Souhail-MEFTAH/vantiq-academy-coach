@@ -11,7 +11,7 @@ steps:
     text: |
       This is the real Vantiq IDE (Modelo), running in your own namespace. Everything you build here is real.
 
-      Steps that ask you to do something finish by themselves when you do it. Press **Next** for the others. **Show me where** highlights the control; the **Show me** mode at the top lets the coach do a step for you.
+      Steps that ask you to do something finish by themselves when you do it. Press **Next** for the others. **Show me** points at the control; **Do it** lets the coach do the step for you. Stuck? Ask the coach below.
     kb:
       - uri: vantiq://kr/ide/context/ide.md
         note: IDE User's Guide

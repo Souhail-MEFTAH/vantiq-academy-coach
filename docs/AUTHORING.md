@@ -97,11 +97,11 @@ steps:
     verify:                          # all must hold; the step then ticks itself
       - modalClosed: AddTypePopupController.js
       - paneOpen: DogSchema
-    demo:                            # what "Show me" does (or points at, in Guide mode)
+    demo:                            # what "Do it" does, and what "Show me" points at
       - { type: fill, target: dialog.newType.name, value: DogSchema }
       - { type: click, target: dialog.newType.create }
     hints:
-      - Shown one at a time when the learner asks for a hint.
+      - Tips for when the learner is stuck. Not shown on the card: they go to the AI coach with the step, which uses them in its answers.
     kb:
       - uri: vantiq://kr/type/manifest.txt
         note: Types
@@ -114,8 +114,8 @@ Rules of thumb:
 - Give every step that changes something a `verify`. A step without one waits for **Next**. Give none to a step that asks people to try something and look (talk to a client, execute twice): it would tick on the first click and take the text away.
 - Prefer a server check (`resource`) as the last step of a section: it proves the work was saved, whatever route the learner took.
 - Name learner resources with `${learnerPkg}` (`my.<username>`), so a whole cohort can share a namespace.
-- Make `demo` match what a person would do: real clicks and typing on visible controls. If a step can't be demonstrated reliably (drag and drop, canvas drawing), leave `demo` out; Show me then highlights the anchor.
-- When nothing the step points at is on screen (after a reload, say), **Show me where** opens the resource the step works on: the one in its own `demo` or checks (`handler`, `active`, `saved`), else the nearest one before it in the section. Make sure an early step of every section names one.
+- Make `demo` match what a person would do: real clicks and typing on visible controls. If a step can't be demonstrated reliably (drag and drop, canvas drawing), leave `demo` out: the card then has **Show me** (highlights the anchor) but no **Do it**.
+- When nothing the step points at is on screen (after a reload, say), **Do it** opens the resource the step works on, and **Show me** points at Project Contents and names it: the one in its own `demo` or checks (`handler`, `active`, `saved`), else the nearest one before it in the section. Make sure an early step of every section names one.
 - For a step that drops a task on an event handler, list as `anchor` the task under its final name, the task under its default name, the palette entry, and the task to drop it on. The highlight then follows the work.
 - Walk the section by hand in a test namespace before learners do. The regression test proves the checks and the solution, not that the text names the right control or that a step waits for all it asks for.
 
@@ -143,7 +143,7 @@ Catalogs, assemblies, deployments and VCS need namespaces besides the coach's. T
 - A new namespace made with **Connect to Catalog** chosen was not connected once in two tries, without an error. Give such steps a hint that connects it afterwards with a new token.
 - `proof:` for `own-labs` may run and stop event generators: `{ generator, op: run }`, `{ generator, op: stop }`, with `wait` (seconds) to let it work.
 
-`handOver: true` in a step says that Show me only does the beginning, so the coach does not complain that the check does not pass yet.
+`handOver: true` in a step says that Do it only does the beginning, so the coach does not complain that the check does not pass yet.
 
 ### Text placeholders
 
@@ -232,7 +232,9 @@ Two more fields of a step:
 
 ### Demo actions
 
-| Action | Fields | In Guide mode |
+Every step card has **Show me**, which points at each target in turn, and, when the `demo` has something to do, **Do it**, which performs it in the IDE. A step that is done already is only shown, never done twice. There is one mode for this (*Guide*); *Co-pilot*, where an administrator allows it, adds the AI coach's change proposals.
+
+| Action | Fields | With Show me (pointing) |
 |---|---|---|
 | `highlight` | `target`, `note` | same |
 | `callout` | `text` | same |
@@ -242,7 +244,7 @@ Two more fields of a step:
 | any | `wait: <seconds>`: how long the target may take to appear (the next live event), at most 30 | |
 | `openResource` | `resource` (types, services, procedures, clients, sources, designmodels, collaborationtypes, eventgenerators, llms, semanticindexes, genaiflows, documents), `id` | not run |
 
-A group runs only while its condition holds, so Show me can carry on from half-done work:
+A group runs only while its condition holds, so Do it can carry on from half-done work:
 
 ```yaml
 demo:
@@ -319,7 +321,7 @@ A lab with a shared `project` can give its sections a **solution**: the writes t
 - `node tools/check-lessons.mjs`: server checks against the namespace.
 - `node tools/own-labs.mjs`: the labs in the learner's own package, in the test namespace.
 - `node tools/drift.mjs`: anchors against the IDE build.
-- Walk the section in the coach page in both modes: Guide (every highlight lands) and Show me (every demo runs). Then do it wrong on purpose, and check that the final verification stays pending.
+- Walk the section in the coach page with both buttons: **Show me** (every highlight lands) and **Do it** (every demo runs). Then do it wrong on purpose, and check that the final verification stays pending.
 - Walk it once more with `?locale=ja` on the coach page URL: the framed IDE opens in Japanese for that tab only (nobody's settings change). Anchors never use text, so they should all still resolve; check that the step text shows the IDE's own labels.
 - `node tools/test-engine.mjs`: when a step ticks, waits or is passed over (run it after changing `shell/src/engine/lesson.ts` or `verify.ts`).
 - `node tools/test-labs.mjs`: which section Start, Resume and Continue go to (run it after changing `shell/src/engine/labs.ts`).
