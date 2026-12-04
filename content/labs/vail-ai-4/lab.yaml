@@ -1,8 +1,14 @@
-title: "Retrieval-Augmented Generative AI"
+title: "Lab: Answers from your own documents"
+summary: "Build a semantic index over a handbook, search it by meaning, and let a model answer from it."
 videos:
   - vimeo: "1226084886/d3663110a3"
     title: "SemanticSearch Service"
     seconds: 178
     uri: "vantiq://kr/ai/context/143_VAIL_AI_L4_4.1_SemanticSearchSvc.txt"
+needs: [openai-key]
+sections:
+  - rag-setup
+  - rag-index
+  - rag-answer
 links:
   - { title: "Lab 4.1: Performing Semantic Searches", url: "https://community.vantiq.com/courses/vail-ai/" }

@@ -1,0 +1,13 @@
+title: "Lab: A discussion with the experts"
+summary: "A client with a Discussion widget, talking to the orchestrator."
+videos:
+  - vimeo: "1226085018/bbfa7b5c24"
+    title: "Discussions"
+    seconds: 159
+    uri: "vantiq://kr/ai/context/144_AIA_L1_1.3_DiscussionWidget.txt"
+needs: [openai-key]
+sections:
+  - mas-setup3
+  - mas-discussion
+links:
+  - { title: "Lab 1.3: Create and Use a Discussion Widget", url: "https://community.vantiq.com/courses/ai-multi-agent-architecture/" }

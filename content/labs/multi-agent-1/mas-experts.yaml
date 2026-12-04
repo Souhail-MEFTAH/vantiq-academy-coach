@@ -1,0 +1,182 @@
+id: mas-experts
+title: Two experts with a skill each
+minutes: 16
+summary: A time expert and a weather expert, tagged so that others can find them.
+sources: [vantiq://kr/ai/context/144_AIA_L1_1.1_Agents.txt]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's AI Multi-Agent Architecture labs 1.1 to 1.5, with the same three agents in the learner's own package: OrchestratorAgent (takes every question; skill requestHandler; GenAI procedure ReWOOPlan with the tasks PlannerPrompt, PlanMaker and PlanGrapher; prompt document ${learnerPkg}/prompts/plan.txt), TimeExpert (skill checkTime) and WeatherExpert (skill checkWeather), both tagged expert; the client AskTheExperts has the Discussion widget Experts. Every agent uses the learner's LLM ${learnerPkg}.Gpt through its Advanced Agent Extension Options (https://vantiq.com/agents/requestDispatch, llm), not io.vantiq.a2a.agentDispatch and the namespace's VANTIQ_A2A_SECRET, which Vantiq creates empty when the first agent is saved: the learners do not fill it. The orchestrator also has algorithm tools: with the default (planning) it turned some questions down as something it cannot do. The portal's lab makes the graph with a Python Transform; here it is a VAIL CodeBlock. A prompt template reads every pair of curly braces as a placeholder, so the planner prompt describes the JSON in words. The orchestrator has Discussion Creation off (creationDisabled true): with it on, the Discussion widget of 1.44.8 waits for the agent's discussion record, which only a client call to widget.onDiscussionInserted delivers, and shows 'The General thread is in auto-create mode but the expected Discussion … never appeared' with every answer. requestHandler takes the discussion id from io.vantiq.ai.Agent.getCurrentTask() and makes one up when it is run by hand (executePlan needs one). task.status.state is not a String: toString gives Completed, InputRequired, Failed. VAIL does not allow procedure(...).property: put the result in a variable first. An agent answers in 5 to 15 seconds; saving the namespace's first agent takes up to a minute.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.TimeExpert.checkTime" }
+  - { kind: services, id: "${learnerPkg}.TimeExpert" }
+  - { kind: procedures, id: "${learnerPkg}.WeatherExpert.checkWeather" }
+  - { kind: services, id: "${learnerPkg}.WeatherExpert" }
+steps:
+  - id: time
+    title: "A time expert"
+    anchor: ["dialog.newService.create", "dialog.newService.agent", "dialog.addResource.new", "nav.add.service", "nav.add"]
+    text: |
+      Make a second agent the same way: **{{label:nav.add}} ▸ {{label:nav.add.service}}**, **{{label:dialog.addResource.new}}**, `TimeExpert` in `${learnerPkg}`, with **{{label:dialog.newService.agent}}** on.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.TimeExpert", "set": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.TimeExpert", "expect": {"isAgent": true}}}
+    demo:
+      - {"type": "click", "target": "nav.add.service"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newService.name", "value": "TimeExpert"}
+      - {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newService.agent"}
+      - {"type": "click", "target": "dialog.newService.create"}
+
+  - id: timesetup
+    title: "Describe it, tag it, give it your model"
+    anchor: ["dialog.object.ok", "pane.save", "svc.newTag", "svc.description", "svc.tab.interface"]
+    text: |
+      On the **{{label:svc.tab.interface}}** tab of `TimeExpert`:
+      - **{{label:svc.description}}:** *Knows the date and the time.*
+      - **Tags:** click **{{label:svc.newTag}}** and write `expert`. The orchestrator will look for agents with this tag.
+      - **{{label:svc.agentOptions}}:** your model, as for the orchestrator but without `algorithm`:
+
+      ```json
+      {
+          "https://vantiq.com/agents/discussion": {"creationDisabled": false},
+          "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt"}
+      }
+      ```
+
+      Save the service.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.TimeExpert", "set": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true, "description": "Knows the date and the time.", "agentExtensionConfig": {"https://vantiq.com/agents/discussion": {"creationDisabled": false}, "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt"}}, "ars_properties": {"tags": ["expert"]}}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.TimeExpert", "expect": {"description": {"matches": "time"}, "ars_properties.tags": {"contains": "expert"}, "agentExtensionConfig": {"matches": "\"llm\":\"${learnerPkg}\\.Gpt\""}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.TimeExpert"}
+    handOver: true
+
+  - id: checktime
+    title: "Its skill"
+    anchor: ["proc.editor", "svc.impl.procedures", "svc.tab.implement"]
+    text: |
+      A skill is a public procedure of the agent with one more switch on.
+
+      On the **{{label:svc.tab.implement}}** tab, click the **+** next to **{{label:svc.impl.procedures}}** under *Procedures*, then *Add Public Procedure*. Replace the text in the editor with this procedure and save it:
+
+      ```vail
+      // The current date and time. Use it for every question about what time or day it is.
+      package ${learnerPkg}
+
+      stateless PROCEDURE TimeExpert.checkTime(): DateTime
+
+      return now()
+      ```
+
+      The comment above `package` becomes the procedure's description. For a skill, that is what the model reads to choose it, so it says when to use it.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.TimeExpert.checkTime", "expect": {"vailErrors": "!", "script": {"matches": "now\\(\\)"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.TimeExpert"}
+    handOver: true
+    hints:
+      - "The whole procedure:\n```vail\n// The current date and time. Use it for every question about what time or day it is.\npackage ${learnerPkg}\n\nstateless PROCEDURE TimeExpert.checkTime(): DateTime\n\nreturn now()\n```"
+
+  - id: timeskill
+    title: "Make it a skill"
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:checkTime", "svc.tab.interface"]
+    text: |
+      Back on the **{{label:svc.tab.interface}}** tab, click `checkTime` under *Procedures*. At the bottom of its settings:
+      - **GenAI Agent Skill:** on
+      - **Skill Examples:** click **{{label:svc.newExample}}** twice and write *What time is it?* and *Is it dinnertime yet?*
+
+      Examples tell the model what kind of question the skill is for. Save the service.
+    proof:
+      - {"skill": "checkTime", "of": "${learnerPkg}.TimeExpert", "examples": ["What time is it?", "Is it dinnertime yet?"]}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.TimeExpert", "expect": {"interface[name=checkTime].isAgentSkill": true}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.TimeExpert"}
+    handOver: true
+    hints:
+      - "Saved, and the switch is off again? Right after a procedure was added, the first save of the service can lose it, examples and all. Switch it on once more and save again."
+
+  - id: weather
+    title: "A weather expert"
+    anchor: ["dialog.newService.create", "dialog.newService.agent", "dialog.addResource.new", "nav.add.service", "nav.add"]
+    text: |
+      Now the same for the weather. Create the agent `WeatherExpert` in `${learnerPkg}`, with **{{label:dialog.newService.agent}}** on.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "set": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "expect": {"isAgent": true}}}
+    demo:
+      - {"type": "click", "target": "nav.add.service"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newService.name", "value": "WeatherExpert"}
+      - {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newService.agent"}
+      - {"type": "click", "target": "dialog.newService.create"}
+
+  - id: weathersetup
+    title: "Describe it, tag it, give it your model"
+    anchor: ["dialog.object.ok", "pane.save", "svc.newTag", "svc.description", "svc.tab.interface"]
+    text: |
+      As for the time expert, on the **{{label:svc.tab.interface}}** tab:
+      - **{{label:svc.description}}:** *Knows the weather.*
+      - **Tags:** `expert`
+      - **{{label:svc.agentOptions}}:** the same text as for the time expert
+
+      Save the service.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "set": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true, "description": "Knows the weather.", "agentExtensionConfig": {"https://vantiq.com/agents/discussion": {"creationDisabled": false}, "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt"}}, "ars_properties": {"tags": ["expert"]}}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "expect": {"description": {"matches": "weather"}, "ars_properties.tags": {"contains": "expert"}, "agentExtensionConfig": {"matches": "\"llm\":\"${learnerPkg}\\.Gpt\""}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.WeatherExpert"}
+    handOver: true
+    hints:
+      - "The options:\n```json\n{\n    \"https://vantiq.com/agents/discussion\": {\"creationDisabled\": false},\n    \"https://vantiq.com/agents/requestDispatch\": {\"llm\": \"${learnerPkg}.Gpt\"}\n}\n```"
+
+  - id: checkweather
+    title: "Its skill"
+    anchor: ["proc.editor", "svc.impl.procedures", "svc.tab.implement"]
+    text: |
+      Its procedure `checkWeather`, from **{{label:svc.tab.implement}}** ▸ **+** next to **{{label:svc.impl.procedures}}** ▸ *Add Public Procedure*:
+
+      ```vail
+      // The weather for today. Use it for questions about rain, sun, temperature or what to wear.
+      package ${learnerPkg}
+
+      stateless PROCEDURE WeatherExpert.checkWeather(): String
+
+      return "It is going to rain this afternoon."
+      ```
+
+      The forecast is made up: what matters is which agent gets which question.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.WeatherExpert.checkWeather", "expect": {"vailErrors": "!", "script": {"matches": "rain"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.WeatherExpert"}
+    handOver: true
+    hints:
+      - "The whole procedure:\n```vail\n// The weather for today. Use it for questions about rain, sun, temperature or what to wear.\npackage ${learnerPkg}\n\nstateless PROCEDURE WeatherExpert.checkWeather(): String\n\nreturn \"It is going to rain this afternoon.\"\n```"
+
+  - id: weatherskill
+    title: "Make it a skill"
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:checkWeather", "svc.tab.interface"]
+    text: |
+      On **{{label:svc.tab.interface}}**, click `checkWeather` and switch **GenAI Agent Skill** on, with the examples *Is it going to rain?*, *Should I go for a walk now?* and *What should I wear today?* Save.
+    proof:
+      - {"skill": "checkWeather", "of": "${learnerPkg}.WeatherExpert", "examples": ["Is it going to rain?", "Should I go for a walk now?", "What should I wear today?"]}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "expect": {"interface[name=checkWeather].isAgentSkill": true}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.WeatherExpert"}
+    handOver: true
+
+  - id: card
+    title: "What other agents see"
+    text: |
+      Every agent has an **agent card**: its name, its description and its skills with their descriptions and examples. That is all another agent, or the model that plans the work, knows about it. If the wrong agent gets a question later, improve these texts, not the code.
+
+      You now have three agents: one to take the questions, and two experts tagged `expert`. In the next lab the orchestrator learns to find the experts and pass questions on.
+

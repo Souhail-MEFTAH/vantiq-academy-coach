@@ -1,0 +1,54 @@
+id: tools-setup
+title: Meet the assistant
+minutes: 5
+summary: Get a service and a client to work with.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI lab 1.2 with a story of its own: a shift assistant for a pump station. The service ShiftAssistant has ask (called by the Conversation widget
+  with input and config), rota (the shift plan, to become a tool) and mayCall (to become the function authorizer); the client AssistantClient has the widget Chat. The LLM is ${learnerPkg}.Gpt, with the
+  learner's own OpenAI key. The plan: Anna early, Ben late, Carla at night on Monday to Friday; Dora and Emil share Saturday; Sunday is not public.
+reset:
+  - { kind: clients, id: "${learnerPkg}.AssistantClient" }
+  - { kind: procedures, id: "${learnerPkg}.ShiftAssistant.ask" }
+  - { kind: procedures, id: "${learnerPkg}.ShiftAssistant.rota" }
+  - { kind: procedures, id: "${learnerPkg}.ShiftAssistant.mayCall" }
+  - { kind: services, id: "${learnerPkg}.ShiftAssistant" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      You build the **shift assistant** of a pump station: people ask it who is on duty. Let the coach create in your package `${learnerPkg}`:
+      - the service `ShiftAssistant` with three procedures: `ask` answers the user, `rota` knows the shift plan, `mayCall` comes last. `rota` works, the other two are nearly empty.
+      - the client `AssistantClient` with a **Conversation** widget: a chat window
+    provide:
+      - {"kind": "services", "id": "${learnerPkg}.ShiftAssistant", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "internalEventHandlers": [], "interface": [{"name": "ask", "parameters": [{"name": "input", "type": "String", "multi": false, "required": true}, {"name": "config", "type": "Object", "multi": false, "required": false}], "returnType": {"type": "String", "multi": false}}, {"name": "rota", "parameters": [{"name": "day", "type": "String", "multi": false, "required": true}], "returnType": {"type": "Object", "multi": false}}, {"name": "mayCall", "parameters": [{"name": "name", "type": "String", "multi": false, "required": false}, {"name": "arguments", "type": "Object", "multi": false, "required": false}], "returnType": {"type": "Boolean", "multi": false}}]}}
+      - {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask", "create": {"script": "// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nreturn \"I cannot answer yet: my procedure is still empty.\"\n"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.rota", "create": {"script": "// Plan.\npackage ${learnerPkg}\n\nstateless PROCEDURE ShiftAssistant.rota(day String Required): Object\n\nvar weekday = {early: \"Anna\", late: \"Ben\", night: \"Carla\"}\nvar plan = {\n    Monday: weekday, Tuesday: weekday, Wednesday: weekday, Thursday: weekday, Friday: weekday,\n    Saturday: {early: \"Dora\", late: \"Emil\", night: \"Dora\"},\n    Sunday: {early: \"Emil\", late: \"Dora\", night: \"Emil\"}\n}\nreturn {day: day, shifts: plan[day]}\n"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.mayCall", "create": {"script": "// Asked before every tool call: may it go ahead?\npackage ${learnerPkg}\n\nstateless PROCEDURE ShiftAssistant.mayCall(name String, arguments Object): Boolean\n\nreturn true\n"}}
+      - {"kind": "clients", "id": "${learnerPkg}.AssistantClient", "create": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "StaticText", "name": "Title", "uuid": "e2c36ea3-a8d2-5000-85f7-0bcad4dce2d6", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 30, "text": "Shift assistant", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}, {"type": "Conversation", "name": "Chat", "uuid": "4651ba51-02f8-5f14-8818-15dbb612494c", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 70, "CSSClass": "vantiqChat", "title": "Chat", "backgroundColor": "#ffffff", "borderThickness": 1, "fontSize": 12, "w": 560, "h": 380, "toolbarGap": 1}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    proof:
+      - {"run": "${learnerPkg}.ShiftAssistant.rota", "with": {"day": "Monday"}, "gives": "Anna.*Ben.*Carla"}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.ShiftAssistant"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.rota"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.mayCall"}}
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.AssistantClient"}}
+
+  - id: why
+    title: "What a tool is"
+    text: |
+      A model knows what it was trained on. It does not know who works tonight.
+
+      A **tool** closes the gap: a procedure of yours that you offer to the model along with the question. The model reads what the procedure is for, and when it needs it, it asks for a call. Vantiq makes the call, hands back the result, and the model writes its answer with it.
+

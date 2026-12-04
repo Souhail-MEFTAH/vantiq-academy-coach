@@ -1,4 +1,5 @@
-title: "Conversation Management"
+title: "Lab: A conversation in a collaboration"
+summary: "Let a collaboration keep the conversation of a GenAI procedure, from the first question to the end of the visit."
 videos:
   - vimeo: "1226084753/a13f035302"
     title: "Collaborations"
@@ -8,5 +9,11 @@ videos:
     title: "Conversations in the Client"
     seconds: 389
     uri: "vantiq://kr/ai/context/143_GAB_L4_4.2_AICollabClientConvo.txt"
+needs: [openai-key]
+sections:
+  - coll-setup
+  - coll-role
+  - coll-memory
+  - coll-client
 links:
   - { title: "Lab 4.2: Manage a Contextual Conversation", url: "https://community.vantiq.com/courses/advanced-genai-applications/" }

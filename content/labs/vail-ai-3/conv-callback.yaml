@@ -1,0 +1,72 @@
+id: conv-callback
+title: Let it ask back
+minutes: 16
+summary: A procedure that stops in the middle and waits for the user.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI labs 3.1 and 'Adding a Callback to a Conversation' with a story of its own: the service PartsDesk answers questions about spare parts in the client PartsClient (Conversation widget Chat).
+  role returns the system message with the price list, ask answers. First ask has no memory, then it uses ConversationMemory with the widget's conversationId, then it asks back through io.vantiq.Callback: in this IDE version the Conversation widget registers a callback by itself only for a conversation of a collaboration, so the client does it in On Client Start under the id ask-<conversationId>. The LLM is ${learnerPkg}.Gpt,
+  with the learner's own OpenAI key.
+steps:
+  - id: why
+    title: "Asking in the middle"
+    text: |
+      Somebody writes *I want to order seals*. How many? Your procedure can ask before it goes on, with the service `io.vantiq.Callback`:
+      - The client **registers** a callback under an id, and listens.
+      - The procedure **invokes** it: it sends a question to that id, and **waits**.
+      - The client **sends the response**, and the procedure goes on where it stopped.
+
+      No model is involved. It is the same for every procedure that needs something from a person.
+
+  - id: register
+    title: "The client listens"
+    anchor: ["pane.save", "cb.tree:On Client Start", "cb.editTab"]
+    text: |
+      Stop `PartsClient`, and add to its **On Client Start**, after your line:
+      - `client.execute` of `io.vantiq.Callback.register`, with the `callbackId` *ask-* and the conversation's id. It returns the path on which the questions arrive.
+      - A data stream for that path: `client.createResourceEventDataStream`.
+      - When a question arrives: show it with `prompt`, and execute `io.vantiq.Callback.sendResponse` with the answer.
+
+      It is the longest piece of code in this lab, so do not hesitate to take it from the second hint and read it. Save the code and the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.PartsClient", "expect": {"controllers.page.Start.onClientStart": {"matches": ["conversationId\\s*=", "Callback\\.register", "createResourceEventDataStream", "Callback\\.sendResponse"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
+    handOver: true
+    hints:
+      - "The question is in data, and sendResponse wants the callbackId and the invocationId that came with it."
+      - "Add this below your line:\n```javascript\nvar callbackId = \"ask-\" + client.getWidget(\"Chat\").conversationId;\nclient.execute({callbackId: callbackId}, \"io.vantiq.Callback.register\", function (path) {\n    var p = new ResourceEventParameters();\n    p.eventPath = path;\n    client.createResourceEventDataStream(p).addEventHandler(\"onDataArrived\", function (client, call) {\n        var answer = {callbackId: call.callbackId, invocationId: call.invocationId, response: prompt(call.data)};\n        client.execute(answer, \"io.vantiq.Callback.sendResponse\", function () {});\n    });\n});\n```"
+
+  - id: callback
+    title: "The procedure asks"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      In `ask`, before `submitPrompt`: when the input contains *order*, invoke `"ask-" + id` with *How many do you need?* and wait for at most a minute (60000 milliseconds). Add the answer to the question that goes to the model.
+
+      No answer in time is an error: catch it, and take one piece. Save.
+    proof:
+      - {"run": "${learnerPkg}.PartsDesk.ask", "with": {"input": "What does a seal cost?", "config": {"conversationId": "coachtest-parts2"}}, "answers": ["9 euros"], "gives": "9 euros"}
+      - {"run": "${learnerPkg}.PartsDesk.ask", "with": {"input": "I want to order seals", "config": {"conversationId": "coachtest-parts2"}}, "answers": ["Ordered"], "gives": "Ordered"}
+      - {"run": "io.vantiq.ai.ConversationMemory.getConversation", "with": {"conversationId": "coachtest-parts2"}, "gives": "order seals \\(1 pieces\\)"}
+      - {"run": "io.vantiq.ai.ConversationMemory.endConversation", "with": {"conversationId": "coachtest-parts2"}, "gives": ".*"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask", "expect": {"vailErrors": "!", "script": {"matches": ["Callback\\.invoke", "\"ask-\"", "catch", "[oO]rder", "submitPrompt"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}
+    handOver: true
+    hints:
+      - "match(input.toLowerCase(), regExp(\"order\")) is true when the word is in there."
+      - "The whole procedure:\n```vail\n// Answers a question about spare parts. The Conversation widget of PartsClient calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\nimport service io.vantiq.ai.ConversationMemory\nimport service io.vantiq.Callback\n\nstateless PROCEDURE PartsDesk.ask(input String Required, config Object): String\n\nvar id = config.conversationId\nvar known = true\ntry {\n    ConversationMemory.getConversation(id)\n} catch (error) {\n    known = false\n}\nif (!known) {\n    ConversationMemory.startConversation([ChatMessage.buildSystemMessage(PartsDesk.role())], id)\n}\nvar question = input\nif (match(input.toLowerCase(), regExp(\"order\"))) {\n    var count = \"1\"\n    try {\n        count = toString(Callback.invoke(\"ask-\" + id, \"How many do you need?\", 60000))\n    } catch (error) {\n        log.info(\"No answer within a minute, so one it is\")\n    }\n    question = input + \" (\" + count + \" pieces)\"\n}\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: question, conversationId: id)\n```"
+
+  - id: order
+    title: "Order something"
+    anchor: ["pane.run"]
+    text: |
+      Run `PartsClient` and write *I want to order seals.* The question comes at once, before any model is asked. Answer *4* and see what the desk makes of it. Then order again, and let the minute pass.
+
+      When a conversation belongs to a **collaboration**, the chat window registers a callback by itself, under the conversation's id. *Visual Event Handler AI Features* has such conversations.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
+    handOver: true
+

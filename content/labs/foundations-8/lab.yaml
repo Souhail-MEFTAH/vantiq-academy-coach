@@ -1,12 +1,6 @@
-title: "Semantic searches, and where to go from here"
+title: "Where to go from here"
 videos:
-  - vimeo: "1234502201"
-    title: "Semantic Searches"
-    seconds: 437
-    uri: "vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.1_EmbLLM_SI.txt"
   - vimeo: "1234505099"
     title: "Continuing Your Learning Journey"
     seconds: 147
     uri: "vantiq://kr/gettingstarted/context/E_EDAFound_143_DCL1_L8_8.3_LearningJourney.txt"
-links:
-  - { title: "Lab 8.2: Building an AI Chat Window", url: "https://community.vantiq.com/courses/applications-developer-level-1/" }

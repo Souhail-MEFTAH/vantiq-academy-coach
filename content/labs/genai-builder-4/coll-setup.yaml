@@ -1,0 +1,70 @@
+id: coll-setup
+title: A help desk that forgets
+minutes: 6
+summary: Get a chat that answers every question on its own.
+sources: [vantiq://kr/lab/context/_143_GABLabs_Lab3Solution.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's GenAI Builder lab 4.2 with a story of its own: the service HelpDesk has the GenAI procedure chat (Input, Wrap, Prompt, Model), called by the Conversation widget of HelpClient. The learner gives the service the entity role
+  Session (type HelpSession), generates its procedures, lets SessionActivate start a conversation, encloses Prompt and Model in a Conversation task and activates a collaboration when the client starts. The collaboration's id is the conversation's id. LLM ${learnerPkg}.Gpt
+  with the learner's own OpenAI key. The portal's lab also asks for a Tavily key; this one does not need it.
+reset:
+  - { kind: clients, id: "${learnerPkg}.HelpClient" }
+  - { kind: genaiflows, id: "${learnerPkg}.HelpDesk:chat" }
+  - { kind: procedures, id: "${learnerPkg}.HelpDesk.SessionActivate" }
+  - { kind: procedures, id: "${learnerPkg}.HelpDesk.SessionClose" }
+  - { kind: procedures, id: "${learnerPkg}.HelpDesk.SessionGetActive" }
+  - { kind: procedures, id: "${learnerPkg}.HelpDesk.SessionGetById" }
+  - { kind: procedures, id: "${learnerPkg}.HelpDesk.SessionUpdateActive" }
+  - { kind: services, id: "${learnerPkg}.HelpDesk" }
+  - { kind: types, id: "${learnerPkg}.HelpSession" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      You give a help desk a memory, this time without writing VAIL for it: the **collaboration** that Vantiq keeps for a case also keeps its conversation. Let the coach create in your package `${learnerPkg}`:
+      - the service `HelpDesk` with the GenAI procedure `chat`, which knows the prices of spare parts
+      - the type `HelpSession`, with nothing but an `id`
+      - the client `HelpClient`, whose chat window is connected to `chat`
+    provide:
+      - {"kind": "types", "id": "${learnerPkg}.HelpSession", "create": {"role": "schema", "properties": {"id": {"type": "String"}}}}
+      - {"kind": "services", "id": "${learnerPkg}.HelpDesk", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "internalEventHandlers": [], "interface": []}}
+      - {"kind": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat", "create": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["Wrap"], "enableAuditing": false}, "Wrap": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return {question: input}"}}, "children": ["Prompt"], "enableAuditing": false}, "Prompt": {"component": "io.vantiq.ai.components.PromptFromMessages", "configuration": {"messageTemplates": [{"type": "system", "template": {"type": "String", "value": "You are the help desk of a pump station. Answer in one or two sentences. Seals cost 9 euros, bearings 45 euros, filters 12 euros."}}, {"type": "human", "template": {"type": "String", "value": "${question}"}}], "defaultValues": null}, "children": ["Model"], "enableAuditing": false}, "Model": {"component": "io.vantiq.ai.components.LLM", "configuration": {"llm": "${learnerPkg}.Gpt", "outputType": "String"}, "children": [], "enableAuditing": false}}}}
+      - {"kind": "clients", "id": "${learnerPkg}.HelpClient", "create": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "StaticText", "name": "Title", "uuid": "e2c36ea3-a8d2-5000-85f7-0bcad4dce2d6", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 30, "text": "Help desk", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}, {"type": "Conversation", "name": "Chat", "uuid": "4651ba51-02f8-5f14-8818-15dbb612494c", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 70, "CSSClass": "vantiqChat", "title": "Chat", "backgroundColor": "#ffffff", "borderThickness": 1, "fontSize": 12, "w": 560, "h": 380, "toolbarGap": 1, "serviceName": "${learnerPkg}.HelpDesk", "serviceGenAIProcName": "chat"}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    proof:
+      - {"run": "${learnerPkg}.HelpDesk.chat", "with": {"input": "What does a seal cost?"}, "answers": ["9 euros"], "gives": "^9 euros"}
+    verify:
+      - {"resource": {"kind": "types", "id": "${learnerPkg}.HelpSession"}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HelpDesk"}}
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat"}}
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.HelpClient"}}
+
+  - id: look
+    title: "Look at the procedure"
+    anchor: ["veh.task:Wrap", "svc.gab.public"]
+    text: |
+      Open the service `HelpDesk` and click `chat`, under **GenAI Procedures**. Four tasks: *Input* is the text from the chat window, `Wrap` puts it into an object as `question`, `Prompt` builds a system and a human message, and `Model` answers.
+    verify:
+      - {"anchorVisible": "veh.task:Wrap"}
+    demo:
+      - {"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat"}
+    handOver: true
+
+  - id: forget
+    title: "It forgets"
+    anchor: ["pane.run"]
+    text: |
+      Open `HelpClient`, click **{{label:pane.run}}**, and ask *What does a seal cost?* and *And three of them?* The second question arrives without the first. Stop the client.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
+    handOver: true
+

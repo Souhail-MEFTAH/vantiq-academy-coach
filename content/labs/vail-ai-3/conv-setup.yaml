@@ -1,0 +1,55 @@
+id: conv-setup
+title: An assistant without a memory
+minutes: 7
+summary: Get a working assistant, and see what it lacks.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI labs 3.1 and 'Adding a Callback to a Conversation' with a story of its own: the service PartsDesk answers questions about spare parts in the client PartsClient (Conversation widget Chat).
+  role returns the system message with the price list, ask answers. First ask has no memory, then it uses ConversationMemory with the widget's conversationId, then it asks back through io.vantiq.Callback: in this IDE version the Conversation widget registers a callback by itself only for a conversation of a collaboration, so the client does it in On Client Start under the id ask-<conversationId>. The LLM is ${learnerPkg}.Gpt,
+  with the learner's own OpenAI key.
+reset:
+  - { kind: clients, id: "${learnerPkg}.PartsClient" }
+  - { kind: procedures, id: "${learnerPkg}.PartsDesk.ask" }
+  - { kind: procedures, id: "${learnerPkg}.PartsDesk.role" }
+  - { kind: services, id: "${learnerPkg}.PartsDesk" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      This time the assistant runs the **parts desk** of a pump station. Let the coach create in your package `${learnerPkg}`:
+      - the service `PartsDesk`: `role` returns the system message with the price list, and `ask` sends it along with the question
+      - the client `PartsClient`, whose chat window is connected to `ask`
+    provide:
+      - {"kind": "services", "id": "${learnerPkg}.PartsDesk", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "internalEventHandlers": [], "interface": [{"name": "ask", "parameters": [{"name": "input", "type": "String", "multi": false, "required": true}, {"name": "config", "type": "Object", "multi": false, "required": false}], "returnType": {"type": "String", "multi": false}}, {"name": "role", "parameters": [], "returnType": {"type": "String", "multi": false}}]}}
+      - {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.role", "create": {"script": "// Who the assistant is, and what it knows.\npackage ${learnerPkg}\n\nstateless PROCEDURE PartsDesk.role(): String\n\nreturn \"You are the parts desk of a pump station. Answer in one or two sentences. In stock: seals at 9 euros, bearings at 45 euros, filters at 12 euros. Everything fits the pumps P1 to P8.\"\n"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask", "create": {"script": "// Answers a question about spare parts. The Conversation widget of PartsClient calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE PartsDesk.ask(input String Required, config Object): String\n\nvar messages = [ChatMessage.buildSystemMessage(PartsDesk.role()), ChatMessage.buildHumanMessage(input)]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages)\n"}}
+      - {"kind": "clients", "id": "${learnerPkg}.PartsClient", "create": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "StaticText", "name": "Title", "uuid": "e2c36ea3-a8d2-5000-85f7-0bcad4dce2d6", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 30, "text": "Parts desk", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}, {"type": "Conversation", "name": "Chat", "uuid": "4651ba51-02f8-5f14-8818-15dbb612494c", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 70, "CSSClass": "vantiqChat", "title": "Chat", "backgroundColor": "#ffffff", "borderThickness": 1, "fontSize": 12, "w": 560, "h": 380, "toolbarGap": 1, "serviceName": "${learnerPkg}.PartsDesk", "serviceGenAIProcName": "ask"}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    proof:
+      - {"run": "${learnerPkg}.PartsDesk.ask", "with": {"input": "What does a seal cost?", "config": {}}, "answers": ["9 euros"], "gives": "9 euros"}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.PartsDesk"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.role"}}
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.PartsClient"}}
+
+  - id: forget
+    title: "It forgets"
+    anchor: ["pane.run"]
+    text: |
+      Open `PartsClient`, click **{{label:pane.run}}** and ask *What does a seal cost?* Then: *And three of them?*
+
+      *Three of what?* Every question arrives on its own. A model has no memory: whatever it should know has to be in the prompt.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
+    handOver: true
+

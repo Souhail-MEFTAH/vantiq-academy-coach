@@ -1,0 +1,53 @@
+id: rag-setup
+title: Meet the handbook
+minutes: 5
+summary: Get a document and a service to work with.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI lab 4.1 with a story of its own: the service HandbookExpert answers from the document ${learnerPkg}/pump-handbook.txt, through the semantic index HandbookSI. The embedding model is
+  huggingface/all-MiniLM-L6-v2, which runs on the Vantiq server and needs no key; the answers come from ${learnerPkg}.Gpt, with the learner's own OpenAI key. find needs no key at all.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.HandbookExpert.find" }
+  - { kind: procedures, id: "${learnerPkg}.HandbookExpert.ask" }
+  - { kind: procedures, id: "${learnerPkg}.HandbookExpert.advise" }
+  - { kind: services, id: "${learnerPkg}.HandbookExpert" }
+  - { kind: semanticindexes, id: "${learnerPkg}.HandbookSI" }
+  - { kind: llms, id: "${learnerPkg}.Embedder" }
+  - { kind: documents, id: "${learnerPkg}/pump-handbook.txt" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      You want answers from a **handbook**, not from whatever the model has read somewhere. Let the coach create in your package `${learnerPkg}`:
+      - the document `${learnerPkg}/pump-handbook.txt`: the handbook of a pump that does not exist, so no model can know it
+      - the service `HandbookExpert` with three empty procedures: `find`, `ask` and `advise`
+    provide:
+      - {"kind": "documents", "id": "${learnerPkg}/pump-handbook.txt", "create": {"fileType": "text/plain", "content": "KX200 pump handbook\n\nBefore the first start\nCheck that the pump stands level on its base and that all four bolts are tightened with 45 newton metres. Fill the housing with water through the plug on top until no more air comes out. Turn the shaft by hand: it must move without a sound. Open the inlet valve completely and the outlet valve by one turn. Start the pump, watch the pressure gauge, and open the outlet valve slowly until the gauge shows between 2.8 and 3.4 bar.\n\nDaily check\nListen for unusual noise and look for drops below the shaft seal. Up to ten drops a minute are normal for a new seal during the first two days. After that the seal must be dry. Write the pressure and the temperature into the log. Wipe dust off the motor's cooling fins, because dust keeps the heat in.\n\nLubrication\nGrease the bearings every 2000 hours of operation with 15 grams of lithium grease. Use the two nipples next to the motor flange and turn the shaft slowly while you press the grease in. Too much grease makes the bearing run hot. After greasing, the bearing may be up to 10 degrees warmer for a few hours. Never mix two kinds of grease: remove the old one first.\n\nOverheating\nIf the housing is warmer than 90 degrees Celsius, stop the pump. The most common causes are a closed outlet valve, a clogged filter, and a pump that runs dry. Open the outlet valve, clean the filter, and fill the pump before you start it again. Let it cool for at least 30 minutes, and never pour cold water over a hot housing: it can crack.\n\nFilter\nClean the suction filter every month and replace it after a year, or at once if the mesh is torn. Close the inlet valve before you open the filter housing. Rinse the filter from the inside to the outside with clean water. A filter that has to be cleaned every week means that there is something wrong with the water, not with the pump.\n\nVibration\nVibration above 7 millimetres per second means that the shaft is out of line or the impeller is damaged. Check the alignment first: the offset between the motor and the pump must be smaller than 0.05 millimetres. Replace an impeller with a visible crack. If the vibration started after work on the pipes, look for a pipe that pulls at the housing.\n\nReplacing the shaft seal\nDrain the pump and lock the switch. Remove the coupling and the rear cover, and pull the old seal off with the two hooks from the tool set. Clean the shaft with alcohol. Press the new seal on by hand, without a hammer and without grease on the sliding faces. A seal that was touched with dirty fingers leaks after a week. The work takes about two hours.\n\nFault codes\nE01: no water at the inlet. E02: motor overload, check for a blockage. E03: the temperature sensor does not answer, check the plug behind the terminal box. E04: the emergency stop is pressed. E05: the pressure is below 2 bar for more than a minute. Press the green button for three seconds to clear a code after the cause is gone.\n\nStorage\nA pump that stands still for more than three months must be drained. Turn the shaft by hand once a month so that the bearings do not stick. Store spare seals flat, in their bags, and not longer than five years.\n"}}
+      - {"kind": "services", "id": "${learnerPkg}.HandbookExpert", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "internalEventHandlers": [], "interface": [{"name": "find", "parameters": [{"name": "question", "type": "String", "multi": false, "required": true}], "returnType": {"type": "Object", "multi": true}}, {"name": "ask", "parameters": [{"name": "question", "type": "String", "multi": false, "required": true}], "returnType": {"type": "String", "multi": false}}, {"name": "advise", "parameters": [{"name": "question", "type": "String", "multi": false, "required": true}], "returnType": {"type": "String", "multi": false}}]}}
+      - {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.find", "create": {"script": "// The passages of the handbook that fit a question.\npackage ${learnerPkg}\n\nstateless PROCEDURE HandbookExpert.find(question String Required): Object Array\n\nreturn []\n"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.ask", "create": {"script": "// An answer from the handbook.\npackage ${learnerPkg}\n\nstateless PROCEDURE HandbookExpert.ask(question String Required): String\n\nreturn \"\"\n"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.advise", "create": {"script": "// An answer from a model that can look things up.\npackage ${learnerPkg}\n\nstateless PROCEDURE HandbookExpert.advise(question String Required): String\n\nreturn \"\"\n"}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/pump-handbook.txt"}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HandbookExpert"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.find"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.ask"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.advise"}}
+
+  - id: why
+    title: "Searching by meaning"
+    text: |
+      *My pump is too hot* and *the housing is warmer than 90 degrees* have hardly a word in common. A text search does not find one with the other.
+
+      An **embedding model** turns a text into a list of numbers, and texts with a similar meaning into similar numbers. A **semantic index** cuts documents into passages, stores their numbers, and finds the passages that are closest to a question. Give those to a model along with the question, and it answers from your document. That is **retrieval-augmented generation**, RAG.
+

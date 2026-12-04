@@ -144,7 +144,7 @@ export interface SolutionOp {
   merge?: Record<string, any>; // deep merge: objects are merged, everything else is replaced
   unset?: string[]; // paths to delete
   removeNodes?: string[]; // Design Model: External System nodes to delete, by label
-  rows?: Record<string, any>[]; // kind "records": the type's records, inserted when it has none (`id` is the type)
+  rows?: Record<string, any>[]; // kind "records": the type's records, inserted when it has none (`id` is the type); kind "entries": a semantic index's entries ({ id, resource }), added when it has none (`id` is the index)
   resave?: boolean; // save again even when nothing changed (a service generates its state procedures on save)
 }
 
@@ -162,6 +162,7 @@ export interface Lab {
   video?: string; // the generated video section
   sections: string[]; // the hands-on ones, in order
   links?: { title: string; url: string }[]; // labs of this lesson that are only on the course portal
+  needs?: string[]; // labs whose results this one uses, in the learner's own package (their OpenAI key, for example)
   project?: { name: string; package: string }; // shared by the namespace, and by every lab that names it: their sections build on each other in course order
 }
 

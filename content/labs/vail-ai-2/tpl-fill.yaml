@@ -1,0 +1,88 @@
+id: tpl-fill
+title: Fill in the gaps
+minutes: 14
+summary: Variables and a repeated block in a template document.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI lab 2.1 with a story of its own: the service HandoverWriter writes the note that one shift leaves for the next. facts returns the data of the shift, prompt fills the template
+  in the document ${learnerPkg}/handover.txt, write sends it to the LLM ${learnerPkg}.Gpt, which uses the learner's own OpenAI key. Only the last step calls the model.
+steps:
+  - id: variables
+    title: "Put variables into the gaps"
+    anchor: ["docEdit.save", "docs.name:${learnerPkg}/handover.txt", "nav.show"]
+    text: |
+      Open the list with **{{label:nav.show}} ▸ Documents**, and click `${learnerPkg}/handover.txt`: an editor opens. Behind *Shift:* write `${shift}`, behind *Shift lead:* write `${lead}`. These are the names that `facts` uses. **{{label:docEdit.save}}**.
+    proof:
+      - {"kind": "documents", "id": "${learnerPkg}/handover.txt", "set": {"fileType": "text/plain", "content": "Write a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift: ${shift}\nShift lead: ${lead}\nIssues:\n"}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/handover.txt", "expect": {"contentSize": {"matches": "^(?!118$)"}}}}
+    demo:
+      - {"type": "openResource", "resource": "documents", "id": "${learnerPkg}/handover.txt"}
+    handOver: true
+    hints:
+      - "The document should read:\n```text\nWrite a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift: ${shift}\nShift lead: ${lead}\nIssues:\n```"
+
+  - id: format
+    title: "Fill them in"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      Open the procedure `prompt` of `HandoverWriter`. It should return the finished text:
+      - `Template.documentReference("…")` points at the document
+      - `Template.format(template, values)` fills it in, here with what `HandoverWriter.facts()` returns
+
+      Save.
+    proof:
+      - {"run": "${learnerPkg}.HandoverWriter.prompt", "with": {}, "gives": "Shift: early.*Shift lead: Anna"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt", "expect": {"vailErrors": "!", "script": {"matches": ["documentReference", "${learnerPkg}/handover.txt", "format\\s*\\(", "facts\\s*\\("]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}
+    handOver: true
+    hints:
+      - "import service io.vantiq.text.Template, after the package line."
+      - "The whole procedure:\n```vail\n// The filled-in prompt: the template, with the facts of the shift.\npackage ${learnerPkg}\nimport service io.vantiq.text.Template\n\nstateless PROCEDURE HandoverWriter.prompt(): String\n\nvar template = Template.documentReference(\"${learnerPkg}/handover.txt\")\nreturn Template.format(template, HandoverWriter.facts())\n```"
+
+  - id: look
+    title: "Look at the result"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Click **{{label:procPane.execute}}** in the editor of `prompt`. The name and the shift are filled in. No model was asked, so this costs nothing: a good habit, because most prompt mistakes show here.
+    verify:
+      - {"clicked": "dialog.execute.ok"}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}
+    handOver: true
+
+  - id: repeat
+    title: "One line per issue"
+    anchor: ["docEdit.save", "docs.name:${learnerPkg}/handover.txt", "nav.show"]
+    text: |
+      The issues are still missing, and there can be any number of them. Open the document again, add a block to its end that is repeated for each one, and save:
+
+      `@repeat(issues)- ${pump}: ${text}`
+      `@endrepeat`
+
+      Inside the block, the variables are those of one issue. The line break before `@endrepeat` belongs to it: without it, all issues end up on one line.
+    proof:
+      - {"kind": "documents", "id": "${learnerPkg}/handover.txt", "set": {"fileType": "text/plain", "content": "Write a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift: ${shift}\nShift lead: ${lead}\nIssues:\n@repeat(issues)- ${pump}: ${text}\n@endrepeat\n"}}
+      - {"run": "${learnerPkg}.HandoverWriter.prompt", "with": {}, "gives": "Anna.*- P3: the seal.*\\\\n- P7: ran hot"}
+    verify:
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/handover.txt", "expect": {"contentSize": {"matches": "^(?!(118|135|134)$)"}}}}
+    demo:
+      - {"type": "openResource", "resource": "documents", "id": "${learnerPkg}/handover.txt"}
+    handOver: true
+    hints:
+      - "The whole document:\n```text\nWrite a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift: ${shift}\nShift lead: ${lead}\nIssues:\n@repeat(issues)- ${pump}: ${text}\n@endrepeat\n```"
+
+  - id: look-again
+    title: "Look again"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `prompt` once more. There is a line for P3 and one for P7. You did not touch the procedure.
+    verify:
+      - {"clicked": "dialog.execute.ok"}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}
+    handOver: true
+

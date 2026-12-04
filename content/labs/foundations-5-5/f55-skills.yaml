@@ -1,0 +1,225 @@
+id: f55-skills
+title: Three skills
+minutes: 20
+summary: Procedures that answer what a technician asks, and the agent choosing among them.
+sources: [vantiq://kr/ai/context/E_EDAFound_144_DCL1_L5_5.4_GenAIBuilder.txt]
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: trend
+    title: "How a pump behaved"
+    anchor: ["proc.editor", "svc.impl.procedures", "svc.tab.implement"]
+    text: |
+      A skill is a public procedure of the agent with one more switch on. The first one reads the statistics that AnalyzeReadings keeps for every pump (lab 5.1).
+
+      On the **{{label:svc.tab.implement}}** tab of AnalyzeService, click the **+** next to **{{label:svc.impl.procedures}}** under *Procedures*, then *Add Public Procedure*. Replace the text in the editor with this and save:
+
+      ```vail
+      // The statistics of one pump over the last hour: how many readings, and the mean, minimum, maximum and standard
+      // deviation of its RPMS and Temp. Use it when someone asks how a pump has behaved over time, whether it gets worse,
+      // or whether a reading is normal for that pump.
+      package com.vantiq.pumps
+
+      stateless PROCEDURE AnalyzeService.getPumpTrend(pumpId String REQUIRED): Object
+
+      var statistics = null
+      try {
+          statistics = AnalyzeService.AnalyzeReadingsStateGet_PumpEvent(pumpId)
+      } catch (error) {
+          statistics = null
+      }
+      // The same properties either way: the prompt of explainPumpCondition names them.
+      var trend = {pumpId: pumpId, found: true, windowMinutes: 60, statistics: statistics}
+      if (statistics == null) {
+          trend = {pumpId: pumpId, found: false, windowMinutes: 60, statistics: "none: no readings in the last hour"}
+      }
+      return trend
+      ```
+
+      The comment above `package` becomes the procedure's description. For a skill it is what the model reads to choose it, so it says *when* to use it.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "com.vantiq.pumps.AnalyzeService.getPumpTrend", "expect": {"vailErrors": "!", "script": {"matches": "AnalyzeReadingsStateGet_PumpEvent"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+    hints:
+      - "The whole procedure:\n```vail\n// The statistics of one pump over the last hour: how many readings, and the mean, minimum, maximum and standard\n// deviation of its RPMS and Temp. Use it when someone asks how a pump has behaved over time, whether it gets worse,\n// or whether a reading is normal for that pump.\npackage com.vantiq.pumps\n\nstateless PROCEDURE AnalyzeService.getPumpTrend(pumpId String REQUIRED): Object\n\nvar statistics = null\ntry {\n    statistics = AnalyzeService.AnalyzeReadingsStateGet_PumpEvent(pumpId)\n} catch (error) {\n    statistics = null\n}\n// The same properties either way: the prompt of explainPumpCondition names them.\nvar trend = {pumpId: pumpId, found: true, windowMinutes: 60, statistics: statistics}\nif (statistics == null) {\n    trend = {pumpId: pumpId, found: false, windowMinutes: 60, statistics: \"none: no readings in the last hour\"}\n}\nreturn trend\n```"
+
+  - id: trendskill
+    title: "Make it a skill"
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:getPumpTrend", "svc.tab.interface"]
+    text: |
+      On the **{{label:svc.tab.interface}}** tab, click `getPumpTrend` under *Procedures* and switch **GenAI Agent Skill** on. Under **Skill Examples**, click **{{label:svc.newExample}}** and write *Has Pump3 been running hot all morning?* Save the service.
+    verify:
+      - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"interface[name=getPumpTrend].isAgentSkill": true}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+    hints:
+      - "Saved, and the switch is off again? Right after a procedure was added, the first save of the service can lose it, examples and all. Switch it on once more and save again."
+
+  - id: abnormal
+    title: "Which pumps are in trouble"
+    anchor: ["pane.save", "proc.editor", "svc.impl.procedures", "svc.tab.implement"]
+    text: |
+      The same way, a second skill that looks at every pump at once, with the `makePumpArray` of lab 5.1. On the **{{label:svc.tab.implement}}** tab, add this public procedure and save it:
+
+      ```vail
+      // Every pump that runs outside its safe range right now, with its latest readings. Use it when someone asks which
+      // pumps are in trouble, which run too hot or too fast, or wants an overview of all pumps. It needs no input.
+      package com.vantiq.pumps
+
+      stateless PROCEDURE AnalyzeService.listAbnormalPumps(): Object
+
+      var pumps = AnalyzeService.makePumpArray()
+      var abnormal = []
+      for (pump in pumps) {
+          var hot = false
+          var fast = false
+          if (pump.Temp != null) {
+              hot = pump.Temp > 199
+          }
+          if (pump.RPMS != null) {
+              fast = pump.RPMS > 4250
+          }
+          if (hot || fast) {
+              abnormal = abnormal + [{PumpId: pump.PumpId, Temp: pump.Temp, RPMS: pump.RPMS, tooHot: hot, tooFast: fast}]
+          }
+      }
+      return {limits: {Temp: 199, RPMS: 4250}, checked: length(pumps), abnormal: abnormal}
+      ```
+
+      The limits are the ones of PumpStatusCheck: 199 degrees and 4250 RPMS.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "com.vantiq.pumps.AnalyzeService.listAbnormalPumps", "expect": {"vailErrors": "!"}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+    hints:
+      - "The procedure:\n```vail\n// Every pump that runs outside its safe range right now, with its latest readings. Use it when someone asks which\n// pumps are in trouble, which run too hot or too fast, or wants an overview of all pumps. It needs no input.\npackage com.vantiq.pumps\n\nstateless PROCEDURE AnalyzeService.listAbnormalPumps(): Object\n\nvar pumps = AnalyzeService.makePumpArray()\nvar abnormal = []\nfor (pump in pumps) {\n    var hot = false\n    var fast = false\n    if (pump.Temp != null) {\n        hot = pump.Temp > 199\n    }\n    if (pump.RPMS != null) {\n        fast = pump.RPMS > 4250\n    }\n    if (hot || fast) {\n        abnormal = abnormal + [{PumpId: pump.PumpId, Temp: pump.Temp, RPMS: pump.RPMS, tooHot: hot, tooFast: fast}]\n    }\n}\nreturn {limits: {Temp: 199, RPMS: 4250}, checked: length(pumps), abnormal: abnormal}\n```"
+
+  - id: abnormalskill
+    title: "The second skill"
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:listAbnormalPumps", "svc.tab.interface"]
+    text: |
+      On the **{{label:svc.tab.interface}}** tab, click `listAbnormalPumps` under *Procedures* and switch **GenAI Agent Skill** on. As an example, write *Which pumps are in trouble right now?* Save the service.
+    verify:
+      - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"interface[name=listAbnormalPumps].isAgentSkill": true}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+    hints:
+      - "Saved, and the switch is off again? Right after a procedure was added, the first save of the service can lose it, examples and all. Switch it on once more and save again."
+
+  - id: compare
+    title: "One pump against the rest"
+    anchor: ["pane.save", "proc.editor", "svc.impl.procedures", "svc.tab.implement"]
+    text: |
+      And a third: one pump next to the average of all of them. Add it on the **{{label:svc.tab.implement}}** tab and save it:
+
+      ```vail
+      // One pump's latest readings next to the average of all pumps that report. Use it when someone asks whether a pump is
+      // worse than the others, how it compares to the rest, or whether a reading is unusual for the station.
+      package com.vantiq.pumps
+
+      stateless PROCEDURE AnalyzeService.comparePumpToFleet(pumpId String REQUIRED): Object
+
+      var pumps = AnalyzeService.makePumpArray()
+      var mine = null
+      var count = 0
+      var rpms = 0
+      var temp = 0
+      for (pump in pumps) {
+          if (pump.PumpId == pumpId) {
+              mine = pump
+          }
+          if (pump.RPMS != null) {
+              if (pump.Temp != null) {
+                  count = count + 1
+                  rpms = rpms + pump.RPMS
+                  temp = temp + pump.Temp
+              }
+          }
+      }
+      var comparison = {pumpId: pumpId, found: false, message: "No current readings for " + pumpId + "."}
+      if (mine != null) {
+          if (count > 0) {
+              comparison = {pumpId: pumpId, found: true, pumps: count, pump: {RPMS: mine.RPMS, Temp: mine.Temp}, average: {RPMS: rpms / count, Temp: temp / count}}
+          }
+      }
+      return comparison
+      ```
+    verify:
+      - {"resource": {"kind": "procedures", "id": "com.vantiq.pumps.AnalyzeService.comparePumpToFleet", "expect": {"vailErrors": "!"}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+    hints:
+      - "The procedure:\n```vail\n// One pump's latest readings next to the average of all pumps that report. Use it when someone asks whether a pump is\n// worse than the others, how it compares to the rest, or whether a reading is unusual for the station.\npackage com.vantiq.pumps\n\nstateless PROCEDURE AnalyzeService.comparePumpToFleet(pumpId String REQUIRED): Object\n\nvar pumps = AnalyzeService.makePumpArray()\nvar mine = null\nvar count = 0\nvar rpms = 0\nvar temp = 0\nfor (pump in pumps) {\n    if (pump.PumpId == pumpId) {\n        mine = pump\n    }\n    if (pump.RPMS != null) {\n        if (pump.Temp != null) {\n            count = count + 1\n            rpms = rpms + pump.RPMS\n            temp = temp + pump.Temp\n        }\n    }\n}\nvar comparison = {pumpId: pumpId, found: false, message: \"No current readings for \" + pumpId + \".\"}\nif (mine != null) {\n    if (count > 0) {\n        comparison = {pumpId: pumpId, found: true, pumps: count, pump: {RPMS: mine.RPMS, Temp: mine.Temp}, average: {RPMS: rpms / count, Temp: temp / count}}\n    }\n}\nreturn comparison\n```"
+
+  - id: compareskill
+    title: "The third skill"
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:comparePumpToFleet", "svc.tab.interface"]
+    text: |
+      Make `comparePumpToFleet` a skill as well, on the **{{label:svc.tab.interface}}** tab, with the example *Is Pump2 worse than the others?* Save the service.
+    verify:
+      - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"interface[name=comparePumpToFleet].isAgentSkill": true}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+    hints:
+      - "Saved, and the switch is off again? Switch it on once more and save again."
+
+  - id: card
+    title: "What other agents see"
+    anchor: ["pane.save", "dialog.addResource.new", "nav.add.procedure"]
+    text: |
+      Every agent has an **agent card**: its name, its description and its skills. That is all that another agent, or the model, knows about it.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure**. Write this in your own package, save it, and run it with **{{label:procPane.execute}}**:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE analyzeCard()
+
+      return io.vantiq.ai.A2A.getAgentCard("com.vantiq.pumps.AnalyzeService")
+      ```
+
+      Read the skills in the result. If the wrong skill gets a question later, improve these descriptions, not the code.
+    outcome: false
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.analyzeCard", "expect": {"vailErrors": "!", "script": {"matches": "getAgentCard"}}}}
+    handOver: true
+    hints:
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE analyzeCard()\n\nreturn io.vantiq.ai.A2A.getAgentCard(\"com.vantiq.pumps.AnalyzeService\")\n```"
+
+  - id: ask
+    title: "Ask it"
+    anchor: ["pane.save", "dialog.addResource.new", "nav.add.procedure"]
+    text: |
+      Now a question, in the A2A protocol (agent to agent). Write a second procedure in your package, save it, and run it with the question *Which pumps are running abnormally right now?*:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE askAnalyze(question String)
+
+      var task = io.vantiq.ai.A2A.messageSend("com.vantiq.pumps.AnalyzeService", io.vantiq.a2a.Message.forValue(question))
+      var answer = task.status.message.value
+      return answer
+      ```
+
+      Then try *Has Pump3 been running hot over the last hour?* and *Is Pump2 worse than the others?*: the model picks a different skill each time, and writes the answer from what the skill returned.
+
+      The pumps report only while the training data generator sends (an hour after you submit your user id, lab 2.1). Without readings, the agent says so.
+    outcome: false
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.askAnalyze", "expect": {"vailErrors": "!", "script": {"matches": ["messageSend", "AnalyzeService"]}}}}
+    handOver: true
+    hints:
+      - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do."
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE askAnalyze(question String)\n\nvar task = io.vantiq.ai.A2A.messageSend(\"com.vantiq.pumps.AnalyzeService\", io.vantiq.a2a.Message.forValue(question))\nvar answer = task.status.message.value\nreturn answer\n```"
+

@@ -130,5 +130,13 @@ await Promise.all([
   })(),
 ]);
 
+// What a lab needs from another one (shell/src/engine/solutions.ts).
+const sol = await esbuild.build({ entryPoints: [path.join(REPO_ROOT, 'shell', 'src', 'engine', 'solutions.ts')], bundle: true, format: 'esm', write: false, logLevel: 'error' });
+const { unfinished } = await import(`data:text/javascript;base64,${Buffer.from(sol.outputFiles[0].text).toString('base64')}`);
+const key = { id: 'K', title: 'K', steps: [{ id: 'llm', verify: [{ resource: { kind: 'llms', id: '${learnerPkg}.Gpt', expect: { 'config.apiKeySecret': { matches: '${learnerPkg}.Key' } } } }] }] };
+const have = (obj) => ({ get: async (kind, id) => (id === 'my.ann.Gpt' ? obj : null) });
+is('what is in the learner’s own package is found there', (await unfinished(have({ config: { apiKeySecret: 'my.ann.Key' } }), [key], { learnerPkg: 'my.ann' })).length, 0);
+is('and noticed when it is missing', (await unfinished(have(null), [key], { learnerPkg: 'my.ann' }))[0]?.why, 'my.ann.Gpt is missing');
+
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

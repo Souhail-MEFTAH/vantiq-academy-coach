@@ -1,0 +1,74 @@
+id: gab-setup
+title: What you need
+minutes: 8
+summary: A handbook in a semantic index, and an empty service.
+sources: [vantiq://kr/lab/context/_143_GABLabs_Lab3Solution.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's GenAI Builder lab 2.2 with a story of its own: the GenAI procedure advise of the service RepairDesk answers a trouble report (a String) from the pump handbook. Tasks: Input, Question (PromptFromTemplate),
+  AsText (CodeBlock), Handbook (RAG), Answer (CodeBlock); then Urgency (Categorize) and Decide (Branch, case Stop) from Input, and Reply (CodeBlock) below Answer and Decide. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key, embedding model
+  ${learnerPkg}.Embedder without a key, semantic index ${learnerPkg}.HandbookSI. The coach cannot drag: the learner does.
+reset:
+  - { kind: clients, id: "${learnerPkg}.DeskClient" }
+  - { kind: genaiflows, id: "${learnerPkg}.RepairDesk:advise" }
+  - { kind: services, id: "${learnerPkg}.RepairDesk" }
+  - { kind: semanticindexes, id: "${learnerPkg}.HandbookSI" }
+  - { kind: llms, id: "${learnerPkg}.Embedder" }
+  - { kind: documents, id: "${learnerPkg}/pump-handbook.txt" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      You build a **repair desk**: somebody reports a problem with a pump, and a GenAI procedure answers from the handbook. Let the coach create in your package `${learnerPkg}`:
+      - the document `${learnerPkg}/pump-handbook.txt`
+      - the embedding model `Embedder`, which runs on the Vantiq server and needs no key, and the semantic index `HandbookSI`, still empty
+      - the service `RepairDesk`, still empty too, and the client `DeskClient`
+
+      If you did the lab *Answers from your own documents*, some of it is there already.
+    provide:
+      - {"kind": "documents", "id": "${learnerPkg}/pump-handbook.txt", "create": {"fileType": "text/plain", "content": "KX200 pump handbook\n\nBefore the first start\nCheck that the pump stands level on its base and that all four bolts are tightened with 45 newton metres. Fill the housing with water through the plug on top until no more air comes out. Turn the shaft by hand: it must move without a sound. Open the inlet valve completely and the outlet valve by one turn. Start the pump, watch the pressure gauge, and open the outlet valve slowly until the gauge shows between 2.8 and 3.4 bar.\n\nDaily check\nListen for unusual noise and look for drops below the shaft seal. Up to ten drops a minute are normal for a new seal during the first two days. After that the seal must be dry. Write the pressure and the temperature into the log. Wipe dust off the motor's cooling fins, because dust keeps the heat in.\n\nLubrication\nGrease the bearings every 2000 hours of operation with 15 grams of lithium grease. Use the two nipples next to the motor flange and turn the shaft slowly while you press the grease in. Too much grease makes the bearing run hot. After greasing, the bearing may be up to 10 degrees warmer for a few hours. Never mix two kinds of grease: remove the old one first.\n\nOverheating\nIf the housing is warmer than 90 degrees Celsius, stop the pump. The most common causes are a closed outlet valve, a clogged filter, and a pump that runs dry. Open the outlet valve, clean the filter, and fill the pump before you start it again. Let it cool for at least 30 minutes, and never pour cold water over a hot housing: it can crack.\n\nFilter\nClean the suction filter every month and replace it after a year, or at once if the mesh is torn. Close the inlet valve before you open the filter housing. Rinse the filter from the inside to the outside with clean water. A filter that has to be cleaned every week means that there is something wrong with the water, not with the pump.\n\nVibration\nVibration above 7 millimetres per second means that the shaft is out of line or the impeller is damaged. Check the alignment first: the offset between the motor and the pump must be smaller than 0.05 millimetres. Replace an impeller with a visible crack. If the vibration started after work on the pipes, look for a pipe that pulls at the housing.\n\nReplacing the shaft seal\nDrain the pump and lock the switch. Remove the coupling and the rear cover, and pull the old seal off with the two hooks from the tool set. Clean the shaft with alcohol. Press the new seal on by hand, without a hammer and without grease on the sliding faces. A seal that was touched with dirty fingers leaks after a week. The work takes about two hours.\n\nFault codes\nE01: no water at the inlet. E02: motor overload, check for a blockage. E03: the temperature sensor does not answer, check the plug behind the terminal box. E04: the emergency stop is pressed. E05: the pressure is below 2 bar for more than a minute. Press the green button for three seconds to clear a code after the cause is gone.\n\nStorage\nA pump that stands still for more than three months must be drained. Turn the shaft by hand once a month so that the bearings do not stick. Store spare seals flat, in their bags, and not longer than five years.\n"}}
+      - {"kind": "llms", "id": "${learnerPkg}.Embedder", "create": {"type": "embedding", "modelName": "huggingface/all-MiniLM-L6-v2"}}
+      - {"kind": "semanticindexes", "id": "${learnerPkg}.HandbookSI", "create": {"embeddingModel": "${learnerPkg}.Embedder", "defaultQAModel": "${learnerPkg}.Gpt"}}
+      - {"kind": "services", "id": "${learnerPkg}.RepairDesk", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "internalEventHandlers": [], "interface": []}}
+      - {"kind": "clients", "id": "${learnerPkg}.DeskClient", "create": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "StaticText", "name": "Title", "uuid": "e2c36ea3-a8d2-5000-85f7-0bcad4dce2d6", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 30, "text": "Repair desk", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}, {"type": "Conversation", "name": "Chat", "uuid": "4651ba51-02f8-5f14-8818-15dbb612494c", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 70, "CSSClass": "vantiqChat", "title": "Chat", "backgroundColor": "#ffffff", "borderThickness": 1, "fontSize": 12, "w": 560, "h": 380, "toolbarGap": 1}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/pump-handbook.txt"}}
+      - {"resource": {"kind": "llms", "id": "${learnerPkg}.Embedder"}}
+      - {"resource": {"kind": "semanticindexes", "id": "${learnerPkg}.HandbookSI"}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.RepairDesk"}}
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.DeskClient"}}
+
+  - id: entry
+    title: "The handbook goes into the index"
+    anchor: ["siEntry.reference", "si.add"]
+    text: |
+      Open `${learnerPkg}.HandbookSI` and click **+ {{label:si.add}}**:
+      - **Entry Type:** *Resource*
+      - **Resource Reference:** click *<None>* and pick `${learnerPkg}/pump-handbook.txt`
+      - **Id:** `handbook`
+
+      Click **{{label:siEntry.create}}**, and **Refresh** above the list until the entry says *loaded*.
+    proof:
+      - {"entries": "${learnerPkg}.HandbookSI", "data": [{"id": "handbook", "resource": "/documents/${learnerPkg}/pump-handbook.txt"}]}
+    verify:
+      - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.HandbookSI", "status": "loaded"}}}
+    demo:
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.HandbookSI"}
+    handOver: true
+
+  - id: why
+    title: "Tasks instead of code"
+    text: |
+      A **GenAI procedure** is a procedure that you draw. Each task takes what the one above it produced, does one thing (fill a prompt, search, ask a model, run a bit of code), and passes the result on. Tasks side by side run at the same time.
+
+      From outside it is a procedure like any other: VAIL, event handlers and clients call it by name.
+

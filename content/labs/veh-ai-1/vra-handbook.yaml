@@ -1,0 +1,64 @@
+id: vra-handbook
+title: Answer from the handbook
+minutes: 16
+summary: AnswerQuestion searches the index first. Its answer needs a little reshaping.
+sources: [vantiq://kr/ai/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's lab 1.2 'Build Your Own RAG Application' with a story of its own: the service Advisor has the inbound event Question and the outbound event Reply (type AdviceEvent: prompt, llmResponse, visitor). The Conversation widget of AdvisorClient publishes Question
+  and shows llmResponse from Reply. The handler Question starts with the event stream Questions. First the learner adds SubmitPrompt (Ask) and PublishToService (SendReply), then AnswerQuestion (LookUp) and a Transformation (AsReply). LLM ${learnerPkg}.Gpt with the learner's own OpenAI key. The coach cannot drag.
+steps:
+  - id: lookup
+    title: "Look it up"
+    anchor: ["veh.task:LookUp", "veh.task:AnswerQuestion", "veh.palette:AnswerQuestion", "veh.task:Questions"]
+    text: |
+      From **GenAI**, drag **AnswerQuestion** onto `Questions`, next to `Ask`, and name it `LookUp`:
+      - **semanticIndex:** `${learnerPkg}.HandbookSI`
+      - **question** (VAIL): `event.prompt`
+
+      The index has a default Q&A model, so you need no LLM here.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.LookUp.pattern": "AnswerQuestion", "tasks.LookUp.configuration.semanticIndex": "${learnerPkg}.HandbookSI", "tasks.LookUp.configuration.question": {"matches": "event\\.prompt"}, "tasks.Questions.configuration.childStreams": {"contains": "LookUp"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+    handOver: true
+
+  - id: reshape
+    title: "Make it look like a reply"
+    anchor: ["veh.task:AsReply", "veh.task:Transformation", "veh.palette:Transformation", "veh.task:LookUp"]
+    text: |
+      `AnswerQuestion` stores an object in `indexResponse`: the answer, and where it comes from. The chat window wants `llmResponse`.
+
+      From **Modifiers**, drag **Transformation** onto `LookUp` and name it `AsReply`. Switch on **transformInPlace**, so that everything else stays, and set one property:
+      - **llmResponse:** `event.indexResponse.answer`
+    verify:
+      - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.AsReply.pattern": "Transformation", "tasks.AsReply.configuration.transformInPlace": true, "tasks.AsReply.configuration.transformation": {"matches": ["llmResponse", "indexResponse\\.answer"]}, "tasks.LookUp.configuration.childStreams": {"contains": "AsReply"}}}}
+
+  - id: rewire
+    title: "Only one answer"
+    anchor: ["veh.task:AsReply", "veh.task:Ask", "pane.save"]
+    text: |
+      Now the two should change places:
+      - Right-click `AsReply` ▸ **Link Existing Task**, and choose `SendReply`.
+      - Right-click `Ask` ▸ **Delete Task**. Not *Reconnect Children*: its place is taken.
+
+      Save the service. The path is now `Questions`, `LookUp`, `AsReply`, `SendReply`.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "set": {"active": true, "isEventHandler": true, "assembly": {"Questions": {"name": "Questions", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.Advisor", "eventTypeName": "Question", "parentStreams": [], "childStreams": ["LookUp"]}}, "LookUp": {"name": "LookUp", "pattern": "AnswerQuestion", "configuration": {"semanticIndex": "${learnerPkg}.HandbookSI", "question": "event.prompt", "parentStreams": ["Questions"], "childStreams": ["AsReply"]}}, "AsReply": {"name": "AsReply", "pattern": "Transformation", "configuration": {"transformInPlace": true, "transformation": {"llmResponse": {"type": "expression", "expression": "event.indexResponse.answer"}}, "parentStreams": ["LookUp"], "childStreams": ["SendReply"]}}, "SendReply": {"name": "SendReply", "pattern": "PublishToService", "configuration": {"service": "${learnerPkg}.Advisor", "eventTypeName": "Reply", "parentStreams": ["AsReply"], "childStreams": []}}}}}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "My pump is too hot, what now?", "visitor": "coachtest"}, "on": "${learnerPkg}.Advisor/Reply", "answers": ["Open the outlet valve."], "hears": "\"llmResponse\":\"Open the outlet valve"}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "How much grease does a bearing get?", "visitor": "coachreal"}, "on": "${learnerPkg}.Advisor/Reply", "real": "llmResponse.*15"}
+    verify:
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "expect": {"vailErrors": "!", "assembly.Ask": "!", "assembly.LookUp.configuration.semanticIndex": "${learnerPkg}.HandbookSI", "assembly.AsReply.configuration.childStreams": {"contains": "SendReply"}, "assembly.SendReply.configuration.parentStreams": {"contains": "AsReply"}}}}
+      - {"saved": "services/${learnerPkg}.Advisor"}
+
+  - id: talk
+    title: "Ask again"
+    anchor: ["pane.run"]
+    text: |
+      Run the client: *My pump is too hot. What do I do?* Then something the handbook does not know.
+
+      To see where an answer comes from, click `LookUp` and look at **View Task Events**: `indexResponse.metadata` names the entry.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AdvisorClient"}
+    handOver: true
+

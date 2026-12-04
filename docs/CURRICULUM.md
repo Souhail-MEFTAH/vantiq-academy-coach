@@ -5,8 +5,8 @@ Read from the Partner Community on 2026-12-02 (`https://community.vantiq.com/aca
 ## In Vantiq Coach today
 
 - **All 27 technical courses**, as video lessons with the portal's own titles: 133 lectures, about 9 hours, 126 of them with a transcript in the knowledge base that the AI coach can answer from. Labs that only the portal has are linked at the lesson.
-- **Hands-on labs**: `ide-basics`, `engine-monitor` (Vantiq's Introductory Tutorial, not a course on the portal), the Foundations labs 2.1, 2.3, 3.2, 3.3, 4.2, 5.1, 6.2, 7.2 and 7.3, and from the other courses VAIL DML 1.5, Integration 2.1 and 2.2, Testing Tools 1.4, App & GenAI Components 1.4, Dynamic Client Content 2.1 and 3.2, Launchable Clients 1.1 and 2.2, and Client Layouts 1.3, 2.3 and 3.2. That is 21 of the portal's 41 labs.
-- **Not mirrored**: quizzes, exams and certificates; the labs of the other courses that are not named above; Foundations 5.5 and 8.2 (need an OpenAI key) and 7.1 (more than one namespace); sales training; the security training for employees.
+- **Hands-on labs**: `ide-basics`, `engine-monitor` (Vantiq's Introductory Tutorial, not a course on the portal), the Foundations labs 2.1, 2.3, 3.2, 3.3, 4.2, 5.1, 5.5, 6.2, 7.2, 7.3 and 8.2, and from the other courses VAIL DML 1.5, Integration 2.1 and 2.2, Testing Tools 1.4, App & GenAI Components 1.4, Dynamic Client Content 2.1 and 3.2, Launchable Clients 1.1 and 2.2, Client Layouts 1.3, 2.3 and 3.2, VAIL AI 1.2, 2.1, 3.1 (with *Adding a Callback to a Conversation*) and 4.1, GenAI Builder 2.2 and 4.2, Visual Event Handler AI 1.2 and 2.1, and AI Multi-Agent Architecture 1.1, 1.2, 1.3 and 1.5. That is 36 of the portal's 43 labs. `openai-key` (*Your own OpenAI key*) comes before the AI labs and is not a lab of the portal.
+- **Not mirrored**: quizzes, exams and certificates; the labs of the other courses that are not named above; Foundations 7.1 (more than one namespace); sales training; the security training for employees.
 
 The lectures come from Vantiq's Vimeo account, never YouTube. Ten Foundations lectures are missing, because the portal showed a YouTube copy when it was read and their Vimeo numbers are not known: 1.1 Vantiq Applications, 1.2 AI Orchestration, 3.3 Design Model, 4.1 VAIL Features, 4.2 App Builder VAIL, 5.1 State in Activity Patterns, 5.2 Generative Large Language Models, 5.3 Agents, 6.1 The Vantiq Client, 8.2 LLM Playground. (Earlier on the same day the portal still played 0.0, 1.3 and 2.2 from Vimeo: it was being changed.) To add one, put its number under `videos` in the lesson's `lab.yaml`.
 
@@ -15,7 +15,9 @@ The lectures come from Vantiq's Vimeo account, never YouTube. Ten Foundations le
 - One project (`PumpMonitorProject`) and **one package** (`com.vantiq.pumps`) instead of three packages (`pkg.sensors`, `pump.monitor`, `world.maps`), so that the coach can set sections back and remove the project safely. Resource, task and widget names are the portal's.
 - The first section creates an empty project; the portal has the learner create a namespace and import the Lab Kit. The data files come from the coach page.
 - The checks are modelled on the kit's own check procedures (`lab.kit.Tutor.checkL…`). Code is written anew.
-- The Discussion widget of lab 6.2 needs the agent of lab 5.5 and is left out.
+- The Discussion widget of lab 6.2 needs the agent of lab 5.5 and the learner's key, so it is the last section of lab 8.2.
+- Lab 5.5: AnalyzeService uses the learner's `Gpt` (*Advanced Agent Extension Options*) instead of `io.vantiq.a2a.agentDispatch` and `VANTIQ_A2A_SECRET`, and has *Discussion Creation* off for the Discussion widget. It keeps the default planning dispatch, which chose the right skill for all three kinds of question in a test. The three skills and the prompt of `explainPumpCondition` are written anew; the agent card and the A2A question are procedures in the learner's own package.
+- Lab 8.2: the embedding model is `huggingface/all-MiniLM-L6-v2`, which needs no key (the portal uses OpenAI's with `VANTIQ_A2A_SECRET`), and the maintenance manual is written anew. Without a phone, the questions are tried by running `answerRepairQuestion`.
 - RepairService (labs 7.2 and 7.3) is in a namespace of its own on the portal and gets `PumpFailure` through the catalog of lab 7.1. Here it is the third service on the Design Model. Every technician gets one notification (`[event.techs[event.counter].UserId]`), where the portal's loop sends all of them to everybody each time, so `getUserId` is not needed.
 - Lab 7.3 has a procedure `answerAsMe` that answers a notification, so that the lab can be finished without a phone.
 - Lab 3.3 has an extra step that gives `PumpEvent` its schema back: the IDE empties it when SenseService is placed on the Design Model (build 1.44.8).
@@ -24,9 +26,19 @@ The lectures come from Vantiq's Vimeo account, never YouTube. Ten Foundations le
 
 They are written anew in the learner's own package, with the portal's exercises and other data (work orders of the five pumps, visitors). Differences: Integration 2.2 uses the records of 2.1 instead of a second kit; the Testing lab's integration test is checked by its definition, because running it makes Vantiq create a testing namespace; the App Components lab uses event generators instead of the training data generator; the Launchable Clients and Client Layouts labs have clients and pictures of their own (a team table, a plant page, an area picker for a floor plan), and the portal's Client Layouts 1.3 asks the learner to copy a much richer page.
 
+### The AI labs
+
+Decided on 2026-12-02: learners use **OpenAI with a key of their own**. Each stores it in the secret `${learnerPkg}.OpenAIKey` and makes the LLM `${learnerPkg}.Gpt` (lab `openai-key`); the AI labs name that lab under `needs`. The labs are written anew, with a pump station as their story instead of the portal's executive assistant, dog psychologist and celebrity party. Differences:
+
+- Embeddings come from `huggingface/all-MiniLM-L6-v2`, which runs on the Vantiq server without a key.
+- VAIL AI: every lab has a service of its own, so none depends on another. The callback is registered by the client, because the Conversation widget of 1.44.8 does that only for the conversation of a collaboration.
+- GenAI Builder 4.2 continues a help desk instead of the celebrity news of lab 2.2 and needs no Tavily key (the portal's lab 3 searches the web with one).
+- Visual Event Handler AI: the chat window talks to the service with events, instead of code that publishes and builds widgets. Prompt templates are left to VAIL AI 2.1.
+- AI Multi-Agent Architecture keeps the portal's three agents and their names (`OrchestratorAgent`, `TimeExpert`, `WeatherExpert`, the planner `ReWOOPlan`, the skill `requestHandler`, the client `AskTheExperts`), in the learner's package. Differences: every agent uses the learner's `Gpt` through its *Advanced Agent Extension Options* instead of `io.vantiq.a2a.agentDispatch` and the namespace's `VANTIQ_A2A_SECRET`; the orchestrator dispatches with `algorithm: tools` (the default planning turned time questions down) and has *Discussion Creation* off (with it on, the Discussion widget of 1.44.8 shows every answer as an error, see AUTHORING); the planner prompt is a document of our own that describes the JSON in words; the graph is made by a VAIL CodeBlock instead of a Python Transform; `requestHandler` finds only the experts of the learner's package, gets the discussion id from the current task (no extra parameter to add and remove), and answers when no expert fits. Lab 1.5 asks for the user's location instead of a magic word, answers an agent's question from VAIL, and the Tokyo button shows the answer with `client.infoDialog`.
+
 | Still missing | What it needs |
 |---|---|
-| Assemblies · Foundations 5.5, 8.2 · GenAI Builder 2.2, 4.2 · VAIL AI (5 labs) · Visual Event Handler AI 1.2, 2.1 · Multi-Agent (4 labs) | a key for the models the learners use (the portal's kits use OpenAI, also for embeddings) |
+| Assemblies | a catalog namespace and a consumer namespace for half of its steps, and an OpenAI key |
 | Foundations 7.1 · Deployment 1.4.1 | two or three namespaces |
 | Version Control 1.1 · Edge 1 and 3 · Organization Administration 2.2 (Grafana) | tools outside the IDE, or administrator rights |
 

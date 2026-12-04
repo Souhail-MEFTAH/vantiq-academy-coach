@@ -1,0 +1,44 @@
+id: f82-conversation
+title: The technician's questions
+minutes: 8
+summary: A Conversation widget on the phone, below the map.
+sources: [vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.1_EmbLLM_SI.txt]
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: widget
+    title: "A Conversation widget"
+    anchor: ["cb.palette.conversation", "cb.palette.group", "cb.prop.specific", "cb.addTab", "pane.save"]
+    text: |
+      Open **PumpRepairDetailsClient**. On the **{{label:cb.addTab}}** tab, under **{{label:cb.palette.group}}**, drag **{{label:cb.palette.conversation}}** below the map. At the right, under **Specific**:
+      - **Title:** *Ask about this repair*
+      - **Service:** `com.vantiq.pumps.RepairService`
+      - **Procedure:** `answerRepairQuestion`
+
+      Save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "com.vantiq.pumps.PumpRepairDetailsClient", "expect": {"views.Start.bodyChildren[type=Conversation].serviceGenAIProcName": {"matches": "answerRepairQuestion"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.PumpRepairDetailsClient"}
+    handOver: true
+
+  - id: why
+    title: "Conversation, not Discussion"
+    text: |
+      A **Conversation** widget calls a procedure: each question is answered on its own, from the manual, and nothing is kept. A **Discussion** widget, in the next section, talks to an agent.
+
+      The client is still opened from the repair's collaboration, so it knows which pump the repair is about; the questions are not stored with the repair.
+
+  - id: run
+    title: "The whole application"
+    anchor: ["pane.run"]
+    optional: true
+    text: |
+      With a phone: restart the training data, close the open collaborations of RepairService (**{{label:svc.tab.implement}}** ▸ *State* ▸ *Collaboration State* ▸ **Close All Active Collaborations**), wait for the repair request, accept it, and ask *What causes the bearing to run hot?* on the details client. Ask something the manual does not cover, too.
+
+      Without a phone, click **Run** at the top of the client's pane: the page plays inside the pane, without a repair behind it, and the widget answers all the same. Ask the same questions there, then stop the client with the same button.
+

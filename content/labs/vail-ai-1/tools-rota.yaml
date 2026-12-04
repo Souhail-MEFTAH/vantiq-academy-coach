@@ -1,0 +1,56 @@
+id: tools-rota
+title: Give it a tool
+minutes: 12
+summary: Describe a procedure so that a model can use it, and offer it.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI lab 1.2 with a story of its own: a shift assistant for a pump station. The service ShiftAssistant has ask (called by the Conversation widget
+  with input and config), rota (the shift plan, to become a tool) and mayCall (to become the function authorizer); the client AssistantClient has the widget Chat. The LLM is ${learnerPkg}.Gpt, with the
+  learner's own OpenAI key. The plan: Anna early, Ben late, Carla at night on Monday to Friday; Dora and Emil share Saturday; Sunday is not public.
+steps:
+  - id: describe
+    title: "Say what it is for"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      Open the procedure `rota` and read it. Its code is fine. But the model never sees the code, only the **comment** above the procedure, the parameters and their descriptions. *Plan.* tells it nothing.
+
+      Write into the comment what `rota` returns and when to use it, and describe the parameter with `Description "…"` after `Required`. Save.
+    proof:
+      - {"run": "${learnerPkg}.ShiftAssistant.rota", "with": {"day": "Saturday"}, "gives": "Dora.*Emil"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.rota", "expect": {"vailErrors": "!", "script": {"matches": ["Required\\s+Description\\s+\"", "//(?!\\s*Plan\\.\\s*\\n)"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.rota"}
+    handOver: true
+    hints:
+      - "The parameter has to be a day in English: say so, with an example."
+      - "One way to write it:\n```vail\n// The shift plan: who works on a day, early, late and at night. Use it for every question about who is on duty,\n// when somebody works, or who to call now.\npackage ${learnerPkg}\n\nstateless PROCEDURE ShiftAssistant.rota(day String Required Description \"The day of the week in English, for example Monday\"): Object\n\nvar weekday = {early: \"Anna\", late: \"Ben\", night: \"Carla\"}\nvar plan = {\n    Monday: weekday, Tuesday: weekday, Wednesday: weekday, Thursday: weekday, Friday: weekday,\n    Saturday: {early: \"Dora\", late: \"Emil\", night: \"Dora\"},\n    Sunday: {early: \"Emil\", late: \"Dora\", night: \"Emil\"}\n}\nreturn {day: day, shifts: plan[day]}\n```"
+
+  - id: offer
+    title: "Offer it"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      Back in `ask`, give `submitPrompt` one more parameter: `tools`, a list of references. A procedure's reference is `procedures/` and its full name. Save.
+    proof:
+      - {"run": "${learnerPkg}.ShiftAssistant.ask", "with": {"input": "Who is on the night shift on Monday? Only the name.", "config": {}}, "real": "Carla"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask", "expect": {"vailErrors": "!", "script": {"matches": ["tools", "procedures/${learnerPkg}.ShiftAssistant.rota"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}
+    handOver: true
+    hints:
+      - "tools: [\"procedures/${learnerPkg}.ShiftAssistant.rota\"]"
+      - "The whole procedure:\n```vail\n// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You are the shift assistant of a pump station. Answer in one or two sentences.\"),\n    ChatMessage.buildHumanMessage(input)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages,\n    tools: [\"procedures/${learnerPkg}.ShiftAssistant.rota\"])\n```"
+
+  - id: talk
+    title: "Ask again"
+    anchor: ["pane.run"]
+    text: |
+      Run `AssistantClient` once more: *Who is on the night shift on Monday?* Then something that takes a thought: *On which days does Dora work?* For that, the model calls the tool several times.
+
+      Does it answer without the plan? Then the description does not tell it enough. Improve the comment, not the question.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AssistantClient"}
+    handOver: true
+

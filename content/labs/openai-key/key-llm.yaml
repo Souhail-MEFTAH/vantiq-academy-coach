@@ -1,0 +1,85 @@
+id: key-llm
+title: Make an LLM that uses it
+minutes: 7
+summary: An LLM resource for a small OpenAI model, and a first question to it.
+sources: [vantiq://kr/ai/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The learner's own OpenAI key goes into the secret ${learnerPkg}.OpenAIKey, and the LLM ${learnerPkg}.Gpt uses it. Never ask for the key, never repeat anything that looks like one. If the learner gets 401 from OpenAI, the value in the secret is wrong: open the secret and overwrite it. insufficient_quota means that the OpenAI account has no credit: a ChatGPT subscription does not include any.
+reset:
+  - { kind: llms, id: "${learnerPkg}.Gpt" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: new-llm
+    title: "A new LLM"
+    anchor: ["dialog.addResource.new", "nav.add.llm"]
+    text: |
+      An **LLM** resource is a model under a name of your own: which one, with which settings, paid for with which key.
+
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.llm}}**, then **+ {{label:dialog.addResource.new}}**.
+    verify:
+      - {"anchorVisible": "llm.generative"}
+    demo:
+      - {"type": "click", "target": "nav.add.llm"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+
+  - id: fill
+    title: "Fill it in"
+    anchor: ["pane.save", "llm.name", "nav.add.llm"]
+    text: |
+      - **LLM Name:** `Gpt`
+      - **Package:** `${learnerPkg}`
+      - **Type:** *Generative* (it writes text; an *Embedding* model turns text into numbers for searching)
+      - **Model Name:** `openai/gpt-5.4-mini`, or another small model from the list
+      - **API Key Secret:** `${learnerPkg}.OpenAIKey`
+
+      Leave the rest and click **{{label:pane.save}}**.
+    proof:
+      - {"kind": "llms", "id": "${learnerPkg}.Gpt", "set": {"type": "generative", "modelName": "openai/gpt-5.4-mini", "config": {"apiKeySecret": "${learnerPkg}.OpenAIKey"}}}
+    verify:
+      - {"resource": {"kind": "llms", "id": "${learnerPkg}.Gpt", "expect": {"type": "generative", "modelName": {"matches": "^openai/"}, "config.apiKeySecret": {"matches": "${learnerPkg}.OpenAIKey"}}}}
+    demo:
+      - {"type": "fill", "target": "llm.name", "value": "Gpt"}
+      - {"type": "fill", "target": "llm.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "llm.generative"}
+      - {"type": "fill", "target": "llm.model", "value": "openai/gpt-5.4-mini"}
+      - {"type": "fill", "target": "llm.secret", "value": "${learnerPkg}.OpenAIKey"}
+      - {"type": "click", "target": "pane.save"}
+    hints:
+      - "Your secret is not in the list? The pane was open before you made it. Close it without saving and open a new one."
+
+  - id: ask
+    title: "Ask it something"
+    anchor: ["playground.submit", "llm.playground", "nav.test.llmPlayground"]
+    text: |
+      Click **{{label:llm.playground}}** at the bottom of the LLM's pane. (Later you find it under **{{label:nav.test}} ▸ {{label:nav.test.llmPlayground}}**: choose your LLM at the top.)
+
+      Write *Why is the sky blue?* and click **{{label:playground.submit}}**. This is the first call that your key pays for.
+    verify:
+      - {"clicked": "playground.submit"}
+    demo:
+      - {"type": "openResource", "resource": "llms", "id": "${learnerPkg}.Gpt"}
+      - {"type": "click", "target": "llm.playground"}
+    handOver: true
+
+  - id: answer
+    title: "Did it answer?"
+    anchor: ["playground.submit"]
+    text: |
+      If it did, everything is in place. All the AI labs use this LLM.
+
+      If you see an error instead:
+      - **401, Incorrect API key provided:** the value in the secret is not a valid key. Open the secret `${learnerPkg}.OpenAIKey` and paste the key once more, without spaces around it.
+      - **429, insufficient_quota:** your OpenAI account has no credit.
+      - **404, the model does not exist:** your account has no access to this model. Choose another one in the LLM.
+
+      Then ask again.
+

@@ -1,0 +1,53 @@
+id: tpl-setup
+title: Meet the handover writer
+minutes: 4
+summary: Get a service and a document to work with.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI lab 2.1 with a story of its own: the service HandoverWriter writes the note that one shift leaves for the next. facts returns the data of the shift, prompt fills the template
+  in the document ${learnerPkg}/handover.txt, write sends it to the LLM ${learnerPkg}.Gpt, which uses the learner's own OpenAI key. Only the last step calls the model.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.HandoverWriter.facts" }
+  - { kind: procedures, id: "${learnerPkg}.HandoverWriter.prompt" }
+  - { kind: procedures, id: "${learnerPkg}.HandoverWriter.write" }
+  - { kind: services, id: "${learnerPkg}.HandoverWriter" }
+  - { kind: documents, id: "${learnerPkg}/handover.txt" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      When a shift ends, somebody writes down what the next one has to know. You let a model write it. Let the coach create in your package `${learnerPkg}`:
+      - the service `HandoverWriter`: `facts` returns what happened, `prompt` and `write` are still empty
+      - the document `${learnerPkg}/handover.txt`: the text of the prompt, with gaps
+    provide:
+      - {"kind": "documents", "id": "${learnerPkg}/handover.txt", "create": {"fileType": "text/plain", "content": "Write a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift:\nShift lead:\nIssues:\n"}}
+      - {"kind": "services", "id": "${learnerPkg}.HandoverWriter", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "internalEventHandlers": [], "interface": [{"name": "facts", "parameters": [], "returnType": {"type": "Object", "multi": false}}, {"name": "prompt", "parameters": [], "returnType": {"type": "String", "multi": false}}, {"name": "write", "parameters": [], "returnType": {"type": "String", "multi": false}}]}}
+      - {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.facts", "create": {"script": "// What happened on this shift. In a real system this would come from types and services.\npackage ${learnerPkg}\n\nstateless PROCEDURE HandoverWriter.facts(): Object\n\nreturn {\n    shift: \"early\",\n    lead: \"Anna\",\n    issues: [\n        {pump: \"P3\", text: \"the seal is leaking, a new one is ordered\"},\n        {pump: \"P7\", text: \"ran hot at 10:40 and was fine after five minutes of cooling\"}\n    ]\n}\n"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt", "create": {"script": "// The filled-in prompt.\npackage ${learnerPkg}\n\nstateless PROCEDURE HandoverWriter.prompt(): String\n\nreturn \"\"\n"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.write", "create": {"script": "// The handover note, written by the model.\npackage ${learnerPkg}\n\nstateless PROCEDURE HandoverWriter.write(): String\n\nreturn \"\"\n"}}
+    proof:
+      - {"run": "${learnerPkg}.HandoverWriter.facts", "with": {}, "gives": "Anna.*P3.*P7"}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HandoverWriter"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.facts"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.write"}}
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/handover.txt"}}
+
+  - id: why
+    title: "Why a template"
+    text: |
+      You could put the prompt together in code, piece by piece. But prompts change more often than logic does, and other people should be able to work on them.
+
+      So the text lives in a **document**, with variables such as `${shift}` in it, and the service `io.vantiq.text.Template` fills them in.
+

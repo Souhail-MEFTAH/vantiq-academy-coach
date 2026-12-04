@@ -139,10 +139,18 @@ node tools/report.mjs --url https://your.vantiq.server --namespace <namespace> [
 
 It lists how many learners started and finished each section of each lab (its video counts as one), then the steps where learners struggle most. Skips weigh most, then questions to the coach, then hints, Show me and time spent. Add `--json` for every step's numbers. Lab authors use the stuck list to decide which steps to rewrite, give better hints, or split. The same data is available to other tools through the procedure `com.vantiq.academy.Progress.report`.
 
+## Learners' own OpenAI keys
+
+The AI labs ask each learner to store an OpenAI key of their own as the secret `my.<user>.OpenAIKey` in the namespace, and to make the LLM `my.<user>.Gpt` with it. The coach checks that both exist. It cannot read a secret's value (nobody can), does not type into secret fields, and is not involved when a lab calls OpenAI: the learner's account pays. Two things to know:
+
+- Other developers of the namespace cannot read the secret, but what they build there can use it. For a cohort of people who do not know each other, give everyone a namespace of their own.
+- The Vantiq server needs outbound HTTPS to `api.openai.com`, and to `huggingface.co` the first time the labs' free embedding model is used.
+
 ## Data and privacy
 
 What leaves your namespace when a learner asks the coach a question:
 
+- **Keys and tokens** stay out of everything that goes to Anthropic. A chat message that looks like one (OpenAI, Anthropic, Tavily, AWS, Google, GitHub, JWT, Vantiq) is not sent and not kept, and such text is blanked in the description of the screen and in resources the coach reads.
 - **To Anthropic (Claude):** the learner's question, the recent conversation, a description of what the IDE shows (open dialog fields with any password or secret field hidden, open panes, visible controls, project resource names), the current section step, and any of the learner's resource definitions the coach chooses to read. Source credentials are shown to the model as `(hidden)`.
 - **To the Vantiq KB server (dev.vantiq.com):** search terms and document reads. The learner's question, the documents read and whether the KB covered it also go to the KB's question log, which Vantiq uses to improve the knowledge base. A random session id is sent with them; the learner's name is not.
 
@@ -154,7 +162,7 @@ While the coach answers, the chat shows what it is doing ("Searching the docs fo
 
 Stays in the browser: the conversation (session storage, cleared when the tab closes) and a local copy of section progress.
 
-Labs themselves make no AI calls. With `llmEnabled: false`, nothing leaves the namespace.
+The coach's labs make no AI calls of their own. In the AI labs the learners build things that call OpenAI, with their own key. With `llmEnabled: false`, the coach itself sends nothing out of the namespace.
 
 ## Costs
 

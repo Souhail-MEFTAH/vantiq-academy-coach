@@ -1,0 +1,75 @@
+id: gab-urgency
+title: How urgent is it?
+minutes: 18
+summary: Sort the report into categories next to the answer, branch on it, and join both.
+sources: [vantiq://kr/lab/context/_143_GABLabs_Lab3Solution.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's GenAI Builder lab 2.2 with a story of its own: the GenAI procedure advise of the service RepairDesk answers a trouble report (a String) from the pump handbook. Tasks: Input, Question (PromptFromTemplate),
+  AsText (CodeBlock), Handbook (RAG), Answer (CodeBlock); then Urgency (Categorize) and Decide (Branch, case Stop) from Input, and Reply (CodeBlock) below Answer and Decide. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key, embedding model
+  ${learnerPkg}.Embedder without a key, semantic index ${learnerPkg}.HandbookSI. The coach cannot drag: the learner does.
+steps:
+  - id: urgency
+    title: "Sort the report"
+    anchor: ["veh.task:Urgency", "veh.task:Categorize", "veh.palette:Categorize", "veh.task:Input"]
+    text: |
+      While the handbook is searched, the same report can be sorted. From **AI Patterns**, drag **Categorize** onto *Input* (not onto `Question`) and name it `Urgency`:
+      - **categorizerLLM:** `${learnerPkg}.Gpt`
+      - **categories:** *Add an Item* for each of `stop the pump now`, `this week` and `no hurry`
+
+      It returns a score for every category, and the best one in `category`, a list: there can be a tie, or none that fits.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.RepairDesk:advise", "expect": {"tasks.Urgency.configuration.categories": {"matches": "stop the pump now"}, "tasks.Urgency.configuration.categorizerLLM": "${learnerPkg}.Gpt", "tasks.Input.configuration.children": {"contains": "Urgency"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.RepairDesk"}
+    handOver: true
+
+  - id: decide
+    title: "Two ways to go"
+    anchor: ["veh.task:Decide", "veh.task:Branch", "veh.palette:Branch", "veh.task:Urgency"]
+    text: |
+      From **Primitives**, drag **Branch** onto `Urgency` and name it `Decide`. It comes with a diamond for every case, and with an **Endpoint**, where the paths meet again. In its configuration, **branches**, change the first case:
+      - **Label:** `Stop`
+      - **Expression** (VAIL): `input.category.includes("stop the pump now")`
+
+      Leave the default as it is: it has no condition and comes last.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.RepairDesk:advise", "expect": {"tasks.Decide.configuration.branches": {"matches": ["category", "stop the pump now"]}, "tasks.Urgency.configuration.children": {"contains": "Decide"}}}}
+
+  - id: lanes
+    title: "What each case says"
+    anchor: ["veh.task:Alarm", "veh.task:Calm", "veh.palette:CodeBlock", "veh.task:Stop"]
+    text: |
+      Drop a **CodeBlock** onto each of the two diamonds:
+      - **Stop:** name it `Alarm`, with the code `return "STOP THE PUMP. "`
+      - **Default:** name it `Calm`, with the code `return ""`
+    verify:
+      - {"handler": {"id": "${learnerPkg}.RepairDesk:advise", "expect": {"tasks.Alarm.configuration.codeBlock": {"matches": "STOP THE PUMP"}, "tasks.Calm.configuration.codeBlock": {"matches": "return"}}}}
+
+  - id: reply
+    title: "Join them"
+    anchor: ["veh.task:Reply", "veh.palette:CodeBlock", "veh.task:Answer", "pane.save"]
+    text: |
+      Both paths should end in one answer. Drag a **CodeBlock** onto `Answer` and name it `Reply`. Then connect the other path to it: right-click **Decide Endpoint** ▸ **Link Existing Task**, and choose `Reply`.
+
+      A task with two parents gets an object with one property per parent, under the parent's name. So the code is `return input.Decide + input.Answer`. Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["Question", "Urgency"], "enableAuditing": false}, "Question": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "String", "value": "A pump has this problem: ${report}. What should a technician do first?"}}, "children": ["AsText"], "enableAuditing": false}, "AsText": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return toString(input)"}}, "children": ["Handbook"], "enableAuditing": false}, "Handbook": {"component": "io.vantiq.ai.components.RAG", "configuration": {"semanticIndex": "${learnerPkg}.HandbookSI", "qaLLM": "${learnerPkg}.Gpt"}, "children": ["Answer"], "enableAuditing": false}, "Answer": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return input.answer"}}, "children": ["Reply"], "enableAuditing": false}, "Urgency": {"component": "io.vantiq.ai.components.Categorize", "configuration": {"categorizerLLM": "${learnerPkg}.Gpt", "categories": [{"type": "String", "value": "stop the pump now"}, {"type": "String", "value": "this week"}, {"type": "String", "value": "no hurry"}]}, "children": ["Decide"], "enableAuditing": false}, "Decide": {"component": "io.vantiq.ai.components.Branch", "configuration": {"branches": [{"label": "Stop", "code": "input.category.includes(\"stop the pump now\")", "language": "VAIL"}, {"label": "Default", "code": "", "language": "VAIL"}]}, "children": ["Reply"], "enableAuditing": false, "subassemblies": [{"Stop": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["Alarm"], "enableAuditing": false}, "Alarm": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return \"STOP THE PUMP. \""}}, "children": [], "enableAuditing": false}}, {"Default": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["Calm"], "enableAuditing": false}, "Calm": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return \"\""}}, "children": [], "enableAuditing": false}}]}, "Reply": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return input.Decide + input.Answer"}}, "children": [], "enableAuditing": false}}}}
+      - {"run": "${learnerPkg}.RepairDesk.advise", "with": {"input": "The housing is far too hot"}, "answers": ["{\"stop the pump now\": 95}"], "gives": "^STOP THE PUMP\\. \\{"}
+      - {"run": "${learnerPkg}.RepairDesk.advise", "with": {"input": "The paint is coming off"}, "answers": ["{\"no hurry\": 80}"], "gives": "^\\{"}
+      - {"run": "${learnerPkg}.RepairDesk.advise", "with": {"input": "The housing is 95 degrees hot and it smells burnt"}, "real": "^STOP THE PUMP"}
+      - {"run": "${learnerPkg}.RepairDesk.advise", "with": {"input": "A little paint is coming off the cover"}, "real": "^(?!STOP)"}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise", "expect": {"vailErrors": "!", "assembly.Urgency.configuration.categories": {"matches": "stop the pump now"}, "assembly.Input.children": {"contains": "Urgency"}, "assembly.Decide.configuration.branches": {"matches": ["category", "stop the pump now"]}, "assembly.Decide.subassemblies": {"matches": "STOP THE PUMP"}, "assembly.Decide.children": {"contains": "Reply"}, "assembly.Answer.children": {"contains": "Reply"}}}}
+    hints:
+      - "Only Reply should have the thick black frame: that is what the procedure returns."
+
+  - id: run
+    title: "Two reports"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute it with *The housing is 95 degrees hot and it smells burnt*, and once more with *The paint is coming off*. The badges on the canvas show which case it was.
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.RepairDesk"}
+    handOver: true
+

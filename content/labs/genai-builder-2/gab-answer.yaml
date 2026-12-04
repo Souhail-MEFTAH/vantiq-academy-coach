@@ -1,0 +1,80 @@
+id: gab-answer
+title: An answer from the handbook
+minutes: 18
+summary: "Prompt, conversion, RAG and the answer: four tasks in a row."
+sources: [vantiq://kr/lab/context/_143_GABLabs_Lab3Solution.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's GenAI Builder lab 2.2 with a story of its own: the GenAI procedure advise of the service RepairDesk answers a trouble report (a String) from the pump handbook. Tasks: Input, Question (PromptFromTemplate),
+  AsText (CodeBlock), Handbook (RAG), Answer (CodeBlock); then Urgency (Categorize) and Decide (Branch, case Stop) from Input, and Reply (CodeBlock) below Answer and Decide. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key, embedding model
+  ${learnerPkg}.Embedder without a key, semantic index ${learnerPkg}.HandbookSI. The coach cannot drag: the learner does.
+steps:
+  - id: new
+    title: "A new GenAI procedure"
+    anchor: ["dialog.newGenAI.create", "svc.gab.public", "svc.tab.implement"]
+    text: |
+      Open the service `RepairDesk`, **{{label:svc.tab.implement}}** tab. At the bottom, under **GenAI Procedures**, click the **+** next to *Public*, then *Add Public GenAI Procedure*. Name it `advise`.
+
+      The **GenAI Builder** opens: the palette at the left, and a single task, *Input*: whatever the caller passes.
+    verify:
+      - {"anchorVisible": "veh.task:Input"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.RepairDesk"}
+    handOver: true
+
+  - id: question
+    title: "The question"
+    anchor: ["veh.task:Question", "veh.task:PromptFromTemplate", "veh.palette:PromptFromTemplate", "veh.task:Input"]
+    text: |
+      From **Resources**, drag **PromptFromTemplate** onto *Input*. Click the new task: at the right, name it `Question` and click *Click to Edit* next to **Configuration**:
+      - **promptTemplate:** *Template*, with the text `A pump has this problem: ${report}. What should a technician do first?`
+
+      The input is a text, and the template has one variable, so the text goes there, whatever its name.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.RepairDesk:advise", "expect": {"tasks.Question.pattern": "PromptFromTemplate", "tasks.Question.configuration.promptTemplate": {"matches": "\\$\\{\\w+\\}"}, "tasks.Input.configuration.children": {"contains": "Question"}}}}
+
+  - id: astext
+    title: "From a prompt to a text"
+    anchor: ["veh.task:AsText", "veh.task:CodeBlock", "veh.palette:CodeBlock", "veh.task:Question"]
+    text: |
+      A prompt is an object of its own kind, and the next task wants a plain text. From **Primitives**, drag **CodeBlock** onto `Question`. Name it `AsText`, with the VAIL code `return toString(input)`.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.RepairDesk:advise", "expect": {"tasks.AsText.configuration.codeBlock": {"matches": "return"}, "tasks.Question.configuration.children": {"contains": "AsText"}}}}
+
+  - id: rag
+    title: "Search and answer"
+    anchor: ["veh.task:Handbook", "veh.task:RAG", "veh.palette:RAG", "veh.task:AsText"]
+    text: |
+      From **AI Patterns**, drag **RAG** onto `AsText` and name it `Handbook`:
+      - **semanticIndex:** `${learnerPkg}.HandbookSI`
+      - **qaLLM:** `${learnerPkg}.Gpt`
+
+      It finds the passages that fit and lets the model answer from them.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.RepairDesk:advise", "expect": {"tasks.Handbook.configuration.semanticIndex": "${learnerPkg}.HandbookSI", "tasks.AsText.configuration.children": {"contains": "Handbook"}}}}
+
+  - id: answer
+    title: "Only the answer"
+    anchor: ["veh.task:Answer", "veh.palette:CodeBlock", "veh.task:Handbook", "pane.save"]
+    text: |
+      RAG returns the question, the passages and the answer in one object. Drag another **CodeBlock** onto `Handbook`, name it `Answer`, with `return input.answer`. Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["Question"], "enableAuditing": false}, "Question": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "String", "value": "A pump has this problem: ${report}. What should a technician do first?"}}, "children": ["AsText"], "enableAuditing": false}, "AsText": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return toString(input)"}}, "children": ["Handbook"], "enableAuditing": false}, "Handbook": {"component": "io.vantiq.ai.components.RAG", "configuration": {"semanticIndex": "${learnerPkg}.HandbookSI", "qaLLM": "${learnerPkg}.Gpt"}, "children": ["Answer"], "enableAuditing": false}, "Answer": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return input.answer"}}, "children": [], "enableAuditing": false}}}}
+      - {"run": "${learnerPkg}.RepairDesk.advise", "with": {"input": "The housing is far too hot"}, "answers": ["Stop it and open the outlet valve."], "gives": "^Stop it and open"}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise", "expect": {"vailErrors": "!", "assembly.Question.configuration.promptTemplate": {"matches": "\\$\\{\\w+\\}"}, "assembly.AsText.component": {"matches": "CodeBlock$"}, "assembly.Handbook.configuration.semanticIndex": "${learnerPkg}.HandbookSI", "assembly.Answer.configuration": {"matches": "answer"}, "assembly.Handbook.children": {"contains": "Answer"}}}}
+    hints:
+      - "Every task has to be connected to the one above it: drop it right onto that task."
+      - "A red task has a problem: hover over it to read what is wrong."
+
+  - id: run
+    title: "Ask it"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Click **{{label:procPane.execute}}** at the top left of the canvas. For **input**, set *Value Type* to *String* and write *The housing is far too hot*.
+
+      Then click `Handbook` and unfold **View Task Input/Output** below its properties: you see what went in and what came out, and the passages the answer is based on. That is how you find out which task is to blame when an answer is odd.
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.RepairDesk"}
+    handOver: true
+

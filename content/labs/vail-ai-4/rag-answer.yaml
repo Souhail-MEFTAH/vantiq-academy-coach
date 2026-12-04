@@ -1,0 +1,96 @@
+id: rag-answer
+title: Find, answer, look up
+minutes: 16
+summary: Three ways to use the index, from bare passages to a model that searches by itself.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI lab 4.1 with a story of its own: the service HandbookExpert answers from the document ${learnerPkg}/pump-handbook.txt, through the semantic index HandbookSI. The embedding model is
+  huggingface/all-MiniLM-L6-v2, which runs on the Vantiq server and needs no key; the answers come from ${learnerPkg}.Gpt, with the learner's own OpenAI key. find needs no key at all.
+steps:
+  - id: find
+    title: "Find the passages"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      Open the procedure `find` of `HandbookExpert`. Let `SemanticSearch.similaritySearch` look in `${learnerPkg}.HandbookSI` for the question, with a `limit` of 2, and return what comes back. Save.
+
+      Use the occasion to describe the procedure and its parameter well: later, a model is going to use it.
+    proof:
+      - {"run": "${learnerPkg}.HandbookExpert.find", "with": {"question": "My pump is too hot, what now?"}, "gives": "90 degrees.*score.*score"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.find", "expect": {"vailErrors": "!", "script": {"matches": ["similaritySearch", "${learnerPkg}.HandbookSI"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.find"}
+    handOver: true
+    hints:
+      - "import service io.vantiq.ai.SemanticSearch. The parameters are indexName, query and limit."
+      - "The whole procedure:\n```vail\n// Finds the passages of the KX200 pump handbook that fit a question. Use it for everything about maintenance,\n// fault codes, intervals, limits and repairs.\npackage ${learnerPkg}\nimport service io.vantiq.ai.SemanticSearch\n\nstateless PROCEDURE HandbookExpert.find(question String Required Description \"What to look up, as a whole question\"): Object Array\n\nreturn SemanticSearch.similaritySearch(indexName: \"${learnerPkg}.HandbookSI\", query: question, limit: 2)\n```"
+
+  - id: find-try
+    title: "Ask in your own words"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `find` with *My pump is too hot, what now?* and look at the passages and their **score**: 1 would be the same meaning. The word *hot* was not what decided.
+
+      No model wrote anything here, so this cost nothing.
+    verify:
+      - {"clicked": "dialog.execute.ok"}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.find"}
+    handOver: true
+
+  - id: ask
+    title: "An answer instead of passages"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      `SemanticSearch.answerQuestion` does both: it finds the passages, and lets the index's Q&A model answer from them. Use it in the procedure `ask`, and return the `answer` of what comes back. Save.
+    proof:
+      - {"run": "${learnerPkg}.HandbookExpert.ask", "with": {"question": "How much grease does a bearing get?"}, "answers": ["15 grams"], "gives": "15 grams"}
+      - {"run": "${learnerPkg}.HandbookExpert.ask", "with": {"question": "How much grease does a bearing get?"}, "real": "15"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.ask", "expect": {"vailErrors": "!", "script": {"matches": ["answerQuestion", "${learnerPkg}.HandbookSI", "\\.answer\\b"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.ask"}
+    handOver: true
+    hints:
+      - "answerQuestion returns an object with answer and metadata, which says where it comes from."
+      - "The whole procedure:\n```vail\n// An answer from the handbook.\npackage ${learnerPkg}\nimport service io.vantiq.ai.SemanticSearch\n\nstateless PROCEDURE HandbookExpert.ask(question String Required): String\n\nvar found = SemanticSearch.answerQuestion(indexName: \"${learnerPkg}.HandbookSI\", question: question)\nreturn found.answer\n```"
+
+  - id: ask-try
+    title: "Ask the handbook"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `ask`: *How much grease does a bearing get?* Then something that is not in the handbook: *What does the pump weigh?* A good answer is that it does not know.
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.ask"}
+    handOver: true
+
+  - id: advise
+    title: "Let the model decide"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      `answerQuestion` always searches, whatever the question. An assistant that can do more than one thing searches when it has to: the index becomes a **tool**.
+
+      In `advise`, send a system message and the question to `${learnerPkg}.Gpt`, with `find` as a tool. Save.
+    proof:
+      - {"run": "${learnerPkg}.HandbookExpert.advise", "with": {"question": "The display of my KX200 pump says E03. What do I check first?"}, "real": "plug|terminal"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.advise", "expect": {"vailErrors": "!", "script": {"matches": ["submitPrompt", "tools", "procedures/${learnerPkg}.HandbookExpert.find"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.advise"}
+    handOver: true
+    hints:
+      - "tools: [\"procedures/${learnerPkg}.HandbookExpert.find\"]"
+      - "The whole procedure:\n```vail\n// An answer from a model that can look things up.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE HandbookExpert.advise(question String Required): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You help technicians. Look up everything about the pump, and say so when the handbook has no answer.\"),\n    ChatMessage.buildHumanMessage(question)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages, tools: [\"procedures/${learnerPkg}.HandbookExpert.find\"])\n```"
+
+  - id: advise-try
+    title: "Compare"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `advise`: *The display says E03 and the pump vibrates. What do I check first?* The model may search twice, once for each problem. `ask` searches once, for both together.
+    verify:
+      - {"clicked": "dialog.execute.ok"}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.advise"}
+    handOver: true
+

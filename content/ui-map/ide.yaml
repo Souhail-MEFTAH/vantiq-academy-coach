@@ -277,10 +277,10 @@ anchors:
     label: Execute
     about: The round arrow at the top left of a procedure's editor; runs the saved procedure
   dialog.execute.run:
-    find: [{ id: execParamsBtn, inModal: EditTypedParametersPopupController.js }]
+    find: [{ id: execParamsBtn, inModal: EditTypedParametersPopupController.js }, { id: execParamsBtn, inModal: EditUntypedParametersPopupController.js }]
     label: Execute
   dialog.execute.makeTest:
-    find: [{ id: runAndMakeTest, inModal: EditTypedParametersPopupController.js }]
+    find: [{ id: runAndMakeTest, inModal: EditTypedParametersPopupController.js }, { id: runAndMakeTest, inModal: EditUntypedParametersPopupController.js }]
     label: Create Unit Test
   genPane.start:
     find: [{ id: runGenerator, within: "@activePane" }]
@@ -295,7 +295,7 @@ anchors:
     find: [{ id: runTestSuiteBtn, within: "@activePane" }]
     label: Run Test Suite
   dialog.execute.ok:
-    find: [{ id: resultsParamsBtn, inModal: EditTypedParametersPopupController.js }]
+    find: [{ id: resultsParamsBtn, inModal: EditTypedParametersPopupController.js }, { id: resultsParamsBtn, inModal: EditUntypedParametersPopupController.js }]
     label: OK
     about: Closes the result of a procedure that was run
   cb.launch:
@@ -360,6 +360,10 @@ anchors:
   dialog.newService.package:
     find: [{ ngModel: model.packageName, inModal: AddServicePopupController.js }]
     label: Package
+  dialog.newService.agent:
+    find: [{ ngModel: model.isAgent, inModal: AddServicePopupController.js }]
+    label: GenAI Agent
+    about: The switch that makes the new service an agent
   dialog.newService.create:
     find: [{ vnClick: "onOkClicked()", inModal: AddServicePopupController.js }]
     label: Create
@@ -453,6 +457,99 @@ anchors:
     find: [{ ctxKey: delete }]
     label: Remove From Model
 
+  # ----- GenAI Builder (its tasks are veh.task:<name> as well) -----
+  svc.gab.public:
+    find: [{ css: "[id^='aiProcedurePublicImplementHeader']", within: "@activePane" }]
+    label: Public
+    about: The public GenAI procedures of a service (Implement tab); the + adds one
+    optional: true
+  dialog.newGenAI.create:
+    find: [{ vnClick: "onOkClicked()", inModal: AddAICPopupController.js }]
+    label: Create
+  # ----- secrets, LLMs, semantic indexes, the LLM Playground -----
+  proc.editor:
+    find: [{ css: ".CodeMirror", within: "@activePane" }]
+    label: Editor
+    about: The code editor of a procedure
+  docs.name:
+    find: [{ css: "a[vn-click='onEditClicked(arsDocument)']", named: "$1", within: "@activePane" }]
+    about: A document in the list of documents, by its full name (a click opens its editor)
+    optional: true
+  docEdit.save:
+    find: [{ id: saveBtn, inModal: EditTextDocumentPopupController.js }]
+    label: Save
+    about: Saves the text document that is open in the editor dialog
+  secrets.list:
+    find: [{ css: "#ShowSecretsTable", within: "@activePane" }]
+    label: Secrets
+    about: The list of secrets (names only; values are never shown)
+  secrets.new:
+    find: [{ css: "[id^='DashboardPane']:has(#ShowSecretsTable) [id='paneBtnAdd']", within: "@activePane" }]
+    label: Secret
+    about: Makes a new secret
+  secret.name:
+    find: [{ ngModel: model.name, within: "@activePane" }]
+    label: Name
+  secret.value:
+    find: [{ ngModel: model.secret, within: "@activePane" }]
+    label: Secret
+    about: The value of a secret. Only the learner fills it in
+  llm.name:
+    find: [{ id: name, within: "@activePane" }]
+    label: LLM Name
+  llm.package:
+    find: [{ ngModel: model.packageName, within: "@activePane" }]
+    label: Package
+  llm.generative:
+    find: [{ id: TypeGen, within: "@activePane" }]
+    label: Generative
+  llm.embedding:
+    find: [{ id: TypeEmb, within: "@activePane" }]
+    label: Embedding
+  llm.model:
+    find: [{ id: modelName, within: "@activePane" }]
+    label: Model Name
+  llm.secret:
+    find: [{ ngModel: model.apiKeySecret, within: "@activePane" }]
+    label: API Key Secret
+    about: Which secret holds the key of this LLM (the name, never the key)
+  llm.playground:
+    find: [{ vnClick: "onPlaygroundClicked()", within: "@activePane" }]
+    label: Run Playground
+  siEntry.reference:
+    find: [{ vnClick: "onEditResource()", inModal: ManageSIEntryPopupController.js }]
+    label: Resource Reference
+    about: Picks the document for a new entry of a semantic index (only for the entry type Resource)
+    optional: true
+  siEntry.create:
+    find: [{ vnClick: "onOkClicked()", inModal: ManageSIEntryPopupController.js }]
+    label: Create
+  playground.llm:
+    find: [{ ngModel: model.selectedLLMName, within: "@activePane" }]
+    label: LLM
+  playground.submit:
+    find: [{ vnClick: "onSendClicked()", within: "@activePane" }]
+    label: Submit
+  si.name:
+    find: [{ id: name, within: "@activePane" }]
+    label: Semantic Index Name
+  si.package:
+    find: [{ ngModel: model.packageName, within: "@activePane" }]
+    label: Package
+  si.embedding:
+    find: [{ ngModel: model.embeddingModel, within: "@activePane" }]
+    label: Embedding LLM Name
+  si.qa:
+    find: [{ ngModel: model.defaultQAModel, within: "@activePane" }]
+    label: Default Q&A LLM Name
+  si.minSimilarity:
+    find: [{ id: defaultMinSimilarity, within: "@activePane" }]
+    label: Default Minimum Similarity
+  si.add:
+    find: [{ css: "[id^='DashboardPane']:has(#defaultMinSimilarity) [id='paneBtnAdd']", within: "@activePane" }]
+    label: Index
+    about: Adds an entry to the semantic index that is open
+
   # ----- Service Builder -----
   svc.tab.interface:
     find: [{ css: "#interfaceTabCtrl a", within: "@activePane" }]
@@ -488,6 +585,47 @@ anchors:
     find: [{ css: "[id^='unconfiguredEventHandlersImplementHeader']", within: "@activePane" }]
     label: Unconfigured
     optional: true
+  svc.impl.procedures:
+    find: [{ css: "[id^='procedurePublicImplementHeader']", within: "@activePane" }]
+    label: Public
+    about: The public procedures of a service (Implement tab, under Procedures); the + adds one
+  svc.iface.proc:
+    find: [{ css: "[vn-click='onInterfaceProcedureSelectionChangedFromUI(proc)']", named: "$1", within: "@activePane" }]
+    about: A procedure on a service's Interface tab, by name (click it to see its settings)
+  svc.description:
+    find: [{ id: descriptionMD, within: "@activePane" }]
+    label: Description
+    about: The service's description on the Interface tab; a click opens an editor
+  svc.agent:
+    find: [{ ngModel: service.isAgent, within: "@activePane" }]
+    label: GenAI Agent
+    about: The switch that makes a service an agent (Interface tab)
+  svc.agentOptions:
+    find: [{ vnClick: "onEditAgentOptions()", within: "@activePane" }]
+    label: Edit Advanced Agent Extension Options
+    about: Opens the agent's extension options as JSON (its own LLM, the dispatch algorithm)
+    optional: true
+  svc.newTag:
+    find: [{ vnClick: "onNewServiceTagClicked()", within: "@activePane" }]
+    label: New Tag
+    about: Adds a tag to an agent (Interface tab); other agents can look for it
+    optional: true
+  svc.skill:
+    find: [{ ngModel: model.selectedProcedureInterface.isAgentSkill, within: "@activePane" }]
+    label: GenAI Agent Skill
+    about: The switch that makes the selected procedure a skill of the agent
+    optional: true
+  svc.newExample:
+    find: [{ vnClick: "onNewExampleClicked()", within: "@activePane" }]
+    label: New Example
+    about: Adds an example question to the selected skill
+    optional: true
+  dialog.object:
+    find: [{ modal: EditObjectPopupController.js }]
+    label: JSON editor
+  dialog.object.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditObjectPopupController.js }]
+    label: OK
   svc.canvas:
     find: [{ id: ServiceBuilderCanvas, within: "@activePane" }]
     label: Event handler canvas
@@ -596,6 +734,11 @@ anchors:
     find: [{ css: "#paletteList [id^='COMPONENT-']", named: "$1", within: "@activePane" }]
     about: A client component in the Client Builder palette, by its simple name
     optional: true
+  cb.prop.specific:
+    find: [{ css: "#popoutPropertySheet label.discloseLabel[vn-click='onTogglePropCategory(pSection)']", within: "@activePane" }]
+    label: Specific
+    about: The first group of the selected widget's properties (Specific), at the right of the Client Builder
+    optional: true
   cb.tree:
     find: [{ css: ".fancytree-title", named: "$1", within: "@activePane" }]
     about: An entry of the tree in the Client Builder's Edit tab, by its text (Client, Start, Sidebar...)
@@ -615,6 +758,16 @@ anchors:
     find: [{ id: piePaletteObject, within: "@activePane" }]
     parent: cb.addTab
     label: Pie
+  cb.palette.discussion:
+    find: [{ id: PIdiscussionPaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Discussion
+    about: A chat window with an agent, under Data Display in the Client Builder palette
+  cb.palette.conversation:
+    find: [{ id: PIconversationPaletteObject, within: "@activePane" }]
+    parent: cb.addTab
+    label: Conversation
+    about: A chat window that calls a procedure, under Data Display in the Client Builder palette
   dialog.stream:
     find: [{ modal: EditDataStreamPopupController.js }]
     label: Edit Data Stream dialog

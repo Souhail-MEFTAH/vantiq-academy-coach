@@ -1,0 +1,40 @@
+id: f82-operator
+title: The operator's questions
+minutes: 8
+summary: A Discussion widget on the dashboard, talking to the Analyze agent.
+sources: [vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.1_EmbLLM_SI.txt]
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: widget
+    title: "A Discussion widget"
+    anchor: ["cb.palette.discussion", "cb.palette.group", "cb.prop.specific", "cb.addTab", "pane.save"]
+    text: |
+      The dashboard of lab 6.2 can ask the agent of lab 5.5. Open **AnalyzeReportClient**. On the **{{label:cb.addTab}}** tab, under **{{label:cb.palette.group}}**, drag **{{label:cb.palette.discussion}}** below the **Refresh Table** button. Make it wide, then, at the right under **Specific**:
+      - **Title:** *Ask about the pumps*
+      - **GenAI Agent Service:** `com.vantiq.pumps.AnalyzeService`
+
+      Save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient", "expect": {"views.Start.bodyChildren[type=Discussion].agentServiceName": "com.vantiq.pumps.AnalyzeService"}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+    handOver: true
+    hints:
+      - "The answer comes with \"the expected Discussion … never appeared\"? Discussion Creation of AnalyzeService is on: switch it off (lab 5.5, *Your own model*), save, and run the client again."
+
+  - id: talk
+    title: "Ask the agent"
+    anchor: ["pane.run"]
+    text: |
+      Click **{{label:pane.run}}** and ask *Which pumps are in trouble right now?*, then *Is Pump2 worse than the others?* The widget sends every message to the agent in A2A and shows the answer when it comes.
+
+      Trace the whole path once: a reading arrived over MQTT in lab 2.1, was enriched and joined in 3.2, checked for failures in 4.2, summed up in 5.1, and is now explained by an agent in plain words. Stop the client afterwards.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+    handOver: true
+

@@ -1,0 +1,98 @@
+id: mas-planner
+title: A planner
+minutes: 16
+summary: A GenAI procedure that asks the model which experts to ask, and returns the plan as a graph.
+sources: [vantiq://kr/ai/context/144_AIA_L1_1.2_LLMPlanning.txt]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's AI Multi-Agent Architecture labs 1.1 to 1.5, with the same three agents in the learner's own package: OrchestratorAgent (takes every question; skill requestHandler; GenAI procedure ReWOOPlan with the tasks PlannerPrompt, PlanMaker and PlanGrapher; prompt document ${learnerPkg}/prompts/plan.txt), TimeExpert (skill checkTime) and WeatherExpert (skill checkWeather), both tagged expert; the client AskTheExperts has the Discussion widget Experts. Every agent uses the learner's LLM ${learnerPkg}.Gpt through its Advanced Agent Extension Options (https://vantiq.com/agents/requestDispatch, llm), not io.vantiq.a2a.agentDispatch and the namespace's VANTIQ_A2A_SECRET, which Vantiq creates empty when the first agent is saved: the learners do not fill it. The orchestrator also has algorithm tools: with the default (planning) it turned some questions down as something it cannot do. The portal's lab makes the graph with a Python Transform; here it is a VAIL CodeBlock. A prompt template reads every pair of curly braces as a placeholder, so the planner prompt describes the JSON in words. The orchestrator has Discussion Creation off (creationDisabled true): with it on, the Discussion widget of 1.44.8 waits for the agent's discussion record, which only a client call to widget.onDiscussionInserted delivers, and shows 'The General thread is in auto-create mode but the expected Discussion … never appeared' with every answer. requestHandler takes the discussion id from io.vantiq.ai.Agent.getCurrentTask() and makes one up when it is run by hand (executePlan needs one). task.status.state is not a String: toString gives Completed, InputRequired, Failed. VAIL does not allow procedure(...).property: put the result in a variable first. An agent answers in 5 to 15 seconds; saving the namespace's first agent takes up to a minute.
+reset:
+  - { kind: genaiflows, id: "${learnerPkg}.OrchestratorAgent:ReWOOPlan" }
+  - { kind: documents, id: "${learnerPkg}/prompts/plan.txt" }
+steps:
+  - id: prompt
+    title: "The planner's instructions"
+    text: |
+      The orchestrator does not answer questions itself. It has the model make a **plan**: which experts to ask, and what. This way of working is called *ReWOO* (reasoning without observation): the plan is made once, and then carried out without asking the model again in between.
+
+      Let the coach put the instructions for the model into the document `${learnerPkg}/prompts/plan.txt`. Then open it: **{{label:nav.show}} ▸ Documents**, or ask the coach to show it.
+
+      `${availableAgents}` and `${task}` are filled in each time: the experts and the user's request. Notice that the JSON it asks for is described in words: in a prompt template, every pair of curly braces is a placeholder.
+    provide:
+      - {"kind": "documents", "id": "${learnerPkg}/prompts/plan.txt", "create": {"fileType": "text/plain", "content": "You plan the work of an assistant that passes questions on to expert agents.\n\nThe experts you can use, each with its skills:\n${availableAgents}\n\nThe user's request: ${task}\n\nChoose the expert or experts that can answer the request. Most requests need one expert; choose more only when the request is about several things at once. For each expert you choose, write one step with four text properties: id (n1, n2, ...), tool (the expert's exact name from the list), input (what to ask that expert, complete enough that it can answer without asking back) and desc (a few words on what the step is for). If a step needs the answer of an earlier one, write that step's id in its input.\n\nAnswer with a JSON object only, no explanation and no code fence. It has two properties: nodes, an array with one object per step, and edges, an empty array. If no expert fits, nodes is an empty array.\n"}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/prompts/plan.txt"}}
+
+  - id: new
+    title: "A new GenAI procedure"
+    anchor: ["dialog.newGenAI.create", "svc.gab.public", "svc.tab.implement"]
+    text: |
+      Open `OrchestratorAgent`, **{{label:svc.tab.implement}}** tab. At the bottom, under **GenAI Procedures**, click the **+** next to *Public*, then *Add Public GenAI Procedure*. Name it `ReWOOPlan`.
+
+      The **GenAI Builder** opens, with a single task, *Input*: what the caller passes, here an object with `task` and `availableAgents`.
+    verify:
+      - {"anchorVisible": "veh.task:Input"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
+    handOver: true
+
+  - id: fromtemplate
+    title: "The prompt from the document"
+    anchor: ["veh.task:PlannerPrompt", "veh.task:PromptFromTemplate", "veh.palette:PromptFromTemplate", "veh.task:Input"]
+    text: |
+      From **Resources**, drag **PromptFromTemplate** onto *Input*. Click the new task, name it `PlannerPrompt`, and click *Click to Edit* next to **Configuration**:
+      - **promptTemplate:** *Template Document*, `${learnerPkg}/prompts/plan.txt`
+
+      The properties of the input fill the placeholders of the same name.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.OrchestratorAgent:ReWOOPlan", "expect": {"tasks.PlannerPrompt.pattern": "PromptFromTemplate", "tasks.PlannerPrompt.configuration.promptTemplate": {"matches": "plan\\.txt"}, "tasks.Input.configuration.children": {"contains": "PlannerPrompt"}}}}
+
+  - id: llm
+    title: "The model makes the plan"
+    anchor: ["veh.task:PlanMaker", "veh.task:LLM", "veh.palette:LLM", "veh.task:PlannerPrompt"]
+    text: |
+      From **Resources**, drag **LLM** onto `PlannerPrompt`. Name it `PlanMaker`:
+      - **llm:** `${learnerPkg}.Gpt`
+      - **outputType:** *Json*
+
+      With *Json*, the answer comes back as an object instead of a text.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.OrchestratorAgent:ReWOOPlan", "expect": {"tasks.PlanMaker.pattern": "LLM", "tasks.PlanMaker.configuration.llm": "${learnerPkg}.Gpt", "tasks.PlanMaker.configuration.outputType": {"matches": "json"}, "tasks.PlannerPrompt.configuration.children": {"contains": "PlanMaker"}}}}
+
+  - id: graph
+    title: "From a plan to a graph"
+    anchor: ["veh.task:PlanGrapher", "veh.task:CodeBlock", "veh.palette:CodeBlock", "veh.task:PlanMaker", "pane.save"]
+    text: |
+      The steps of a plan can depend on each other: what one expert says may be needed for the question to another. Vantiq carries out a plan as a **graph**: the steps are the *nodes*, and an *edge* runs from a step to every step that needs its answer.
+
+      From **Primitives**, drag **CodeBlock** onto `PlanMaker`. Name it `PlanGrapher`, language *VAIL*, with this code:
+
+      ```vail
+      // The planner's steps as a graph: a line from every step whose id another step's input mentions.
+      var nodes = input.nodes
+      if (nodes == null) {
+          nodes = []
+      }
+      var edges = []
+      for (first in nodes) {
+          for (next in nodes) {
+              if (first.id != next.id) {
+                  if (next.input.indexOf(first.id) >= 0) {
+                      edges = edges + [{source: first.id, target: next.id}]
+                  }
+              }
+          }
+      }
+      return {directed: true, multigraph: false, graph: {}, nodes: nodes, edges: edges}
+      ```
+
+      Save the service. (The portal's lab does this with a Python *Transform*; the result is the same.)
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.OrchestratorAgent:ReWOOPlan", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["PlannerPrompt"], "enableAuditing": false}, "PlannerPrompt": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "documents", "value": "${learnerPkg}/prompts/plan.txt"}}, "children": ["PlanMaker"], "enableAuditing": false}, "PlanMaker": {"component": "io.vantiq.ai.components.LLM", "configuration": {"llm": "${learnerPkg}.Gpt", "outputType": "Json"}, "children": ["PlanGrapher"], "enableAuditing": false}, "PlanGrapher": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "// The planner's steps as a graph: a line from every step whose id another step's input mentions.\nvar nodes = input.nodes\nif (nodes == null) {\n    nodes = []\n}\nvar edges = []\nfor (first in nodes) {\n    for (next in nodes) {\n        if (first.id != next.id) {\n            if (next.input.indexOf(first.id) >= 0) {\n                edges = edges + [{source: first.id, target: next.id}]\n            }\n        }\n    }\n}\nreturn {directed: true, multigraph: false, graph: {}, nodes: nodes, edges: edges}"}}, "children": [], "enableAuditing": false}}}}
+      - {"run": "${learnerPkg}.OrchestratorAgent.ReWOOPlan", "with": {"input": {"task": "Is it dinnertime yet, and then do I need a coat?", "availableAgents": "* ${learnerPkg}.TimeExpert - Knows the date and the time.\n* ${learnerPkg}.WeatherExpert - Knows the weather."}}, "answers": ["{\"nodes\": [{\"id\": \"n1\", \"tool\": \"${learnerPkg}.TimeExpert\", \"input\": \"Is it dinnertime yet?\", \"desc\": \"time\"}, {\"id\": \"n2\", \"tool\": \"${learnerPkg}.WeatherExpert\", \"input\": \"After the answer of n1: do I need a coat?\", \"desc\": \"coat\"}], \"edges\": []}"], "gives": "\"edges\":\\[\\{\"source\":\"n1\",\"target\":\"n2\"\\}\\]"}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.OrchestratorAgent:ReWOOPlan", "expect": {"vailErrors": "!", "assembly.PlannerPrompt.configuration.promptTemplate": {"matches": "plan\\.txt"}, "assembly.PlanMaker.configuration.llm": "${learnerPkg}.Gpt", "assembly.PlanMaker.children": {"contains": "PlanGrapher"}, "assembly.PlanGrapher.configuration": {"matches": "edges"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
+    handOver: true
+

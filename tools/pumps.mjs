@@ -39,9 +39,13 @@ const PROJECT = 'PumpMonitorProject';
 const IN_PACKAGE = { $regex: `^${PKG.replaceAll('.', '\\.')}\\.` };
 /** Stands for the learner's user id in the topics; the learner's own sources hold their user id. */
 const GOLDEN_USER = 'coach-golden-7f3a';
+/** Stands for the learner's own LLM (${learnerPkg}.Gpt) in the AI stages: a stand-in that needs no key, outside the package. */
+const GOLDEN_LLM = 'my.pumpgolden.Gpt';
 const OUT = path.join(v.REPO_ROOT, 'tools', 'pumps-stages.json');
-const KINDS = ['clients', 'designmodels', 'collaborationtypes', 'services', 'sources', 'types', 'procedures', 'rules', 'documents'];
-const RECORDED = ['projects', 'sources', 'types', 'services', 'collaborationtypes', 'procedures', 'designmodels', 'clients'];
+const KINDS = ['clients', 'designmodels', 'collaborationtypes', 'genaiflows', 'services', 'sources', 'types', 'procedures', 'rules', 'semanticindexes', 'llms', 'documents'];
+const RECORDED = ['projects', 'sources', 'types', 'services', 'collaborationtypes', 'procedures', 'designmodels', 'clients', 'llms', 'documents', 'semanticindexes', 'genaiflows'];
+/** The compiled parts of a GenAI procedure: never written back. */
+const FLOW_COMPILED = ['runtimeVersion', 'imports', 'script', 'referencedComponentVersions', 'computedTaskTypes'];
 const [cmd, ...args] = process.argv.slice(2);
 const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
 
@@ -56,6 +60,10 @@ const CLIENT = `${PKG}.AnalyzeReportClient`;
 const FAILED = `${REPAIR}.PumpFailure`;
 const REQUEST = `${PKG}.PumpRepairRequestClient`;
 const DETAILS = `${PKG}.PumpRepairDetailsClient`;
+const EXPLAIN_PROMPT_DOC = `${PKG}/prompts/explainPumpCondition.txt`;
+const MANUAL_DOC = `${PKG}/manuals/PumpMaintenanceManual.md`;
+const MANUAL_SI = `${PKG}.RepairManualSI`;
+const EMBEDDING = `${PKG}.EmbeddingLLM`;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** The same id for the same thing on every build, so that rebuilding changes nothing. */
@@ -515,8 +523,8 @@ client.data.intervalID = client.setInterval(function () {
 
 /** AnalyzeReportClient after a stage (f62-client, f62-start, f62-details, f62-connect). */
 function pumpClient(stage) {
-  const at = ['f62-client', 'f62-start', 'f62-details', 'f62-connect'].indexOf(stage);
-  const [start, details, connect] = [at >= 1, at >= 2, at >= 3];
+  const at = ['f62-client', 'f62-start', 'f62-details', 'f62-connect', 'f82-operator'].indexOf(stage);
+  const [start, details, connect, operator] = [at >= 1, at >= 2, at >= 3, at >= 4];
   const streamId = (name) => uuid(`client/${name}`);
   const widget = (type, name, x, y, more = {}) => ({
     type,
@@ -630,6 +638,9 @@ function pumpClient(stage) {
               bars('BarChart1', 30, 'Temp', 199),
               bars('BarChart2', 400, 'RPMS', 4250),
               widget('Button', 'Button1', 330, 605, { buttonLabel: 'Refresh Table', submitValue: 100 }),
+              ...(operator
+                ? [widget('Discussion', 'AskAnalyze', 30, 660, { w: 710, h: 320, CSSClass: 'vantiqChat', title: 'Ask about the pumps', agentServiceName: ANALYZE, borderThickness: 1, fontSize: 12, toolbarGap: 1 })]
+                : []),
             ]
           : [],
       ),
@@ -697,7 +708,7 @@ function pumpClient(stage) {
 }
 
 /** The two clients that the technician gets on the phone: empty as the Notify dialog makes them, then finished. */
-function mobileClient(name, finished) {
+function mobileClient(name, finished, asks = false) {
   const widget = (type, id, more = {}) => ({ type, name: id, uuid: uuid(`${name}/${id}`), v: 19, borderColor: 'Default', heightPolicy: 'naturalSize', widthPolicy: 'naturalSize', vertGravity: 'center', horzGravity: 'center', row: -1, column: -1, ...more });
   const text = (id, value) => widget('StaticText', id, { text: value, fontSize: 'default', fontFamily: 'default', fontStyle: 'default', fontWeight: 'default', backgroundColor: 'transparent' });
   const logo = widget('StaticImage', 'Logo', { url: '../cmn/assets/branding/defaultImage1.png', preserveAspectRatio: true, h: 25, heightPolicy: 'explicit', borderRadius: 0, borderThickness: 0 });
@@ -710,6 +721,9 @@ function mobileClient(name, finished) {
     input('TempInput', 'Temperature', 'client.data.CurrentPump.Temp'),
     input('RPMSInput', 'RPMS', 'client.data.CurrentPump.RPMS'),
     widget('DynamicMapViewer', 'PumpLocationMap', { h: 200, widthPolicy: 'sizeToCell', heightPolicy: 'explicit', dataType: null, operation: 'insert', dataStreamUUID: stream.uuid, dataStreamGroupedByFiltersString: '', dataStreamProperty: 'OutdoorLocation', labelProperty: 'Address', naturalKey: null, mapType: 'roadmap', fixedCenter: 0, showPointsOfInterest: false }),
+    ...(asks
+      ? [widget('Conversation', 'AskManual', { h: 300, widthPolicy: 'sizeToCell', heightPolicy: 'explicit', CSSClass: 'vantiqChat', title: 'Ask about this repair', serviceName: REPAIR, serviceGenAIProcName: 'answerRepairQuestion', backgroundColor: '#ffffff', borderThickness: 1, fontSize: 12, toolbarGap: 1 })]
+      : []),
   ];
   const isDetails = name === DETAILS;
   // The Notify task's dialog makes a placeholder client with a Submit button in its footer.
@@ -736,6 +750,186 @@ function mobileClient(name, finished) {
     resourceBinding: { requiredResources: [] },
   };
 }
+
+// ---------- the agent and the repair manual (labs 5.5 and 8.2) ----------
+
+const ANALYZE_DESCRIPTION = 'Knows how the pumps of the station are doing: their latest readings, how they behaved over the last hour, and which ones are in trouble.';
+/** The skills of the Analyze agent: name, parameters, examples and VAIL. The comment above `package` is the description the model reads. */
+const SKILLS = [
+  {
+    name: 'getPumpTrend',
+    params: ['pumpId'],
+    examples: ['Has Pump3 been running hot all morning?', 'Is this temperature normal for Pump1?'],
+    script: `// The statistics of one pump over the last hour: how many readings, and the mean, minimum, maximum and standard
+// deviation of its RPMS and Temp. Use it when someone asks how a pump has behaved over time, whether it gets worse,
+// or whether a reading is normal for that pump.
+package ${PKG}
+
+stateless PROCEDURE AnalyzeService.getPumpTrend(pumpId String REQUIRED): Object
+
+var statistics = null
+try {
+    statistics = AnalyzeService.AnalyzeReadingsStateGet_PumpEvent(pumpId)
+} catch (error) {
+    statistics = null
+}
+// The same properties either way: the prompt of explainPumpCondition names them.
+var trend = {pumpId: pumpId, found: true, windowMinutes: 60, statistics: statistics}
+if (statistics == null) {
+    trend = {pumpId: pumpId, found: false, windowMinutes: 60, statistics: "none: no readings in the last hour"}
+}
+return trend
+`,
+  },
+  {
+    name: 'listAbnormalPumps',
+    params: [],
+    examples: ['Which pumps are in trouble right now?', 'Is anything running too hot?'],
+    script: `// Every pump that runs outside its safe range right now, with its latest readings. Use it when someone asks which
+// pumps are in trouble, which run too hot or too fast, or wants an overview of all pumps. It needs no input.
+package ${PKG}
+
+stateless PROCEDURE AnalyzeService.listAbnormalPumps(): Object
+
+var pumps = AnalyzeService.makePumpArray()
+var abnormal = []
+for (pump in pumps) {
+    var hot = false
+    var fast = false
+    if (pump.Temp != null) {
+        hot = pump.Temp > 199
+    }
+    if (pump.RPMS != null) {
+        fast = pump.RPMS > 4250
+    }
+    if (hot || fast) {
+        abnormal = abnormal + [{PumpId: pump.PumpId, Temp: pump.Temp, RPMS: pump.RPMS, tooHot: hot, tooFast: fast}]
+    }
+}
+return {limits: {Temp: 199, RPMS: 4250}, checked: length(pumps), abnormal: abnormal}
+`,
+  },
+  {
+    name: 'comparePumpToFleet',
+    params: ['pumpId'],
+    examples: ['Is Pump2 worse than the others?', 'How does Pump4 compare to the rest?'],
+    script: `// One pump's latest readings next to the average of all pumps that report. Use it when someone asks whether a pump is
+// worse than the others, how it compares to the rest, or whether a reading is unusual for the station.
+package ${PKG}
+
+stateless PROCEDURE AnalyzeService.comparePumpToFleet(pumpId String REQUIRED): Object
+
+var pumps = AnalyzeService.makePumpArray()
+var mine = null
+var count = 0
+var rpms = 0
+var temp = 0
+for (pump in pumps) {
+    if (pump.PumpId == pumpId) {
+        mine = pump
+    }
+    if (pump.RPMS != null) {
+        if (pump.Temp != null) {
+            count = count + 1
+            rpms = rpms + pump.RPMS
+            temp = temp + pump.Temp
+        }
+    }
+}
+var comparison = {pumpId: pumpId, found: false, message: "No current readings for " + pumpId + "."}
+if (mine != null) {
+    if (count > 0) {
+        comparison = {pumpId: pumpId, found: true, pumps: count, pump: {RPMS: mine.RPMS, Temp: mine.Temp}, average: {RPMS: rpms / count, Temp: temp / count}}
+    }
+}
+return comparison
+`,
+  },
+];
+const skillEntry = (s) => ({
+  name: s.name,
+  description: s.script.split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n'),
+  parameters: s.params.map((n) => ({ ...param(n, 'String'), required: true })),
+  returnType: { type: 'Object', multi: false },
+  isAgentSkill: true,
+  examples: s.examples,
+});
+
+const EXPLAIN_PROMPT = `You are the maintenance engineer of a pump station. Over the last \${windowMinutes} minutes, pump \${pumpId} reported this: \${statistics}
+
+Tell a technician in two or three sentences whether the pump looks normal, borderline or in trouble, and why. A temperature above 199 or a speed above 4250 RPMS is outside the safe range. If there were no readings, say that, and nothing else.
+`;
+
+const MANUAL_TEXT = `# Pump maintenance manual
+
+For the centrifugal pumps of the station. Every reading the monitoring application shows comes from two sensors on each pump: the temperature of the bearing housing (Temp, degrees Fahrenheit) and the shaft speed (RPMS).
+
+## Safe ranges
+
+- Temperature: normal operation is 140 to 180. From 180 to 199 the pump is warm and should be watched. Above 199 it is overheating: the monitoring application reports a failure after 5 seconds.
+- Speed: normal operation is 3,000 to 4,000 RPMS. Above 4,250 RPMS the pump is overspeeding.
+
+## Before any work
+
+Stop the pump at its local panel, lock the breaker in the off position and hang your own tag on it. Close the suction and discharge valves. Let the housing cool below 120 before you touch it.
+
+## The pump overheats
+
+Check these in this order:
+
+1. Lubrication. A dry bearing is the most common cause. Each bearing gets 20 grams of lithium grease every 2,000 operating hours. Too much grease also overheats a bearing: remove the old grease before you add new.
+2. Alignment of pump and motor. Misalignment loads the bearings unevenly. See "Checking the alignment".
+3. The suction side. A clogged strainer or a half-closed suction valve makes the pump run dry and hot. Clean the strainer; open the valve fully.
+4. Cooling. The fan cover of the motor must be free of dust and nothing may block the air around the pump.
+5. Worn bearings. A bearing that rumbles or grinds when the shaft is turned by hand must be replaced.
+
+## Checking the alignment
+
+Use the dial indicator kit. With the coupling guard removed, mount the indicator on the pump half of the coupling and turn both shafts together. The reading may not change by more than 0.05 mm over a full turn, sideways and up and down. Correct with shims under the motor feet, then check again.
+
+## The pump runs too fast
+
+Overspeed usually means the pump lost its load: a closed discharge valve, a burst pipe downstream, or air in the casing. Check the discharge pressure first. Then check the setpoint of the variable frequency drive: it should be 50 Hz. Vent air through the vent plug on top of the casing.
+
+## Leaks
+
+A few drops a minute from the shaft seal are normal for a packed gland. A steady stream means the packing needs tightening by a quarter turn of each gland nut, or new packing rings. A mechanical seal must not leak at all: replace it.
+
+## Noise and vibration
+
+Gravel-like noise at the inlet is cavitation: the suction pressure is too low. Open the suction valve, clean the strainer, or lower the speed. A regular knock once per turn points to a loose impeller or a bent shaft.
+
+## After the repair
+
+Remove your lock and tag, open the valves, start the pump and watch Temp and RPMS for 15 minutes. Close the repair in the technician's client.
+`;
+
+/** The GenAI procedure explainPumpCondition: the pump's trend, a prompt from the document, an assessment by the model. */
+const explainFlow = () => ({
+  name: 'explainPumpCondition',
+  serviceName: ANALYZE,
+  isComponent: false,
+  isPrivate: false,
+  assembly: {
+    Input: { component: 'io.vantiq.ai.components.InitialInput', configuration: {}, children: ['PumpTrend'], enableAuditing: false },
+    PumpTrend: { component: 'io.vantiq.ai.components.Procedure', configuration: { procedure: { type: 'procedures', value: `${ANALYZE}.getPumpTrend` }, parameters: { code: 'return {pumpId: input}', language: 'VAIL' } }, children: ['ExplainPrompt'], enableAuditing: false },
+    ExplainPrompt: { component: 'io.vantiq.ai.components.PromptFromTemplate', configuration: { promptTemplate: { type: 'documents', value: EXPLAIN_PROMPT_DOC } }, children: ['Assessment'], enableAuditing: false },
+    Assessment: { component: 'io.vantiq.ai.components.LLM', configuration: { llm: GOLDEN_LLM, outputType: 'String' }, children: [], enableAuditing: false },
+  },
+});
+
+/** The GenAI procedure answerRepairQuestion: RAG over the manual, then only the answer. */
+const answerFlow = () => ({
+  name: 'answerRepairQuestion',
+  serviceName: REPAIR,
+  isComponent: false,
+  isPrivate: false,
+  assembly: {
+    Input: { component: 'io.vantiq.ai.components.InitialInput', configuration: {}, children: ['Manual'], enableAuditing: false },
+    Manual: { component: 'io.vantiq.ai.components.RAG', configuration: { semanticIndex: MANUAL_SI, qaLLM: GOLDEN_LLM }, children: ['Answer'], enableAuditing: false },
+    Answer: { component: 'io.vantiq.ai.components.CodeBlock', configuration: { codeBlock: { language: 'VAIL', code: 'return input.answer' } }, children: [], enableAuditing: false },
+  },
+});
 
 // ---------- stages ----------
 
@@ -897,6 +1091,22 @@ const STAGES = {
     await pumpHandler(c, 'f51-fleet');
     await c.resave(ANALYZE);
   },
+  'f55-agent': (c) =>
+    serviceWith(c, ANALYZE, (s) => {
+      s.isAgent = true;
+      s.description = ANALYZE_DESCRIPTION;
+      // The learner's own model, and no discussion records: the Discussion widget of 1.44.8 cannot pick them up.
+      s.agentExtensionConfig = { 'https://vantiq.com/agents/discussion': { creationDisabled: true }, 'https://vantiq.com/agents/requestDispatch': { llm: GOLDEN_LLM } };
+    }),
+  'f55-skills': async (c) => {
+    await serviceWith(c, ANALYZE, (s) => (s.interface = [...s.interface, ...SKILLS.map(skillEntry)]));
+    for (const s of SKILLS) await c.put('procedures', s.script);
+    await c.resave(ANALYZE);
+  },
+  'f55-explain': async (c) => {
+    await c.put('documents', { name: EXPLAIN_PROMPT_DOC, fileType: 'text/plain', content: EXPLAIN_PROMPT });
+    await c.put('genaiflows', explainFlow());
+  },
   'f62-client': async (c) => {
     await c.put('clients', pumpClient('f62-client'));
     await c.put('designmodels', designModel({ client: true, outs: ['PumpFailure', 'PumpStateArray', 'PumpStats'] }));
@@ -948,6 +1158,15 @@ const STAGES = {
     await c.resave(REPAIR);
   },
   'f73-run': (c) => c.put('procedures', ANSWER_AS_ME),
+  'f82-index': async (c) => {
+    await c.put('llms', { name: EMBEDDING, type: 'embedding', modelName: 'huggingface/all-MiniLM-L6-v2' });
+    await c.put('documents', { name: MANUAL_DOC, fileType: 'text/markdown', content: MANUAL_TEXT });
+    await c.put('semanticindexes', { name: MANUAL_SI, embeddingModel: EMBEDDING, defaultQAModel: GOLDEN_LLM, defaultMinSimilarity: 0.3 });
+    await c.entries(MANUAL_SI, [{ id: 'manual', resource: `/documents/${MANUAL_DOC}` }]);
+  },
+  'f82-answer': (c) => c.put('genaiflows', answerFlow()),
+  'f82-conversation': (c) => c.put('clients', mobileClient(DETAILS, true, true)),
+  'f82-operator': (c) => c.put('clients', pumpClient('f82-operator')),
 };
 
 const repairHandler = (c, stage) => c.put('collaborationtypes', { ...handler(FAILED, upTo(REPAIR_TASKS, stage)), description: ADDED_BY_MODEL });
@@ -975,7 +1194,7 @@ async function connect() {
   fs.rmSync(out, { force: true });
 
   const rest = v.createClient(SERVER, token);
-  const own = (id) => id === PROJECT || id.startsWith(`${PKG}.`);
+  const own = (id) => id === PROJECT || id.startsWith(`${PKG}.`) || id.startsWith(`${PKG}/`);
   const c = {
     rest,
     token,
@@ -987,13 +1206,20 @@ async function connect() {
     /** Everything of the package (and the project), by kind. */
     async list(kind) {
       if (kind === 'projects') return [await c.get('projects', PROJECT)].filter(Boolean);
-      const where = kind === 'procedures' ? { $or: [{ name: IN_PACKAGE }, { serviceName: IN_PACKAGE }] } : { name: IN_PACKAGE };
+      const where =
+        kind === 'procedures'
+          ? { $or: [{ name: IN_PACKAGE }, { serviceName: IN_PACKAGE }] }
+          : kind === 'genaiflows'
+            ? { serviceName: IN_PACKAGE }
+            : kind === 'documents'
+              ? { name: { $regex: `^${PKG.replaceAll('.', '\\.')}[./]` } }
+              : { name: IN_PACKAGE };
       return (await rest.select(kind, { where })).filter((r) => own(c.id(kind, r)));
     },
-    /** A service procedure's `name` is the short one. */
-    id: (kind, r) => (kind === 'procedures' && r.serviceName && !r.name.startsWith(r.serviceName) ? `${r.serviceName}.${r.name}` : r.name),
+    /** A service procedure's `name` is the short one; a GenAI procedure is <service>:<name>. */
+    id: (kind, r) => (kind === 'genaiflows' ? `${r.serviceName}:${r.name}` : kind === 'procedures' && r.serviceName && !r.name.startsWith(r.serviceName) ? `${r.serviceName}.${r.name}` : r.name),
     async put(kind, definition) {
-      const id = typeof definition === 'string' ? '' : definition.name;
+      const id = typeof definition === 'string' ? '' : kind === 'genaiflows' ? `${definition.serviceName}:${definition.name}` : definition.name;
       if (id && !own(id)) throw new Error(`Not writing ${kind}/${id}: outside ${PKG}`);
       for (let attempt = 1; ; attempt++) {
         try {
@@ -1016,6 +1242,24 @@ async function connect() {
       c.recorded.push({ type: T, rows });
     },
     recorded: [],
+    /** Add entries to a semantic index and wait until one has loaded. A namespace-limited token sometimes leaves an entry
+     *  on "loading" for ever; under another id it usually loads. What is recorded is the entry as the labs write it. */
+    async entries(index, rows) {
+      for (let round = 0; round < 6; round++) {
+        await rest.request('POST', `resources/semanticindexes/${encodeURIComponent(index)}`, { body: { op: 'addEntries', data: rows.map((r) => ({ ...r, id: round ? `${r.id}-${round}` : r.id })) } });
+        for (let i = 0; i < 10; i++) {
+          const got = await rest.select('ArsSemanticIndexEntry', { where: { indexName: index } });
+          if (got.some((r) => r.status === 'loaded')) {
+            c.indexed.push({ index, rows });
+            return;
+          }
+          if (got.some((r) => r.status === 'failed')) throw new Error(`${index}: an entry failed: ${got.map((r) => r.error).filter(Boolean).join()}`);
+          await wait(3000);
+        }
+      }
+      throw new Error(`${index}: no entry loaded`);
+    },
+    indexed: [],
     /** Wait until every handler has been compiled. */
     async settled() {
       for (let i = 0; i < 60; i++) {
@@ -1027,7 +1271,7 @@ async function connect() {
     },
     async errors() {
       const bad = [];
-      for (const k of ['sources', 'types', 'services', 'collaborationtypes', 'procedures', 'rules', 'clients', 'designmodels'])
+      for (const k of ['sources', 'types', 'services', 'collaborationtypes', 'procedures', 'rules', 'clients', 'designmodels', 'genaiflows'])
         for (const r of await c.list(k)) {
           const e = (r.vailErrors || []).filter((x) => (x.severity || 'ERROR') === 'ERROR');
           if (e.length) bad.push(`${k}/${c.id(k, r)}: ${e[0].error?.message || e[0].message || JSON.stringify(e[0])}`.slice(0, 400));
@@ -1050,6 +1294,10 @@ async function connect() {
 
 async function clean(c) {
   await c.rest.removeOne('projects', PROJECT).catch(() => null);
+  // An agent's collaborations and discussions outlive it ($regex on owner finds nothing, so they are filtered here).
+  for (const k of ['collaborations', 'discussions'])
+    for (const r of await c.rest.select(k, { limit: 5000 }).catch(() => []))
+      if (String(r.owner).startsWith(`/services/${PKG}.`)) await c.rest.remove(k, { id: r.id }).catch(() => null);
   let left = [];
   for (let pass = 0; pass < 8; pass++) {
     left = [];
@@ -1057,20 +1305,42 @@ async function clean(c) {
     if (!left.length) break;
     for (const { kind, id } of left) await c.rest.removeOne(kind, id).catch(() => null); // some only go once others are gone
   }
+  await c.rest.removeOne('llms', GOLDEN_LLM).catch(() => null);
   console.log(left.length ? `  ✗ left after cleaning: ${left.map((x) => `${x.kind}/${x.id}`).join(', ')}` : '  ✓ nothing left of the application');
+}
+
+/** The stand-in for the learner's own LLM: the AI stages need one that exists, and no key is needed for it. */
+async function goldenLlm(c) {
+  await c.rest.upsert('llms', { name: GOLDEN_LLM, type: 'generative', modelName: 'stand-in', config: { class_name: 'langchain_core.language_models.fake_chat_models.FakeListChatModel', responses: ['The stand-in answers.'] } });
 }
 
 /** A definition as another namespace can take it: without a type's storage and system properties, and a procedure's parse tree. */
 function portable(c, kind, o) {
   const { rules, ...d } = c.editable(o, kind);
+  if (kind === 'genaiflows') return Object.fromEntries(Object.entries(d).filter(([k]) => !FLOW_COMPILED.includes(k)));
   if (kind !== 'types') return d;
   const { storageName, namespace, events, ...rest } = d;
   rest.properties = Object.fromEntries(Object.entries(rest.properties).filter(([, p]) => !p.system));
   return rest;
 }
 
+// An agent also gets the GenAI procedures a2a_dispatchPlan and a2a_dispatchSkill, and a service its <service>.js document.
 const isGenerated = (kind, r, services) =>
-  kind === 'procedures' ? !!(r.isGenerated || r.ars_properties?.isGenerated) : kind === 'types' && services.some((s) => r.name === s.globalType || r.name === s.partitionedType);
+  kind === 'procedures'
+    ? !!(r.isGenerated || r.ars_properties?.isGenerated)
+    : kind === 'genaiflows'
+      ? /^a2a_/.test(r.name)
+      : kind === 'documents'
+        ? /\.js$/.test(r.name)
+        : kind === 'types' && services.some((s) => r.name === s.globalType || r.name === s.partitionedType);
+
+/** A document as the solutions write it: its type and its text. */
+async function documentOf(c, name) {
+  const meta = await c.get('documents', name);
+  const res = await fetch(`${SERVER}/docs/${name.split('/').map(encodeURIComponent).join('/')}`, { headers: { Authorization: `Bearer ${c.token}` } });
+  if (!res.ok) throw new Error(`document ${name}: ${res.status}`);
+  return { name, fileType: meta.fileType, content: await res.text() };
+}
 
 /** Every resource of the application as it is on the server: what the learner makes, and what the server generates from it. */
 async function snapshot(c) {
@@ -1081,7 +1351,7 @@ async function snapshot(c) {
     for (const r of await c.list(kind)) {
       const id = c.id(kind, r);
       if (isGenerated(kind, r, services)) generated.push({ kind, id });
-      else made.set(`${kind}/${id}`, { kind, id, definition: portable(c, kind, await c.get(kind, id)) });
+      else made.set(`${kind}/${id}`, { kind, id, definition: kind === 'documents' ? await documentOf(c, id) : portable(c, kind, await c.get(kind, id)) });
     }
   return { made, generated };
 }
@@ -1089,7 +1359,8 @@ async function snapshot(c) {
 /** The project lists every resource; the IDE keeps that list for the learner, so it is recorded only in the first stage. */
 async function listInProject(c) {
   const items = [];
-  for (const kind of ['types', 'sources', 'collaborationtypes', 'clients', 'services', 'designmodels']) for (const r of await c.list(kind)) items.push({ kind, id: r.name });
+  for (const kind of ['types', 'sources', 'collaborationtypes', 'clients', 'services', 'designmodels', 'llms', 'semanticindexes', 'genaiflows', 'documents'])
+    for (const r of await c.list(kind)) if (!isGenerated(kind, r, [])) items.push({ kind, id: c.id(kind, r) });
   await c.S.listInProject(c, PROJECT, items);
   const p = await c.get('projects', PROJECT);
   const have = new Set(p.resources.map((r) => r.resourceReference));
@@ -1117,12 +1388,14 @@ async function build(c) {
   const from = opt('--from');
   if (!from) console.log('\nStart clean');
   if (!from) await clean(c);
+  await goldenLlm(c);
   const last = opt('--to');
   const stages = [];
   let before = from ? (await snapshot(c)).made : new Map();
   for (const [id, run] of Object.entries(STAGES)) {
     if (from && Object.keys(STAGES).indexOf(id) < Object.keys(STAGES).indexOf(from)) continue;
     c.recorded = [];
+    c.indexed = [];
     await run(c);
     const bad = await c.settledErrors();
     if (id !== 'f21-project') await listInProject(c);
@@ -1130,7 +1403,7 @@ async function build(c) {
     const changed = [...made].filter(([k, x]) => (k.startsWith('projects/') ? !before.has(k) : stable(before.get(k)?.definition) !== stable(x.definition))).map(([, x]) => x);
     const removed = [...before].filter(([k]) => !made.has(k)).map(([, x]) => ({ kind: x.kind, id: x.id }));
     const resave = [...new Set(changed.filter((x) => x.kind === 'collaborationtypes').map((x) => [SENSE, ANALYZE, REPAIR].find((s) => x.id.startsWith(`${s}.`))))];
-    stages.push({ id, changed, removed, records: c.recorded, resave, generated });
+    stages.push({ id, changed, removed, records: c.recorded, ...(c.indexed.length ? { entries: c.indexed } : {}), resave, generated });
     console.log(`  ${bad.length ? '✗' : '✓'} ${id}: ${changed.map((x) => `${x.kind}/${x.id.replace(`${PKG}.`, '')}`).join(', ')}${generated.length ? ` (+${generated.length} generated)` : ''}${bad.map((b) => `\n      ${b}`).join('')}`);
     if (bad.length) process.exitCode = 1;
     before = made;
@@ -1184,13 +1457,20 @@ const SUMMARY = {
   'f73-request': ['Builds the client for the repair request.', 'clients', 'PumpRepairRequestClient'],
   'f73-details': ['Creates getPumpFailure and builds the client for the details.', 'clients', 'PumpRepairDetailsClient'],
   'f73-run': ['Creates the procedure answerAsMe, which stands in for the mobile app.', 'procedures', 'answerAsMe'],
+  'f55-agent': ['Makes AnalyzeService an agent that uses your own LLM, with Discussion Creation off.', 'services', 'AnalyzeService'],
+  'f55-skills': ['Adds the skills getPumpTrend, listAbnormalPumps and comparePumpToFleet to AnalyzeService.', 'services', 'AnalyzeService'],
+  'f55-explain': ['Creates the prompt document and the GenAI procedure explainPumpCondition.', 'services', 'AnalyzeService'],
+  'f82-index': ['Creates the embedding LLM, the maintenance manual and the semantic index RepairManualSI with the manual in it.', 'semanticindexes', 'RepairManualSI'],
+  'f82-answer': ['Creates the GenAI procedure answerRepairQuestion of RepairService.', 'services', 'RepairService'],
+  'f82-conversation': ["Adds the Conversation widget to the technician's details client.", 'clients', 'PumpRepairDetailsClient'],
+  'f82-operator': ["Adds the Discussion widget to the operator's dashboard.", 'clients', 'AnalyzeReportClient'],
 };
 
 /** The solution.json of every Foundations lab: what each stage adds to the one before it, as operations. */
 function solutions() {
   const was = new Map();
   const lessons = {};
-  for (const stage of JSON.parse(fs.readFileSync(OUT, 'utf8').replaceAll(GOLDEN_USER, '${userId}'))) {
+  for (const stage of JSON.parse(fs.readFileSync(OUT, 'utf8').replaceAll(GOLDEN_USER, '${userId}').replaceAll(GOLDEN_LLM, '${learnerPkg}.Gpt'))) {
     const ops = [];
     for (const { kind, id, definition } of stage.changed) {
       const key = `${kind}/${id}`;
@@ -1207,21 +1487,24 @@ function solutions() {
         if (Object.keys(eventTypes || {}).length) op.merge = { eventTypes };
         if (rest.interface?.length) op.put = { interface: rest.interface };
         if (rest.collaborationStateConfig) op.put = { ...op.put, collaborationStateConfig: rest.collaborationStateConfig };
+        // An agent: the switch, what it is for, and its model.
+        for (const k of ['isAgent', 'description', 'agentExtensionConfig']) if (k in rest && (before || rest.isAgent)) op.put = { ...op.put, [k]: rest[k] };
       } else if (kind === 'sources') op.merge = { ...(rest.type ? { type: rest.type } : {}), ...(rest.config ? { config: rest.config } : {}), ...(rest.messageType ? { messageType: rest.messageType } : {}) };
       else if (kind === 'types') {
         // Merged, not replaced: the server adds system properties to a standard type.
         const { properties, ...other } = rest;
         if (properties) op.merge = { properties };
         if (Object.keys(other).length) op.put = other;
-      } else if (kind !== 'projects' && Object.keys(rest).length) op.put = rest;
+      } else if (kind !== 'projects' && kind !== 'documents' && Object.keys(rest).length) op.put = rest; // a document is only created: writing one back with its old metadata fails
       if (op.create || op.put || op.merge) ops.push(op);
     }
     for (const { type, rows } of stage.records) ops.push({ kind: 'records', id: type, rows });
+    for (const { index, rows } of stage.entries || []) ops.push({ kind: 'entries', id: index, rows });
     for (const id of stage.resave) ops.push({ kind: 'services', id, resave: true });
     const [summary, kind, open] = SUMMARY[stage.id];
     lessons[stage.id] = { summary, ...(open ? { open: { kind, id: `${PKG}.${open}` } } : {}), ops };
   }
-  const labs = { f21: '2-1', f23: '2-3', f32: '3-2', f33: '3-3', f42: '4-2', f51: '5-1', f62: '6-2', f72: '7-2', f73: '7-3' };
+  const labs = { f21: '2-1', f23: '2-3', f32: '3-2', f33: '3-3', f42: '4-2', f51: '5-1', f55: '5-5', f62: '6-2', f72: '7-2', f73: '7-3', f82: '8-2' };
   for (const [prefix, lab] of Object.entries(labs)) {
     const mine = Object.fromEntries(Object.entries(lessons).filter(([id]) => id.startsWith(`${prefix}-`)));
     const file = path.join(v.REPO_ROOT, 'content', 'labs', `foundations-${lab}`, 'solution.json');
@@ -1234,6 +1517,7 @@ function solutions() {
 async function replay(c) {
   console.log('\nStart clean');
   await clean(c);
+  await goldenLlm(c);
   const last = opt('--to');
   const want = new Map();
   const api = {
@@ -1253,6 +1537,7 @@ async function replay(c) {
     await c.S.applySolution(api, { ops: [...ops, ...stage.resave.map((id) => ({ kind: 'services', id, resave: true }))] }, [], PROJECT);
     for (const x of stage.removed) await c.remove(x.kind, x.id);
     for (const { type, rows } of stage.records) for (const row of rows) await c.rest.insert(type, row);
+    for (const { index, rows } of stage.entries || []) await c.entries(index, rows);
     const bad = await c.settledErrors();
     for (const x of stage.changed) want.set(`${x.kind}/${x.id}`, x.definition);
     const { made } = await snapshot(c);

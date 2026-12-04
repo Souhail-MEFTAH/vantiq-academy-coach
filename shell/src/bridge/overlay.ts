@@ -7,11 +7,11 @@ import type { Locator } from './locator';
 import { isVisible } from './locator';
 import { COST, choose, measure, type Box, type Spot } from './placement';
 
-const CONTROL = 'input, select, textarea, button, a[href], a[vn-click], a[ng-click], [vn-click], [ng-click], [contenteditable], [role="button"], [role="tab"], [role="menuitem"], .btn, .dropdown-item';
+const CONTROL = 'input, select, textarea, button, a[href], a[vn-click], a[ng-click], [vn-click], [ng-click], [contenteditable], [role="button"], [role="tab"], [role="menuitem"], .btn, .dropdown-item, .cbpcSpan, [class*="icon-add"]'; // the last two: the IDE's "+" links, clickable through jQuery
 const SETTLE_MS = 140; // place the callout once the target has stopped moving (dialogs slide in)
 const RECHECK_MS = 500; // look again at what is under it: menus open, panes change
 
-const WORK_AREA = 'svg, .gePaletteObject, #paletteList, .TabAdd, .TabEdit';
+const WORK_AREA = 'svg, .gePaletteObject, #paletteList, .TabAdd, .TabEdit, .CodeMirror, #resultsParamsBtn, #saveBtn';
 
 export class Overlay {
   private spot: HTMLDivElement;

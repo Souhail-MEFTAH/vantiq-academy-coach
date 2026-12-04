@@ -243,6 +243,8 @@ export class Copilot {
       if (!p.prepared || curVersion !== p.baseVersion) throw new Error(`${id} changed since this was proposed. Ask the coach again so the change is based on the current version.`);
       if (op === 'create' && cur) throw new Error(`${id} already exists. Ask the coach for an update instead.`);
       if (op !== 'create' && !cur) throw new Error(`${id} does not exist.`);
+      // A key written into code reaches the model as "(hidden)" (Inspect.resource): writing that back would break the code.
+      if (op !== 'delete' && JSON.stringify(kind === 'procedures' ? p.action.definition : restoreHidden(p.action.definition, cur)).includes(HIDDEN)) throw new Error(`${id} has a key written in it, which the coach can neither see nor write. Put the key into a secret first.`);
       p.previous = cur ? (kind === 'procedures' ? { script: cur.script } : serverClean(cur)) : null;
       if (op === 'delete') await this.platform.remove(kind, id, p.ns);
       else await this.write(kind, kind === 'procedures' ? p.action.definition : restoreHidden(p.action.definition, cur), p.ns);

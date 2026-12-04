@@ -1,4 +1,5 @@
-title: "RAG Management"
+title: "Lab: A GenAI procedure"
+summary: "Draw a procedure that answers trouble reports from a handbook, and says when to stop the pump."
 videos:
   - vimeo: "1226084149/207b25e728"
     title: "Document Management Components"
@@ -11,5 +12,11 @@ videos:
   - vimeo: "1233216120/21e6fc4d20"
     title: "Lab 2.2: Using the GenAI Builder"
     seconds: 26
+needs: [openai-key]
+sections:
+  - gab-setup
+  - gab-answer
+  - gab-urgency
+  - gab-client
 links:
   - { title: "Lab 2.2: Using the GenAI Builder", url: "https://community.vantiq.com/courses/advanced-genai-applications/" }

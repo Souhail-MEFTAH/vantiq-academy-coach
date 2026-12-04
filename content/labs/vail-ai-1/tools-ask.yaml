@@ -1,0 +1,77 @@
+id: tools-ask
+title: Let the model answer
+minutes: 12
+summary: A procedure that passes the question on, and a chat window in front of it.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI lab 1.2 with a story of its own: a shift assistant for a pump station. The service ShiftAssistant has ask (called by the Conversation widget
+  with input and config), rota (the shift plan, to become a tool) and mayCall (to become the function authorizer); the client AssistantClient has the widget Chat. The LLM is ${learnerPkg}.Gpt, with the
+  learner's own OpenAI key. The plan: Anna early, Ben late, Carla at night on Monday to Friday; Dora and Emil share Saturday; Sunday is not public.
+steps:
+  - id: submit
+    title: "Pass the question on"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      Open the procedure `ask` of **ShiftAssistant**: {{label:svc.tab.implement}} tab, or ask me to show you.
+
+      `io.vantiq.ai.LLM` is a service that comes with Vantiq. Use its `submitPrompt` to send `input` to your LLM `${learnerPkg}.Gpt`, and return what comes back. Save.
+    proof:
+      - {"run": "${learnerPkg}.ShiftAssistant.ask", "with": {"input": "Hello"}, "answers": ["Good morning"], "gives": "Good morning"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask", "expect": {"vailErrors": "!", "script": {"matches": ["submitPrompt", "${learnerPkg}.Gpt", "\\binput\\b[^\\n]*\\)?"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}
+    handOver: true
+    hints:
+      - "After the package line: import service io.vantiq.ai.LLM. Then LLM.submitPrompt(llmName: …, prompt: …)."
+      - "The whole procedure:\n```vail\n// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: input)\n```"
+
+  - id: connect
+    title: "Connect the chat window"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      Open the client `AssistantClient` and select the widget **Chat**. At the right, under **Specific**, set:
+      - **Service:** `${learnerPkg}.ShiftAssistant`
+      - **Procedure:** `ask`
+
+      The widget calls the procedure with two values: `input` is what the user typed, and `config` says which conversation it belongs to. Save the client.
+    proof:
+      - {"widget": "Chat", "of": "${learnerPkg}.AssistantClient", "set": {"serviceName": "${learnerPkg}.ShiftAssistant", "serviceGenAIProcName": "ask"}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.AssistantClient", "expect": {"views.Start.bodyChildren[name=Chat].serviceName": "${learnerPkg}.ShiftAssistant", "views.Start.bodyChildren[name=Chat].serviceGenAIProcName": {"matches": "\\bask$"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AssistantClient"}
+    handOver: true
+
+  - id: talk
+    title: "Talk to it"
+    anchor: ["pane.run"]
+    text: |
+      Click **{{label:pane.run}}** and ask *Why is the sky blue?* Then ask *Who is on the night shift on Monday?* It cannot know. At best it says so, at worst it makes somebody up.
+
+      Stop the client afterwards.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AssistantClient"}
+    handOver: true
+    hints:
+      - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do."
+
+  - id: role
+    title: "Give it a role"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      A prompt can be a list of **messages** instead of a text. A **system** message tells the model who it is, a **human** message carries the question. Both are built with `io.vantiq.ai.ChatMessage`.
+
+      Send two messages in `ask`: *You are the shift assistant of a pump station. Answer in one or two sentences.* and the user's input. Save.
+    proof:
+      - {"run": "${learnerPkg}.ShiftAssistant.ask", "with": {"input": "Hello", "config": {}}, "answers": ["At your service"], "gives": "At your service"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask", "expect": {"vailErrors": "!", "script": {"matches": ["buildSystemMessage", "buildHumanMessage", "submitPrompt"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}
+    handOver: true
+    hints:
+      - "ChatMessage.buildSystemMessage(\"…\") and ChatMessage.buildHumanMessage(input), both in one array, and the array is the prompt."
+      - "The whole procedure:\n```vail\n// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You are the shift assistant of a pump station. Answer in one or two sentences.\"),\n    ChatMessage.buildHumanMessage(input)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages)\n```"
+

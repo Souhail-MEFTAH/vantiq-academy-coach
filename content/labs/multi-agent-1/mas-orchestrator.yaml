@@ -1,0 +1,102 @@
+id: mas-orchestrator
+title: An agent that takes every question
+minutes: 10
+summary: A service that is an agent, what it is for, and which model it uses.
+sources: [vantiq://kr/ai/context/144_AIA_L1_1.1_Agents.txt]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's AI Multi-Agent Architecture labs 1.1 to 1.5, with the same three agents in the learner's own package: OrchestratorAgent (takes every question; skill requestHandler; GenAI procedure ReWOOPlan with the tasks PlannerPrompt, PlanMaker and PlanGrapher; prompt document ${learnerPkg}/prompts/plan.txt), TimeExpert (skill checkTime) and WeatherExpert (skill checkWeather), both tagged expert; the client AskTheExperts has the Discussion widget Experts. Every agent uses the learner's LLM ${learnerPkg}.Gpt through its Advanced Agent Extension Options (https://vantiq.com/agents/requestDispatch, llm), not io.vantiq.a2a.agentDispatch and the namespace's VANTIQ_A2A_SECRET, which Vantiq creates empty when the first agent is saved: the learners do not fill it. The orchestrator also has algorithm tools: with the default (planning) it turned some questions down as something it cannot do. The portal's lab makes the graph with a Python Transform; here it is a VAIL CodeBlock. A prompt template reads every pair of curly braces as a placeholder, so the planner prompt describes the JSON in words. The orchestrator has Discussion Creation off (creationDisabled true): with it on, the Discussion widget of 1.44.8 waits for the agent's discussion record, which only a client call to widget.onDiscussionInserted delivers, and shows 'The General thread is in auto-create mode but the expected Discussion … never appeared' with every answer. requestHandler takes the discussion id from io.vantiq.ai.Agent.getCurrentTask() and makes one up when it is run by hand (executePlan needs one). task.status.state is not a String: toString gives Completed, InputRequired, Failed. VAIL does not allow procedure(...).property: put the result in a variable first. An agent answers in 5 to 15 seconds; saving the namespace's first agent takes up to a minute.
+reset:
+  - { kind: services, id: "${learnerPkg}.OrchestratorAgent" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: new
+    title: "An agent is a service"
+    anchor: ["dialog.newService.create", "dialog.newService.agent", "dialog.addResource.new", "nav.add.service", "nav.add"]
+    text: |
+      An **agent** in Vantiq is a service with one switch turned on. Other agents and clients can then send it requests in the **A2A** protocol (agent to agent), and its **skills**, procedures of its own, do the work.
+
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.service}}**, click **{{label:dialog.addResource.new}}** and fill in:
+      - **{{label:dialog.newService.name}}:** `OrchestratorAgent`
+      - **{{label:dialog.newService.package}}:** `${learnerPkg}`
+      - **{{label:dialog.newService.agent}}:** on
+
+      Click **{{label:dialog.newService.create}}**. The first agent of a namespace takes up to a minute to save.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "set": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"isAgent": true}}}
+    demo:
+      - {"type": "click", "target": "nav.add.service"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newService.name", "value": "OrchestratorAgent"}
+      - {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newService.agent"}
+      - {"type": "click", "target": "dialog.newService.create"}
+
+  - id: describe
+    title: "Say what it is for"
+    anchor: ["pane.save", "svc.description", "svc.tab.interface"]
+    text: |
+      Other agents, and the model that picks an agent, read the agent's **description** to decide whether it fits. So it says *when* to use the agent, not how it works.
+
+      On the **{{label:svc.tab.interface}}** tab, click the **{{label:svc.description}}** box, write this and click **OK**:
+
+      *Answers any question or request from the user, on any topic. It finds the expert agents, decides which of them can answer, asks them and returns one answer.*
+
+      Save the service.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "set": {"description": "Answers any question or request from the user, on any topic. It finds the expert agents, decides which of them can answer, asks them and returns one answer."}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"description": {"matches": "any question"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
+    handOver: true
+
+  - id: model
+    title: "Its own model"
+    anchor: ["dialog.object.ok", "pane.save", "svc.agentOptions", "svc.tab.interface"]
+    text: |
+      An agent needs a model to understand requests. Unless it is told otherwise, it uses the LLM `io.vantiq.a2a.agentDispatch`, which Vantiq made in this namespace when you saved the agent, together with an empty secret `VANTIQ_A2A_SECRET`. Leave both alone: that secret belongs to everybody in the namespace. Your agents use your own LLM `${learnerPkg}.Gpt`.
+
+      Below the **GenAI Agent** switch, click **{{label:svc.agentOptions}}**. Replace the text with this and click **{{label:dialog.object.ok}}**. The **Discussion Creation** switch goes off with it:
+
+      ```json
+      {
+          "https://vantiq.com/agents/discussion": {"creationDisabled": true},
+          "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt", "algorithm": "tools"}
+      }
+      ```
+
+      - `llm` is the model the agent uses.
+      - `algorithm: tools` makes it hand every request to one of its skills. The default, *planning*, has the model make a plan first, and it sometimes decides that a question is not for this agent.
+      - `creationDisabled: true`: the agent does not keep a *discussion* record of its own for every conversation. The Discussion widget of the third lab would wait for that record, and in this version of the IDE it never sees it arrive, so every answer would come with an error.
+
+      Save the service.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "set": {"agentExtensionConfig": {"https://vantiq.com/agents/discussion": {"creationDisabled": true}, "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt", "algorithm": "tools"}}}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"agentExtensionConfig": {"matches": ["\"llm\":\"${learnerPkg}\\.Gpt\"", "\"algorithm\":\"tools\"", "\"creationDisabled\":true"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
+    handOver: true
+    hints:
+      - "The part after \"requestDispatch\" is new, and false became true. Keep the quotes: it is JSON."
+      - "The OK button stays grey while the text is not valid JSON, or when nothing has changed."
+
+  - id: made
+    title: "What came with it"
+    anchor: ["svc.iface.procedures", "svc.tab.interface"]
+    text: |
+      Look at the procedures on the **{{label:svc.tab.interface}}** tab: Vantiq added some for you. `discussions…` manage the discussion records that an agent keeps when *Discussion Creation* is on, `ActiveCollabs…` the work in progress. You do not write those.
+
+      The agent has no skill yet, so it cannot answer anything. Its skill comes in the next lab, once there are experts to ask.
+

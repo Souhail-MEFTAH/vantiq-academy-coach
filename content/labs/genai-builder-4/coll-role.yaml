@@ -1,0 +1,58 @@
+id: coll-role
+title: One collaboration per visitor
+minutes: 12
+summary: An entity role, the procedures that come with it, and a conversation.
+sources: [vantiq://kr/lab/context/_143_GABLabs_Lab3Solution.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's GenAI Builder lab 4.2 with a story of its own: the service HelpDesk has the GenAI procedure chat (Input, Wrap, Prompt, Model), called by the Conversation widget of HelpClient. The learner gives the service the entity role
+  Session (type HelpSession), generates its procedures, lets SessionActivate start a conversation, encloses Prompt and Model in a Conversation task and activates a collaboration when the client starts. The collaboration's id is the conversation's id. LLM ${learnerPkg}.Gpt
+  with the learner's own OpenAI key. The portal's lab also asks for a Tavily key; this one does not need it.
+steps:
+  - id: role
+    title: "What is a collaboration about?"
+    anchor: ["pane.save", "svc.tab.implement"]
+    text: |
+      Vantiq keeps the state of a case in a **collaboration**, and an **entity role** says what it is about. Here that is the visit of one person.
+
+      In `HelpDesk`, **{{label:svc.tab.implement}}** tab, click **State** and unfold **Collaboration State Properties**. At **Entity Roles**, *Click to Edit*, then **Add an Entity Role**:
+      - *Variable Reference:* `Session`
+      - *Of Type:* `${learnerPkg}.HelpSession`
+
+      Save the service. Give it a minute: Vantiq writes more than twenty procedures into it, whose names begin with *ActiveCollabs*.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.HelpDesk", "set": {"collaborationStateConfig": {"writeFrequency": "5 minutes", "entityRoles": [{"name": "Session", "type": "${learnerPkg}.HelpSession"}]}}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HelpDesk", "expect": {"collaborationStateConfig.entityRoles[name=Session].type": "${learnerPkg}.HelpSession"}}}
+      - {"saved": "services/${learnerPkg}.HelpDesk"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.HelpDesk"}
+    handOver: true
+
+  - id: generate
+    title: "Procedures for the role"
+    anchor: ["pane.save", "svc.tab.implement"]
+    text: |
+      Below, unfold **Generate State/Entity Procedures** and tick `Session`. That writes five procedures at once, without saving. You find them under **Procedures ▸ Public**: `SessionActivate`, `SessionClose` and three more.
+    proof:
+      - {"kind": "procedures", "id": "${learnerPkg}.HelpDesk.SessionActivate", "set": {"script": "// Activate a collaboration for the specified instance of the \"Session\" entity role.  Returns the id of the\n// active collaboration.\nPACKAGE ${learnerPkg}\nimport type ${learnerPkg}.HelpSession\n\nSTATELESS PROCEDURE HelpDesk.SessionActivate(\n        entityId String REQUIRED DESCRIPTION \"The id of the Session to be activated.\",\n        entity ${learnerPkg}.HelpSession REQUIRED DESCRIPTION \"The Session instance to be stored in the active collaboration.\",\n        collaborationName String DESCRIPTION \"The (optional) name to assign to the collaboration when created\"\n    ): String\n\nvar initialCollab = null\nif (collaborationName) {\n    initialCollab = {name: collaborationName}\n}\nvar result = EXECUTE HelpDesk.ActiveCollabsGetOrCreateForEntity(entityId, \"Session\", entity, initialCollab)\n    WITH partitionKey = entityId\nvar collaborationId = result.collaboration.id\n//EXECUTE HelpDesk.ActiveCollabsStartConversation(collaborationId) WITH partitionKey = collaborationId\n\nreturn collaborationId"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.HelpDesk.SessionClose", "set": {"script": "// Close the active collaboration associated with the Session instance.\nPACKAGE ${learnerPkg}\n\nSTATELESS PROCEDURE HelpDesk.SessionClose(\n        entityId String REQUIRED DESCRIPTION \"The id of the Session to be closed.\",\n        asFailure Boolean DESCRIPTION \"Set to `true` to indicate that the collaboration failed.\")\n\nvar collaboration = EXECUTE HelpDesk.ActiveCollabsGetByEntityId(entityId, \"Session\")\n    WITH partitionKey = entityId\nif (!collaboration) {\n    exception(\"com.vantiq.active.entity.unknown\", \"The active Session with id {0} could not be found\", [entityId])\n}\nvar status = asFailure ? \"failed\" : \"completed\"\nHelpDesk.ActiveCollabsUpdateStatus(collaboration.id, status)\nreturn true"}}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HelpDesk.SessionActivate"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HelpDesk.SessionClose"}}
+
+  - id: conversation
+    title: "Start the conversation with it"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      Open `SessionActivate` and read it: it looks up the collaboration of this session, or creates one. Near its end there is a line with `ActiveCollabsStartConversation` that is commented out. Remove the two slashes in front of it, and save.
+
+      The conversation has the same id as the collaboration.
+    proof:
+      - {"kind": "procedures", "id": "${learnerPkg}.HelpDesk.SessionActivate", "set": {"script": "// Activate a collaboration for the specified instance of the \"Session\" entity role.  Returns the id of the\n// active collaboration.\nPACKAGE ${learnerPkg}\nimport type ${learnerPkg}.HelpSession\n\nSTATELESS PROCEDURE HelpDesk.SessionActivate(\n        entityId String REQUIRED DESCRIPTION \"The id of the Session to be activated.\",\n        entity ${learnerPkg}.HelpSession REQUIRED DESCRIPTION \"The Session instance to be stored in the active collaboration.\",\n        collaborationName String DESCRIPTION \"The (optional) name to assign to the collaboration when created\"\n    ): String\n\nvar initialCollab = null\nif (collaborationName) {\n    initialCollab = {name: collaborationName}\n}\nvar result = EXECUTE HelpDesk.ActiveCollabsGetOrCreateForEntity(entityId, \"Session\", entity, initialCollab)\n    WITH partitionKey = entityId\nvar collaborationId = result.collaboration.id\nEXECUTE HelpDesk.ActiveCollabsStartConversation(collaborationId) WITH partitionKey = collaborationId\n\nreturn collaborationId"}}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HelpDesk.SessionActivate", "expect": {"vailErrors": "!", "script": {"matches": "\\n\\s*EXECUTE[^\\n]*ActiveCollabsStartConversation"}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HelpDesk.SessionActivate"}
+    handOver: true
+

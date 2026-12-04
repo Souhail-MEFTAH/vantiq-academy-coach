@@ -1,0 +1,17 @@
+title: "Lab: Answers from the repair manual"
+summary: A semantic index of the maintenance manual, a GenAI procedure that answers from it, and chat windows for the technician and the operator.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+videos:
+  - vimeo: "1234502201"
+    title: "Semantic Searches"
+    seconds: 437
+    uri: "vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.1_EmbLLM_SI.txt"
+needs: [openai-key]
+sections:
+  - f82-index
+  - f82-answer
+  - f82-conversation
+  - f82-operator
+links:
+  - { title: "Lab 8.2: Building an AI Chat Window", url: "https://community.vantiq.com/courses/applications-developer-level-1/" }

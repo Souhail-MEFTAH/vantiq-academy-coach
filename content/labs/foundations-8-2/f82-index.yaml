@@ -1,0 +1,96 @@
+id: f82-index
+title: The manual in a semantic index
+minutes: 12
+summary: An embedding model, the maintenance manual, and an index that finds passages by meaning.
+sources: [vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.1_EmbLLM_SI.txt]
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: embedding
+    title: "An embedding model"
+    anchor: ["pane.save", "llm.name", "dialog.addResource.new", "nav.add.llm"]
+    text: |
+      A model on its own will happily invent repair instructions. Grounding it in a real manual is what makes it useful, and a **semantic index** does that: it finds the passages of the manual that fit a question, by meaning, not by words.
+
+      An index needs an **embedding** model, which turns text into numbers that can be compared. Choose **{{label:nav.add}} ▸ {{label:nav.add.llm}}**, then **+ {{label:dialog.addResource.new}}**:
+      - **LLM Name:** `EmbeddingLLM`
+      - **Package:** `com.vantiq.pumps`
+      - **Type:** *Embedding*
+      - **Model Name:** `huggingface/all-MiniLM-L6-v2`
+
+      No secret: this model runs on the Vantiq server itself. Save.
+    verify:
+      - {"resource": {"kind": "llms", "id": "com.vantiq.pumps.EmbeddingLLM", "expect": {"type": "embedding"}}}
+    demo:
+      - {"type": "click", "target": "nav.add.llm"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "llm.name", "value": "EmbeddingLLM"}
+      - {"type": "fill", "target": "llm.package", "value": "com.vantiq.pumps"}
+      - {"type": "click", "target": "llm.embedding"}
+      - {"type": "fill", "target": "llm.model", "value": "huggingface/all-MiniLM-L6-v2"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: manual
+    title: "The manual"
+    text: |
+      Let the coach put the pump maintenance manual into the document `com.vantiq.pumps/manuals/PumpMaintenanceManual.md`. Open it from the project if you like: safe ranges, what to check when a pump overheats or runs too fast, alignment, leaks.
+    provide:
+      - {"kind": "documents", "id": "com.vantiq.pumps/manuals/PumpMaintenanceManual.md", "create": {"fileType": "text/markdown", "content": "# Pump maintenance manual\n\nFor the centrifugal pumps of the station. Every reading the monitoring application shows comes from two sensors on each pump: the temperature of the bearing housing (Temp, degrees Fahrenheit) and the shaft speed (RPMS).\n\n## Safe ranges\n\n- Temperature: normal operation is 140 to 180. From 180 to 199 the pump is warm and should be watched. Above 199 it is overheating: the monitoring application reports a failure after 5 seconds.\n- Speed: normal operation is 3,000 to 4,000 RPMS. Above 4,250 RPMS the pump is overspeeding.\n\n## Before any work\n\nStop the pump at its local panel, lock the breaker in the off position and hang your own tag on it. Close the suction and discharge valves. Let the housing cool below 120 before you touch it.\n\n## The pump overheats\n\nCheck these in this order:\n\n1. Lubrication. A dry bearing is the most common cause. Each bearing gets 20 grams of lithium grease every 2,000 operating hours. Too much grease also overheats a bearing: remove the old grease before you add new.\n2. Alignment of pump and motor. Misalignment loads the bearings unevenly. See \"Checking the alignment\".\n3. The suction side. A clogged strainer or a half-closed suction valve makes the pump run dry and hot. Clean the strainer; open the valve fully.\n4. Cooling. The fan cover of the motor must be free of dust and nothing may block the air around the pump.\n5. Worn bearings. A bearing that rumbles or grinds when the shaft is turned by hand must be replaced.\n\n## Checking the alignment\n\nUse the dial indicator kit. With the coupling guard removed, mount the indicator on the pump half of the coupling and turn both shafts together. The reading may not change by more than 0.05 mm over a full turn, sideways and up and down. Correct with shims under the motor feet, then check again.\n\n## The pump runs too fast\n\nOverspeed usually means the pump lost its load: a closed discharge valve, a burst pipe downstream, or air in the casing. Check the discharge pressure first. Then check the setpoint of the variable frequency drive: it should be 50 Hz. Vent air through the vent plug on top of the casing.\n\n## Leaks\n\nA few drops a minute from the shaft seal are normal for a packed gland. A steady stream means the packing needs tightening by a quarter turn of each gland nut, or new packing rings. A mechanical seal must not leak at all: replace it.\n\n## Noise and vibration\n\nGravel-like noise at the inlet is cavitation: the suction pressure is too low. Open the suction valve, clean the strainer, or lower the speed. A regular knock once per turn points to a loose impeller or a bent shaft.\n\n## After the repair\n\nRemove your lock and tag, open the valves, start the pump and watch Temp and RPMS for 15 minutes. Close the repair in the technician's client.\n"}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "com.vantiq.pumps/manuals/PumpMaintenanceManual.md"}}
+
+  - id: index
+    title: "The index"
+    anchor: ["pane.save", "si.name", "dialog.addResource.new", "nav.add.semanticIndex"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.semanticIndex}}**, then **+ {{label:dialog.addResource.new}}**:
+      - **Semantic Index Name:** `RepairManualSI`
+      - **Package:** `com.vantiq.pumps`
+      - **Embedding LLM Name:** `com.vantiq.pumps.EmbeddingLLM`
+      - **Default Q&A LLM Name:** `${learnerPkg}.Gpt`
+      - **Default Min Similarity:** `0.3`
+
+      Save. The embedding model of an index is fixed from now on: numbers from different models do not fit together.
+    verify:
+      - {"resource": {"kind": "semanticindexes", "id": "com.vantiq.pumps.RepairManualSI", "expect": {"embeddingModel": "com.vantiq.pumps.EmbeddingLLM", "defaultQAModel": "${learnerPkg}.Gpt"}}}
+    demo:
+      - {"type": "click", "target": "nav.add.semanticIndex"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "si.name", "value": "RepairManualSI"}
+      - {"type": "fill", "target": "si.package", "value": "com.vantiq.pumps"}
+      - {"type": "fill", "target": "si.embedding", "value": "com.vantiq.pumps.EmbeddingLLM"}
+      - {"type": "fill", "target": "si.qa", "value": "${learnerPkg}.Gpt"}
+      - {"type": "fill", "target": "si.minSimilarity", "value": "0.3"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: entry
+    title: "The manual goes in"
+    anchor: ["siEntry.reference", "si.add"]
+    text: |
+      In the pane of `RepairManualSI`, click **+ {{label:si.add}}**:
+      - **Entry Type:** *Resource*
+      - **Resource Reference:** click *<None>* and pick `com.vantiq.pumps/manuals/PumpMaintenanceManual.md`: type *manual* into the filter above the list (it filters as you type; Return closes the picker), then click the document.
+      - **Id:** `manual`
+
+      Click **{{label:siEntry.create}}**. The entry is *loading* at first, and a few seconds later *loaded*: cut into passages, turned into numbers, stored.
+    verify:
+      - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "com.vantiq.pumps.RepairManualSI", "status": "loaded"}}}
+    demo:
+      - {"type": "openResource", "resource": "semanticindexes", "id": "com.vantiq.pumps.RepairManualSI"}
+    handOver: true
+    hints:
+      - "The list does not refresh by itself: click Refresh above it."
+
+  - id: playground
+    title: "Ask the index"
+    anchor: ["playground.submit", "nav.test.llmPlayground"]
+    text: |
+      Before building anything around it, ask the index directly: **{{label:nav.test}} ▸ {{label:nav.test.llmPlayground}}**. At the top, choose your `${learnerPkg}.Gpt` as the **LLM**. On the right, switch on **RAG** and choose `com.vantiq.pumps.RepairManualSI` as the **Semantic Index**. Then ask *What causes a pump to overheat?*
+
+      The answer is written from the passages of the manual that the index found: lubrication first, then alignment, the suction side, cooling. Then ask something the manual does not cover. If an answer is wrong here, the index or the manual is at fault, not the code you build next.
+    handOver: true
+

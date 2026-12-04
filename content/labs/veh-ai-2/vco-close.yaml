@@ -1,0 +1,57 @@
+id: vco-close
+title: Say goodbye
+minutes: 12
+summary: A second path that closes the collaboration.
+sources: [vantiq://kr/ai/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's lab 2.1 'Manage a Conversation with a VEH Collaboration' with a story of its own: the service Advisor (inbound Question, outbound Reply, type AdviceEvent with prompt, llmResponse, visitor) answers through Ask (SubmitPrompt) and SendReply (PublishToService). AdvisorClient puts an id for the
+  visitor into every event. The learner gives the service the entity role Visitor, puts a Filter (More) and EstablishCollaboration (Visit) in front of Ask, switches on useConversation, and adds a second path (Bye, SameVisit, Done) that closes the collaboration on 'Thank you'. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key.
+steps:
+  - id: bye
+    title: "The last word"
+    anchor: ["veh.task:Bye", "veh.task:Filter", "veh.palette:Filter", "veh.task:Questions"]
+    text: |
+      Drag a **Filter** onto `Questions` (downstream event: *event*), and name it `Bye`, with the condition `prompt == "Thank you"`.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.Bye.pattern": "Filter", "tasks.Bye.configuration.condition": {"matches": ["prompt", "==", "Thank you"]}, "tasks.Questions.configuration.childStreams": {"contains": "Bye"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+    handOver: true
+
+  - id: same
+    title: "Which case?"
+    anchor: ["veh.task:SameVisit", "veh.task:EstablishCollaboration", "veh.palette:EstablishCollaboration", "veh.task:Bye"]
+    text: |
+      Drag **EstablishCollaboration** onto `Bye` and name it `SameVisit`. This time nothing new should be opened:
+      - **behavior:** *Establish existing collaboration*
+      - **roleName:** `Visitor`
+      - **entityId** (VAIL): `event.visitor`
+    verify:
+      - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.SameVisit.pattern": "EstablishCollaboration", "tasks.SameVisit.configuration.behavior": {"matches": "^Establish existing collaboration$"}, "tasks.SameVisit.configuration.entityId": {"matches": "event\\.visitor"}, "tasks.Bye.configuration.childStreams": {"contains": "SameVisit"}}}}
+
+  - id: done
+    title: "Close it"
+    anchor: ["veh.task:Done", "veh.task:CloseCollaboration", "veh.palette:CloseCollaboration", "veh.task:SameVisit", "pane.save"]
+    text: |
+      Drag **CloseCollaboration** onto `SameVisit` and name it `Done`, with the **status** *completed*. Save the service.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "set": {"active": true, "isEventHandler": true, "assembly": {"Questions": {"name": "Questions", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.Advisor", "eventTypeName": "Question", "parentStreams": [], "childStreams": ["More", "Bye"]}}, "More": {"name": "More", "pattern": "Filter", "configuration": {"condition": [{"prop": "prompt", "op": "!=", "expression": "\"Thank you\""}], "parentStreams": ["Questions"], "childStreams": ["Visit"]}}, "Visit": {"name": "Visit", "pattern": "EstablishCollaboration", "configuration": {"behavior": "Establish existing collaboration or create new collaboration", "roleName": "Visitor", "entityId": "event.visitor", "parentStreams": ["More"], "childStreams": ["Ask"]}}, "Ask": {"name": "Ask", "pattern": "SubmitPrompt", "configuration": {"llm": "${learnerPkg}.Gpt", "prompt": "event.prompt", "useConversation": true, "parentStreams": ["Visit"], "childStreams": ["SendReply"]}}, "SendReply": {"name": "SendReply", "pattern": "PublishToService", "configuration": {"service": "${learnerPkg}.Advisor", "eventTypeName": "Reply", "parentStreams": ["Ask"], "childStreams": []}}, "Bye": {"name": "Bye", "pattern": "Filter", "configuration": {"condition": [{"prop": "prompt", "op": "==", "expression": "\"Thank you\""}], "parentStreams": ["Questions"], "childStreams": ["SameVisit"]}}, "SameVisit": {"name": "SameVisit", "pattern": "EstablishCollaboration", "configuration": {"behavior": "Establish existing collaboration", "roleName": "Visitor", "entityId": "event.visitor", "parentStreams": ["Bye"], "childStreams": ["Done"]}}, "Done": {"name": "Done", "pattern": "CloseCollaboration", "configuration": {"status": "completed", "parentStreams": ["SameVisit"], "childStreams": []}}}}}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "My pump is called Emil", "visitor": "coachtest"}, "on": "${learnerPkg}.Advisor/Reply", "answers": ["Fine"], "hears": "Fine"}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "Thank you", "visitor": "coachtest"}}
+      - {"run": "${learnerPkg}.Advisor.ActiveCollabsGetActive", "with": {}, "gives": "^\\[\\]$"}
+    verify:
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "expect": {"vailErrors": "!", "assembly.SameVisit.configuration.childStreams": {"contains": "Done"}, "assembly.Done.pattern": "CloseCollaboration", "assembly.Done.configuration.status": "completed"}}}
+      - {"saved": "services/${learnerPkg}.Advisor"}
+
+  - id: talk
+    title: "Say thank you"
+    anchor: ["pane.run"]
+    text: |
+      Run the client, chat a little, and write *Thank you*. No answer comes, and the badges count on the other path. In **State ▸ Collaboration State Properties**, **Show all active Collaborations** does not list the case any more.
+
+      A closed collaboration is not lost: it stays in the resource `system.collaborations`, with its whole conversation.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AdvisorClient"}
+    handOver: true
+

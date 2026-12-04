@@ -1,0 +1,51 @@
+id: vra-model
+title: Ask a model
+minutes: 14
+summary: SubmitPrompt adds the answer to the event, PublishToService sends it on.
+sources: [vantiq://kr/ai/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's lab 1.2 'Build Your Own RAG Application' with a story of its own: the service Advisor has the inbound event Question and the outbound event Reply (type AdviceEvent: prompt, llmResponse, visitor). The Conversation widget of AdvisorClient publishes Question
+  and shows llmResponse from Reply. The handler Question starts with the event stream Questions. First the learner adds SubmitPrompt (Ask) and PublishToService (SendReply), then AnswerQuestion (LookUp) and a Transformation (AsReply). LLM ${learnerPkg}.Gpt with the learner's own OpenAI key. The coach cannot drag.
+steps:
+  - id: ask
+    title: "Submit the prompt"
+    anchor: ["veh.task:Ask", "veh.task:SubmitPrompt", "veh.palette:SubmitPrompt", "veh.task:Questions"]
+    text: |
+      On the canvas of **Question**, from **GenAI**, drag **SubmitPrompt** onto `Questions` and name it `Ask`:
+      - **llm:** `${learnerPkg}.Gpt`
+      - **prompt** (VAIL): `event.prompt`
+
+      The task passes the event on with one more property, `llmResponse`, unless you name another one in **returnProperty**. That is the property the chat window looks for.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.Ask.pattern": "SubmitPrompt", "tasks.Ask.configuration.llm": "${learnerPkg}.Gpt", "tasks.Ask.configuration.prompt": {"matches": "event\\.prompt"}, "tasks.Questions.configuration.childStreams": {"contains": "Ask"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+    handOver: true
+
+  - id: reply
+    title: "Send the answer"
+    anchor: ["veh.task:SendReply", "veh.task:PublishToService", "veh.palette:PublishToService", "veh.task:Ask", "pane.save"]
+    text: |
+      From **Actions**, drag **PublishToService** onto `Ask` (downstream event: *event*) and name it `SendReply`:
+      - **service:** `${learnerPkg}.Advisor`
+      - **eventTypeName:** `Reply`
+
+      Save the service.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "set": {"active": true, "isEventHandler": true, "assembly": {"Questions": {"name": "Questions", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.Advisor", "eventTypeName": "Question", "parentStreams": [], "childStreams": ["Ask"]}}, "Ask": {"name": "Ask", "pattern": "SubmitPrompt", "configuration": {"llm": "${learnerPkg}.Gpt", "prompt": "event.prompt", "parentStreams": ["Questions"], "childStreams": ["SendReply"]}}, "SendReply": {"name": "SendReply", "pattern": "PublishToService", "configuration": {"service": "${learnerPkg}.Advisor", "eventTypeName": "Reply", "parentStreams": ["Ask"], "childStreams": []}}}}}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "Why is the sky blue?", "visitor": "coachtest"}, "on": "${learnerPkg}.Advisor/Reply", "answers": ["Because of the air."], "hears": "\"llmResponse\":\"Because of the air"}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "Why is the sky blue? One sentence.", "visitor": "coachreal"}, "on": "${learnerPkg}.Advisor/Reply", "real": "llmResponse.*(scatter|blue)"}
+    verify:
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "expect": {"vailErrors": "!", "assembly.Ask.pattern": "SubmitPrompt", "assembly.Ask.configuration.llm": "${learnerPkg}.Gpt", "assembly.Ask.configuration.childStreams": {"contains": "SendReply"}, "assembly.SendReply.configuration.eventTypeName": "Reply"}}}
+      - {"saved": "services/${learnerPkg}.Advisor"}
+
+  - id: talk
+    title: "Ask it"
+    anchor: ["pane.run"]
+    text: |
+      Run `AdvisorClient` and ask *Why is the sky blue?* Then: *My pump is too hot. What do I do?* It answers with what models generally say about pumps. Yours has a handbook.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AdvisorClient"}
+    handOver: true
+

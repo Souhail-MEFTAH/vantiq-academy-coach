@@ -1,8 +1,14 @@
-title: "Prompt Management"
+title: "Lab: Prompts from templates"
+summary: "Keep a prompt in a document, fill it with data, and let a model write a handover note."
 videos:
   - vimeo: "1226084821/742b0fa73e"
     title: "Template Service"
     seconds: 230
     uri: "vantiq://kr/ai/context/143_VAIL_AI_L2_2.1_TemplateSvc.txt"
+needs: [openai-key]
+sections:
+  - tpl-setup
+  - tpl-fill
+  - tpl-write
 links:
   - { title: "Lab 2.1: Building & Using a Prompt Template", url: "https://community.vantiq.com/courses/vail-ai/" }

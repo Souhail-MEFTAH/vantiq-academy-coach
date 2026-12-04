@@ -4,7 +4,7 @@
  * that every solution passes its lesson's own checks. No UI and no model calls: plain reads and writes as the learner.
  */
 import type { Condition, Lesson, ResourceCheck, Solution, SolutionOp } from '../types';
-import { getPath, satisfies } from './verify';
+import { expand, getPath, satisfies } from './verify';
 
 /** The few platform calls a solution needs (the shell's Platform, or the Node client in tools/). */
 export interface SolutionApi {
@@ -13,6 +13,9 @@ export interface SolutionApi {
   remove(kind: string, id: string): Promise<any>;
   records(type: string, limit: number): Promise<any[]>;
   addRecords(type: string, rows: any[]): Promise<any>;
+  /** The entries of a semantic index, and adding some (`{ id, resource }`). Without them a solution skips its entries. */
+  entries?(index: string): Promise<any[]>;
+  addEntries?(index: string, rows: any[]): Promise<any>;
 }
 
 /** One resource a solution wrote: its definition before (null = it was created) and after, to undo it. */
@@ -29,8 +32,9 @@ const MANAGED =
   /^(_id|links|vailErrors|compilerOCC|currentState|resourceBinding|boundEventType|boundService|isUnavailable|hasExplicitInterface|agentExtensionConfig|agentFrameworkVersion|ars_(namespace|version|createdAt|createdBy|modifiedAt|modifiedBy))$/;
 
 export function editable(o: Record<string, any>, kind = ''): Record<string, any> {
-  // A project's `links` is its own content; elsewhere it is server bookkeeping.
-  return Object.fromEntries(Object.entries(o).filter(([k]) => (kind === 'projects' && k === 'links') || !MANAGED.test(k)));
+  // A project's `links` is its own content; elsewhere it is server bookkeeping. Every service comes back with default
+  // agent options, but an agent's are its own (its model).
+  return Object.fromEntries(Object.entries(o).filter(([k]) => (kind === 'projects' && k === 'links') || (k === 'agentExtensionConfig' && o.isAgent === true) || !MANAGED.test(k)));
 }
 
 const isObject = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -58,11 +62,14 @@ function removeNodes(contents: any, labels: string[]): any {
   };
 }
 
+/** A GenAI procedure is called <service>:<name>; everything else goes by its full name. */
+const nameOf = (op: { kind: string; id: string }) => (op.kind === 'genaiflows' && op.id.includes(':') ? { serviceName: op.id.split(':')[0], name: op.id.split(':')[1] } : { name: op.id });
+
 /** The definition to write for one operation, or null when the resource is already as it should be. */
 export function nextDefinition(op: SolutionOp, current: any | null): any | null {
   if (!current) {
-    if (op.create) return { ...copy(op.create), name: op.id };
-    if (op.put) return { ...copy(op.put), name: op.id };
+    if (op.create) return { ...copy(op.create), ...nameOf(op) };
+    if (op.put) return { ...copy(op.put), ...nameOf(op) };
     return null;
   }
   const was = editable(current, op.kind);
@@ -95,6 +102,11 @@ export async function applySolution(api: SolutionApi, solution: Solution, writte
           if (!(await api.records(op.id, 1)).length) await api.addRecords(op.id, copy(op.rows || []));
           continue;
         }
+        if (op.kind === 'entries') {
+          // A semantic index's entries (`id` is the index), added when it has none.
+          if (api.entries && api.addEntries && !(await api.entries(op.id)).length) await api.addEntries(op.id, copy(op.rows || []));
+          continue;
+        }
         const before = await api.get(op.kind, op.id);
         const next = nextDefinition(op, before);
         if (!next) continue;
@@ -108,12 +120,13 @@ export async function applySolution(api: SolutionApi, solution: Solution, writte
     if (again.length && pass >= 3) throw new Error(`${again.map((o) => o.id).join(', ')}: ${error?.message}`);
     todo = again;
   }
-  await listInProject(api, project, solution.ops.filter((o) => o.kind !== 'projects' && o.kind !== 'records'));
+  await listInProject(api, project, solution.ops.filter((o) => o.kind !== 'projects' && o.kind !== 'records' && o.kind !== 'entries'));
 }
 
 /** The IDE's project entry types, and how it refers to each kind. */
-const PROJECT_TYPE: Record<string, number> = { types: 1, procedures: 3, sources: 4, collaborationtypes: 12, clients: 15, documents: 19, services: 63, eventgenerators: 65, designmodels: 75 };
-const projectRef = (kind: string, id: string) => `${kind === 'clients' || kind === 'designmodels' ? '/system.' : '/'}${kind}/${id}`;
+const PROJECT_TYPE: Record<string, number> = { types: 1, procedures: 3, sources: 4, collaborationtypes: 12, clients: 15, documents: 19, services: 63, eventgenerators: 65, designmodels: 75, semanticindexes: 79, llms: 80, genaiflows: 81 };
+const SYSTEM_REF = new Set(['clients', 'designmodels', 'semanticindexes', 'llms', 'genaiflows']);
+const projectRef = (kind: string, id: string) => `${SYSTEM_REF.has(kind) ? '/system.' : '/'}${kind}/${id}`;
 
 /**
  * Add resources to a project's list. The IDE opens a Design Model or client that is not listed there as an empty,
@@ -151,7 +164,7 @@ export async function preview(api: Pick<SolutionApi, 'get'>, solutions: Solution
   const out: { kind: string; id: string; create: boolean }[] = [];
   for (const s of solutions)
     for (const op of s.ops) {
-      if (op.kind === 'records' || out.some((x) => x.kind === op.kind && x.id === op.id)) continue;
+      if (op.kind === 'records' || op.kind === 'entries' || out.some((x) => x.kind === op.kind && x.id === op.id)) continue;
       const current = await api.get(op.kind, op.id);
       // A re-save alone changes nothing the learner made.
       if (nextDefinition({ ...op, resave: false }, current)) out.push({ kind: op.kind, id: op.id, create: !current });
@@ -224,7 +237,7 @@ export interface Target {
 export function startOf(solutions: (Solution | undefined)[], section: number): Target[] {
   const out: Target[] = [];
   for (const s of solutions.slice(section))
-    for (const op of s?.ops || []) if (op.kind !== 'projects' && op.kind !== 'records' && !out.some((t) => t.kind === op.kind && t.id === op.id)) out.push({ kind: op.kind, id: op.id, def: null });
+    for (const op of s?.ops || []) if (op.kind !== 'projects' && op.kind !== 'records' && op.kind !== 'entries' && !out.some((t) => t.kind === op.kind && t.id === op.id)) out.push({ kind: op.kind, id: op.id, def: null });
   for (const t of out)
     for (const s of solutions.slice(0, section))
       for (const op of s?.ops || [])
@@ -295,7 +308,7 @@ export function outcomes(lesson: Lesson): { stepId: string; check: ResourceCheck
 
 /** What is wrong with one server check for this object, or null when it holds. */
 export function unmet(obj: any | null, check: ResourceCheck, want: boolean, vars: Record<string, string>): string | null {
-  const bad = obj ? Object.entries(check.expect || {}).find(([p, w]) => !satisfies(getPath(obj, p), w, vars)) : undefined;
+  const bad = obj ? Object.entries(check.expect || {}).find(([p, w]) => !satisfies(getPath(obj, expand(p, vars)), w, vars)) : undefined;
   if (!want) return obj && !bad ? `${check.id} should not be there` : null;
   if (!obj) return `${check.id} is missing`;
   return bad ? `${check.id}: ${bad[0]} is ${JSON.stringify(getPath(obj, bad[0]))?.slice(0, 80) ?? 'missing'}` : null;
@@ -306,7 +319,8 @@ export async function unfinished(api: Pick<SolutionApi, 'get'>, lessons: Lesson[
   const cache = new Map<string, any>();
   const out: { lesson: Lesson; stepId: string; why: string }[] = [];
   for (const lesson of lessons)
-    for (const { stepId, check, want } of outcomes(lesson)) {
+    for (const { stepId, check: raw, want } of outcomes(lesson)) {
+      const check = { ...raw, id: expand(raw.id, vars) }; // a lab in the learner's own package names it ${learnerPkg}
       const key = `${check.kind}/${check.id}`;
       if (!cache.has(key)) cache.set(key, await api.get(check.kind, check.id));
       const why = unmet(cache.get(key), check, want, vars);

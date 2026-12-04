@@ -1,0 +1,78 @@
+id: tools-authorize
+title: Decide what it may do
+minutes: 10
+summary: A function authorizer stands between the model and your procedures.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI lab 1.2 with a story of its own: a shift assistant for a pump station. The service ShiftAssistant has ask (called by the Conversation widget
+  with input and config), rota (the shift plan, to become a tool) and mayCall (to become the function authorizer); the client AssistantClient has the widget Chat. The LLM is ${learnerPkg}.Gpt, with the
+  learner's own OpenAI key. The plan: Anna early, Ben late, Carla at night on Monday to Friday; Dora and Emil share Saturday; Sunday is not public.
+steps:
+  - id: rule
+    title: "Write the rule"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      The model decides on its own which tool it calls, and with which values. Whoever types the questions can talk it into things. So the rule belongs in front of the tool, not into the prompt.
+
+      That is a **function authorizer**: Vantiq calls it before every tool call, with the tool's `name` and its `arguments`, and only goes on when it returns *true*.
+
+      Open `mayCall` and let it return *false* when the model asks for **Sunday**, and *true* otherwise. Save.
+    proof:
+      - {"run": "${learnerPkg}.ShiftAssistant.mayCall", "with": {"name": "rota", "arguments": {"day": "Sunday"}}, "gives": "^false$"}
+      - {"run": "${learnerPkg}.ShiftAssistant.mayCall", "with": {"name": "rota", "arguments": {"day": "Monday"}}, "gives": "^true$"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.mayCall", "expect": {"vailErrors": "!", "script": {"matches": ["arguments\\.day", "[sS]unday", "false"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.mayCall"}
+    handOver: true
+    hints:
+      - "arguments has a property for every parameter of the tool: arguments.day."
+      - "The whole procedure:\n```vail\n// Asked before every tool call: may it go ahead? The plan for Sunday is not public.\npackage ${learnerPkg}\n\nstateless PROCEDURE ShiftAssistant.mayCall(name String, arguments Object): Boolean\n\nvar allowed = true\nif (arguments.day == \"Sunday\") {\n    allowed = false\n}\nreturn allowed\n```"
+
+  - id: use
+    title: "Put it in front"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      In `ask`, add the parameter `functionAuthorizer` to `submitPrompt`, with the reference to `mayCall`. Save.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask", "expect": {"vailErrors": "!", "script": {"matches": ["functionAuthorizer", "procedures/${learnerPkg}.ShiftAssistant.mayCall"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}
+    handOver: true
+    hints:
+      - "functionAuthorizer: \"procedures/${learnerPkg}.ShiftAssistant.mayCall\""
+      - "The whole procedure:\n```vail\n// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You are the shift assistant of a pump station. Answer in one or two sentences.\"),\n    ChatMessage.buildHumanMessage(input)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages,\n    tools: [\"procedures/${learnerPkg}.ShiftAssistant.rota\"],\n    functionAuthorizer: \"procedures/${learnerPkg}.ShiftAssistant.mayCall\")\n```"
+
+  - id: sunday
+    title: "Ask about Sunday"
+    anchor: ["pane.run"]
+    text: |
+      Run `AssistantClient`: Monday works, and *Who works on Sunday?* ends with an error: the call was denied, and the procedure stopped.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AssistantClient"}
+    handOver: true
+
+  - id: polite
+    title: "Say it politely"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      An error message is no answer. Put `submitPrompt` into a `try`, and in the `catch` answer something like *I may not look that up.* Save, and ask about Sunday again.
+    proof:
+      - {"run": "${learnerPkg}.ShiftAssistant.ask", "with": {"input": "Who works on Sunday?", "config": {}}, "answers": ["never reached: the stand-in model takes no tools"], "gives": "may not look"}
+      - {"run": "${learnerPkg}.ShiftAssistant.ask", "with": {"input": "Who is on the late shift on Monday?", "config": {}}, "real": "Ben"}
+      - {"run": "${learnerPkg}.ShiftAssistant.ask", "with": {"input": "Who is on the early shift on Sunday?", "config": {}}, "real": "may not look"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask", "expect": {"vailErrors": "!", "script": {"matches": ["try\\s*\\{", "catch", "functionAuthorizer"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}
+    handOver: true
+    hints:
+      - "One variable for the answer, set in the try and in the catch, and one return at the end."
+      - "The whole procedure:\n```vail\n// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You are the shift assistant of a pump station. Answer in one or two sentences.\"),\n    ChatMessage.buildHumanMessage(input)\n]\nvar answer = null\ntry {\n    answer = LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages,\n    tools: [\"procedures/${learnerPkg}.ShiftAssistant.rota\"],\n    functionAuthorizer: \"procedures/${learnerPkg}.ShiftAssistant.mayCall\")\n} catch (error) {\n    answer = \"I may not look that up.\"\n}\nreturn answer\n```"
+
+  - id: stream
+    title: "Word by word"
+    text: |
+      One more thing to try: `submitPromptAsSequence` has the same parameters and returns the answer in pieces, while the model writes it. Change the return type of `ask` to `String Sequence`, and ask for a story of 500 words. How often the chat window adds what has come in is a setting of the widget, **Max Flush Interval (ms)**: try 300.
+

@@ -1,0 +1,67 @@
+id: coll-client
+title: The client opens a case
+minutes: 14
+summary: Activate a collaboration when the client starts, and tell the chat window about it.
+sources: [vantiq://kr/lab/context/_143_GABLabs_Lab3Solution.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's GenAI Builder lab 4.2 with a story of its own: the service HelpDesk has the GenAI procedure chat (Input, Wrap, Prompt, Model), called by the Conversation widget of HelpClient. The learner gives the service the entity role
+  Session (type HelpSession), generates its procedures, lets SessionActivate start a conversation, encloses Prompt and Model in a Conversation task and activates a collaboration when the client starts. The collaboration's id is the conversation's id. LLM ${learnerPkg}.Gpt
+  with the learner's own OpenAI key. The portal's lab also asks for a Tavily key; this one does not need it.
+steps:
+  - id: data
+    title: "A place for the id"
+    anchor: ["pane.save", "cb.tree:Data Objects", "cb.editTab"]
+    text: |
+      Open `HelpClient`. On the **{{label:cb.editTab}}** tab, unfold **Data Objects** and click **Client Data Object**. **Add Property**: name `sessionId`, type *String*. Click **Save and Exit**, and save the client.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.HelpClient", "set": {"models": {"dataObjects": {"__GLOBAL__": {"properties": {"sessionId": {"type": "String", "defaultValue": "", "defaultLabel": "sessionId"}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.HelpClient", "expect": {"models.dataObjects.__GLOBAL__.properties.sessionId.type": "String"}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
+    handOver: true
+
+  - id: start
+    title: "Open the case"
+    anchor: ["pane.save", "cb.tree:On Client Start", "cb.editTab"]
+    text: |
+      Show the events in the tree (**</>**), unfold the page **Start**, and open its **On Client Start**. When the client starts, it should:
+      - make up an id with `client.generateUUID()`, and keep it in `client.data.sessionId`
+      - execute `SessionActivate` with the id, a session `{id: …}`, and a name. It returns the id of the collaboration.
+      - pass that on: `client.setCollaborationContext({id: …})`. The chat window finds the conversation through it. Without it, the chat now answers with *A conversation ID must be provided*.
+
+      Save the code and the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.HelpClient", "expect": {"controllers.page.Start.onClientStart": {"matches": ["SessionActivate", "setCollaborationContext", "sessionId"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
+    handOver: true
+    hints:
+      - "client.execute takes the parameters in order, as an array, then the name of the procedure, then a function that gets the result."
+      - "The code:\n```javascript\nclient.data.sessionId = client.generateUUID();\nvar session = {id: client.data.sessionId};\nclient.execute([session.id, session, session.id], \"${learnerPkg}.HelpDesk.SessionActivate\", function (collaborationId) {\n    client.setCollaborationContext({id: collaborationId});\n});\n```"
+
+  - id: end
+    title: "Close it again"
+    anchor: ["pane.save", "cb.tree:On End", "cb.editTab"]
+    text: |
+      A case that is over should be closed. In the tree, open **On End** of the **Client** (not of the page), and execute `SessionClose` with the id and *false*, which means that it was no failure. Save.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.HelpClient", "expect": {"controllers.client.onEnd": {"matches": ["SessionClose", "sessionId"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
+    handOver: true
+    hints:
+      - "The line:\n```javascript\n// Client On End\nclient.execute([client.data.sessionId, false], \"${learnerPkg}.HelpDesk.SessionClose\", function () {});\n```"
+
+  - id: talk
+    title: "It remembers"
+    anchor: ["pane.run"]
+    text: |
+      Run the client: *What does a seal cost?*, *And three of them?*, *And with a filter on top?*
+
+      In the service, **State ▸ Collaboration State Properties ▸ Show all active Collaborations** lists the case while the client runs, and not any more when you stop it.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
+    handOver: true
+

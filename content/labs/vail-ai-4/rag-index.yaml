@@ -1,0 +1,78 @@
+id: rag-index
+title: Build a semantic index
+minutes: 12
+summary: An embedding model without a key, an index, and the handbook in it.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI lab 4.1 with a story of its own: the service HandbookExpert answers from the document ${learnerPkg}/pump-handbook.txt, through the semantic index HandbookSI. The embedding model is
+  huggingface/all-MiniLM-L6-v2, which runs on the Vantiq server and needs no key; the answers come from ${learnerPkg}.Gpt, with the learner's own OpenAI key. find needs no key at all.
+steps:
+  - id: embedder
+    title: "An embedding model"
+    anchor: ["pane.save", "llm.name", "dialog.addResource.new", "nav.add.llm"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.llm}}**, then **+ {{label:dialog.addResource.new}}**, and fill in:
+      - **LLM Name:** `Embedder`
+      - **Package:** `${learnerPkg}`
+      - **Type:** *Embedding*
+      - **Model Name:** `huggingface/all-MiniLM-L6-v2`
+
+      No secret: this model runs on the Vantiq server itself, and costs nothing. Save.
+    proof:
+      - {"kind": "llms", "id": "${learnerPkg}.Embedder", "set": {"type": "embedding", "modelName": "huggingface/all-MiniLM-L6-v2"}}
+    verify:
+      - {"resource": {"kind": "llms", "id": "${learnerPkg}.Embedder", "expect": {"type": "embedding"}}}
+    demo:
+      - {"type": "click", "target": "nav.add.llm"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "llm.name", "value": "Embedder"}
+      - {"type": "fill", "target": "llm.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "llm.embedding"}
+      - {"type": "fill", "target": "llm.model", "value": "huggingface/all-MiniLM-L6-v2"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: index
+    title: "The index"
+    anchor: ["pane.save", "si.name", "dialog.addResource.new", "nav.add.semanticIndex"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.semanticIndex}}**, then **+ {{label:dialog.addResource.new}}**:
+      - **Semantic Index Name:** `HandbookSI`
+      - **Package:** `${learnerPkg}`
+      - **Embedding LLM Name:** `${learnerPkg}.Embedder`
+      - **Default Q&A LLM Name:** `${learnerPkg}.Gpt`
+
+      Save. The embedding model of an index is fixed from now on: numbers from different models do not fit together.
+    proof:
+      - {"kind": "semanticindexes", "id": "${learnerPkg}.HandbookSI", "set": {"embeddingModel": "${learnerPkg}.Embedder", "defaultQAModel": "${learnerPkg}.Gpt"}}
+    verify:
+      - {"resource": {"kind": "semanticindexes", "id": "${learnerPkg}.HandbookSI", "expect": {"embeddingModel": "${learnerPkg}.Embedder", "defaultQAModel": "${learnerPkg}.Gpt"}}}
+    demo:
+      - {"type": "click", "target": "nav.add.semanticIndex"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "si.name", "value": "HandbookSI"}
+      - {"type": "fill", "target": "si.package", "value": "${learnerPkg}"}
+      - {"type": "fill", "target": "si.embedding", "value": "${learnerPkg}.Embedder"}
+      - {"type": "fill", "target": "si.qa", "value": "${learnerPkg}.Gpt"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: entry
+    title: "The handbook goes in"
+    anchor: ["siEntry.reference", "si.add"]
+    text: |
+      Open `${learnerPkg}.HandbookSI` if it is not open any more, and click **+ {{label:si.add}}**:
+      - **Entry Type:** *Resource*
+      - **Resource Reference:** click *<None>* and pick `${learnerPkg}/pump-handbook.txt`. Type *handbook* into the filter to find it.
+      - **Id:** `handbook`
+
+      Click **{{label:siEntry.create}}**. The entry is *loading* at first, and a few seconds later *loaded*: cut into passages, turned into numbers, stored.
+    proof:
+      - {"entries": "${learnerPkg}.HandbookSI", "data": [{"id": "handbook", "resource": "/documents/${learnerPkg}/pump-handbook.txt"}]}
+    verify:
+      - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.HandbookSI", "status": "loaded"}}}
+    demo:
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.HandbookSI"}
+    handOver: true
+    hints:
+      - "The list does not refresh by itself: click Refresh above it."
+

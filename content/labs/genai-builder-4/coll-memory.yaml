@@ -1,0 +1,49 @@
+id: coll-memory
+title: A task that remembers
+minutes: 12
+summary: Enclose the prompt and the model in a Conversation.
+sources: [vantiq://kr/lab/context/_143_GABLabs_Lab3Solution.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's GenAI Builder lab 4.2 with a story of its own: the service HelpDesk has the GenAI procedure chat (Input, Wrap, Prompt, Model), called by the Conversation widget of HelpClient. The learner gives the service the entity role
+  Session (type HelpSession), generates its procedures, lets SessionActivate start a conversation, encloses Prompt and Model in a Conversation task and activates a collaboration when the client starts. The collaboration's id is the conversation's id. LLM ${learnerPkg}.Gpt
+  with the learner's own OpenAI key. The portal's lab also asks for a Tavily key; this one does not need it.
+steps:
+  - id: enclose
+    title: "Enclose them"
+    anchor: ["veh.task:Conversation", "veh.task:Prompt", "svc.gab.public"]
+    text: |
+      Open `chat` again. Click `Prompt`, and then `Model` with the *Shift* key held down: both turn blue. Choose **Enclose In… ▸ Conversation** in the toolbar, and click **Cancel** at its right end to leave the selection.
+
+      Everything inside takes part in a conversation: the task loads what was said so far, and adds the new question and the answer.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HelpDesk:chat", "expect": {"tasks.Conversation.pattern": "Conversation"}}}
+    demo:
+      - {"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat"}
+    handOver: true
+
+  - id: keys
+    title: "Which part is the question?"
+    anchor: ["veh.task:Conversation"]
+    text: |
+      Click **Conversation** (the upper one) and edit its configuration:
+      - **inputMessagesKey:** `question`. `Wrap` made an object with that property, and this is what belongs into the conversation.
+      - **historyMessagesKey:** `history`. Under this name, the tasks inside get what was said so far.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HelpDesk:chat", "expect": {"tasks.Conversation.configuration.inputMessagesKey": "question", "tasks.Conversation.configuration.historyMessagesKey": "history"}}}
+
+  - id: placeholder
+    title: "Put the history into the prompt"
+    anchor: ["pane.save", "veh.task:Prompt"]
+    text: |
+      Edit the configuration of `Prompt`, **messageTemplates**. Click the small **+** in the row of the *Human* message: it adds an item above it. Set its type to *Placeholder* and its variable name to `history`. The list now reads *System*, *Placeholder*, *Human*, which is the order in which the model sees them. Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["Wrap"], "enableAuditing": false}, "Wrap": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return {question: input}"}}, "children": ["Conversation"], "enableAuditing": false}, "Conversation": {"component": "io.vantiq.ai.components.Conversation", "configuration": {"optional": false, "inputMessagesKey": "question", "historyMessagesKey": "history", "outputMessagesKey": null}, "children": [], "enableAuditing": false, "subassemblies": [{"Init": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["Prompt"], "enableAuditing": false}, "Prompt": {"component": "io.vantiq.ai.components.PromptFromMessages", "configuration": {"messageTemplates": [{"type": "system", "template": {"type": "String", "value": "You are the help desk of a pump station. Answer in one or two sentences. Seals cost 9 euros, bearings 45 euros, filters 12 euros."}}, {"type": "placeholder", "variableName": "history"}, {"type": "human", "template": {"type": "String", "value": "${question}"}}], "defaultValues": null}, "children": ["Model"], "enableAuditing": false}, "Model": {"component": "io.vantiq.ai.components.LLM", "configuration": {"llm": "${learnerPkg}.Gpt", "outputType": "String"}, "children": [], "enableAuditing": false}}]}}}}
+      - {"run": "${learnerPkg}.HelpDesk.SessionActivate", "with": {"entityId": "coachtest-visit", "entity": {"id": "coachtest-visit"}}, "gives": "^\\S{36,}$", "keep": "visit"}
+      - {"run": "${learnerPkg}.HelpDesk.chat", "with": {"input": "What does a seal cost?", "config": {"conversationId": "{{visit}}"}}, "answers": ["9 euros"], "gives": "^9 euros"}
+      - {"run": "${learnerPkg}.HelpDesk.chat", "with": {"input": "And three of them?", "config": {"conversationId": "{{visit}}"}}, "answers": ["27 euros"], "gives": "^27 euros"}
+      - {"run": "io.vantiq.ai.ConversationMemory.getConversation", "with": {"conversationId": "{{visit}}"}, "gives": "What does a seal cost.*9 euros.*And three of them.*27 euros"}
+      - {"run": "${learnerPkg}.HelpDesk.SessionClose", "with": {"entityId": "coachtest-visit"}, "gives": "true"}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat", "expect": {"vailErrors": "!", "assembly.Wrap.children": {"contains": "Conversation"}, "assembly.Conversation.configuration.inputMessagesKey": "question", "assembly.Conversation.subassemblies": {"matches": ["\"system\".*\"placeholder\".*\"human\"", "\"variableName\":\"history\"", "\\.Gpt\""]}}}}
+

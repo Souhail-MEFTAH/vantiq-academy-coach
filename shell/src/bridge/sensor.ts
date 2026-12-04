@@ -152,7 +152,7 @@ export class Sensor {
     return !!dm && Array.isArray(dm.actions) && !dm.actions.length && !!c.targetObject?.name && (dm.description || '') === (c.targetObject.description || '');
   }
 
-  /** The event handler `id` as it is in the editor now, or null when it is not the one on screen. */
+  /** The event handler `id`, or the GenAI procedure `<service>:<name>`, as it is in the editor now, or null when it is not the one on screen. */
   handler(id: string): OpenHandler | null {
     const pane = this.locator.activePane();
     const ng = (this.frame.win as any)?.angular;
@@ -160,7 +160,14 @@ export class Sensor {
     const canvas = [...pane.querySelectorAll('svg')].filter((e) => isVisible(e));
     for (const el of canvas) {
       for (let s: any = ng.element(el).scope(); s; s = s.$parent) {
-        const a = Object.prototype.hasOwnProperty.call(s, 'arsCollaborationType') ? s.arsCollaborationType : null;
+        const own = (k: string) => (Object.prototype.hasOwnProperty.call(s, k) ? s[k] : null);
+        const flow = own('aiComponent'); // the GenAI Builder's
+        if (flow) {
+          if (flow.name !== id || !Array.isArray(flow.assembly)) break;
+          const task = (t: any) => ({ pattern: String(t.pattern).split('.').pop(), configuration: { ...t.initialConfigurationProperties, children: (t.children || []).map((c: any) => c?.name ?? c) } });
+          return { tasks: Object.fromEntries(flow.assembly.filter(Boolean).map((t: any) => [t.name, task(t)])), contexts: {} };
+        }
+        const a = own('arsCollaborationType');
         if (!a) continue;
         if (a.name !== id || !a.assembly) break;
         const list: any[] = Array.isArray(a.assembly) ? a.assembly : Object.values(a.assembly);

@@ -32,6 +32,7 @@ Workflow: edit YAML, run `npm run build` (it validates every section against the
        text: |
          What to look out for, as it matters in this lab.
    project: { name: EngineMonitorProject, package: com.vantiq.engines }   # only for a lab in a shared project
+   needs: [openai-key]                  # optional: labs in the learner's own package whose results this one uses
    links:                               # labs of this lesson that only the course portal has
      - { title: "Lab 5.5: Agents and Skills", url: https://community.vantiq.com/courses/… }
    sections:                            # in order; each is <id>.yaml in this folder
@@ -50,6 +51,8 @@ Workflow: edit YAML, run `npm run build` (it validates every section against the
 **Videos** play from Vimeo, large, over the IDE. The step ticks itself when the video ends or the learner clicks **I've watched it**; **Skip the video** is always there, and a lab counts as done without it. Closing the player keeps the place. Use Vantiq's own recordings: open the lecture on the course portal and take the number from the player's address (`player.vimeo.com/video/<number>`); `https://vimeo.com/api/oembed.json?url=https://vimeo.com/<number>` gives its `duration`, and an error when embedding is not allowed. Watch it once inside the coach page: a video restricted to the course site does not play here.
 
 **Referring to another section**: write `{{section:t1-5-clean-model}}`. The build turns it into "section 5", so texts stay right when sections move. Never type a section number.
+
+**`needs`** names labs that have to be done first (not for labs in a shared project). Before each section the coach looks at the `resource` checks of those labs. If one does not hold, a card offers the missing section, with a way back afterwards, *Check again* and *Continue anyway*. All AI labs need `openai-key`.
 
 **Ids are for good.** Section and step ids are the keys of learners' progress and of the cohort report. Folder names of labs are too, for their videos. Change titles freely.
 
@@ -107,7 +110,7 @@ steps:
 Rules of thumb:
 
 - One action per step, phrased the way the IDE labels it. Never type a button or menu name: write `**{{label:<anchor>}}**`, so the text shows what the learner's IDE shows (the IDE is translated into Japanese and Chinese, and only partly: some labels stay English). A typed "**Create**" tells a Japanese learner to click a button that reads 作成.
-- Give every step that changes something a `verify`. A step without one waits for **Next**.
+- Give every step that changes something a `verify`. A step without one waits for **Next**. Give none to a step that asks people to try something and look (talk to a client, execute twice): it would tick on the first click and take the text away.
 - Prefer a server check (`resource`) as the last step of a section: it proves the work was saved, whatever route the learner took.
 - Name learner resources with `${learnerPkg}` (`my.<username>`), so a whole cohort can share a namespace.
 - Make `demo` match what a person would do: real clicks and typing on visible controls. If a step can't be demonstrated reliably (drag and drop, canvas drawing), leave `demo` out; Show me then highlights the anchor.
@@ -120,8 +123,12 @@ Rules of thumb:
 Not every lab needs a shared project. For exercises on data, tests or a small client, work in `${learnerPkg}`: learners do not get in each other's way, no `project` and no `solution.json` are needed, and **Reset section** (`reset:`) deletes what a section made. `content/labs/dml`, `integration-2`, `testing`, `components`, `launchable-1` and `-2`, `client-layouts-1` to `-3`, `dynamic-client-2` and `-3` are examples.
 
 - `provide:` in a step is a list of operations (`{ kind, id, create }`, or `{ kind: records, id, rows }`), all in `${learnerPkg}`. Topics are named `/${learnerPkg}/…`, documents `${learnerPkg}/…` or `public/${learnerPkg}/…` (a text document such as an SVG is `create: { fileType, content }`). The card shows **Set it up for me**: the coach creates what is missing, lists it in the open project and reloads the IDE. The step needs a `verify` that says when it is all there, and a step before it that asks for an open project of the learner's own.
+- It may also create embedding LLMs, semantic indexes (their entries are the learner's step), and GenAI procedures (`kind: genaiflows`, id `<service>:<name>`). Never secrets.
 - For an exercise in VAIL use two steps: *write* (checks the procedure's `script` and `vailErrors: "!"`) and `<id>-run` (checks the records, or `clicked: dialog.execute.ok` when nothing changes). Put the complete solution into the last hint.
 - `node tools/own-labs.mjs [lab …]` proves such labs in the test namespace: it writes the provided material, uses the code of every last hint (VAIL, JavaScript, bash, WebSocket JSON; JavaScript that starts with `// On Click of NAME` becomes that widget's handler), and then the step's checks must hold, and must not have held before. Steps that only exist in the IDE are listed as not covered: walk those by hand.
+- `proof:` in a step tells that tool what the learner does in dialogs and what must come out. It is not part of the page. `{ kind, id, set }` writes a resource, `{ widget, of, set }` changes a widget of a client (and adds it when `set` has a `type` and there is none of that name), `{ skill, of, examples }` makes a procedure of an agent a skill, `{ entries, data }` fills a semantic index, `{ run, with, answers, gives }` runs a procedure (`gives` is a regular expression over the JSON; `keep: x` keeps the result for `{{x}}` in later ones), `{ publish, with, on, answers, hears }` publishes a service event and waits for another.
+- **No key is needed for that:** while something runs, the OpenAI models of the package are replaced by a stand-in (LangChain's `FakeListChatModel`) that says the first of `answers`. It cannot call tools. For that there is `--real`: it also runs the proofs that have `real` (a regular expression for what a real model should say) instead of `gives` or `hears`, with the OpenAI key in the secret `CoachTestOpenAIKey`. A person sets that secret in the IDE, and the answers cost a little. It is in `sm_Training_Playground`, so run `--real --main`: `--main` works there with the token of `.mcp.json`, in the same package `my.coachtest`. The tool also removes the collaborations of the package, which outlive their services.
+- **Agents in a lab.** Give every agent the learner's model in its *Advanced Agent Extension Options* (`https://vantiq.com/agents/requestDispatch`: `llm`), and an agent that a Discussion widget talks to *Discussion Creation* off (`https://vantiq.com/agents/discussion`: `creationDisabled: true`). With it on, the widget of 1.44.8 waits for the agent's discussion record, which only a client call to `onDiscussionInserted` delivers, and shows every answer inside "The General thread is in auto-create mode but the expected Discussion … never appeared". Name the agent and skill switches in plain text: `{{label:…}}` reads the label of another row for these checkboxes. Right after a procedure is added to a service, the first save of the service can drop a skill switch and its examples: say so in a hint. `{ skill, of, examples }` proves a skill; the stand-in model cannot drive an agent, so agent steps need `real` proofs.
 
 `handOver: true` in a step says that Show me only does the beginning, so the coach does not complain that the check does not pass yet.
 
@@ -155,14 +162,14 @@ Conditions describe a state, not an event. They are re-checked every 400 ms.
 | `projectOpen: true\|false\|<name>` | A project is open / none is / this one is |
 | `active: <kind>/<id>` | The pane in front shows this resource (`services/com.acme.Orders`, `clients/…`, `designmodels/…`) |
 | `saved: <kind>/<id>` | No open pane has unsaved changes to this resource |
-| `handler: {id, expect}` | The visual event handler as it is in the editor right now, saved or not (see below) |
+| `handler: {id, expect}` | The visual event handler, or the GenAI procedure `<service>:<name>`, as it is in the editor right now, saved or not (see below) |
 | `paneOpen: <text>` | A pane's title contains this text (use a resource name, never a label) |
 | `treeHas: <text>` | Project Contents lists an entry containing this text |
 | `namespace: <ns>` | The IDE is in this namespace |
 | `watched: <vimeo id>` | The learner watched this video since the step started (the video steps use it) |
 | `clicked: <anchor>` | The learner clicked this control since the step started |
 | `resource: {kind, id, expect}` | A REST check of a saved resource, run with the learner's session (see below) |
-| `records: { type, where, min, max }` | The type holds at least `min` (1 if nothing is given) and at most `max` records that match `where` (REST query syntax, for example `{ Status: cancelled }`). `max: 0` means none, and only counts when the type exists. `type: system.testreports` and the like look at Vantiq's own resources |
+| `records: { type, where, min, max }` | The type holds at least `min` (1 if nothing is given) and at most `max` records that match `where` (REST query syntax, for example `{ Status: cancelled }`). `max: 0` means none, and only counts when the type exists. `type: system.testreports` and the like look at Vantiq's own resources, `type: ArsSemanticIndexEntry` with `{ indexName, status: loaded }` at the entries of a semantic index |
 | `not: <condition>` | The condition does not hold |
 | `any: [<conditions>]` | At least one holds |
 
@@ -218,7 +225,7 @@ Two more fields of a step:
 | `fill` | `target`, `value` | highlighted, with "Type: value" |
 | any | `optional: true`: skip it when its target is not on screen (Save when nothing changed) | |
 | any | `wait: <seconds>`: how long the target may take to appear (the next live event), at most 30 | |
-| `openResource` | `resource` (types, services, procedures, clients, sources, designmodels, collaborationtypes), `id` | not run |
+| `openResource` | `resource` (types, services, procedures, clients, sources, designmodels, collaborationtypes, eventgenerators, llms, semanticindexes, genaiflows, documents), `id` | not run |
 
 A group runs only while its condition holds, so Show me can carry on from half-done work:
 
@@ -275,6 +282,8 @@ Argument anchors are used as `base:arg`, for example `dm.service:EngineMonitor`,
 
 Other fields: `optional: true` for controls the IDE renders only sometimes (a miss is not drift).
 
+A button id that several kinds of pane share (`paneBtnAdd`) needs its pane in the selector, or `{{label:…}}` shows what that button says in another open pane: `[id^='DashboardPane']:has(#defaultMinSimilarity) [id='paneBtnAdd']`.
+
 Finding a handle for a new control: open the IDE's public templates (`/ui/ide/templates/...`, readable without signing in) or inspect the live IDE. Prefer, in order: an id, a `vn-click` or `ng-model` expression, a dialog template plus a field, then a structural selector. Scope pane controls with `@workspace` (layouts differ per project) or `@activePane` (several panes of one kind can be open).
 
 `node tools/drift.mjs [https://server]` checks every anchor against a server's IDE build and exits 1 when a required one is missing. Run it for each new Vantiq release and before installing on another server.
@@ -285,7 +294,7 @@ A lab with a shared `project` can give its sections a **solution**: the writes t
 
 **Start this section over** is the same data read backwards: every resource that the section or a later one touches goes back to what the sections before it make of it (`startOf` and `setBack` in `engine/solutions.ts`). So a section's `ops` must name everything the section changes, and the first section must `create` the complete starting definitions.
 
-`content/labs/engine-monitor/solution.json` is generated, never edited by hand: `node tools/tutorial.mjs build <starterDir> <finishedDir>` derives it from Vantiq's published starter and finished projects. Each section has a `summary`, the resource to `open` afterwards and a list of `ops` (`create`, `put`, `merge`, `unset`, `removeNodes`, `resave`, and `kind: records` with `rows`; see `shell/src/types.ts`). Ops are idempotent and change only what the section is about.
+`content/labs/engine-monitor/solution.json` is generated, never edited by hand: `node tools/tutorial.mjs build <starterDir> <finishedDir>` derives it from Vantiq's published starter and finished projects. Each section has a `summary`, the resource to `open` afterwards and a list of `ops` (`create`, `put`, `merge`, `unset`, `removeNodes`, `resave`, `kind: records` with `rows`, and `kind: entries` with `rows` of `{ id, resource }`, which adds a semantic index's entries when it has none; see `shell/src/types.ts`). A solution may name the learner's own LLM as `${learnerPkg}.Gpt`: the panel fills it in, `tools/pumps.mjs` builds with a stand-in `my.pumpgolden.Gpt` that `solutions` renames, and `tutorial.mjs test` makes a stand-in `my.app.Gpt` for the test. An agent keeps its `agentExtensionConfig` in solutions; other services drop the default one the server adds. Ops are idempotent and change only what the section is about.
 
 `node tools/tutorial.mjs test [project]` proves it on a renamed copy (package `com.vantiq.goldentest`, project `GoldenTestProject`) in the namespace of `VANTIQ_INSTALL_TOKEN`, in about five minutes: every section fails before its solution and passes after it, applying twice changes nothing, every section can be set back to exactly where it started and done again, everything compiles, live data flows, and the broken states learners have really ended up in are noticed and repaired. It removes the copy afterwards. Run it after changing a tutorial section's checks, its solution or `engine/solutions.ts`, and for each new Vantiq release. Do not run it while someone has the IDE open in that namespace: the IDE asks whether to switch to the project that changed.
 
@@ -300,6 +309,7 @@ A lab with a shared `project` can give its sections a **solution**: the writes t
 - `node tools/test-engine.mjs`: when a step ticks, waits or is passed over (run it after changing `shell/src/engine/lesson.ts` or `verify.ts`).
 - `node tools/test-labs.mjs`: which section Start, Resume and Continue go to (run it after changing `shell/src/engine/labs.ts`).
 - `node tools/test-placement.mjs`: where callouts go, so they never cover a control (run it after changing `shell/src/bridge/placement.ts`).
+- `node tools/test-keys.mjs`: API keys and tokens that must never reach the AI coach (run it after changing `shell/src/coach/keys.ts`; `Inspect.resource` on the server has the same patterns).
 - `node tools/test-policy.mjs`: co-pilot rules, in the browser and on the server (run it after changing either).
 - `node tools/verify.mjs evals [ids]`: the AI coach's golden questions and red-team cases (`evals/questions.yaml`, `evals/injection.yaml`). These call the model and cost money; run single cases while iterating.
 

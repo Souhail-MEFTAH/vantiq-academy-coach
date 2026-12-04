@@ -1,4 +1,5 @@
-title: "Tools"
+title: "Lab: An assistant with tools"
+summary: "Give a model a tool that knows the shift plan, and decide when it may use it."
 videos:
   - vimeo: "1226084816/cdc1b436f1"
     title: "AI Tools"
@@ -8,5 +9,11 @@ videos:
     title: "LLM Service"
     seconds: 183
     uri: "vantiq://kr/ai/context/143_VAIL_AI_L1_1.2_LLMSvc.txt"
+needs: [openai-key]
+sections:
+  - tools-setup
+  - tools-ask
+  - tools-rota
+  - tools-authorize
 links:
   - { title: "Lab 1.2: Build Your Own AI Tools", url: "https://community.vantiq.com/courses/vail-ai/" }

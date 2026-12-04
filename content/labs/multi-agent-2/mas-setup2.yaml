@@ -1,0 +1,37 @@
+id: mas-setup2
+title: The three agents
+minutes: 4
+summary: Get what the earlier labs of this course built, if you skipped them.
+sources: [vantiq://kr/ai/context/144_AIA_L1_1.2_LLMPlanning.txt]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's AI Multi-Agent Architecture labs 1.1 to 1.5, with the same three agents in the learner's own package: OrchestratorAgent (takes every question; skill requestHandler; GenAI procedure ReWOOPlan with the tasks PlannerPrompt, PlanMaker and PlanGrapher; prompt document ${learnerPkg}/prompts/plan.txt), TimeExpert (skill checkTime) and WeatherExpert (skill checkWeather), both tagged expert; the client AskTheExperts has the Discussion widget Experts. Every agent uses the learner's LLM ${learnerPkg}.Gpt through its Advanced Agent Extension Options (https://vantiq.com/agents/requestDispatch, llm), not io.vantiq.a2a.agentDispatch and the namespace's VANTIQ_A2A_SECRET, which Vantiq creates empty when the first agent is saved: the learners do not fill it. The orchestrator also has algorithm tools: with the default (planning) it turned some questions down as something it cannot do. The portal's lab makes the graph with a Python Transform; here it is a VAIL CodeBlock. A prompt template reads every pair of curly braces as a placeholder, so the planner prompt describes the JSON in words. The orchestrator has Discussion Creation off (creationDisabled true): with it on, the Discussion widget of 1.44.8 waits for the agent's discussion record, which only a client call to widget.onDiscussionInserted delivers, and shows 'The General thread is in auto-create mode but the expected Discussion … never appeared' with every answer. requestHandler takes the discussion id from io.vantiq.ai.Agent.getCurrentTask() and makes one up when it is run by hand (executePlan needs one). task.status.state is not a String: toString gives Completed, InputRequired, Failed. VAIL does not allow procedure(...).property: put the result in a variable first. An agent answers in 5 to 15 seconds; saving the namespace's first agent takes up to a minute.
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      This lab works on the three agents of *Agents and skills*: `OrchestratorAgent`, and the experts `TimeExpert` and `WeatherExpert` with their skills.
+
+      Did the earlier labs? Then it is all there already, and the coach changes nothing: go on. Otherwise let the coach make what is missing.
+    provide:
+      - {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true, "description": "Answers any question or request from the user, on any topic. It finds the expert agents, decides which of them can answer, asks them and returns one answer.", "agentExtensionConfig": {"https://vantiq.com/agents/discussion": {"creationDisabled": true}, "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt", "algorithm": "tools"}}}}
+      - {"kind": "services", "id": "${learnerPkg}.TimeExpert", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true, "description": "Knows the date and the time.", "agentExtensionConfig": {"https://vantiq.com/agents/discussion": {"creationDisabled": false}, "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt"}}, "ars_properties": {"tags": ["expert"]}, "interface": [{"name": "checkTime", "parameters": [], "returnType": {"type": "DateTime", "multi": false}, "description": "The current date and time. Use it for every question about what time or day it is.", "isAgentSkill": true, "examples": ["What time is it?", "Is it dinnertime yet?"]}]}}
+      - {"kind": "procedures", "id": "${learnerPkg}.TimeExpert.checkTime", "create": {"script": "// The current date and time. Use it for every question about what time or day it is.\npackage ${learnerPkg}\n\nstateless PROCEDURE TimeExpert.checkTime(): DateTime\n\nreturn now()\n"}}
+      - {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true, "description": "Knows the weather.", "agentExtensionConfig": {"https://vantiq.com/agents/discussion": {"creationDisabled": false}, "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt"}}, "ars_properties": {"tags": ["expert"]}, "interface": [{"name": "checkWeather", "parameters": [], "returnType": {"type": "String", "multi": false}, "description": "The weather for today. Use it for questions about rain, sun, temperature or what to wear.", "isAgentSkill": true, "examples": ["Is it going to rain?", "Should I go for a walk now?", "What should I wear today?"]}]}}
+      - {"kind": "procedures", "id": "${learnerPkg}.WeatherExpert.checkWeather", "create": {"script": "// The weather for today. Use it for questions about rain, sun, temperature or what to wear.\npackage ${learnerPkg}\n\nstateless PROCEDURE WeatherExpert.checkWeather(): String\n\nreturn \"It is going to rain this afternoon.\"\n"}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent"}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.TimeExpert"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.TimeExpert.checkTime"}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.WeatherExpert"}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.WeatherExpert.checkWeather"}}
+

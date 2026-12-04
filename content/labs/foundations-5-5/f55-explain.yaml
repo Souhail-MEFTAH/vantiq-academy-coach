@@ -1,0 +1,85 @@
+id: f55-explain
+title: A skill built visually
+minutes: 15
+summary: "A GenAI procedure: the numbers of one pump, a prompt from a document, and an assessment by the model."
+sources: [vantiq://kr/ai/context/E_EDAFound_144_DCL1_L5_5.4_GenAIBuilder.txt]
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: prompt
+    title: "The prompt in a document"
+    text: |
+      The three skills return numbers. This one returns a sentence a technician can act on: it hands the numbers to the model, with instructions.
+
+      The instructions are in a document, so that they can be reworded without touching the procedure. Let the coach put it into `com.vantiq.pumps/prompts/explainPumpCondition.txt`. `${pumpId}`, `${windowMinutes}` and `${statistics}` are filled in from what getPumpTrend returns.
+    provide:
+      - {"kind": "documents", "id": "com.vantiq.pumps/prompts/explainPumpCondition.txt", "create": {"fileType": "text/plain", "content": "You are the maintenance engineer of a pump station. Over the last ${windowMinutes} minutes, pump ${pumpId} reported this: ${statistics}\n\nTell a technician in two or three sentences whether the pump looks normal, borderline or in trouble, and why. A temperature above 199 or a speed above 4250 RPMS is outside the safe range. If there were no readings, say that, and nothing else.\n"}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "com.vantiq.pumps/prompts/explainPumpCondition.txt"}}
+
+  - id: new
+    title: "A new GenAI procedure"
+    anchor: ["dialog.newGenAI.create", "svc.gab.public", "svc.tab.implement"]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab of AnalyzeService, at the bottom under **GenAI Procedures**, click the **+** next to *Public*, then *Add Public GenAI Procedure*. Name it `explainPumpCondition`.
+
+      The **GenAI Builder** opens with a single task, *Input*: here, the id of a pump.
+    verify:
+      - {"anchorVisible": "veh.task:Input"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+
+  - id: trend
+    title: "The numbers"
+    anchor: ["veh.task:PumpTrend", "veh.task:Procedure", "veh.palette:Procedure", "veh.task:Input"]
+    text: |
+      From **Resources**, drag **Procedure** onto *Input*. Click the new task, name it `PumpTrend`, and click *Click to Edit* next to **Configuration**:
+      - **procedure:** `com.vantiq.pumps.AnalyzeService.getPumpTrend`
+      - **parameters:** a code block in VAIL: `return {pumpId: input}`
+
+      The parameters must be an object with the names of the procedure's parameters. `input` is the pump id the flow was given.
+    verify:
+      - {"handler": {"id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition", "expect": {"tasks.PumpTrend.pattern": "Procedure", "tasks.PumpTrend.configuration": {"matches": ["getPumpTrend", "pumpId"]}, "tasks.Input.configuration.children": {"contains": "PumpTrend"}}}}
+
+  - id: instructions
+    title: "The instructions"
+    anchor: ["veh.task:ExplainPrompt", "veh.task:PromptFromTemplate", "veh.palette:PromptFromTemplate", "veh.task:PumpTrend"]
+    text: |
+      From **Resources**, drag **PromptFromTemplate** onto `PumpTrend`. Name it `ExplainPrompt`:
+      - **promptTemplate:** *Template Document*, `com.vantiq.pumps/prompts/explainPumpCondition.txt`
+    verify:
+      - {"handler": {"id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition", "expect": {"tasks.ExplainPrompt.pattern": "PromptFromTemplate", "tasks.ExplainPrompt.configuration.promptTemplate": {"matches": "explainPumpCondition"}, "tasks.PumpTrend.configuration.children": {"contains": "ExplainPrompt"}}}}
+
+  - id: assess
+    title: "The assessment"
+    anchor: ["veh.task:Assessment", "veh.task:LLM", "veh.palette:LLM", "veh.task:ExplainPrompt", "pane.save"]
+    text: |
+      From **Resources**, drag **LLM** onto `ExplainPrompt`. Name it `Assessment`:
+      - **llm:** `${learnerPkg}.Gpt`
+      - **outputType:** *String*
+
+      Save the service. A VAIL procedure, a prompt in a document and a model: the GenAI Builder wires them together.
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition", "expect": {"vailErrors": "!", "assembly.PumpTrend.configuration": {"matches": "getPumpTrend"}, "assembly.ExplainPrompt.configuration.promptTemplate": {"matches": "explainPumpCondition"}, "assembly.Assessment.configuration.llm": "${learnerPkg}.Gpt", "assembly.ExplainPrompt.children": {"contains": "Assessment"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+
+  - id: try
+    title: "Try it"
+    anchor: ["dialog.execute.run", "svc.iface.proc:explainPumpCondition", "svc.tab.interface"]
+    text: |
+      Run `explainPumpCondition` from the **{{label:svc.tab.interface}}** tab: click it under *Procedures*, then **Execute**. As `input`, write *Pump1*.
+
+      Two or three sentences come back: whether the pump looks normal, borderline or in trouble, and why. Without readings in the last hour, it says so.
+    verify:
+      - {"clicked": "dialog.execute.run"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+

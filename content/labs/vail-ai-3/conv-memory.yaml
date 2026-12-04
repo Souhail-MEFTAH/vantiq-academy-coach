@@ -1,0 +1,64 @@
+id: conv-memory
+title: Let it remember
+minutes: 15
+summary: Give the conversation an id, and keep it on the server.
+sources: [vantiq://kr/lab/context/_143_VAIL_AI_LabStart.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's VAIL AI labs 3.1 and 'Adding a Callback to a Conversation' with a story of its own: the service PartsDesk answers questions about spare parts in the client PartsClient (Conversation widget Chat).
+  role returns the system message with the price list, ask answers. First ask has no memory, then it uses ConversationMemory with the widget's conversationId, then it asks back through io.vantiq.Callback: in this IDE version the Conversation widget registers a callback by itself only for a conversation of a collaboration, so the client does it in On Client Start under the id ask-<conversationId>. The LLM is ${learnerPkg}.Gpt,
+  with the learner's own OpenAI key.
+steps:
+  - id: id
+    title: "Which conversation is it?"
+    anchor: ["pane.save", "cb.tree:On Client Start", "cb.editTab"]
+    text: |
+      Many people use the desk at once. An **id** keeps their conversations apart. The client makes one up when it starts, and the chat window then sends it with every question, in `config.conversationId`.
+
+      Stop the client if it is running. On the **{{label:cb.editTab}}** tab, click the **</>** icon to see the events in the tree, unfold the page **Start**, and click its **On Client Start**. Write one line that gives the widget `Chat` a `conversationId`, for example `crypto.randomUUID()`: between the line with *function* and the last `}`. Click **Save** below the code, then save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.PartsClient", "expect": {"controllers.page.Start.onClientStart": {"matches": "conversationId\\s*="}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
+    handOver: true
+    hints:
+      - "client.getWidget(\"Chat\") is the widget."
+      - "The line:\n```javascript\nclient.getWidget(\"Chat\").conversationId = crypto.randomUUID();\n```"
+
+  - id: memory
+    title: "Start it once, use it always"
+    anchor: ["proc.editor", "svc.tab.implement"]
+    text: |
+      `io.vantiq.ai.ConversationMemory` keeps conversations on the server, as lists of messages. Change `ask`:
+      - Try `getConversation(id)` with `config.conversationId`. It fails when the conversation does not exist.
+      - In that case, `startConversation([…], id)` with the system message from `PartsDesk.role()`.
+      - Give `submitPrompt` only the `input`, and the `conversationId`. It sends everything said so far, and adds the question and the answer itself.
+
+      Save.
+    proof:
+      - {"run": "${learnerPkg}.PartsDesk.ask", "with": {"input": "What does a seal cost?", "config": {"conversationId": "coachtest-parts"}}, "answers": ["9 euros"], "gives": "9 euros"}
+      - {"run": "${learnerPkg}.PartsDesk.ask", "with": {"input": "And three of them?", "config": {"conversationId": "coachtest-parts"}}, "answers": ["27 euros"], "gives": "27 euros"}
+      - {"run": "io.vantiq.ai.ConversationMemory.getConversation", "with": {"conversationId": "coachtest-parts"}, "gives": "parts desk.*What does a seal cost.*9 euros.*And three of them.*27 euros"}
+      - {"run": "io.vantiq.ai.ConversationMemory.endConversation", "with": {"conversationId": "coachtest-parts"}, "gives": ".*"}
+      - {"run": "${learnerPkg}.PartsDesk.ask", "with": {"input": "What does a seal cost?", "config": {"conversationId": "coachtest-real"}}, "real": "9|nine"}
+      - {"run": "${learnerPkg}.PartsDesk.ask", "with": {"input": "And three of them?", "config": {"conversationId": "coachtest-real"}}, "real": "27|twenty-seven"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask", "expect": {"vailErrors": "!", "script": {"matches": ["getConversation|addChatMessages", "startConversation", "conversationId:", "submitPrompt"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}
+    handOver: true
+    hints:
+      - "A variable known = true, set to false in the catch."
+      - "The whole procedure:\n```vail\n// Answers a question about spare parts. The Conversation widget of PartsClient calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\nimport service io.vantiq.ai.ConversationMemory\n\nstateless PROCEDURE PartsDesk.ask(input String Required, config Object): String\n\nvar id = config.conversationId\nvar known = true\ntry {\n    ConversationMemory.getConversation(id)\n} catch (error) {\n    known = false\n}\nif (!known) {\n    ConversationMemory.startConversation([ChatMessage.buildSystemMessage(PartsDesk.role())], id)\n}\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: input, conversationId: id)\n```"
+
+  - id: talk
+    title: "Ask again"
+    anchor: ["pane.run"]
+    text: |
+      Run `PartsClient`: *What does a seal cost?*, *And three of them?*, *And with a filter on top?* Now it follows.
+
+      A conversation ends by itself after 30 minutes without a message. `endConversation(id)` ends it at once, which is good manners when you know that the user is done.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
+    handOver: true
+

@@ -18,6 +18,10 @@ const KINDS: Record<string, { type: string; prefix?: string }> = {
   sources: { type: 'SOURCE' },
   procedures: { type: 'PROCEDURE' },
   eventgenerators: { type: 'EVENTGENERATOR' },
+  llms: { type: 'LLM' },
+  semanticindexes: { type: 'SEMANTICINDEX' },
+  genaiflows: { type: 'GENAIFLOW' },
+  documents: { type: 'DOCUMENT' },
 };
 
 const WIZARD = 'NewProjectWizardController.js';
@@ -32,6 +36,9 @@ export interface ActionResult {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Fields for the value of a secret or a password (not for the name of one). The coach never types into them. */
+const SECRET_VALUE = /\.(secret|password|token)$/i;
 
 export class Actuator {
   constructor(private locator: Locator, private overlay: Overlay, private frame: IdeFrame) {}
@@ -206,6 +213,7 @@ export class Actuator {
           if (!action.target) return { ok: false, action, error: 'fill needs a target' };
           const el = await this.reveal(action.target);
           if (!el) return action.optional ? { ok: true, action } : { ok: false, action, error: `${this.locator.label(action.target)} is not on screen` };
+          if (SECRET_VALUE.test(el.getAttribute('ng-model') || '') || (el as HTMLInputElement).type === 'password') return { ok: false, action, error: 'keys and passwords are yours to fill in' };
           const over = await this.stillInTheWay(el);
           if (over) return { ok: false, action, error: over };
           await this.overlay.ghostTo(el);

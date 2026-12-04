@@ -1,6 +1,6 @@
 // Read the current definition of one of the learner's resources so you can explain it or propose a fix.
 // kind is one of: procedures, services, types, sources, collaborationtypes (visual event handlers), clients, designmodels, rules.
-// id is the full name, e.g. com.vantiq.engines.EngineMonitor or my.app.Calc.add for a procedure. Credentials in sources are hidden.
+// id is the full name, e.g. com.vantiq.engines.EngineMonitor or my.app.Calc.add for a procedure. Credentials in sources and keys written in code are hidden.
 package com.vantiq.academy
 
 STATELESS PROCEDURE Inspect.resource(kind String REQUIRED DESCRIPTION "procedures, services, types, sources, collaborationtypes, clients, designmodels or rules",
@@ -56,6 +56,12 @@ if (!allowed.includes(kind)) {
             }
         }
         var json = stringify(clean)
+        // A key written into code or a configuration stays out of the model's sight (the patterns of shell/src/coach/keys.ts).
+        var masked = json.replace("(?:(?<=\\\\[nrt])|\\b)(?:sk-[\\w-]{16,}|tvly-[\\w-]{16,}|AKIA[0-9A-Z]{16}|AIza[\\w-]{30,}|gh[pousr]_\\w{30,}|eyJ[\\w-]{10,}\\.[\\w-]{10,}\\.[\\w-]{10,}|[\\w-]{43}=(?![\\w=]))", "(hidden)")
+        if (masked != json) {
+            json = masked
+            clean = parse(masked)
+        }
         if (json.length() > 12000) {
             result = {kind: kind, id: id, truncated: true, definition: json.substring(0, 12000)}
         } else {

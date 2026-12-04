@@ -7,6 +7,7 @@ import { COACH_NS, COACH_PROC, STORAGE_PREFIX } from '../config';
 import { PlatformError, type Platform } from '../bridge/platform';
 import type { UiAction } from '../types';
 import type { AuditEntry, Proposal } from '../copilot/apply';
+import { hideKeys } from './keys';
 
 export interface CoachReply {
   say: string | null;
@@ -86,7 +87,7 @@ export class CoachClient {
   async turn(message: string, snapshot: Record<string, unknown>, lesson: unknown, mode: string, scope: string[], turnId?: string): Promise<CoachReply> {
     const history = this.history.slice(-12).map((h) => ({ role: h.role, text: h.text }));
     const request = { message, history, snapshot, lesson, mode, scope, sessionId: this.sessionId, turnId };
-    return (await this.platform.execute(COACH_PROC, { request }, COACH_NS || undefined)) as CoachReply;
+    return (await this.platform.execute(COACH_PROC, { request: JSON.parse(hideKeys(JSON.stringify(request))) }, COACH_NS || undefined)) as CoachReply;
   }
 
   private noProgress = false;

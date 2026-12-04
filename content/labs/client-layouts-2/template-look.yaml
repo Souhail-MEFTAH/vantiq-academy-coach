@@ -27,7 +27,7 @@ steps:
     title: "Create the client"
     anchor: ["dialog.newClient.create", "dialog.addResource.new", "nav.add.client", "nav.add"]
     text: |
-      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}** and click **{{label:dialog.addResource.new}} Client**:
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}** and click **{{label:dialog.addResource.new}}**:
       - **{{label:dialog.newClient.name}}:** `CompanyLook`
       - **{{label:dialog.newClient.package}}:** `${learnerPkg}`
 

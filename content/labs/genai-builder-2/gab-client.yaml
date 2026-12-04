@@ -1,0 +1,39 @@
+id: gab-client
+title: Put a chat window in front
+minutes: 6
+summary: A client calls the GenAI procedure like any other.
+sources: [vantiq://kr/lab/context/_143_GABLabs_Lab3Solution.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's GenAI Builder lab 2.2 with a story of its own: the GenAI procedure advise of the service RepairDesk answers a trouble report (a String) from the pump handbook. Tasks: Input, Question (PromptFromTemplate),
+  AsText (CodeBlock), Handbook (RAG), Answer (CodeBlock); then Urgency (Categorize) and Decide (Branch, case Stop) from Input, and Reply (CodeBlock) below Answer and Decide. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key, embedding model
+  ${learnerPkg}.Embedder without a key, semantic index ${learnerPkg}.HandbookSI. The coach cannot drag: the learner does.
+steps:
+  - id: connect
+    title: "Connect the client"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      Open `DeskClient`, select the widget **Chat**, and under **Specific** set:
+      - **Service:** `${learnerPkg}.RepairDesk`
+      - **Procedure:** `advise`
+
+      The chat window passes what the user typed as `input`, which is exactly what your procedure expects. And it accepts a text as the answer: without `Reply` it would have complained about an *unexpected format*. Save the client.
+    proof:
+      - {"widget": "Chat", "of": "${learnerPkg}.DeskClient", "set": {"serviceName": "${learnerPkg}.RepairDesk", "serviceGenAIProcName": "advise"}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.DeskClient", "expect": {"views.Start.bodyChildren[name=Chat].serviceName": "${learnerPkg}.RepairDesk", "views.Start.bodyChildren[name=Chat].serviceGenAIProcName": {"matches": "\\badvise$"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.DeskClient"}
+    handOver: true
+
+  - id: talk
+    title: "Report something"
+    anchor: ["pane.run"]
+    text: |
+      Click **{{label:pane.run}}** and report a problem. Then ask something that is not in the handbook, such as *What does the pump cost?*
+
+      Each report stands alone: the procedure has no memory. *Conversation Management*, later in this course, gives it one.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.DeskClient"}
+    handOver: true
+

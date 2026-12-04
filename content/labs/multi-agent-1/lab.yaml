@@ -1,0 +1,13 @@
+title: "Lab: Agents and skills"
+summary: "Three agents: one that takes every question, and two experts with a skill each."
+videos:
+  - vimeo: "1226085000/05517a65b3"
+    title: "Agents"
+    seconds: 329
+    uri: "vantiq://kr/ai/context/144_AIA_L1_1.1_Agents.txt"
+needs: [openai-key]
+sections:
+  - mas-orchestrator
+  - mas-experts
+links:
+  - { title: "Lab 1.1: Create Agents and Skills", url: "https://community.vantiq.com/courses/ai-multi-agent-architecture/" }

@@ -1,0 +1,79 @@
+id: mas-direct
+title: Ask an agent yourself
+minutes: 14
+summary: Send A2A messages from a client and from VAIL, without the orchestrator.
+sources: [vantiq://kr/ai/context/144_AIA_L1_1.4_A2AService.txt]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's AI Multi-Agent Architecture labs 1.1 to 1.5, with the same three agents in the learner's own package: OrchestratorAgent (takes every question; skill requestHandler; GenAI procedure ReWOOPlan with the tasks PlannerPrompt, PlanMaker and PlanGrapher; prompt document ${learnerPkg}/prompts/plan.txt), TimeExpert (skill checkTime) and WeatherExpert (skill checkWeather), both tagged expert; the client AskTheExperts has the Discussion widget Experts. Every agent uses the learner's LLM ${learnerPkg}.Gpt through its Advanced Agent Extension Options (https://vantiq.com/agents/requestDispatch, llm), not io.vantiq.a2a.agentDispatch and the namespace's VANTIQ_A2A_SECRET, which Vantiq creates empty when the first agent is saved: the learners do not fill it. The orchestrator also has algorithm tools: with the default (planning) it turned some questions down as something it cannot do. The portal's lab makes the graph with a Python Transform; here it is a VAIL CodeBlock. A prompt template reads every pair of curly braces as a placeholder, so the planner prompt describes the JSON in words. The orchestrator has Discussion Creation off (creationDisabled true): with it on, the Discussion widget of 1.44.8 waits for the agent's discussion record, which only a client call to widget.onDiscussionInserted delivers, and shows 'The General thread is in auto-create mode but the expected Discussion … never appeared' with every answer. requestHandler takes the discussion id from io.vantiq.ai.Agent.getCurrentTask() and makes one up when it is run by hand (executePlan needs one). task.status.state is not a String: toString gives Completed, InputRequired, Failed. VAIL does not allow procedure(...).property: put the result in a variable first. An agent answers in 5 to 15 seconds; saving the namespace's first agent takes up to a minute.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.bypassOrchestrator" }
+steps:
+  - id: tokyo
+    title: "From a button"
+    anchor: ["cb.palette.button", "cb.palette.buttons", "cb.addTab", "pane.save"]
+    text: |
+      A client can talk to an agent without a widget. On the **{{label:cb.addTab}}** tab of `AskTheExperts`, under **{{label:cb.palette.buttons}}**, drag an **{{label:cb.palette.button}}** button below the discussion. Name it `Tokyo`, with the label *Tokyo*, and give it this code for **On Click**:
+
+      ```javascript
+      // On Click of Tokyo
+      var message = new A2AMessage();
+      message.parts.push(new A2ATextPart("What time is it in Tokyo right now? One plain sentence."));
+      client.a2aMessageSend("${learnerPkg}.TimeExpert", message, null).then(function (task) {
+          client.infoDialog(task.status.message.parts[0].text, "Tokyo");
+      }, function (error) {
+          client.errorDialog(JSON.stringify(error), "The agent did not answer");
+      });
+      ```
+
+      `client.a2aMessageSend` sends one message to the time expert directly and gives back the **task**: the agent's work on the request, with its state and its answer. `client.infoDialog` shows the answer. Save, run the client and click **Tokyo**.
+    proof:
+      - {"widget": "Tokyo", "of": "${learnerPkg}.AskTheExperts", "set": {"type": "Button", "name": "Tokyo", "uuid": "6bb188de-3123-5de8-97d8-a62a5854bf44", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 490, "buttonLabel": "Tokyo", "submitValue": 100}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.AskTheExperts", "expect": {"views.Start.bodyChildren[buttonLabel=Tokyo]": "*", "controllers.page.Start.widgets": {"matches": ["a2aMessageSend", "TimeExpert"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AskTheExperts"}
+    handOver: true
+    hints:
+      - "The time expert's skill only knows the time in UTC; its model works out the time in Tokyo."
+      - "The whole On Click code:\n```javascript\n// On Click of Tokyo\nvar message = new A2AMessage();\nmessage.parts.push(new A2ATextPart(\"What time is it in Tokyo right now? One plain sentence.\"));\nclient.a2aMessageSend(\"${learnerPkg}.TimeExpert\", message, null).then(function (task) {\n    client.infoDialog(task.status.message.parts[0].text, \"Tokyo\");\n}, function (error) {\n    client.errorDialog(JSON.stringify(error), \"The agent did not answer\");\n});\n```"
+
+  - id: bypass
+    title: "From VAIL"
+    anchor: ["pane.save", "dialog.addResource.new", "nav.add.procedure"]
+    text: |
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure**. Write `bypassOrchestrator`, save it, and run it with **{{label:procPane.execute}}**:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE bypassOrchestrator()
+
+      var message = io.vantiq.a2a.Message.forValue("Is it sunny outside?")
+      var task = io.vantiq.ai.A2A.messageSend("${learnerPkg}.WeatherExpert", message)
+      return task
+      ```
+
+      `io.vantiq.a2a.Message.forValue` makes a message, and `io.vantiq.ai.A2A.messageSend` sends it to an agent and waits for the task. Look through it: the **status** with its message, the **history** of everything that was said, and the **artifacts**, what the skills returned. The final answer is written by the agent's model, so it may say more, or less, than the skill did.
+    proof:
+      - {"run": "${learnerPkg}.bypassOrchestrator", "real": "\"state\":\"completed\""}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator", "expect": {"vailErrors": "!", "script": {"matches": ["messageSend", "WeatherExpert"]}}}}
+    handOver: true
+    hints:
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.messageSend(\"${learnerPkg}.WeatherExpert\", message)\nreturn task\n```"
+
+  - id: value
+    title: "Only the answer"
+    anchor: ["procPane.execute", "pane.save"]
+    text: |
+      Change the last line to `return task.status.message.value`, save and run it again. Now you get the answer alone.
+    proof:
+      - {"run": "${learnerPkg}.bypassOrchestrator", "real": "rain|sun"}
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator", "expect": {"vailErrors": "!", "script": {"matches": "status\\.message\\.value"}}}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}
+    handOver: true
+    hints:
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.messageSend(\"${learnerPkg}.WeatherExpert\", message)\nreturn task.status.message.value\n```"
+

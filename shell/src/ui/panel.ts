@@ -14,6 +14,7 @@ import type { Actuator } from '../bridge/actuator';
 import type { Sensor } from '../bridge/sensor';
 import type { Platform } from '../bridge/platform';
 import type { AcademyConfig, CoachClient, Turn } from '../coach/client';
+import { hasKey } from '../coach/keys';
 import { renderMarkdown } from './markdown';
 import { clock, vimeoUrl, type Player } from './player';
 import { COACH_NS, AUTHOR_MODE, STORAGE_PREFIX } from '../config';
@@ -73,7 +74,8 @@ interface Readiness {
   exists: boolean; // the project
   partial: boolean; // some of its resources exist, though the project does not
   earlier: { lesson: Lesson; stepId: string; why: string }[];
-  goOn: boolean; // the learner chose to continue without the earlier sections
+  needs: { lesson: Lesson; stepId: string; why: string }[]; // unfinished sections of the labs this one needs
+  goOn: boolean; // the learner chose to continue without the earlier sections, or without what the lab needs
 }
 
 /** "Finish this section for me", "Catch me up" and "Start this section over": what would be written, before the learner confirms. */
@@ -142,6 +144,8 @@ export class Panel {
   private resetAllState: ResetAll | null = null;
   private lastSpotStep = '';
   private ready: Readiness | null = null;
+  private comeBack: string | null = null; // the section that sent the learner to a lab it needs
+  private goOnWithout = new Set<string>(); // labs whose `needs` the learner chose to skip, until the page reloads
   private rescue: Rescue | null = null;
   /** The section was opened and its work is there already: offer to do it for real. */
   private prior: { lessonId: string; found: boolean } | null = null;
@@ -424,33 +428,36 @@ export class Panel {
   /** Platform calls pinned to one namespace. */
   private api(ns: string): SolutionApi {
     const p = this.d.platform;
-    return { get: (k, id) => p.get(k, id, ns), upsert: (k, def) => (k === 'procedures' ? p.saveProcedure((def as { script: string }).script, ns) : p.upsert(k, def, ns)), remove: (k, id) => p.remove(k, id, ns), records: (t, n) => p.records(t, n, ns), addRecords: (t, rows) => p.addRecords(t, rows, ns) };
+    return { get: (k, id) => p.get(k, id, ns), upsert: (k, def) => (k === 'procedures' ? p.saveProcedure((def as { script: string }).script, ns) : p.upsert(k, def, ns)), remove: (k, id) => p.remove(k, id, ns), records: (t, n) => p.records(t, n, ns), addRecords: (t, rows) => p.addRecords(t, rows, ns), entries: (i) => p.entries(i, ns), addEntries: (i, rows) => p.addEntries(i, rows, ns) };
   }
 
   /** Look at the server once per section start (and again with `again`): the project, and the earlier sections' work. */
   private checkReady(l: Lesson | null, again = false): void {
     const lab = l && labOf(this.d.content, l.id);
     const project = l && this.projectOf(l);
-    if (!l || !lab || !project) {
+    const needed = l?.kind === 'video' ? [] : (lab?.needs || []).flatMap((id) => this.d.content.labs.find((x) => x.id === id)!.sections).map((id) => lessonOf(this.d.content, id));
+    if (!l || !lab || !(project || needed.length)) {
       this.ready = null;
       this.rescue = null;
       return;
     }
     if (this.ready?.lessonId === l.id && !again) return;
     if (this.ready?.lessonId !== l.id) this.rescue = null;
-    const r: Readiness = { lessonId: l.id, checking: true, exists: true, partial: false, earlier: [], goOn: this.ready?.lessonId === l.id && this.ready.goOn };
+    const r: Readiness = { lessonId: l.id, checking: true, exists: true, partial: false, earlier: [], needs: [], goOn: this.ready?.lessonId === l.id && this.ready.goOn };
     // While re-checking, keep showing what was known instead of flashing "checking".
-    if (this.ready?.lessonId === l.id) Object.assign(r, { checking: this.ready.checking, exists: this.ready.exists, partial: this.ready.partial, earlier: this.ready.earlier });
+    if (this.ready?.lessonId === l.id) Object.assign(r, { checking: this.ready.checking, exists: this.ready.exists, partial: this.ready.partial, earlier: this.ready.earlier, needs: this.ready.needs });
     this.ready = r;
     const ns = this.d.sensor.state.namespace || this.d.vars.ns;
-    const { name, package: pkg } = project;
     void (async () => {
       const api = this.api(ns);
+      const needs = await unfinished(api, needed.filter((x) => outcomes(x).length), this.d.vars);
+      if (!project) return { needs };
+      const { name, package: pkg } = project;
       const exists = !!(await api.get('projects', name));
       const partial = !exists && (await this.d.platform.listPackage('services', pkg, ns)).length > 0;
       const before = this.sectionsBefore(lab, l).filter((x) => outcomes(x).length);
       const earlier = exists ? await unfinished(api, before, this.d.vars) : [];
-      return { exists, partial, earlier };
+      return { exists, partial, earlier, needs };
     })()
       .then((found) => Object.assign(r, found))
       .catch(() => undefined) // offline or signed out: the gate says so; do not hold the learner back for this
@@ -475,7 +482,9 @@ export class Panel {
     if (v.index > 0 || !this.redoOf(l)) return;
     const ns = this.d.sensor.state.namespace || this.d.vars.ns;
     void (async () => {
-      if (this.redoOf(l) !== 'reset') return outcomes(l).length > 0 && !(await unfinished(this.api(ns), [l], this.d.vars)).length;
+      // Finished work, not some of it: a learner who made the first resource and reloaded is not offered a reset.
+      if (outcomes(l).length) return !(await unfinished(this.api(ns), [l], this.d.vars)).length;
+      if (this.redoOf(l) !== 'reset') return false;
       for (const x of l.reset || []) if (await this.d.platform.get(x.kind, expand(x.id, this.d.vars), ns)) return true;
       return false;
     })()
@@ -536,11 +545,13 @@ export class Panel {
   }
 
   /** Why the running section cannot go on as things are, or null. */
-  private blocker(l: Lesson): 'checking' | 'noProject' | 'otherProject' | 'earlier' | null {
+  private blocker(l: Lesson): 'needs' | 'checking' | 'noProject' | 'otherProject' | 'earlier' | null {
     const project = this.projectOf(l);
     const r = this.ready;
-    if (!project || !r || r.lessonId !== l.id || this.d.sensor.state.frame !== 'ready') return null;
+    if (!r || r.lessonId !== l.id || this.d.sensor.state.frame !== 'ready') return null;
     if (r.checking) return 'checking';
+    if (r.needs.length && !r.goOn && !this.goOnWithout.has(labOf(this.d.content, l.id)?.id || '')) return 'needs';
+    if (!project) return null;
     const first = chainOf(this.d.content, labOf(this.d.content, l.id)!)[0] === l.id;
     if (!r.exists) return first && !r.partial ? null : 'noProject'; // the first section imports it
     const open = this.d.sensor.state.project;
@@ -555,7 +566,30 @@ export class Panel {
     const locked = !!this.gate || this.busy;
     const card = h('div', { class: 'ac-card ac-blocker' });
     const missing = this.ready?.earlier || [];
-    if (why === 'checking') card.append(h('div', { class: 'ac-row' }, h('div', { class: 'ac-spinner sm' }), h('span', {}, `Checking ${p.name}…`)));
+    if (why === 'checking') card.append(h('div', { class: 'ac-row' }, h('div', { class: 'ac-spinner sm' }), h('span', {}, `Checking ${p?.name || 'what this lab needs'}…`)));
+    if (why === 'needs') {
+      const first = this.ready!.needs[0];
+      const other = labOf(this.d.content, first.lesson.id)!;
+      card.append(
+        h('h3', {}, `First: ${other.title}`),
+        h('p', {}, `${other.summary} You do it once, for all the labs that need it. It takes about ${labState(this.d.content, other, this.d.engine.view().progress).minutes} minutes, and I bring you back here afterwards.`),
+        h('div', { class: 'ac-meta', title: first.why }, `Not done: ${first.lesson.steps.find((x) => x.id === first.stepId)?.title || first.stepId}`),
+        h(
+          'div',
+          { class: 'ac-row' },
+          h('button', { class: 'ac-btn ac-primary', disabled: locked, onclick: () => {
+            this.comeBack = l.id;
+            this.d.engine.start(first.lesson.id, true);
+          } }, 'Do it now'),
+          h('button', { class: 'ac-btn', onclick: () => this.checkReady(l, true) }, 'Check again'),
+          h('button', { class: 'ac-btn ac-ghost', onclick: () => {
+            this.ready!.goOn = true;
+            this.goOnWithout.add(lab.id); // not asked again at the lab's next section
+            this.renderMain(this.d.engine.view());
+          } }, 'Continue anyway'),
+        ),
+      );
+    }
     if (why === 'noProject')
       card.append(
         h('h3', {}, `${p.name} is not in this namespace yet`),
@@ -835,7 +869,8 @@ export class Panel {
     if (this.canFinish(l) && this.d.engine.view().index < l.steps.length) links.push(h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => void this.openRescue(l, true) }, 'Finish this section for me…'));
     const how = this.redoOf(l);
     if (how === 'setBack' || how === 'startOver') links.push(h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => this.redo(l) }, how === 'setBack' ? 'Start this section over…' : 'Start this lab over…'));
-    if (this.rescued) links.push(h('span', {}, `${this.rescued.text} `, h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => void this.undoRescue() }, 'Undo')));
+    // Only in the lab it was done in: "section 1" means nothing in another lab.
+    if (this.rescued && labOf(this.d.content, this.rescued.lessonId)?.id === labOf(this.d.content, l.id)?.id) links.push(h('span', {}, `${this.rescued.text} `, h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => void this.undoRescue() }, 'Undo')));
     return links.length ? h('div', { class: 'ac-foot ac-rescue-foot' }, ...links) : null;
   }
 
@@ -1400,6 +1435,9 @@ export class Panel {
     const home = h('button', { class: 'ac-btn', onclick: () => this.d.engine.exit() }, 'All labs');
     if (l.kind === 'video' && next) return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Now build it yourself'), h('p', {}, `The hands-on part has ${lab.sections.length} sections. The video stays available above whenever you want to look something up.`), h('div', { class: 'ac-row' }, go(next, labState(c, lab, v.progress).done ? 'Continue the lab' : 'Start the hands-on part'), home));
     if (next) return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Section done ✓'), h('p', {}, `Next: ${lessonOf(c, next).title} (${lessonOf(c, next).minutes} min).`), h('div', { class: 'ac-row' }, go(next, `Continue to ${sectionName(c, next)}`), home));
+    const back = this.comeBack ? labOf(c, this.comeBack) : undefined;
+    if (back?.needs?.includes(lab.id))
+      return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Done ✓'), h('p', {}, `“${back.title}” can use it now.`), h('div', { class: 'ac-row' }, go(this.comeBack!, 'Back to that lab'), home));
     const after = labAfter(c, lab, v.progress);
     const first = after && nextIn(after, v.progress);
     return h('div', { class: 'ac-card ac-done' }, h('h3', {}, lab.sections.length ? 'Lab complete ✓' : 'All watched ✓'), h('p', {}, `You finished “${lab.title}”.${after ? ` Next: ${after.title}.` : ''}`), lab.links?.length ? this.portalLinks(lab) : null, h('div', { class: 'ac-row' }, first ? go(first, 'Go on to it') : null, home));
@@ -1576,6 +1614,13 @@ export class Panel {
   }
 
   /** Create the step's starting material in the learner's own package, list it in the open project, and reload the IDE. */
+  /** The prefixes of the lab's shared project, where a step of that lab may also provide things. */
+  private sharedPackage(step: Step): string[] {
+    const lesson = this.d.content.lessons.find((l) => l.steps.includes(step));
+    const pkg = lesson && labOf(this.d.content, lesson.id)?.project?.package;
+    return pkg ? [`${pkg}.`, `${pkg}/`] : [];
+  }
+
   private async provide(step: Step): Promise<void> {
     const { namespace: ns, project } = this.d.sensor.state;
     if (this.busy || this.gate) return;
@@ -1584,12 +1629,12 @@ export class Panel {
       ? 'Open a project first: the new resources are listed in it.'
       : project === 'VantiqAcademy'
         ? "This is the coach's own project. Open one of yours first."
-        : ops.some((op) => ![`${this.d.vars.learnerPkg}.`, `/${this.d.vars.learnerPkg}/`, `${this.d.vars.learnerPkg}/`, `public/${this.d.vars.learnerPkg}/`].some((p) => op.id.startsWith(p)))
+        : ops.some((op) => ![`${this.d.vars.learnerPkg}.`, `/${this.d.vars.learnerPkg}/`, `${this.d.vars.learnerPkg}/`, `public/${this.d.vars.learnerPkg}/`, ...this.sharedPackage(step)].some((p) => op.id.startsWith(p)))
           ? 'This step wants to write outside your package.'
           : this.unsavedInIde();
     if (why) return this.d.overlay.toast(`Nothing was created. ${why}`, 9000);
     this.busy = true;
-    this.providing = 'Setting it up…';
+    this.providing = 'Setting it up… (this can take a minute)';
     this.renderMain(this.d.engine.view());
     const written: Written[] = [];
     let failed = '';
@@ -1603,7 +1648,7 @@ export class Panel {
     if (written.length) {
       this.d.openProject(ns, project!);
       await this.waitForProject(project!);
-      const first = ops.find((op) => op.kind !== 'records');
+      const first = ops.find((op) => op.kind !== 'records' && op.kind !== 'entries');
       if (first && !failed) await this.d.actuator.run({ type: 'openResource', resource: first.kind, id: first.id });
     }
     this.busy = false;
@@ -1866,6 +1911,11 @@ export class Panel {
     const message = (text ?? this.chatInput.value).trim();
     if (!message || this.busy) return;
     this.chatInput.value = '';
+    if (hasKey(message)) {
+      // Neither sent nor kept: the transcript goes along with the next question.
+      this.d.coach.add({ role: 'coach', text: `That looks like a key or a token, so I did not send your message, and it is not kept in this chat. A key belongs in a secret and nowhere else: **${this.d.locator.label('nav.admin')} ▸ ${this.d.locator.label('nav.admin.advanced')} ▸ ${this.d.locator.label('nav.admin.secrets')}**. If it went anywhere else, revoke it at its provider and make a new one.` });
+      return this.renderChat();
+    }
     this.busy = true;
     this.renderChatAvailability();
     this.d.engine.track('ask'); // a question asked during a step is a sign the step is hard (no-op outside a lab)

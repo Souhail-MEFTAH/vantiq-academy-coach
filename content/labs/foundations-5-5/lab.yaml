@@ -1,4 +1,7 @@
-title: "Generative AI in Vantiq"
+title: "Lab: AnalyzeService becomes an agent"
+summary: Make the service an agent with three skills, ask it in A2A, and build one more skill visually.
+# Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
+project: { name: PumpMonitorProject, package: com.vantiq.pumps }
 videos:
   - vimeo: "1234476681"
     title: "GenAI Builder"
@@ -8,5 +11,10 @@ videos:
     title: "Prompt Templates"
     seconds: 209
     uri: "vantiq://kr/ai/context/E_EDAFound_144_DCL1_L5_5.5_PromptTemplates.txt"
+needs: [openai-key]
+sections:
+  - f55-agent
+  - f55-skills
+  - f55-explain
 links:
   - { title: "Lab 5.5: Agents and Skills", url: "https://community.vantiq.com/courses/applications-developer-level-1/" }

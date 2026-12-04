@@ -1,0 +1,5 @@
+title: "Your own OpenAI key"
+summary: The AI labs ask a model of OpenAI, with a key of your own. Put it into a secret and make an LLM that uses it.
+sections:
+  - key-secret
+  - key-llm

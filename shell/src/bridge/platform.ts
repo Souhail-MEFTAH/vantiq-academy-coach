@@ -85,6 +85,17 @@ export class Platform {
     return Array.isArray(rows) ? rows : [];
   }
 
+  /** The entries of a semantic index (records of ArsSemanticIndexEntry). */
+  entries(index: string, namespace?: string): Promise<any[]> {
+    return this.records('ArsSemanticIndexEntry', 50, namespace, { indexName: index });
+  }
+
+  /** Add entries to a semantic index: `{ id, resource: '/documents/<name>' }`. The server loads them in the background. */
+  async addEntries(index: string, rows: unknown[], expectNamespace: string): Promise<void> {
+    this.guard(expectNamespace, 'changed');
+    if (rows.length) await this.req('POST', `resources/semanticindexes/${encodeURIComponent(index)}`, { op: 'addEntries', data: rows }, undefined, expectNamespace);
+  }
+
   async addRecords(type: string, rows: unknown[], expectNamespace: string): Promise<void> {
     this.guard(expectNamespace, 'changed');
     if (rows.length) await this.req('POST', `resources/custom/${encodeURIComponent(type)}`, rows, undefined, expectNamespace);

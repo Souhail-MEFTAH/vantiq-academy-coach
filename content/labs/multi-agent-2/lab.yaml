@@ -1,0 +1,14 @@
+title: "Lab: Planning across agents"
+summary: "The orchestrator has the model plan which experts to ask, and carries the plan out."
+videos:
+  - vimeo: "1226085019/32182143cc"
+    title: "LLM Planning Patterns"
+    seconds: 249
+    uri: "vantiq://kr/ai/context/144_AIA_L1_1.2_LLMPlanning.txt"
+needs: [openai-key]
+sections:
+  - mas-setup2
+  - mas-planner
+  - mas-handler
+links:
+  - { title: "Lab 1.2: LLM Planning Patterns", url: "https://community.vantiq.com/courses/ai-multi-agent-architecture/" }

@@ -1,0 +1,61 @@
+id: f82-answer
+title: A GenAI procedure that answers from the manual
+minutes: 12
+summary: RAG in one task, and only the answer for the technician.
+sources: [vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.1_EmbLLM_SI.txt]
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: new
+    title: "A new GenAI procedure"
+    anchor: ["dialog.newGenAI.create", "svc.gab.public", "svc.tab.implement"]
+    text: |
+      Open **RepairService**, **{{label:svc.tab.implement}}** tab. Under **GenAI Procedures**, click the **+** next to *Public*, then *Add Public GenAI Procedure*. Name it `answerRepairQuestion`.
+    verify:
+      - {"anchorVisible": "veh.task:Input"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}
+    handOver: true
+
+  - id: rag
+    title: "Search and answer"
+    anchor: ["veh.task:Manual", "veh.task:RAG", "veh.palette:RAG", "veh.task:Input"]
+    text: |
+      From **AI Patterns**, drag **RAG** onto *Input* and name it `Manual`:
+      - **semanticIndex:** `com.vantiq.pumps.RepairManualSI`
+      - **qaLLM:** `${learnerPkg}.Gpt`
+
+      RAG does three things in one task: it finds the passages that fit the question, puts them into the prompt, and has the model answer from them.
+    verify:
+      - {"handler": {"id": "com.vantiq.pumps.RepairService:answerRepairQuestion", "expect": {"tasks.Manual.pattern": "RAG", "tasks.Manual.configuration.semanticIndex": "com.vantiq.pumps.RepairManualSI", "tasks.Input.configuration.children": {"contains": "Manual"}}}}
+
+  - id: answer
+    title: "Only the answer"
+    anchor: ["veh.task:Answer", "veh.task:CodeBlock", "veh.palette:CodeBlock", "veh.task:Manual", "pane.save"]
+    text: |
+      RAG returns an object: the question, the passages it found, and the answer. The Conversation widget of the next section takes a text. From **Primitives**, drag **CodeBlock** onto `Manual`, name it `Answer`, language *VAIL*, with `return input.answer`. Save the service.
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "com.vantiq.pumps.RepairService:answerRepairQuestion", "expect": {"vailErrors": "!", "assembly.Manual.configuration.semanticIndex": "com.vantiq.pumps.RepairManualSI", "assembly.Manual.configuration.qaLLM": "${learnerPkg}.Gpt", "assembly.Manual.children": {"contains": "Answer"}, "assembly.Answer.configuration": {"matches": "answer"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}
+    handOver: true
+
+  - id: try
+    title: "Ask it"
+    anchor: ["dialog.execute.run", "svc.iface.proc:answerRepairQuestion", "svc.tab.interface"]
+    text: |
+      Run `answerRepairQuestion` from the **{{label:svc.tab.interface}}** tab: click it under *Procedures*, then **Execute**. As `input`, write *The pump is overheating, what should I check first?*
+
+      The answer comes from the manual: lubrication first.
+    verify:
+      - {"clicked": "dialog.execute.run"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}
+    handOver: true
+    hints:
+      - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do."
+

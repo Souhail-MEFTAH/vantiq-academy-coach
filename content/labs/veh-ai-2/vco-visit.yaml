@@ -1,0 +1,79 @@
+id: vco-visit
+title: One collaboration per visitor
+minutes: 18
+summary: An entity role, a collaboration for each visitor, and a prompt that takes part in its conversation.
+sources: [vantiq://kr/ai/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's lab 2.1 'Manage a Conversation with a VEH Collaboration' with a story of its own: the service Advisor (inbound Question, outbound Reply, type AdviceEvent with prompt, llmResponse, visitor) answers through Ask (SubmitPrompt) and SendReply (PublishToService). AdvisorClient puts an id for the
+  visitor into every event. The learner gives the service the entity role Visitor, puts a Filter (More) and EstablishCollaboration (Visit) in front of Ask, switches on useConversation, and adds a second path (Bye, SameVisit, Done) that closes the collaboration on 'Thank you'. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key.
+steps:
+  - id: role
+    title: "What is a case about?"
+    anchor: ["pane.save", "svc.tab.implement"]
+    text: |
+      In `Advisor`, **{{label:svc.tab.implement}}** tab, click **State** and unfold **Collaboration State Properties**. At **Entity Roles**, *Click to Edit*, then **Add an Entity Role**:
+      - *Variable Reference:* `Visitor`
+      - *Of Type:* `${learnerPkg}.AdviceEvent`
+
+      Save the service, and give it a minute: Vantiq writes a set of procedures into it.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.Advisor", "set": {"collaborationStateConfig": {"writeFrequency": "5 minutes", "entityRoles": [{"name": "Visitor", "type": "${learnerPkg}.AdviceEvent"}]}}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.Advisor", "expect": {"collaborationStateConfig.entityRoles[name=Visitor].type": "${learnerPkg}.AdviceEvent"}}}
+      - {"saved": "services/${learnerPkg}.Advisor"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.Advisor"}
+    handOver: true
+
+  - id: more
+    title: "Is there more to talk about?"
+    anchor: ["veh.task:More", "veh.task:Filter", "veh.palette:Filter", "veh.task:Questions"]
+    text: |
+      Open the handler **Question**. Later, *Thank you* will end a visit, so it needs a path of its own. From **Filters**, drag **Filter** onto the **line** between `Questions` and `Ask`, and let go when the line turns green. Asked for the downstream event, take *event*. Name it `More`, with the condition `prompt != "Thank you"` (*Visual Filter*).
+    verify:
+      - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.More.pattern": "Filter", "tasks.More.configuration.condition": {"matches": ["prompt", "!=", "Thank you"]}, "tasks.Questions.configuration.childStreams": {"contains": "More"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+    handOver: true
+
+  - id: visit
+    title: "Find the case, or open one"
+    anchor: ["veh.task:Visit", "veh.task:EstablishCollaboration", "veh.palette:EstablishCollaboration", "veh.task:More"]
+    text: |
+      From **Collaboration**, drag **EstablishCollaboration** onto the line between `More` and `Ask`, and name it `Visit`:
+      - **behavior:** *Establish existing collaboration or create new collaboration*
+      - **roleName:** `Visitor`
+      - **entityId** (VAIL): `event.visitor`
+
+      The first question of a visitor opens a case, all others find it.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.Visit.pattern": "EstablishCollaboration", "tasks.Visit.configuration.roleName": "Visitor", "tasks.Visit.configuration.entityId": {"matches": "event\\.visitor"}, "tasks.Visit.configuration.behavior": {"matches": "create new"}, "tasks.Visit.configuration.childStreams": {"contains": "Ask"}}}}
+
+  - id: conversation
+    title: "Take part in its conversation"
+    anchor: ["veh.task:Ask", "pane.save"]
+    text: |
+      Every collaboration has a conversation. Edit the configuration of `Ask` and switch on **useConversation**. Save the service.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "set": {"active": true, "isEventHandler": true, "assembly": {"Questions": {"name": "Questions", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.Advisor", "eventTypeName": "Question", "parentStreams": [], "childStreams": ["More"]}}, "More": {"name": "More", "pattern": "Filter", "configuration": {"condition": [{"prop": "prompt", "op": "!=", "expression": "\"Thank you\""}], "parentStreams": ["Questions"], "childStreams": ["Visit"]}}, "Visit": {"name": "Visit", "pattern": "EstablishCollaboration", "configuration": {"behavior": "Establish existing collaboration or create new collaboration", "roleName": "Visitor", "entityId": "event.visitor", "parentStreams": ["More"], "childStreams": ["Ask"]}}, "Ask": {"name": "Ask", "pattern": "SubmitPrompt", "configuration": {"llm": "${learnerPkg}.Gpt", "prompt": "event.prompt", "useConversation": true, "parentStreams": ["Visit"], "childStreams": ["SendReply"]}}, "SendReply": {"name": "SendReply", "pattern": "PublishToService", "configuration": {"service": "${learnerPkg}.Advisor", "eventTypeName": "Reply", "parentStreams": ["Ask"], "childStreams": []}}}}}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "My pump is called Berta", "visitor": "coachtest"}, "on": "${learnerPkg}.Advisor/Reply", "answers": ["Nice name"], "hears": "Nice name"}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "What is my pump called?", "visitor": "coachtest"}, "on": "${learnerPkg}.Advisor/Reply", "answers": ["Berta"], "hears": "\"llmResponse\":\"Berta"}
+      - {"run": "${learnerPkg}.Advisor.ActiveCollabsGetActive", "with": {}, "gives": "\"Visitor\".*coachtest"}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "My pump is called Berta.", "visitor": "coachtest"}, "on": "${learnerPkg}.Advisor/Reply", "real": "llmResponse"}
+      - {"publish": "${learnerPkg}.Advisor/Question", "with": {"prompt": "What is my pump called?", "visitor": "coachtest"}, "on": "${learnerPkg}.Advisor/Reply", "real": "llmResponse[^}]*Berta"}
+    verify:
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "expect": {"vailErrors": "!", "assembly.Ask.configuration.useConversation": true, "assembly.Visit.configuration.childStreams": {"contains": "Ask"}, "assembly.More.configuration.childStreams": {"contains": "Visit"}, "assembly.Questions.configuration.childStreams": {"matches": "^\\[\"More\"\\]$"}}}}
+      - {"saved": "services/${learnerPkg}.Advisor"}
+
+  - id: talk
+    title: "It remembers"
+    anchor: ["pane.run"]
+    text: |
+      Run the client: *My pump is called Berta.* and *What is my pump called?* Stop it, run it and ask again: a new visitor, a new case.
+
+      No answer at all? Right after the service was saved, the client may have missed it. Stop it and run it once more.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AdvisorClient"}
+    handOver: true
+

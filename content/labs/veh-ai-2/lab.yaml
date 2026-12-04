@@ -1,8 +1,14 @@
-title: "Conversation Management in VEH Collaborations"
+title: "Lab: A conversation in an event handler"
+summary: "Give every visitor a collaboration whose conversation the model takes part in, and close it at the end."
 videos:
   - vimeo: "1226084970/74e67aa452"
     title: "Conversation Management with Collaboration Activity Patterns"
     seconds: 306
     uri: "vantiq://kr/ai/context/144_AI_VEH_L2_2.1_AICollabTasks.txt"
+needs: [openai-key]
+sections:
+  - vco-setup
+  - vco-visit
+  - vco-close
 links:
   - { title: "Lab 2.1: Manage a Conversation with a VEH Collaboration", url: "https://community.vantiq.com/courses/visual-event-handler-ai-features/" }

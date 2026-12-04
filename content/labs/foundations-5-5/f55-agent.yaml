@@ -1,0 +1,74 @@
+id: f55-agent
+title: AnalyzeService becomes an agent
+minutes: 10
+summary: One switch, a description, and your own model.
+sources: [vantiq://kr/ai/context/E_EDAFound_144_DCL1_L5_5.4_GenAIBuilder.txt]
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.pumps.*"]
+coachNote: >
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+steps:
+  - id: agent
+    title: "Switch it on"
+    anchor: ["pane.save", "svc.agent", "svc.tab.interface"]
+    text: |
+      An **agent** in Vantiq is a service with one switch turned on. Other agents and clients can then send it questions, and its **skills**, procedures of its own, do the work. AnalyzeService already knows everything about the pumps; as an agent, anyone can ask it.
+
+      Open **AnalyzeService**. On its **{{label:svc.tab.interface}}** tab, switch **GenAI Agent** on and save. The first agent of a namespace takes up to a minute to save.
+    verify:
+      - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"isAgent": true}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+      - {"type": "click", "target": "svc.tab.interface"}
+    handOver: true
+
+  - id: describe
+    title: "Say what it knows"
+    anchor: ["pane.save", "svc.description", "svc.tab.interface"]
+    text: |
+      Agents and models decide by the **description** whether an agent fits a question. Click the **{{label:svc.description}}** box, write this and click **OK**:
+
+      *Knows how the pumps of the station are doing: their latest readings, how they behaved over the last hour, and which ones are in trouble.*
+
+      Save the service.
+    verify:
+      - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"description": {"matches": "pumps"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+
+  - id: model
+    title: "Your own model"
+    anchor: ["dialog.object.ok", "pane.save", "svc.agentOptions", "svc.tab.interface"]
+    text: |
+      Saving the agent made Vantiq create the LLM `io.vantiq.a2a.agentDispatch` and an empty secret `VANTIQ_A2A_SECRET`. Leave both alone: the secret belongs to everybody in the namespace. AnalyzeService uses your own LLM `${learnerPkg}.Gpt`.
+
+      Click **{{label:svc.agentOptions}}** below the **GenAI Agent** switch. Replace the text with this and click **{{label:dialog.object.ok}}**:
+
+      ```json
+      {
+          "https://vantiq.com/agents/discussion": {"creationDisabled": true},
+          "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt"}
+      }
+      ```
+
+      `llm` is the model the agent uses. `creationDisabled: true` switches **Discussion Creation** off: the agent keeps no discussion record of its own for each conversation. The Discussion widget you add to the dashboard in lab 8.2 waits for such a record, and in this version of the IDE it never sees it arrive, so every answer would come with an error. Save the service.
+    verify:
+      - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"agentExtensionConfig": {"matches": ["\"llm\":\"${learnerPkg}\\.Gpt\"", "\"creationDisabled\":true"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+    handOver: true
+    hints:
+      - "The part after \"requestDispatch\" is new, and false became true. Keep the quotes: it is JSON."
+      - "The OK button stays grey while the text is not valid JSON, or when nothing has changed."
+
+  - id: made
+    title: "What came with it"
+    anchor: ["svc.iface.procedures", "svc.tab.interface"]
+    text: |
+      Unfold *Procedures* on the **{{label:svc.tab.interface}}** tab: Vantiq added some. `discussions…` manage discussion records, `ActiveCollabs…` the work in progress. You do not write those, and your handlers and their state are as they were.
+
+      The agent has no skill yet, so it cannot answer anything. That comes next.
+

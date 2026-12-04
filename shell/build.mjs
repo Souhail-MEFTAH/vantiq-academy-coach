@@ -106,19 +106,29 @@ for (const l of lessons) {
     if (s.already) checkCondition(sw, s.already);
     checkDemo(sw, s.demo);
     if (s.file && !(s.file.name && Array.isArray(s.file.rows))) err(sw, 'file needs name and rows');
-    // The coach writes this without a solution's preview, so only into the learner's own package, and only new things.
+    // The coach writes this without a solution's preview, so only into the learner's own package (or the lab's shared
+    // project's), and only new things.
+    const shared = labs.find((x) => x.sections.includes(l.id))?.project?.package;
     for (const op of s.provide || []) {
       // Topics are called /package/name, documents package/name or public/package/name.
-      if (!/^(\$\{learnerPkg\}\.|\/\$\{learnerPkg\}\/|(public\/)?\$\{learnerPkg\}\/)/.test(op.id || '')) err(sw, `provide: ${op.id} is not in \${learnerPkg}`);
+      const inShared = shared && [`${shared}.`, `${shared}/`].some((p) => String(op.id).startsWith(p));
+      if (!inShared && !/^(\$\{learnerPkg\}\.|\/\$\{learnerPkg\}\/|(public\/)?\$\{learnerPkg\}\/)/.test(op.id || '')) err(sw, `provide: ${op.id} is not in \${learnerPkg}`);
       if (!(op.kind === 'records' ? Array.isArray(op.rows) : op.create)) err(sw, `provide: ${op.id} needs create (or rows)`);
       for (const k of Object.keys(op)) if (!['kind', 'id', 'create', 'rows'].includes(k)) err(sw, `provide: unknown key "${k}"`);
     }
     if (s.provide && !(s.verify || []).length) err(sw, 'provide needs a verify that says when it is there');
+    // Only for tools/own-labs.mjs: not part of the page.
+    for (const p of s.proof || []) if (!(p.run && (p.gives || p.real)) && !(p.kind && p.id && p.set) && !(p.widget && p.of && p.set) && !(p.skill && p.of) && !(p.entries && p.data) && !(p.publish && p.with)) err(sw, 'a proof is { run, with, answers, gives or real }, { publish, with, on, answers, hears or real }, { kind, id, set }, { widget, of, set }, { skill, of, examples } or { entries, data }');
+    delete s.proof;
     for (const m of (s.text || '').matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
     for (const hnt of s.hints || []) for (const m of hnt.matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
   }
 }
 for (const lab of labs) {
+  for (const id of lab.needs || []) {
+    const n = labs.find((x) => x.id === id);
+    if (!n || n === lab || n.project || !n.sections.length) err(`lab ${lab.id}`, `needs ${id}: that must be another lab, with sections in the learner's own package`);
+  }
   if (!lab.project) continue;
   const where = `lab ${lab.id}`;
   // "Reset all labs" deletes everything in this package: it must be a specific one, and never the coach's own.
@@ -134,7 +144,7 @@ for (const [id, s] of Object.entries(solutions)) {
   const lab = labs.find((x) => x.sections.includes(id));
   if (!lab) err(where, 'unknown section');
   else if (!lab.project) err(where, 'its lab has no shared project');
-  else for (const op of s.ops) if (!op.id.startsWith(`${lab.project.package}.`) && !(op.kind === 'projects' && op.id === lab.project.name)) err(where, `${op.id} is outside the lab's project`);
+  else for (const op of s.ops) if (!op.id.startsWith(`${lab.project.package}.`) && !op.id.startsWith(`${lab.project.package}/`) && !(op.kind === 'projects' && op.id === lab.project.name)) err(where, `${op.id} is outside the lab's project`);
   for (const op of s.ops) for (const k of Object.keys(op)) if (!OP_KEYS.has(k)) err(where, `unknown key "${k}"`);
 }
 // A section in a shared project that checks saved resources must be recoverable, or a learner can get stuck in it.

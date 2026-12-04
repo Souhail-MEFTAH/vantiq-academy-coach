@@ -15,7 +15,7 @@ steps:
     title: "A client for the site"
     anchor: ["dialog.newClient.create", "dialog.addResource.new", "nav.add.client", "nav.add"]
     text: |
-      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}**, click **{{label:dialog.addResource.new}} Client**, and create `SiteClient` in `${learnerPkg}`, from *BrowserEmpty*.
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}**, click **{{label:dialog.addResource.new}}**, and create `SiteClient` in `${learnerPkg}`, from *BrowserEmpty*.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.SiteClient"}}
     demo:

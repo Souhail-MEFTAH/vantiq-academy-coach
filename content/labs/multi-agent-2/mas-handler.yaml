@@ -1,0 +1,107 @@
+id: mas-handler
+title: The orchestrator passes questions on
+minutes: 14
+summary: Find the experts, have a plan made, carry it out, and answer.
+sources: [vantiq://kr/ai/context/144_AIA_L1_1.2_LLMPlanning.txt]
+requires: { developer: true }
+coachNote: >
+  The labs follow the portal's AI Multi-Agent Architecture labs 1.1 to 1.5, with the same three agents in the learner's own package: OrchestratorAgent (takes every question; skill requestHandler; GenAI procedure ReWOOPlan with the tasks PlannerPrompt, PlanMaker and PlanGrapher; prompt document ${learnerPkg}/prompts/plan.txt), TimeExpert (skill checkTime) and WeatherExpert (skill checkWeather), both tagged expert; the client AskTheExperts has the Discussion widget Experts. Every agent uses the learner's LLM ${learnerPkg}.Gpt through its Advanced Agent Extension Options (https://vantiq.com/agents/requestDispatch, llm), not io.vantiq.a2a.agentDispatch and the namespace's VANTIQ_A2A_SECRET, which Vantiq creates empty when the first agent is saved: the learners do not fill it. The orchestrator also has algorithm tools: with the default (planning) it turned some questions down as something it cannot do. The portal's lab makes the graph with a Python Transform; here it is a VAIL CodeBlock. A prompt template reads every pair of curly braces as a placeholder, so the planner prompt describes the JSON in words. The orchestrator has Discussion Creation off (creationDisabled true): with it on, the Discussion widget of 1.44.8 waits for the agent's discussion record, which only a client call to widget.onDiscussionInserted delivers, and shows 'The General thread is in auto-create mode but the expected Discussion … never appeared' with every answer. requestHandler takes the discussion id from io.vantiq.ai.Agent.getCurrentTask() and makes one up when it is run by hand (executePlan needs one). task.status.state is not a String: toString gives Completed, InputRequired, Failed. VAIL does not allow procedure(...).property: put the result in a variable first. An agent answers in 5 to 15 seconds; saving the namespace's first agent takes up to a minute.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.OrchestratorAgent.requestHandler" }
+steps:
+  - id: handler
+    title: "Find, plan, carry out"
+    anchor: ["proc.editor", "svc.impl.procedures", "svc.tab.implement"]
+    text: |
+      Now the skill of the orchestrator. On the **{{label:svc.tab.implement}}** tab of `OrchestratorAgent`, click the **+** next to **{{label:svc.impl.procedures}}**, then *Add Public Procedure*, and write `requestHandler`:
+
+      ```vail
+      // Answers any question or request from the user, on any topic. Finds the expert agents, has the
+      // planner choose which of them to ask, asks them and returns one answer. Use it for every request.
+      package ${learnerPkg}
+
+      stateless PROCEDURE OrchestratorAgent.requestHandler(request String REQUIRED DESCRIPTION "The user's question or request, as they wrote it."): String
+
+      // The experts: agents tagged "expert" in your own package. Other people in this namespace may have experts too.
+      var qual = {isAgent: true, "ars_properties.tags": "expert"}
+      var experts = []
+      for (svc in SELECT name, description, interface FROM system.services WHERE qual) {
+          if (svc.name.indexOf("${learnerPkg}.") == 0) {
+              var skills = ""
+              for (op in svc.interface) {
+                  if (op.isAgentSkill == true) {
+                      skills = skills + " Skill " + op.name + ": " + op.description
+                  }
+              }
+              experts = experts + [{name: svc.name, desc: svc.description + skills}]
+          }
+      }
+      var list = io.vantiq.text.Template.format("@repeat(agents)* ${name} - ${desc}\n@endrepeat", {agents: experts})
+
+      // The discussion this request belongs to. When you run the procedure yourself there is none, so it makes one up.
+      var discussion = "tried-by-hand"
+      try {
+          discussion = io.vantiq.ai.Agent.getCurrentTask().contextId
+      } catch (notAnAgentTask) {
+          log.info("requestHandler was run by hand")
+      }
+
+      var plan = OrchestratorAgent.ReWOOPlan({task: request, availableAgents: list})
+      var answer = "None of the experts knows about that."
+      if (length(plan.nodes) > 0) {
+          var result = io.vantiq.ai.Agent.executePlan(plan, request, discussion, {"system.llm": {llm: "${learnerPkg}.Gpt"}})
+          answer = result.response
+      }
+      return answer
+      ```
+
+      It does four things:
+      1. It finds the experts: agents with the tag `expert` in your package, with their descriptions and skills.
+      2. It turns them into a list with a **text template** and has `ReWOOPlan` make a plan.
+      3. `io.vantiq.ai.Agent.executePlan` carries out the plan: it sends each step to its expert in A2A, waits for the answers, and has your model write one answer from them.
+      4. It returns that answer. If no expert fits, the plan is empty, and it says so.
+
+      Save.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.OrchestratorAgent.requestHandler", "expect": {"vailErrors": "!", "script": {"matches": ["ars_properties\\.tags", "ReWOOPlan", "executePlan", "${learnerPkg}\\.Gpt"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
+    handOver: true
+    hints:
+      - "The whole procedure:\n```vail\n// Answers any question or request from the user, on any topic. Finds the expert agents, has the\n// planner choose which of them to ask, asks them and returns one answer. Use it for every request.\npackage ${learnerPkg}\n\nstateless PROCEDURE OrchestratorAgent.requestHandler(request String REQUIRED DESCRIPTION \"The user's question or request, as they wrote it.\"): String\n\n// The experts: agents tagged \"expert\" in your own package. Other people in this namespace may have experts too.\nvar qual = {isAgent: true, \"ars_properties.tags\": \"expert\"}\nvar experts = []\nfor (svc in SELECT name, description, interface FROM system.services WHERE qual) {\n    if (svc.name.indexOf(\"${learnerPkg}.\") == 0) {\n        var skills = \"\"\n        for (op in svc.interface) {\n            if (op.isAgentSkill == true) {\n                skills = skills + \" Skill \" + op.name + \": \" + op.description\n            }\n        }\n        experts = experts + [{name: svc.name, desc: svc.description + skills}]\n    }\n}\nvar list = io.vantiq.text.Template.format(\"@repeat(agents)* ${name} - ${desc}\\n@endrepeat\", {agents: experts})\n\n// The discussion this request belongs to. When you run the procedure yourself there is none, so it makes one up.\nvar discussion = \"tried-by-hand\"\ntry {\n    discussion = io.vantiq.ai.Agent.getCurrentTask().contextId\n} catch (notAnAgentTask) {\n    log.info(\"requestHandler was run by hand\")\n}\n\nvar plan = OrchestratorAgent.ReWOOPlan({task: request, availableAgents: list})\nvar answer = \"None of the experts knows about that.\"\nif (length(plan.nodes) > 0) {\n    var result = io.vantiq.ai.Agent.executePlan(plan, request, discussion, {\"system.llm\": {llm: \"${learnerPkg}.Gpt\"}})\n    answer = result.response\n}\nreturn answer\n```"
+
+  - id: skill
+    title: "Make it the skill"
+    anchor: ["svc.skill", "svc.iface.proc:requestHandler", "svc.tab.interface"]
+    text: |
+      On the **{{label:svc.tab.interface}}** tab, click `requestHandler` under *Procedures* and switch **GenAI Agent Skill** on. Save the service.
+
+      It is the orchestrator's only skill, and its description says to use it for every request.
+    proof:
+      - {"skill": "requestHandler", "of": "${learnerPkg}.OrchestratorAgent"}
+      - {"run": "${learnerPkg}.OrchestratorAgent.requestHandler", "with": {"request": "Who won the 1998 World Cup?"}, "answers": ["{\"nodes\": [], \"edges\": []}"], "gives": "None of the experts"}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"interface[name=requestHandler].isAgentSkill": true}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
+    handOver: true
+
+  - id: try
+    title: "Ask it something"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Open `requestHandler` and click **{{label:procPane.execute}}**. As `request`, write *Should I take an umbrella today?* and click **{{label:dialog.execute.run}}**. After some seconds the answer comes: the plan sent the question to the weather expert.
+
+      Try *Is it dinnertime yet, and do I need a coat?* (both experts) and *Who won the 1998 World Cup?* (neither).
+    proof:
+      - {"run": "${learnerPkg}.OrchestratorAgent.requestHandler", "with": {"request": "Should I take an umbrella today?"}, "real": "umbrella|rain"}
+      - {"run": "${learnerPkg}.OrchestratorAgent.requestHandler", "with": {"request": "Is it dinnertime yet, and do I need a coat?"}, "real": "(?=.*(coat|rain))(?=.*(dinner|\\d{1,2}:\\d{2}))"}
+    verify:
+      - {"clicked": "dialog.execute.run"}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.OrchestratorAgent.requestHandler"}
+    handOver: true
+    hints:
+      - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do."
+      - "A different answer each time is normal: the model writes it anew."
+

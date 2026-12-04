@@ -174,7 +174,11 @@ function build(starterDir, finishedDir) {
 
 // ---------- test ----------
 
-const KINDS = ['clients', 'designmodels', 'collaborationtypes', 'services', 'sources', 'types', 'procedures', 'rules', 'documents'];
+const KINDS = ['clients', 'designmodels', 'collaborationtypes', 'genaiflows', 'services', 'sources', 'types', 'procedures', 'rules', 'semanticindexes', 'llms', 'documents'];
+/** The learner's package during the test, and their own LLM: a stand-in, made for the test and removed after it. */
+const LEARNER = 'my.app';
+const LEARNER_LLM = `${LEARNER}.Gpt`;
+const FLOW_COMPILED = ['runtimeVersion', 'imports', 'script', 'referencedComponentVersions', 'computedTaskTypes'];
 
 async function test() {
   const token = process.env.VANTIQ_INSTALL_TOKEN;
@@ -186,10 +190,19 @@ async function test() {
     remove: (k, id) => c.removeOne(k, id),
     records: (t, limit) => c.request('GET', `resources/custom/${t}`, { query: { limit: String(limit) } }),
     addRecords: (t, rows) => c.request('POST', `resources/custom/${t}`, { body: rows }),
+    entries: (index) => c.request('GET', 'resources/custom/ArsSemanticIndexEntry', { query: { where: JSON.stringify({ indexName: index }) } }),
+    addEntries: (index, rows) => c.request('POST', `resources/semanticindexes/${encodeURIComponent(index)}`, { body: { op: 'addEntries', data: rows } }),
   };
-  const inCopy = async (k) => (await c.select(k, {})).filter((r) => (r.name || r.id || '').startsWith(`${COPY}.`)).map((r) => r.name);
+  // A GenAI procedure is <service>:<name>; documents of the copy are <package>/… as well as <package>.….
+  const inCopy = async (k) =>
+    (await c.select(k, {}))
+      .filter((r) => (k === 'genaiflows' ? String(r.serviceName) : r.name || r.id || '').startsWith(`${COPY}.`) || (k === 'documents' && String(r.name).startsWith(`${COPY}/`)))
+      .map((r) => (k === 'genaiflows' ? `${r.serviceName}:${r.name}` : r.name));
   const clean = async () => {
     await c.removeOne('projects', COPY_PROJECT).catch(() => null);
+    for (const k of ['collaborations', 'discussions'])
+      for (const r of await c.select(k, { limit: 5000 }).catch(() => [])) if (String(r.owner).startsWith(`/services/${COPY}.`)) await c.remove(k, { id: r.id }).catch(() => null);
+    await c.removeOne('llms', LEARNER_LLM).catch(() => null);
     for (let pass = 0; pass < 5; pass++) for (const k of KINDS) for (const n of await inCopy(k)) await c.removeOne(k, n).catch(() => null);
     const left = [];
     for (const k of KINDS) left.push(...(await inCopy(k)).map((n) => `${k}/${n}`));
@@ -205,14 +218,14 @@ async function test() {
   const raw = fs.readFileSync(path.join(v.REPO_ROOT, 'shell', 'src', 'generated', 'content.json'), 'utf8');
   const pkg = JSON.parse(raw).labs.find((x) => x.project?.name === TESTED)?.project.package;
   if (!pkg) throw new Error(`No lab has the project ${TESTED}`);
-  const rename = (text) => text.replaceAll(pkg, COPY).replaceAll(pkg.replaceAll('.', String.raw`\\.`), COPY.replaceAll('.', String.raw`\\.`)).replaceAll(TESTED, COPY_PROJECT).replaceAll('${userId}', 'coach-golden-test');
+  const rename = (text) => text.replaceAll(pkg, COPY).replaceAll(pkg.replaceAll('.', String.raw`\\.`), COPY.replaceAll('.', String.raw`\\.`)).replaceAll(TESTED, COPY_PROJECT).replaceAll('${userId}', 'coach-golden-test').replaceAll('${learnerPkg}', LEARNER);
   const content = JSON.parse(rename(raw));
   // Every section that works in the project, across labs: each builds on those before it.
   const chain = content.labs.filter((x) => x.project?.name === COPY_PROJECT).flatMap((x) => x.sections);
   const tutorial = TESTED === PROJECT;
   const M = `${COPY}.EngineMonitor`;
   const lessons = chain.map((id) => content.lessons.find((l) => l.id === id)).filter((l) => S.outcomes(l).length);
-  const vars = { learnerPkg: 'my.app', ns: '', user: '' };
+  const vars = { learnerPkg: LEARNER, ns: '', user: '' };
   let failed = 0;
   const check = (ok, text) => {
     if (!ok) failed++;
@@ -238,9 +251,10 @@ async function test() {
   const stable = (x) => JSON.stringify(x, (_k, o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1))) : o));
   const snapshot = async () => {
     const all = new Map();
-    for (const k of ['services', 'collaborationtypes', 'sources', 'types', 'clients', 'designmodels'])
-      for (const r of (await c.select(k, {})).filter((x) => (x.name || '').startsWith(`${COPY}.`))) {
-        const def = S.editable(await api.get(k, r.name), k);
+    for (const k of ['services', 'collaborationtypes', 'sources', 'types', 'clients', 'designmodels', 'llms', 'semanticindexes', 'genaiflows'])
+      for (const id of (await inCopy(k)).filter((n) => !/:a2a_/.test(n))) {
+        const r = { name: id };
+        const def = Object.fromEntries(Object.entries(S.editable(await api.get(k, r.name), k)).filter(([p]) => k !== 'genaiflows' || !FLOW_COMPILED.includes(p)));
         if (Array.isArray(def.interface)) def.interface.sort((a, b) => (a.name < b.name ? -1 : 1)); // in no fixed order
         if (!S.hasRoles(def.collaborationStateConfig)) delete def.collaborationStateConfig; // settings without roles are none
         all.set(`${k}/${r.name}`, stable(Object.fromEntries(Object.entries(def).filter(([, x]) => x !== null)))); // an empty property may be null or absent
@@ -251,6 +265,9 @@ async function test() {
 
   console.log('\nStart clean');
   await clean();
+  // The AI sections name the learner's own LLM; here a stand-in that needs no key.
+  if (raw.includes('${learnerPkg}.Gpt'))
+    await c.upsert('llms', { name: LEARNER_LLM, type: 'generative', modelName: 'stand-in', config: { class_name: 'langchain_core.language_models.fake_chat_models.FakeListChatModel', responses: ['The stand-in answers.'] } });
 
   console.log('\nEvery lesson, in order');
   const starts = new Map(); // what every resource looked like when its section began

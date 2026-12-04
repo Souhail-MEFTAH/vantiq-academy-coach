@@ -1,0 +1,79 @@
+id: vra-setup
+title: An advisor without advice
+minutes: 8
+summary: A chat window, a service with two events, and a handbook.
+sources: [vantiq://kr/ai/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's lab 1.2 'Build Your Own RAG Application' with a story of its own: the service Advisor has the inbound event Question and the outbound event Reply (type AdviceEvent: prompt, llmResponse, visitor). The Conversation widget of AdvisorClient publishes Question
+  and shows llmResponse from Reply. The handler Question starts with the event stream Questions. First the learner adds SubmitPrompt (Ask) and PublishToService (SendReply), then AnswerQuestion (LookUp) and a Transformation (AsReply). LLM ${learnerPkg}.Gpt with the learner's own OpenAI key. The coach cannot drag.
+reset:
+  - { kind: clients, id: "${learnerPkg}.AdvisorClient" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.Advisor.Question" }
+  - { kind: services, id: "${learnerPkg}.Advisor" }
+  - { kind: types, id: "${learnerPkg}.AdviceEvent" }
+  - { kind: semanticindexes, id: "${learnerPkg}.HandbookSI" }
+  - { kind: llms, id: "${learnerPkg}.Embedder" }
+  - { kind: documents, id: "${learnerPkg}/pump-handbook.txt" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      Event handlers can talk to models too. You build an **advisor** that gets questions as events and answers with events. Let the coach create in your package `${learnerPkg}`:
+      - the service `Advisor` with the inbound event `Question`, the outbound event `Reply`, and a handler that only receives the questions
+      - the client `AdvisorClient`: its chat window publishes `Question` and shows what arrives as `Reply`
+      - the pump handbook, the embedding model `Embedder` and the empty semantic index `HandbookSI`
+    provide:
+      - {"kind": "types", "id": "${learnerPkg}.AdviceEvent", "create": {"role": "schema", "properties": {"prompt": {"type": "String"}, "llmResponse": {"type": "String"}, "visitor": {"type": "String"}}}}
+      - {"kind": "services", "id": "${learnerPkg}.Advisor", "create": {"active": true, "replicationFactor": 1, "interface": [], "internalEventHandlers": [], "eventTypes": {"Question": {"direction": "INBOUND", "eventSchema": "${learnerPkg}.AdviceEvent", "implementingResource": "/collaborationtypes/${learnerPkg}.Advisor.Question/Questions"}, "Reply": {"direction": "OUTBOUND", "eventSchema": "${learnerPkg}.AdviceEvent"}}}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.Advisor", "boundEventType": "Question", "assembly": {"Questions": {"name": "Questions", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.Advisor", "eventTypeName": "Question", "parentStreams": [], "childStreams": []}}}}}
+      - {"kind": "clients", "id": "${learnerPkg}.AdvisorClient", "create": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"onClientStart": "client.data.visitor = client.generateUUID();", "widgets": {"Chat": {"onSendRequestCallback": "extra.obj.visitor = client.data.visitor;"}}}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {"visitor": {"type": "String", "defaultValue": "", "defaultLabel": "visitor"}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"v": 1, "uuid": "c38c4180-f635-5511-b94d-aa62e8006dab", "name": "Replies", "type": 8, "updateInterval": 60, "maxRecords": 100, "isInsertOp": false, "isUpdateOp": false, "isDeleteOp": false, "advancedWhereClause": null, "property": null, "sortByProperty": null, "sortDescending": false, "dataObjectName": null, "pauseAtStartup": false, "service": "${learnerPkg}.Advisor", "serviceEventName": "Reply", "dataTypeList": []}]}, "views": {"Start": {"bodyChildren": [{"type": "StaticText", "name": "Title", "uuid": "e2c36ea3-a8d2-5000-85f7-0bcad4dce2d6", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 30, "text": "Pump advisor", "fontSize": "default", "fontFamily": "default", "fontStyle": "default", "fontWeight": "default", "backgroundColor": "transparent"}, {"type": "Conversation", "name": "Chat", "uuid": "4651ba51-02f8-5f14-8818-15dbb612494c", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 70, "CSSClass": "vantiqChat", "title": "Chat", "backgroundColor": "#ffffff", "borderThickness": 1, "fontSize": 12, "w": 560, "h": 380, "toolbarGap": 1, "serviceName": "${learnerPkg}.Advisor", "inboundServiceEventName": "Question", "dataStreamUUID": "c38c4180-f635-5511-b94d-aa62e8006dab"}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+      - {"kind": "documents", "id": "${learnerPkg}/pump-handbook.txt", "create": {"fileType": "text/plain", "content": "KX200 pump handbook\n\nBefore the first start\nCheck that the pump stands level on its base and that all four bolts are tightened with 45 newton metres. Fill the housing with water through the plug on top until no more air comes out. Turn the shaft by hand: it must move without a sound. Open the inlet valve completely and the outlet valve by one turn. Start the pump, watch the pressure gauge, and open the outlet valve slowly until the gauge shows between 2.8 and 3.4 bar.\n\nDaily check\nListen for unusual noise and look for drops below the shaft seal. Up to ten drops a minute are normal for a new seal during the first two days. After that the seal must be dry. Write the pressure and the temperature into the log. Wipe dust off the motor's cooling fins, because dust keeps the heat in.\n\nLubrication\nGrease the bearings every 2000 hours of operation with 15 grams of lithium grease. Use the two nipples next to the motor flange and turn the shaft slowly while you press the grease in. Too much grease makes the bearing run hot. After greasing, the bearing may be up to 10 degrees warmer for a few hours. Never mix two kinds of grease: remove the old one first.\n\nOverheating\nIf the housing is warmer than 90 degrees Celsius, stop the pump. The most common causes are a closed outlet valve, a clogged filter, and a pump that runs dry. Open the outlet valve, clean the filter, and fill the pump before you start it again. Let it cool for at least 30 minutes, and never pour cold water over a hot housing: it can crack.\n\nFilter\nClean the suction filter every month and replace it after a year, or at once if the mesh is torn. Close the inlet valve before you open the filter housing. Rinse the filter from the inside to the outside with clean water. A filter that has to be cleaned every week means that there is something wrong with the water, not with the pump.\n\nVibration\nVibration above 7 millimetres per second means that the shaft is out of line or the impeller is damaged. Check the alignment first: the offset between the motor and the pump must be smaller than 0.05 millimetres. Replace an impeller with a visible crack. If the vibration started after work on the pipes, look for a pipe that pulls at the housing.\n\nReplacing the shaft seal\nDrain the pump and lock the switch. Remove the coupling and the rear cover, and pull the old seal off with the two hooks from the tool set. Clean the shaft with alcohol. Press the new seal on by hand, without a hammer and without grease on the sliding faces. A seal that was touched with dirty fingers leaks after a week. The work takes about two hours.\n\nFault codes\nE01: no water at the inlet. E02: motor overload, check for a blockage. E03: the temperature sensor does not answer, check the plug behind the terminal box. E04: the emergency stop is pressed. E05: the pressure is below 2 bar for more than a minute. Press the green button for three seconds to clear a code after the cause is gone.\n\nStorage\nA pump that stands still for more than three months must be drained. Turn the shaft by hand once a month so that the bearings do not stick. Store spare seals flat, in their bags, and not longer than five years.\n"}}
+      - {"kind": "llms", "id": "${learnerPkg}.Embedder", "create": {"type": "embedding", "modelName": "huggingface/all-MiniLM-L6-v2"}}
+      - {"kind": "semanticindexes", "id": "${learnerPkg}.HandbookSI", "create": {"embeddingModel": "${learnerPkg}.Embedder", "defaultQAModel": "${learnerPkg}.Gpt"}}
+    verify:
+      - {"resource": {"kind": "types", "id": "${learnerPkg}.AdviceEvent"}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.Advisor"}}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}}
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.AdvisorClient"}}
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/pump-handbook.txt"}}
+      - {"resource": {"kind": "semanticindexes", "id": "${learnerPkg}.HandbookSI"}}
+
+  - id: entry
+    title: "The handbook goes into the index"
+    anchor: ["siEntry.reference", "si.add"]
+    text: |
+      Open `${learnerPkg}.HandbookSI` and click **+ {{label:si.add}}**:
+      - **Entry Type:** *Resource*
+      - **Resource Reference:** click *<None>* and pick `${learnerPkg}/pump-handbook.txt`
+      - **Id:** `handbook`
+
+      Click **{{label:siEntry.create}}**, and **Refresh** above the list until the entry says *loaded*. If the entry is there from another lab, go on.
+    proof:
+      - {"entries": "${learnerPkg}.HandbookSI", "data": [{"id": "handbook", "resource": "/documents/${learnerPkg}/pump-handbook.txt"}]}
+    verify:
+      - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.HandbookSI", "status": "loaded"}}}
+    demo:
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.HandbookSI"}
+    handOver: true
+
+  - id: look
+    title: "Where the questions arrive"
+    anchor: ["veh.task:Questions"]
+    text: |
+      Open the service `Advisor`, **{{label:svc.tab.implement}}** tab, handler **Question**. There is one task, `Questions`. Run `AdvisorClient`, write something, and come back: the badge counts the question. Nobody answers yet. Stop the client.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.Advisor.Question"}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+    handOver: true
+
