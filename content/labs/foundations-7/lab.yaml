@@ -1,8 +1,17 @@
-title: "The application system catalog"
+title: "Lab: The service catalog"
+summary: A catalog in a namespace of its own, AnalyzeService published to it, and a field team's namespace that subscribes and receives its pump failures.
+# AnalyzeService with its PumpFailure event (lab 4.2) is what gets published.
+needs: [foundations-4-2]
 videos:
   - vimeo: "1234492955"
     title: "Application System Catalog Architecture"
     seconds: 420
     uri: "vantiq://kr/catalog/context/E_EDAFound_142_DCL1_L7_7.1_DistCatalog.txt"
+sections:
+  - c71-catalog
+  - c71-publish
+  - c71-subscribe
+# The learner makes these namespaces during the lab; the coach stays open in them.
+namespaces: ["${learnerTag}_Catalog", "${learnerTag}_Field"]
 links:
   - { title: "Lab 7.1: The Service Catalog", url: "https://community.vantiq.com/courses/applications-developer-level-1/" }

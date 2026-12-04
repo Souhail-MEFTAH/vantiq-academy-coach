@@ -1,0 +1,90 @@
+id: edge-boot
+title: Prepare the bootstrap
+minutes: 25
+summary: "Partitions, an environment, a deployment with data, and the node template and configuration an Edge server starts from."
+sources: [vantiq://kr/deployment/context/137_Edge_L2_2.1_Bootstrapping.txt, vantiq://kr/deployment/context/config.md]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Bootstrapping and Edge Tools lab with an application of its own in the project ${learnerTag}Edge, package
+  ${learnerPkg}.edge: the MQTT source TempMQTT (pump temperatures from Vantiq's training data generator), the standard type Sensors (sensor to
+  pump) and the service SenseService, whose event handler Readings logs every reading and whose handler Pushed logs the inbound event
+  PushIntoDash. The cloud side is done here, in ${coachNs}: partitions "ars_properties.Type": "cloud" and "edge" (edge's parent is cloud),
+  the environment ${learnerTag}EdgeDeployment, the deployment ${learnerTag}EdgeDeploy with the Sensors records as a parameter, an access
+  token, the node template ${learnerTag}_Bootstrap_Template (direction BOTH) and the node configuration ${learnerTag}EdgeLabEdge1, whose JSON
+  becomes config/bootstrap.json on the learner's Edge server (lab 1 of this course). The coach cannot see the Edge server or its IDE at
+  localhost:8080. Node templates and configurations are the nodes and nodeconfigs resources. Never ask for or repeat a token.
+steps:
+  - id: partitions
+    title: Two partitions
+    anchor: [partPane.move, partPane.new, nav.projects.partitions]
+    text: |
+      With `${learnerTag}Edge` open, choose **{{label:nav.projects}} ▸ {{label:nav.projects.partitions}}**. Click **{{label:partPane.new}}** twice:
+      1. constraint `{ "ars_properties.Type": "cloud" }`
+      2. constraint `{ "ars_properties.Type": "edge" }`, with the *cloud* one as **Parent Partition**
+
+      Then tick *default* in the tree, so that all four resources are ticked, click **Move Resources to another partition** above the tree and choose the *edge* one. The project is saved with every move.
+    verify:
+      - resource:
+          kind: projects
+          id: "${learnerTag}Edge"
+          expect:
+            'partitions[constraint={"ars_properties.Type":"cloud"}].constraint': "*"
+            'partitions[constraint={"ars_properties.Type":"edge"}].members': { matches: ["SenseService", "TempMQTT", "Sensors"] }
+
+  - id: env
+    title: An environment
+    anchor: [envPane.byConstraint, envList.add, nav.admin.environments]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.environments}}**, **⊕ Environment**, name it `${learnerTag}EdgeDeployment` and **Create**. Then **{{label:envPane.byConstraint}}** twice: `{ "ars_properties.Type": "cloud" }` and `{ "ars_properties.Type": "edge" }`.
+
+      Both say *(empty)*: no node matches yet, the Edge server is not connected. Save anyway.
+    verify:
+      - resource: { kind: environments, id: "${learnerTag}EdgeDeployment", expect: { "": { matches: ["Type.{0,20}cloud", "Type.{0,20}edge"] } } }
+
+  - id: deployment
+    title: A deployment with the sensors
+    anchor: [deployList.add, nav.admin.deployments]
+    text: |
+      The records of `Sensors` do not travel with the type: data goes as a **parameter** of the deployment.
+      1. Open `Sensors` (in `${learnerPkg}.edge`), **Show All Records**, switch on *Display Results as JSON*, and copy all of it.
+      2. Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.deployments}}**, **⊕ Deployment**, name it `${learnerTag}EdgeDeploy`. The project `${learnerTag}Edge` is filled in; choose the environment `${learnerTag}EdgeDeployment`. **Create**.
+      3. On its **Settings** tab, in the row of the *edge* partition, click **⊕ New Parameter**: *Type* as the resource, then `${learnerPkg}.edge.Sensors` as its id (it starts on another type), and paste the records over the `[]`. OK, and save.
+    verify:
+      - resource: { kind: deployconfigs, id: "${learnerTag}EdgeDeploy", expect: { "": { matches: ["${learnerTag}EdgeDeployment", "Sensors"] } } }
+
+  - id: token
+    title: A token for the Edge
+    anchor: [tokensList.add, nav.admin.accessTokens]
+    text: |
+      The Edge server signs in to this namespace with a token. Choose **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.accessTokens}}**, **⊕ Token**, give it a name (`${learnerTag}Edge`) and **Create**: the token is copied to your clipboard. Keep it for the next step. It is a key to your namespace: share it with nobody, the coach included.
+
+  - id: template
+    title: A node template
+    anchor: [nodesList.add, nav.admin.nodes]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.nodes}}**, **⊕ Node**, and set **Type** to *Template* first: the form changes. Then:
+      - **Name:** `${learnerTag}_Bootstrap_Template`; **Name of 'parent' Node:** `${learnerTag}Cloud`; **URI of 'parent' Node:** `${wsServer}`
+      - **Credential Type:** *Access Token*, and paste the token from the last step; switch on **Reconnect**
+      - **Partitions to be Deployed:** **+ Add a Deployment Partition**, and choose `${learnerTag}EdgeDeploy - {"ars_properties.Type":"edge"}`
+      - **Template Properties:** **+ Add a Template Property**, `ID` with the value `0`
+      - **Properties (ars_properties):** **+ Add a Property**, `Type` with the value `edge`
+      - **Namespace Name:** `${learnerTag}EdgeLab`, **Direction:** *BOTH*
+
+      Save.
+    verify:
+      - resource: { kind: nodes, id: "${learnerTag}_Bootstrap_Template", expect: { type: template, "": { matches: ["BOTH", "${learnerTag}EdgeLab"] } } }
+
+  - id: config
+    title: A node configuration
+    anchor: [nodesList.add, nav.admin.nodeConfigurations]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.nodeConfigurations}}**, **⊕ Configuration**: the name `${learnerTag}EdgeLabEdge1`, the template `${learnerTag}_Bootstrap_Template`, and the URI `vqs://Edge1`. The template's property `ID` now wants a value: `1`. **Create**.
+    verify:
+      - resource: { kind: nodeconfigs, id: "${learnerTag}EdgeLabEdge1" }
+
+  - id: json
+    title: The bootstrap file
+    text: |
+      Right-click `${learnerTag}EdgeLabEdge1` ▸ **Show Configuration JSON**. Copy all of it into a new file `bootstrap.json` in the `config` folder of your Edge server (lab 1 of this course).
+
+      The file holds a token that works once: the Edge server uses it to connect and then gets a lasting one.

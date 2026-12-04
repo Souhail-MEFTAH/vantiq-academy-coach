@@ -1,0 +1,60 @@
+id: edge-install
+title: Vantiq Edge on your machine
+minutes: 40
+summary: "Run a Vantiq Edge server in Docker on your own computer and sign in to its IDE."
+sources: [vantiq://kr/deployment/context/vantiqedge.md, vantiq://kr/deployment/context/137_Edge_L1_1.1_VantiqEdge.txt]
+coachNote: >
+  This lab happens outside the cloud IDE: Docker on the learner's computer, and the Edge server's own IDE at http://localhost:8080. The coach
+  cannot see either; it frames only this server's IDE, so every step here is the learner's to read and confirm. The install reference is
+  public at ${server}/docs/system/vantiqedge/index.html: the docker-compose.yml, mongo-init.js and the memory figures are there, as are the
+  default system credentials. Vantiq Technical Support (support@vantiq.com) issues the license files (license.key, public.pem) and
+  registers the learner's quay.io ID for the private images. Never ask for or repeat a password, a license or a quay.io login.
+steps:
+  - id: need
+    title: What you need
+    text: |
+      Before you start, make sure you have:
+      - **Docker** with Compose V2 (`docker compose version` answers), and 16 GB of memory and 64 GB of disk for the full Edge stack
+      - the **license files** `license.key` and `public.pem`, and a **quay.io ID** that Vantiq has registered for the Edge images: both from Vantiq Technical Support (support@vantiq.com)
+
+      Asking for the license and the quay.io access takes a day or two: do it before the rest of this lab.
+
+  - id: folder
+    title: The installation folder
+    text: |
+      Open the [Vantiq Edge reference](${server}/docs/system/vantiqedge/index.html) at *Docker Deployment* and follow it:
+      1. Make a folder for the server, with a `config` folder inside.
+      2. Put `license.key` and `public.pem` into `config`, and create `config/mongo-init.js` with the content the reference gives.
+      3. Create `docker-compose.yml` in the main folder, with the content of the reference.
+
+  - id: start
+    title: Start it
+    text: |
+      In a terminal, in the main folder:
+
+      `docker login quay.io`
+
+      with your quay.io ID, then
+
+      `docker compose up -d`
+
+      The first start downloads the images and takes a few minutes. `docker compose ps` shows every service *running* when it is ready.
+
+  - id: signin
+    title: Sign in to the Edge IDE
+    text: |
+      Open `http://localhost:8080/ui/ide/index.html` in a new tab and sign in as the system user, with the credentials the reference gives for a new installation. Change that password right away.
+
+      This is a complete Vantiq server of its own: the same IDE, on your machine, with no connection to the cloud yet.
+
+  - id: namespace
+    title: A namespace to work in
+    text: |
+      As the system user, create a namespace for your work on the Edge (**Administer ▸ Namespaces**, **+**) and switch to it. In the next lab, a bootstrap from the cloud creates the namespace for you instead.
+
+  - id: why
+    title: Why an Edge
+    text: |
+      An Edge server keeps working when the network does not: the application runs next to the pumps, stores what it needs, and catches up with the cloud when the connection is back. The next lab moves an application from the cloud to this server and lets the two talk.
+
+      To stop the server: `docker compose down` in the main folder. Your data stays in Docker's volumes.

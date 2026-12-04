@@ -1,0 +1,56 @@
+id: edge-run
+title: Start the Edge with the bootstrap
+minutes: 25
+summary: "Start your Edge server with the bootstrap, check both ends of the connection, and send results from the Edge back to the cloud."
+sources: [vantiq://kr/deployment/context/137_Edge_L2_2.1_Bootstrapping.txt, vantiq://kr/deployment/context/137_Edge_L3_3.1_EdgeTools.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Bootstrapping and Edge Tools lab with an application of its own in the project ${learnerTag}Edge, package
+  ${learnerPkg}.edge: the MQTT source TempMQTT (pump temperatures from Vantiq's training data generator), the standard type Sensors (sensor to
+  pump) and the service SenseService, whose event handler Readings logs every reading and whose handler Pushed logs the inbound event
+  PushIntoDash. The cloud side is done here, in ${coachNs}: partitions "ars_properties.Type": "cloud" and "edge" (edge's parent is cloud),
+  the environment ${learnerTag}EdgeDeployment, the deployment ${learnerTag}EdgeDeploy with the Sensors records as a parameter, an access
+  token, the node template ${learnerTag}_Bootstrap_Template (direction BOTH) and the node configuration ${learnerTag}EdgeLabEdge1, whose JSON
+  becomes config/bootstrap.json on the learner's Edge server (lab 1 of this course). The coach cannot see the Edge server or its IDE at
+  localhost:8080. Node templates and configurations are the nodes and nodeconfigs resources. Never ask for or repeat a token.
+steps:
+  - id: compose
+    title: Read the bootstrap in
+    text: |
+      On your computer, stop the Edge server if it runs (`docker compose down`). In `docker-compose.yml`, in the first `volumes` section, add:
+
+      `- ./config/bootstrap.json:/opt/vantiq/config/bootstrap.json`
+
+      Then `docker compose up -d` again, and wait a few minutes.
+
+  - id: edge
+    title: What arrived on the Edge
+    text: |
+      Open `http://localhost:8080/ui/ide/index.html` and sign in (as the system user if your own does not see it). The namespace `${learnerTag}EdgeLab` is there, with `SenseService`, `TempMQTT` and the ten records of `Sensors`. Use **Add** to open the service if Project Contents is empty.
+
+  - id: connected
+    title: Both ends connected
+    anchor: nav.admin.nodes
+    text: |
+      Here in the cloud, open **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.nodes}}**: a node to the Edge has appeared, with `Type : edge`. On the Edge, the same menu shows a node back to the cloud with `Type : cloud`. Test each with the green button at the top left of its pane.
+    verify:
+      - records: { type: system.nodes, where: { name: "${learnerTag}EdgeLabEdge1" }, ns: "${coachNs}" }
+
+  - id: local
+    title: Run it on the Edge
+    text: |
+      The Edge's `TempMQTT` listens to the same topic as the cloud's, so both hear the readings while the training data generator sends (submit your user ID again if it stopped). `SenseService` on the Edge logs them in the Edge's own log messages: the application runs there now, next to the pumps.
+
+  - id: distribute
+    title: Send results to the cloud
+    text: |
+      On the Edge, open `SenseService`'s event handler `Readings`. Drag a **PublishToService** task onto `TempStream`: service `${learnerPkg}.edge.SenseService`, event `PushIntoDash`, and at the bottom the *Processed By* clause:
+
+      `ars_properties.Type == "cloud"`
+
+      Save. Every reading the Edge receives now also goes to the cloud's `SenseService`.
+
+  - id: cloud
+    title: The cloud hears from the Edge
+    text: |
+      Back here in the cloud, open the log messages: the handler `Pushed` logs readings that arrived from the Edge, through the node, while `TempMQTT` here could be switched off.

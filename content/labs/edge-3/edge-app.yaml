@@ -1,0 +1,58 @@
+id: edge-app
+title: The application in the cloud
+minutes: 10
+summary: "A small pump application in a project of its own, running in the cloud before it moves to your Edge server."
+sources: [vantiq://kr/deployment/context/137_Edge_L2_2.1_Bootstrapping.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Bootstrapping and Edge Tools lab with an application of its own in the project ${learnerTag}Edge, package
+  ${learnerPkg}.edge: the MQTT source TempMQTT (pump temperatures from Vantiq's training data generator), the standard type Sensors (sensor to
+  pump) and the service SenseService, whose event handler Readings logs every reading and whose handler Pushed logs the inbound event
+  PushIntoDash. The cloud side is done here, in ${coachNs}: partitions "ars_properties.Type": "cloud" and "edge" (edge's parent is cloud),
+  the environment ${learnerTag}EdgeDeployment, the deployment ${learnerTag}EdgeDeploy with the Sensors records as a parameter, an access
+  token, the node template ${learnerTag}_Bootstrap_Template (direction BOTH) and the node configuration ${learnerTag}EdgeLabEdge1, whose JSON
+  becomes config/bootstrap.json on the learner's Edge server (lab 1 of this course). The coach cannot see the Edge server or its IDE at
+  localhost:8080. Node templates and configurations are the nodes and nodeconfigs resources. Never ask for or repeat a token.
+reset:
+  - { kind: collaborationtypes, id: "${learnerPkg}.edge.SenseService.Readings" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.edge.SenseService.Pushed" }
+  - { kind: services, id: "${learnerPkg}.edge.SenseService" }
+  - { kind: sources, id: "${learnerPkg}.edge.TempMQTT" }
+  - { kind: types, id: "${learnerPkg}.edge.Sensors" }
+  - { kind: types, id: "${learnerPkg}.edge.TempReading" }
+steps:
+  - id: project
+    title: A project for it
+    anchor: nav.projects.new
+    text: |
+      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, choose *Add Project*, choose **Empty**, and name it `${learnerTag}Edge`. Everything in this project goes to the Edge.
+    verify:
+      - projectOpen: "${learnerTag}Edge"
+
+  - id: data
+    title: Get the application
+    text: |
+      Let the coach put the application into your project, in the package `${learnerPkg}.edge`:
+      - the MQTT source `TempMQTT`, for pump temperatures from the training data generator
+      - the standard type `Sensors`, which says which sensor belongs to which pump
+      - the service `SenseService`, which logs every reading, and logs the event `PushIntoDash` when something sends it one
+    provide:
+      - {"kind": "types", "id": "${learnerPkg}.edge.TempReading", "create": {"role": "schema", "properties": {"SensorId": {"type": "String"}, "Temp": {"type": "Real"}, "Time": {"type": "String"}}}}
+      - {"kind": "types", "id": "${learnerPkg}.edge.Sensors", "create": {"role": "standard", "naturalKey": ["SensorId"], "indexes": [{"keys": ["SensorId"], "options": {"unique": true}}], "properties": {"SensorId": {"type": "String", "required": true}, "PumpId": {"type": "String"}}}}
+      - {"kind": "records", "id": "${learnerPkg}.edge.Sensors", "rows": [{"SensorId": "tempSensor1", "PumpId": "Pump1"}, {"SensorId": "rpmsSensor1", "PumpId": "Pump1"}, {"SensorId": "tempSensor2", "PumpId": "Pump2"}, {"SensorId": "rpmsSensor2", "PumpId": "Pump2"}, {"SensorId": "tempSensor3", "PumpId": "Pump3"}, {"SensorId": "rpmsSensor3", "PumpId": "Pump3"}, {"SensorId": "tempSensor4", "PumpId": "Pump4"}, {"SensorId": "rpmsSensor4", "PumpId": "Pump4"}, {"SensorId": "tempSensor5", "PumpId": "Pump5"}, {"SensorId": "rpmsSensor5", "PumpId": "Pump5"}]}
+      - {"kind": "sources", "id": "${learnerPkg}.edge.TempMQTT", "create": {"type": "MQTT", "active": true, "messageType": "${learnerPkg}.edge.TempReading", "config": {"passwordType": "string", "contentType": "application/json", "qos": "AT_LEAST_ONCE", "keepAliveInterval": 15, "connectionTimeout": 15, "cleanSession": true, "maxInflight": 10, "serverURIs": ["tcp://public.vantiq.com:1883"], "topics": ["/pump/training/${userId}/temp"]}}}
+      - {"kind": "services", "id": "${learnerPkg}.edge.SenseService", "create": {"active": true, "replicationFactor": 1, "interface": [], "eventTypes": {"PushIntoDash": {"direction": "INBOUND", "eventSchema": "${learnerPkg}.edge.TempReading", "implementingResource": "/collaborationtypes/${learnerPkg}.edge.SenseService.Pushed/PushStream"}}, "internalEventHandlers": ["/collaborationtypes/${learnerPkg}.edge.SenseService.Readings"]}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.edge.SenseService.Readings", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.edge.SenseService", "assembly": {"TempStream": {"name": "TempStream", "pattern": "EventStream", "configuration": {"inboundResource": "sources", "inboundResourceId": "${learnerPkg}.edge.TempMQTT", "schema": "${learnerPkg}.edge.TempReading", "parentStreams": [], "childStreams": ["LogReading"]}}, "LogReading": {"name": "LogReading", "pattern": "LogStream", "configuration": {"level": "info", "parentStreams": ["TempStream"]}}}}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.edge.SenseService.Pushed", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.edge.SenseService", "assembly": {"PushStream": {"name": "PushStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.edge.SenseService", "eventTypeName": "PushIntoDash", "schema": "${learnerPkg}.edge.TempReading", "parentStreams": [], "childStreams": ["LogPushed"]}}, "LogPushed": {"name": "LogPushed", "pattern": "LogStream", "configuration": {"level": "info", "parentStreams": ["PushStream"]}}}}}
+    verify:
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.edge.SenseService.Readings" }
+      - records: { type: "${learnerPkg}.edge.Sensors", min: 10 }
+
+  - id: run
+    title: See it run in the cloud
+    text: |
+      Open the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) in a new tab, paste your user ID and submit it:
+
+      `${userId}`
+
+      Then look at the panel at the bottom of the IDE (its title says *Errors* or *Debugging*): in the drop-down at its right, tick **Log Messages**. A line comes for every temperature `SenseService` receives.

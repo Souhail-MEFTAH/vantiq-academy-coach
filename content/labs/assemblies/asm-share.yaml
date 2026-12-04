@@ -1,0 +1,100 @@
+id: asm-share
+title: Publish and install
+minutes: 20
+summary: "Publish the assembly to a catalog and install it in a consumer namespace with a configuration of its own."
+sources: [vantiq://kr/catalog/context/142_Assembly_L1_1.4_ConsumeAssembly.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Assemblies lab with an application of its own instead of the dog picture: in the project ${learnerTag}Tips,
+  package ${learnerPkg}.tips has the LLM TipModel (openai/gpt-5.4-mini with the learner's secret ${learnerPkg}.OpenAIKey), the service
+  TipService whose procedure ask reads the configuration property tipPrompt with ResourceConfig.getOrDefault and asks the model, and the
+  client TipsClient with a Conversation widget that calls ask. The learner converts the project to an assembly (Projects ▸ Convert To
+  Assembly), makes the client visible, adds two configuration properties (tipPrompt, a String used by TipService.ask as a VAIL property;
+  theme, a Client Theme mapped to TipsClient's options.themeName), publishes it to the catalog in ${learnerTag}_Catalog (made here, or in
+  Foundations lab 7.1), installs it in ${learnerTag}_Consumer, where the learner puts their own OpenAI key into the secret
+  ${learnerPkg}.OpenAIKey again, and updates it. Installed resources cannot be edited in the consumer. Names in ${coachNs} start with
+  ${learnerTag} or are in ${learnerPkg}: a cohort shares it.
+steps:
+  - id: catalog
+    title: A catalog
+    anchor: [catalogPane.create, nav.admin.catalog, nav.admin.namespaces]
+    text: |
+      The assembly needs a catalog. If you did the Foundations lab *The service catalog*, `${learnerTag}_Catalog` is one already: go on.
+
+      Otherwise make it now: **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, **⊕ Namespace**, name `${learnerTag}_Catalog`, save, switch to it (project: **Empty**), and choose **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.catalog}}** ▸ **{{label:catalogPane.create}}**.
+    verify:
+      - records: { type: system.catalogs, where: { host: true }, ns: "${learnerTag}_Catalog" }
+
+  - id: connect
+    title: Connect to it
+    anchor: [dialog.catalogConnect.ok, dialog.catalogConnect.token, catalogsList.add, nav.show.catalogs, catalogPane.newToken]
+    text: |
+      `${coachNs}` must be connected to the catalog. If you kept the connection from the Foundations lab *The service catalog*, it is: go on.
+
+      Otherwise: in `${learnerTag}_Catalog`, **{{label:catalogPane.newToken}}** on the Manage Catalog pane (the token lands on your clipboard), switch back to `${coachNs}`, choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}**, click **⊕ Connect**, paste the token and `${server}` as the address, and **Connect**.
+    verify:
+      - namespace: "${coachNs}"
+      - records: { type: system.catalogs, where: { host: { "$ne": true }, name: { "$regex": "${learnerTag}_Catalog" } }, ns: "${coachNs}" }
+
+  - id: publish
+    title: Publish the assembly
+    anchor: [asm.publish, asm.tab.general]
+    text: |
+      Open the Assembly pane of `${learnerTag}Tips` again (**{{label:nav.show}} ▸ Assembly** while the project is open). On its **{{label:asm.tab.general}}** tab, your catalog has a **Publish** arrow: click it. It turns into an **X**.
+
+      Make sure it is the assembly you publish, not the service.
+    verify:
+      - records: { type: system.catalogs, where: { "requestedEntries.name": "${learnerTag}Tips", name: { "$regex": "${learnerTag}_Catalog" } }, ns: "${coachNs}" }
+
+  - id: ns
+    title: The consumer's namespace
+    anchor: [nsPane.catalog, nsPane.name, nsList.add, nav.admin.namespaces]
+    text: |
+      Make the namespace that uses the assembly: **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, **⊕ Namespace**, named `${learnerTag}_Consumer`, with your catalog in **{{label:nsPane.catalog}}**. Save, switch to it, and choose **Empty** for the project.
+    verify:
+      - namespace: "${learnerTag}_Consumer"
+    hints:
+      - "No catalog in {{label:nav.show}} ▸ {{label:nav.show.catalogs}} here afterwards? Connect it by hand: in `${learnerTag}_Catalog`, **{{label:catalogPane.newToken}}** on the Manage Catalog pane, then here **⊕ Connect**, paste the token, keep `${server}`, **Connect**."
+
+  - id: install
+    title: Install it
+    anchor: nav.show.catalogs
+    text: |
+      Choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}**, click your catalog, then **Assemblies**. Right-click `${learnerTag}Tips` and **Install**. Confirm, and in the configuration dialog set your own `tipPrompt` and `theme`. OK.
+
+      The resources arrive in this namespace. Only `TipsClient` shows; the others are hidden, and none can be edited here.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.tips.TipsClient", ns: "${learnerTag}_Consumer" }
+
+  - id: key
+    title: Your key in this namespace too
+    anchor: nav.admin.secrets
+    text: |
+      The model in the assembly reads your OpenAI key from the secret `${learnerPkg}.OpenAIKey`, and this namespace has none. Make it as in *Your own OpenAI key*: **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.secrets}}**, **+**, name `${learnerPkg}.OpenAIKey`, paste your key, save. The coach never sees it.
+    verify:
+      - resource: { kind: secrets, id: "${learnerPkg}.OpenAIKey", ns: "${learnerTag}_Consumer" }
+
+  - id: run
+    title: Run it here
+    anchor: pane.run
+    text: |
+      Open `TipsClient` (under *Assembly* in Project Contents) and **{{label:pane.run}}** it. Ask for a tip: the answer follows the instructions you configured here, in the theme you chose.
+    demo:
+      - { type: openResource, resource: clients, id: "${learnerPkg}.tips.TipsClient" }
+      - { type: click, target: pane.run }
+    verify:
+      - clicked: pane.run
+
+  - id: update
+    title: Change it, and update
+    anchor: [nav.catalogUpdates, asm.update]
+    text: |
+      Assemblies change. Switch back to `${coachNs}`, open `TipsClient` and change the title text at the top to *Pump tips for the field*. Save. On the Assembly pane's **{{label:asm.tab.general}}** tab, the **Update** icon next to the catalog turns blue: click it, and describe the change (*New title*).
+
+      Then switch to `${learnerTag}_Consumer` and reload the browser page. An icon in the navigation bar, *{{label:nav.catalogUpdates}}*, has a badge: click it. The Catalogs pane opens on **Updates**, with your description. **Update All**, and **OK** in the configuration dialog: your values are in it already. Open `TipsClient` again: the new title is there, and your configuration stayed.
+
+  - id: tidy
+    title: Tidy up
+    optional: true
+    text: |
+      Back in `${coachNs}`, take the assembly out of the catalog (the **X** on its General tab). Delete `${learnerTag}_Consumer` in **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, and `${learnerTag}_Catalog` too when no other lab uses it. Deleting a namespace cannot be undone.

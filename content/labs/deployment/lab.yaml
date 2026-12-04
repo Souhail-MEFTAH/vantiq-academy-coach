@@ -1,4 +1,5 @@
-title: "Distributed Deployment"
+title: "Lab: Distribute an application"
+summary: Deploy a small application from your namespace to two new ones, through nodes, partitions and an environment, with its data.
 videos:
   - vimeo: "1228591995/23d3afa238"
     title: "Terminology & Concepts"
@@ -19,5 +20,11 @@ videos:
   - vimeo: "1229013598/5ed4771d64"
     title: "Deployment Lab"
     seconds: 51
+sections:
+  - dep-app
+  - dep-nodes
+  - dep-deploy
+# The learner makes these namespaces during the lab; the coach stays open in them.
+namespaces: ["${learnerTag}_DPNode1", "${learnerTag}_DPNode2"]
 links:
   - { title: "1.4.1 Deployment Lab", url: "https://community.vantiq.com/courses/distributed-deployment/" }

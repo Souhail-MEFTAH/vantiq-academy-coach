@@ -1,0 +1,48 @@
+id: c71-publish
+title: Publish AnalyzeService
+minutes: 10
+summary: "Connect the pump application's namespace to your catalog and offer AnalyzeService there."
+sources: [vantiq://kr/catalog/context/E_EDAFound_142_DCL1_L7_7.1_DistCatalog.txt, vantiq://kr/catalog/context/142_Catalog_L2_2.2_SvcAssbly.txt]
+requires: { developer: true }
+coachNote: >
+  Connecting: Show ▸ Catalogs ▸ ⊕ Connect opens Connect to Catalog (the token from Manage Catalog, and the server's address). Publishing: open the
+  service, Interface tab, General subtab, and click the up arrow in the Publish column of the catalog; it turns into an X. Only public
+  procedures are published, and subscribers can use the service's events (here PumpFailure, from lab 4.2). This namespace (${coachNs}) may be
+  shared by a cohort: every learner connects it to their own catalog. The token is single use and copied to the clipboard when made.
+steps:
+  - id: back
+    title: Back to the pump application
+    anchor: nav.namespace
+    text: |
+      Switch back to `${coachNs}` and open `PumpMonitorProject` there.
+    verify:
+      - namespace: "${coachNs}"
+      - projectOpen: PumpMonitorProject
+
+  - id: connect
+    title: Connect to the catalog
+    anchor: [dialog.catalogConnect.ok, dialog.catalogConnect.uri, dialog.catalogConnect.token, catalogsList.add, nav.show.catalogs]
+    text: |
+      Choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}** and click **⊕ Connect** at the top of the pane. In the dialog:
+      - **{{label:dialog.catalogConnect.token}}:** the token from the last section
+      - **{{label:dialog.catalogConnect.uri}}:** `${server}`
+
+      Click **{{label:dialog.catalogConnect.ok}}**. The catalog appears in the list.
+    verify:
+      - records: { type: system.catalogs, where: { host: { "$ne": true }, name: { "$regex": "${learnerTag}_Catalog" } }, ns: "${coachNs}" }
+    hints:
+      - "Connect refused the token? A token connects one namespace once: make a new one in Manage Catalog in ${learnerTag}_Catalog."
+
+  - id: publish
+    title: Publish the service
+    anchor: [svc.tab.interface]
+    text: |
+      Open **AnalyzeService** (`com.vantiq.pumps.AnalyzeService`). On its **{{label:svc.tab.interface}}** tab, under *General*, there is now a row for your catalog with a **Publish** column. Click its up arrow and confirm: the arrow turns into an **X**, which would take it back.
+
+      What you published: the public procedures of AnalyzeService and its events, `PumpFailure` among them. Its event handlers and its state stay here.
+    verify:
+      - records: { type: system.catalogs, where: { "requestedEntries.name": "com.vantiq.pumps.AnalyzeService", name: { "$regex": "${learnerTag}_Catalog" } }, ns: "${coachNs}" }
+    demo:
+      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
+      - { type: click, target: svc.tab.interface }
+    handOver: true

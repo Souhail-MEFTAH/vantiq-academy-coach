@@ -1,0 +1,43 @@
+id: c71-catalog
+title: A catalog of your own
+minutes: 10
+summary: "A new namespace that holds a catalog, and a token that lets other namespaces connect to it."
+sources: [vantiq://kr/catalog/context/E_EDAFound_142_DCL1_L7_7.1_DistCatalog.txt, vantiq://kr/catalog/context/142_Catalog_L1_1.1_Intro.txt]
+requires: { developer: true }
+coachNote: >
+  The portal's lab 7.1 puts RepairService in a second namespace that gets PumpFailure from AnalyzeService through a catalog. In Vantiq
+  Coach RepairService stays in PumpMonitorProject (labs 7.2 and 7.3), so this lab shows the catalog on the side: the learner makes the
+  namespace ${learnerTag}_Catalog and turns it into a catalog (Administer ▸ Advanced ▸ Catalog ▸ Create Catalog), connects this namespace
+  (${coachNs}) to it with a token (Show ▸ Catalogs ▸ ⊕ Connect), publishes com.vantiq.pumps.AnalyzeService from its Interface tab (General, the
+  Publish column), makes ${learnerTag}_Field connected to the catalog, subscribes to AnalyzeService there, and draws a service
+  com.vantiq.field.RepairService on a Design Model that receives PumpFailure. Subscribing makes a read-only copy of the service and its
+  public procedures in the subscriber; they run in the publisher. Events flow directly between the namespaces, not through the catalog.
+  Nothing is built in the catalog namespace itself. A new empty namespace opens the New Project wizard in the IDE: choose Empty.
+steps:
+  - id: ns
+    title: A namespace for the catalog
+    anchor: [nsPane.name, nsList.add, nav.admin.namespaces]
+    text: |
+      A catalog lives in a namespace of its own, with nothing else in it. Choose **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, click **⊕ Namespace**, name the namespace `${learnerTag}_Catalog` and save. Leave *Create Node* off.
+
+      Then switch to it (click the namespace name at the top right of the IDE). The IDE asks for a project: choose **Empty**. The coach stays with you.
+    verify:
+      - namespace: "${learnerTag}_Catalog"
+    hints:
+      - "The namespace name must be new on the whole server: keep the ${learnerTag}_ in front."
+
+  - id: create
+    title: Make it a catalog
+    anchor: [catalogPane.create, nav.admin.catalog]
+    text: |
+      In `${learnerTag}_Catalog`, choose **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.catalog}}** and click **{{label:catalogPane.create}}**. Leave the name empty: Vantiq makes one up from the server and the namespace.
+    verify:
+      - records: { type: system.catalogs, where: { host: true }, ns: "${learnerTag}_Catalog" }
+
+  - id: token
+    title: A token to connect with
+    anchor: catalogPane.newToken
+    text: |
+      Still in **Manage Catalog**, click **{{label:catalogPane.newToken}}**, give it a name and an expiry date a few days ahead, and create it. The token is now on your clipboard: paste it somewhere for the next section.
+
+      A namespace uses the token once, to connect. Make a new one for every namespace you connect.

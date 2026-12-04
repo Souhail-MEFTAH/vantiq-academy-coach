@@ -1,8 +1,15 @@
-title: "Version Control System"
+title: "Lab: Version a project with Git"
+summary: Write a project into a Git folder through the Vantiq CLI, version its changes, and combine work done in another namespace.
 videos:
   - vimeo: "1231159427/8d6685c203"
     title: "The Vantiq VCS"
     seconds: 522
     uri: "vantiq://kr/gettingstarted/context/134_VCS_L1_1.1_VCS_Long.txt"
+sections:
+  - vcs-setup
+  - vcs-sync
+  - vcs-combine
+# The learner makes this namespace during the lab; the coach stays open in it.
+namespaces: ["${learnerTag}_Branch"]
 links:
   - { title: "Lab 1.1: Using Vantiq's VCS", url: "https://community.vantiq.com/courses/vantiq-version-control-system/" }

@@ -4,11 +4,11 @@
  * that every solution passes its lesson's own checks. No UI and no model calls: plain reads and writes as the learner.
  */
 import type { Condition, Lesson, ResourceCheck, Solution, SolutionOp } from '../types';
-import { expand, getPath, satisfies } from './verify';
+import { expand, fromNamespace, getPath, satisfies } from './verify';
 
 /** The few platform calls a solution needs (the shell's Platform, or the Node client in tools/). */
 export interface SolutionApi {
-  get(kind: string, id: string): Promise<any | null>;
+  get(kind: string, id: string, ns?: string): Promise<any | null>; // ns: another namespace than the API's own
   upsert(kind: string, definition: unknown): Promise<any>;
   remove(kind: string, id: string): Promise<any>;
   records(type: string, limit: number): Promise<any[]>;
@@ -321,8 +321,9 @@ export async function unfinished(api: Pick<SolutionApi, 'get'>, lessons: Lesson[
   for (const lesson of lessons)
     for (const { stepId, check: raw, want } of outcomes(lesson)) {
       const check = { ...raw, id: expand(raw.id, vars) }; // a lab in the learner's own package names it ${learnerPkg}
-      const key = `${check.kind}/${check.id}`;
-      if (!cache.has(key)) cache.set(key, await api.get(check.kind, check.id));
+      const ns = check.ns ? expand(check.ns, vars) : undefined;
+      const key = `${ns || ''}/${check.kind}/${check.id}`;
+      if (!cache.has(key)) cache.set(key, fromNamespace(await api.get(check.kind, check.id, ns).catch((e) => (ns ? null : Promise.reject(e))), ns));
       const why = unmet(cache.get(key), check, want, vars);
       if (why) {
         out.push({ lesson, stepId, why });

@@ -11,7 +11,7 @@ import yaml from 'js-yaml';
 
 const CONTENT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'content');
 const readYaml = (...p) => yaml.load(fs.readFileSync(path.join(CONTENT, ...p), 'utf8'), { filename: p.join('/') }); // the name shows in its errors
-const LAB_KEYS = new Set(['title', 'summary', 'videos', 'project', 'needs', 'sections', 'links']);
+const LAB_KEYS = new Set(['title', 'summary', 'videos', 'project', 'needs', 'namespaces', 'sections', 'links']);
 const VIDEO_KEYS = new Set(['vimeo', 'title', 'seconds', 'uri', 'text']);
 
 /** The videos of a lab as a section: one step per video, done when it has been watched (or skipped). */

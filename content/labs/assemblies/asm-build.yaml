@@ -1,0 +1,54 @@
+id: asm-build
+title: Make it an assembly
+minutes: 15
+summary: "Convert the project, choose what consumers see, and let them configure the instructions and the look."
+sources: [vantiq://kr/catalog/context/142_Assembly_L1_1.2_ResourceVisInterface.txt, vantiq://kr/catalog/context/142_Assembly_L1_1.3_ConfigureAssemblies.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Assemblies lab with an application of its own instead of the dog picture: in the project ${learnerTag}Tips,
+  package ${learnerPkg}.tips has the LLM TipModel (openai/gpt-5.4-mini with the learner's secret ${learnerPkg}.OpenAIKey), the service
+  TipService whose procedure ask reads the configuration property tipPrompt with ResourceConfig.getOrDefault and asks the model, and the
+  client TipsClient with a Conversation widget that calls ask. The learner converts the project to an assembly (Projects ▸ Convert To
+  Assembly), makes the client visible, adds two configuration properties (tipPrompt, a String used by TipService.ask as a VAIL property;
+  theme, a Client Theme mapped to TipsClient's options.themeName), publishes it to the catalog in ${learnerTag}_Catalog (made here, or in
+  Foundations lab 7.1), installs it in ${learnerTag}_Consumer, where the learner puts their own OpenAI key into the secret
+  ${learnerPkg}.OpenAIKey again, and updates it. Installed resources cannot be edited in the consumer. Names in ${coachNs} start with
+  ${learnerTag} or are in ${learnerPkg}: a cohort shares it.
+steps:
+  - id: convert
+    title: Convert the project
+    anchor: nav.projects.toAssembly
+    text: |
+      With `${learnerTag}Tips` open, choose **{{label:nav.projects}} ▸ {{label:nav.projects.toAssembly}}** and confirm. The **Assembly** pane opens, with the tabs *General*, *Interface*, *Configuration* and *Visible Resources*.
+    verify:
+      - resource: { kind: projects, id: "${learnerTag}Tips", expect: { isAssembly: true } }
+
+  - id: visible
+    title: What the consumer sees
+    anchor: asm.tab.visible
+    text: |
+      On the **{{label:asm.tab.visible}}** tab, drag `TipsClient` from the left to the right, and save.
+
+      The rest of the assembly is installed too, but hidden: a consumer runs the client and does not see the service or the model behind it. This assembly has no *Interface*: nothing outside it sends it events or calls it.
+    verify:
+      - resource: { kind: projects, id: "${learnerTag}Tips", expect: { visibleResources: { matches: "TipsClient" } } }
+
+  - id: config
+    title: Two things to configure
+    anchor: [asm.newProperty, asm.tab.configuration]
+    text: |
+      On the **{{label:asm.tab.configuration}}** tab, click **{{label:asm.newProperty}}** twice:
+      1. `tipPrompt`, type *String*, not required, with the instructions of `ask` as its default. Under *Usage*, **Add Reference**: resource *Procedure*, `${learnerPkg}.tips.TipService.ask`, and type `tipPrompt` as the property. **Add**.
+      2. `theme`, type *Client Theme*. Under *Usage*, **Add Reference**: resource *Client*, `${learnerPkg}.tips.TipsClient`; its property `options.themeName` is the only one offered. **Add**.
+
+      Each **Add** saves the assembly. If **Save** afterwards asks whether to overwrite your own changes, choose **Leave … unchanged**: they are saved already.
+    verify:
+      - resource: { kind: projects, id: "${learnerTag}Tips", expect: { configurationProperties.tipPrompt: "*", configurationMappings.theme: { matches: "themeName" } } }
+
+  - id: consumer
+    title: Configure it as a consumer would
+    anchor: asm.consumer
+    text: |
+      Click **{{label:asm.consumer}}** on the Assembly pane. The {{label:asm.tab.configuration}} tab gets an **Override** column: set `tipPrompt` to something else, such as *Answer as a safety officer would, in one sentence.*, pick *Dark Theme*, and save. The values now apply to `TipService.ask` and `TipsClient`, as they will for each consumer that installs the assembly.
+
+      In this mode the IDE does not save the project, and running a client saves it first, so **Run** only answers *You cannot save the Project…*: you run the configured client in a namespace of its own in the next section. Click **Edit As Author** to go back. The overrides come off the resources again.

@@ -111,6 +111,10 @@ anchors:
     find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.LLM)", within: "#addBtnBtnList" }]
     parent: nav.add
     label: LLM…
+  nav.add.assembly:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.ASSEMBLY)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Assembly…
   nav.add.semanticIndex:
     find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.SEMANTICINDEX)", within: "#addBtnBtnList" }]
     parent: nav.add
@@ -167,6 +171,76 @@ anchors:
     find: [{ vnClick: "MODELOSCOPE.menuController.onNamespaces()", within: "#adminBtnBtnList" }]
     parent: nav.admin
     label: Namespaces
+  nav.admin.grafana:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onGrafana($event)", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Grafana
+    about: Opens the Grafana dashboards of this namespace
+  nav.admin.catalog:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onManageCatalog()", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Catalog
+    about: In the Advanced submenu of Administer; makes this namespace a catalog, or manages the one it holds
+  nav.admin.deploy:
+    find: [{ css: "#adminBtnBtnList > li:has(> ul a[vn-click*='onNodes()']) > a" }]
+    parent: nav.admin
+    label: Deploy
+    about: Opens a submenu when the mouse is over it (network graphs, nodes, deployments, environments)
+  nav.admin.networkGraphs:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onNetworkGraphs()", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Network Graphs
+    about: In the Deploy submenu of Administer
+  nav.admin.nodes:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onNodes()", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Nodes
+    about: In the Deploy submenu of Administer
+  nav.admin.nodeConfigurations:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onNodeConfigurations()", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Node Configurations
+    about: In the Deploy submenu of Administer
+  nav.admin.deployments:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onDeployments()", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Deployments
+    about: In the Deploy submenu of Administer
+  nav.admin.environments:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onEnvironments()", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Environments
+    about: In the Deploy submenu of Administer
+  nav.show.catalogs:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onEventList()", within: "#showBtnBtnList" }]
+    parent: nav.show
+    label: Catalogs
+    about: The catalogs this namespace is connected to, with what they offer
+  nav.projects.partitions:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onShowPartitions()", within: "#projectsBtnBtnList" }]
+    parent: nav.projects
+    label: Show Partitions
+  nav.projects.sync:
+    find: [{ css: "#projectsBtnBtnList > li:has(> ul a[vn-click*='onSyncProjectToVCSClicked']) > a" }]
+    parent: nav.projects
+    label: Sync
+    about: Opens a submenu when the mouse is over it (the VCS commands)
+  nav.projects.syncToVcs:
+    find: [{ vnClick: "MODELOSCOPE.onSyncProjectToVCSClicked()", within: "#projectsBtnBtnList" }]
+    parent: nav.projects
+    label: Sync Project to VCS…
+  nav.projects.syncFromVcs:
+    find: [{ vnClick: "MODELOSCOPE.onSyncProjectFromVCSClicked()", within: "#projectsBtnBtnList" }]
+    parent: nav.projects
+    label: Sync Project from VCS…
+  nav.projects.combineFromVcs:
+    find: [{ vnClick: "MODELOSCOPE.onMergeProjectFromVCSClicked()", within: "#projectsBtnBtnList" }]
+    parent: nav.projects
+    label: Combine Project from VCS…
+  nav.projects.toAssembly:
+    find: [{ vnClick: "MODELOSCOPE.onConvertToAssembly()", within: "#projectsBtnBtnList" }]
+    parent: nav.projects
+    label: Convert To Assembly…
   nav.admin.secrets:
     find: [{ vnClick: "MODELOSCOPE.menuController.onSecrets()", within: "#adminBtnBtnList" }]
     parent: nav.admin
@@ -266,6 +340,46 @@ anchors:
   pane.discard:
     find: [{ id: paneBtnDiscard, within: "@activePane" }]
     label: Discard
+    optional: true
+  pane.add:
+    find: [{ id: paneBtnAdd, within: "@activePane" }]
+    label: "+"
+    about: Pane title-bar + button of list panes (namespaces, nodes, environments, deployments, catalogs)
+    optional: true
+  nsList.add:
+    find: [{ css: "[id^='DashboardPane']:has(#ShowNamespacesTable) [id='paneBtnAdd']" }]
+    label: "Namespace"
+    about: The Namespace button above the list of Administer > Namespaces
+    optional: true
+  catalogsList.add:
+    find: [{ css: "[id^='DashboardPane']:has(#CatalogsTable) [id='paneBtnAdd']" }]
+    label: "Connect"
+    about: Connects this namespace to a catalog (Show > Catalogs)
+    optional: true
+  nodesList.add:
+    find: [{ css: "[id^='DashboardPane']:has(#ShowNodesTable) [id='paneBtnAdd']" }]
+    label: "Node"
+    about: The add button of Nodes and Node Configurations
+    optional: true
+  tokensList.add:
+    find: [{ css: "[id^='DashboardPane']:has(#ShowTokensTable) [id='paneBtnAdd']" }]
+    label: "Token"
+    about: The Token button of Administer > Advanced > Access Tokens
+    optional: true
+  envList.add:
+    find: [{ css: "[id^='DashboardPane']:has(#ShowEnvironmentsTable) [id='paneBtnAdd']" }]
+    label: "Environment"
+    about: The Environment button of Administer > Deploy > Environments
+    optional: true
+  deployList.add:
+    find: [{ css: "[id^='DashboardPane']:has(#ShowDeploymentsTable) [id='paneBtnAdd']" }]
+    label: "Deployment"
+    about: The Deployment button of Administer > Deploy > Deployments
+    optional: true
+  graphList.add:
+    find: [{ css: "[id^='DashboardPane']:has(#ShowGraphsTable) [id='paneBtnAdd']" }]
+    label: "Graph"
+    about: The Graph button of Administer > Deploy > Network Graphs
     optional: true
   pane.run:
     find: [{ id: paneBtnRun, within: "@activePane" }]
@@ -416,6 +530,87 @@ anchors:
     about: The primary button of an IDE confirmation box (for example Reload after an import)
 
   # ----- Change Namespace dialog -----
+  nsPane.name:
+    find: [{ ngModel: arsNamespace.namespace, within: "@activePane" }]
+    label: Namespace
+    about: Name of the new namespace (Administer ▸ Namespaces ▸ +)
+  nsPane.createNode:
+    find: [{ ngModel: model.createNode, within: "@activePane" }]
+    label: Create Node
+    about: Also makes a node from this namespace to the new one
+  nsPane.catalog:
+    find: [{ ngModel: model.catalogName, within: "@activePane" }]
+    label: Connect to catalog
+    about: Connects the new namespace to a catalog this namespace is connected to
+  nodePane.addProperty:
+    find: [{ vnClick: "onInsertArs_NVPClicked(-1)", within: "@activePane" }]
+    label: Add a Property
+    about: Adds a property (ars_properties) to the node that is open
+  catalogPane.create:
+    find: [{ vnClick: "onCreateCatalog()", within: "@activePane" }]
+    label: Create Catalog
+    about: Makes this namespace a catalog (Administer ▸ Advanced ▸ Catalog)
+  catalogPane.newToken:
+    find: [{ vnClick: "onCreateToken()", within: "@activePane" }]
+    label: New Token
+    about: An access token other namespaces connect to this catalog with; it is copied to the clipboard
+  envPane.byConstraint:
+    find: [{ vnClick: "onAddByConstraints()", within: "@activePane" }]
+    label: Add Nodes by Constraint
+    about: Adds a node constraint to the environment that is open
+  # ----- Project Partitions pane (Projects ▸ Show Partitions) -----
+  partPane.new:
+    find: [{ css: "#addParBtn", within: "@activePane" }]
+    label: New Partition
+  partPane.move:
+    find: [{ vnClick: "onTreeMoveClicked(false)", within: "@activePane" }]
+    label: Move Resources to another partition
+    about: Moves the resources ticked in the tree; enabled once something is ticked
+  partPane.update:
+    find: [{ css: "#updateParBtn", within: "@activePane" }]
+    label: Update Partitions
+  # ----- Assembly pane (Projects ▸ Convert To Assembly, Show ▸ Assembly) -----
+  asm.tab.general:
+    find: [{ css: "a[id^='generalTab']", within: "@activePane" }]
+    label: General
+  asm.tab.configuration:
+    find: [{ css: "a[id^='configurationTab']", within: "@activePane" }]
+    label: Configuration
+  asm.tab.visible:
+    find: [{ css: "a[id^='resourcesTab']", within: "@activePane" }]
+    label: Visible Resources
+  asm.consumer:
+    find: [{ css: "#configureAsConsumer", within: "@activePane" }]
+    label: Configure As Consumer
+    about: Switches the Assembly pane between Configure As Consumer and Edit As Author
+  asm.newProperty:
+    find: [{ vnClick: "onEditPropClicked(-1)", within: "@activePane" }]
+    label: New Property
+  asm.publish:
+    find: [{ css: "[vn-click$='publishAssemblyToCatalog(catalog.name, true)']", within: "@activePane" }]
+    label: Publish
+    about: The publish arrow of a catalog on the assembly's General tab
+  asm.update:
+    find: [{ vnClick: "publishAssemblyToCatalog(catalog.name, false)", within: "@activePane" }]
+    label: Update
+    about: Sends the assembly's changes to a catalog it is published in (General tab)
+  nav.catalogUpdates:
+    find: [{ css: "#catalogUpdatesBtn a" }]
+    label: Catalog Updates Available
+    about: Appears with a badge when an installed assembly or subscribed service has an update
+    optional: true
+  dialog.catalogConnect:
+    find: [{ modal: AddCatalogConnectionController.js }]
+    label: Connect to Catalog dialog
+  dialog.catalogConnect.token:
+    find: [{ ngModel: model.catalogToken, inModal: AddCatalogConnectionController.js }]
+    label: Catalog Access Token
+  dialog.catalogConnect.uri:
+    find: [{ ngModel: model.uri, inModal: AddCatalogConnectionController.js }]
+    label: URL to Connect to Catalog Namespace
+  dialog.catalogConnect.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: AddCatalogConnectionController.js }]
+    label: Connect
   dialog.namespace:
     find: [{ modal: SwitchNamespaceController.js }]
     label: Change Namespace dialog

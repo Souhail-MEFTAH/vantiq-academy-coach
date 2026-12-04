@@ -1,0 +1,61 @@
+id: c71-subscribe
+title: Subscribe from another namespace
+minutes: 20
+summary: "A field team's namespace subscribes to AnalyzeService and draws a repair service that receives its PumpFailure events."
+sources: [vantiq://kr/catalog/context/E_EDAFound_142_DCL1_L7_7.1_DistCatalog.txt, vantiq://kr/catalog/context/broker.md]
+requires: { developer: true }
+coachNote: >
+  In ${learnerTag}_Field the learner subscribes to com.vantiq.pumps.AnalyzeService (Show ▸ Catalogs, the catalog, Services, right-click ▸
+  Subscribe). That makes a read-only copy of the service (no Implement or Test tab) and its public procedures, which run in ${coachNs}, and
+  the schema types of its events. On a Design Model there, the subscribed service is a locked node with a muted top; a new service
+  connected to its PumpFailure gets an inbound event and an event handler that receives the catalog's events. The portal names that service
+  pump.repair.RepairService; here it is com.vantiq.field.RepairService, so that it is not taken for the RepairService of labs 7.2 and 7.3.
+steps:
+  - id: ns
+    title: The field team's namespace
+    anchor: [nsPane.catalog, nsPane.name, nsList.add, nav.admin.namespaces]
+    text: |
+      Make one more namespace: **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, **⊕ Namespace**, named `${learnerTag}_Field`. In **{{label:nsPane.catalog}}**, choose your catalog: the new namespace is connected to it from the start, without another token. Save.
+
+      Switch to `${learnerTag}_Field` and choose **Empty** for the project.
+    verify:
+      - namespace: "${learnerTag}_Field"
+      - records: { type: system.catalogs, where: { host: { "$ne": true } }, ns: "${learnerTag}_Field" }
+    hints:
+      - "No catalog to choose? Connect ${learnerTag}_Field afterwards the way you connected ${coachNs}: a new token from Manage Catalog in ${learnerTag}_Catalog, then Show ▸ Catalogs ▸ ⊕ Connect here."
+
+  - id: subscribe
+    title: Subscribe to AnalyzeService
+    anchor: nav.show.catalogs
+    text: |
+      Choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}**, click your catalog, then **Services**. Right-click `com.vantiq.pumps.AnalyzeService` and choose **Subscribe**.
+
+      A copy of AnalyzeService appears in this namespace. It has an **{{label:svc.tab.interface}}** tab and nothing else: its procedures run in `${coachNs}`, where the service lives.
+    verify:
+      - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, ns: "${learnerTag}_Field" }
+
+  - id: model
+    title: A repair service that listens
+    anchor: ["dm.palette:Service", nav.add.designModel]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.designModel}}**: model name `FieldModel`, package `com.vantiq.field`.
+      1. Drag **Service** from the palette onto the canvas and choose `com.vantiq.pumps.AnalyzeService`, the copy you subscribed to: its node has a muted top and a lock.
+      2. Drag **New Service** onto the canvas and double-click its label (`Service1`). Type `RepairService` as the label and choose **Create New Service**: the model's package goes in front, `com.vantiq.field.RepairService`. OK.
+      3. Draw a line from the blue dot of AnalyzeService's `PumpFailure` to the blue dot next to RepairService's **Add Inbound Event**, and name the event `PumpFailure`.
+
+      Save. RepairService now has an inbound event and an event handler that receives every pump failure the pump application detects.
+    verify:
+      - resource: { kind: services, id: com.vantiq.field.RepairService, ns: "${learnerTag}_Field", expect: { eventTypes.PumpFailure.direction: INBOUND } }
+
+  - id: how
+    title: How the events travel
+    text: |
+      When AnalyzeService in `${coachNs}` sends `PumpFailure`, the event goes straight to `${learnerTag}_Field`. Subscribing made a node in `${coachNs}` that points here (`memberNode_${learnerTag}_Field_via_…`, in {{label:nav.admin}} ▸ Nodes there) and receiver rules here. The catalog introduced the two namespaces; it does not pass the events on.
+
+      With live readings (the training data generator, lab 2.1) and a pump running hot, you see them arrive: open RepairService here, its **Implement** tab, the event handler **PumpFailure**, click its task and open **View Task Events**. The red mark next to the handler only means it has nothing after its first task yet.
+
+  - id: tidy
+    title: Tidy up
+    optional: true
+    text: |
+      Back in `${coachNs}`, unpublish AnalyzeService (the **X** on its Interface tab) and remove the catalog from **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}**, so that the shared namespace does not keep your connection. Then delete `${learnerTag}_Field` and `${learnerTag}_Catalog` in **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**. Deleting a namespace cannot be undone.

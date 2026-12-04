@@ -86,16 +86,24 @@ export function satisfies(got: unknown, want: unknown, vars: Record<string, stri
   return same(got, want);
 }
 
+/** What the server returned for another namespace really is from there (a token can fall back to its own namespace). */
+export function fromNamespace<T>(value: T, ns?: string): T | null {
+  const own = (value as { ars_namespace?: string } | null)?.ars_namespace;
+  return ns && value && own && own !== ns ? null : value;
+}
+
 /** Cache of platform lookups so several ticks do not each hit the server. */
 const cache = new Map<string, { at: number; value: any }>();
 const TTL = 1800;
 
 async function fetchResource(ctx: EvalContext, check: ResourceCheck, fresh: boolean): Promise<any | null> {
   const id = expand(check.id, ctx.vars);
-  const key = `${check.kind}/${id}`;
+  const ns = check.ns ? expand(check.ns, ctx.vars) : undefined;
+  const key = `${ns || ''}/${check.kind}/${id}`;
   const hit = cache.get(key);
   if (!fresh && hit && Date.now() - hit.at < TTL) return hit.value;
-  const value = await ctx.platform.get(check.kind, id);
+  // A namespace the learner has not made yet answers with an error: that is "not there".
+  const value = fromNamespace(await ctx.platform.get(check.kind, id, ns).catch((e) => (ns ? null : Promise.reject(e))), ns);
   cache.set(key, { at: Date.now(), value });
   return value;
 }
@@ -126,7 +134,7 @@ export async function holds(c: Condition, ctx: EvalContext, fresh = false): Prom
   if (c.modalOpen !== undefined && !s.modals.includes(c.modalOpen)) return false;
   if (c.modalClosed !== undefined && s.modals.includes(c.modalClosed)) return false;
   if (c.anchorVisible !== undefined && !ctx.locator.visible(expand(c.anchorVisible, ctx.vars))) return false;
-  if (c.projectOpen !== undefined && (typeof c.projectOpen === 'string' ? s.project !== c.projectOpen : !!s.project !== c.projectOpen)) return false;
+  if (c.projectOpen !== undefined && (typeof c.projectOpen === 'string' ? s.project !== expand(c.projectOpen, ctx.vars) : !!s.project !== c.projectOpen)) return false;
   if (c.active !== undefined && s.active !== expand(c.active, ctx.vars)) return false;
   if (c.saved !== undefined && s.unsaved.includes(expand(c.saved, ctx.vars))) return false;
   if (c.handler !== undefined) {
@@ -150,10 +158,11 @@ export async function holds(c: Condition, ctx: EvalContext, fresh = false): Prom
   if (c.not !== undefined && (await holds(c.not, ctx, fresh))) return false;
   if (c.resource !== undefined && !(await resourceHolds(ctx, c.resource, fresh))) return false;
   if (c.records !== undefined) {
-    const { where, max } = c.records;
+    const { where, max, ns } = c.records;
     const min = c.records.min ?? (max === undefined ? 1 : 0);
     // A type that is not there yet has no records, and asking for them is an error: that never counts as "none left".
-    const n = await ctx.platform.records(expand(c.records.type, ctx.vars), Math.max(min, (max ?? -1) + 1), undefined, where && JSON.parse(expand(JSON.stringify(where), ctx.vars))).then((x) => x.length, () => -1);
+    const other = ns ? expand(ns, ctx.vars) : undefined;
+    const n = await ctx.platform.records(expand(c.records.type, ctx.vars), Math.max(min, (max ?? -1) + 1), other, where && JSON.parse(expand(JSON.stringify(where), ctx.vars))).then((x) => x.filter((r) => fromNamespace(r, other)).length, () => -1);
     if (n < min || (max !== undefined && n > max)) return false;
   }
   return true;

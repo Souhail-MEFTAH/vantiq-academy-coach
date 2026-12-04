@@ -1,0 +1,93 @@
+id: dep-deploy
+title: Partition, deploy, verify
+minutes: 25
+summary: "An environment, two partitions, a deployment that carries the limits along as data, and the application running across two namespaces."
+sources: [vantiq://kr/deployment/context/136_Deploy_L1_1.3_Steps.txt, vantiq://kr/deployment/context/136_Deploy_L1_1.4_Deploy.txt]
+requires: { developer: true }
+coachNote: >
+  An environment is a set of nodes, chosen by name or by constraint (here "ars_properties.spot": "caller"). Partitions (Projects ▸ Show
+  Partitions) say which resources go to nodes with which properties; the holder partition's parent is the caller partition, so its
+  resources travel through the DPNode1 node to DPNode2. A deployment is a project plus an environment; data goes along only as
+  deployment parameters (here the PumpLimits records as JSON). After the deployment, DPNode1 has a copy of the project (named
+  <project>_by_<deployment>) and the holder resources too, because the caller needs them to compile; the learner removes them there and
+  takes the comment off PROCESSED BY in limitsOf, so the SELECT runs in DPNode2. Names in this namespace start with ${learnerTag}.
+steps:
+  - id: env
+    title: An environment
+    anchor: [envPane.byConstraint, envList.add, nav.admin.environments]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.environments}}** click **⊕ Environment** and name it `${learnerTag}Production`. Click **Add Nodes by Constraint** and replace the example with:
+
+      `{ "ars_properties.spot": "caller" }`
+
+      OK. It finds one node (*1 Nodes*), the one to `${learnerTag}_DPNode1`. The node to DPNode2 is not this namespace's: you reach it through DPNode1. Save.
+    verify:
+      - resource: { kind: environments, id: "${learnerTag}Production", expect: { "": { matches: "caller" } } }
+
+  - id: partitions
+    title: Two partitions
+    anchor: [partPane.move, partPane.new, nav.projects.partitions]
+    text: |
+      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.partitions}}** and add two partitions with **⊕ New Partition**:
+      1. `"ars_properties.spot": "caller"`
+      2. `"ars_properties.spot": "holder"`, with the *caller* partition as its **parent**
+
+      Tick the resources of `${learnerPkg}.caller` in the tree on the left and move them into *caller* with *Move Resources to another partition* (the icon above the tree), then `PumpLimits` into *holder*, until *default* is empty. (Dragging a resource with the Alt key down does the same.) The project saves itself.
+    verify:
+      - resource:
+          kind: projects
+          id: "${learnerTag}Deploy"
+          expect:
+            'partitions[constraint={"ars_properties.spot":"caller"}].members': { matches: "caller\\.LimitService" }
+            'partitions[constraint={"ars_properties.spot":"holder"}].members': { matches: "holder\\.PumpLimits" }
+            'partitions[constraint=default].members': []
+
+  - id: deployment
+    title: A deployment that brings the data
+    anchor: [deployList.add, nav.admin.deployments]
+    text: |
+      The type goes to DPNode2 with the deployment, but its records do not: data travels only as a **parameter**.
+      1. Open `PumpLimits` (in `${learnerPkg}.holder`), **Show All Records**, switch on *Display Results as JSON*, and copy all of it.
+      2. Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.deployments}}**, **⊕ Deployment**, name it `${learnerTag}Deploy1`; the project `${learnerTag}Deploy` and the environment `${learnerTag}Production` are filled in. Create.
+      3. On its **Settings** tab, in the row of the *holder* partition, click **⊕ New Parameter**: *Type* as the resource, `${learnerPkg}.holder.PumpLimits` as the type, and paste the records over the `[]`. OK, and save.
+
+      Instead of pasting, the dialog can also *use a query* that selects the records when the deployment runs.
+    verify:
+      - resource: { kind: deployconfigs, id: "${learnerTag}Deploy1", expect: { "": { matches: ["${learnerTag}Production", "PumpLimits"] } } }
+
+  - id: deploy
+    title: Deploy
+    text: |
+      Click **Deploy**. The resources are copied node by node, each with a green check when it arrived.
+
+      In `${learnerTag}_DPNode2` the five records of `PumpLimits` are there now, and in `${learnerTag}_DPNode1` the service `LimitService`.
+    verify:
+      - resource: { kind: services, id: "${learnerPkg}.caller.LimitService", ns: "${learnerTag}_DPNode1" }
+      - records: { type: "${learnerPkg}.holder.PumpLimits", min: 5, ns: "${learnerTag}_DPNode2" }
+
+  - id: remote
+    title: Read the limits from the other namespace
+    anchor: nav.namespace
+    text: |
+      Switch to `${learnerTag}_DPNode1` and open the project the deployment made there (**{{label:nav.projects}}**, its name ends in `_by_${learnerTag}Deploy1`).
+      1. Delete the type `${learnerPkg}.holder.PumpLimits` here: it was only needed to deploy.
+      2. In `LimitService.limitsOf`, take away the `//` in front of `PROCESSED BY`, and save.
+
+      Now the `SELECT` runs on the node whose `spot` is `holder`: in DPNode2.
+    verify:
+      - not: { resource: { kind: types, id: "${learnerPkg}.holder.PumpLimits", ns: "${learnerTag}_DPNode1" } }
+      - resource: { kind: procedures, id: "${learnerPkg}.caller.LimitService.limitsOf", ns: "${learnerTag}_DPNode1", expect: { vailErrors: "!", script: { matches: "event\\.PumpId\\s+PROCESSED BY" } } }
+
+  - id: run
+    title: Run it across two namespaces
+    anchor: [genPane.start, nav.test.generators]
+    text: |
+      Still in `${learnerTag}_DPNode1`, run `askGen` (**{{label:nav.test}} ▸ {{label:nav.test.generators}}**). The log messages say the same as at the start of the lab, but this namespace has no `PumpLimits` any more: every answer was read in `${learnerTag}_DPNode2`.
+    verify:
+      - records: { type: system.logs, where: { message: { "$regex": "may run up to.*${learnerPkg}.caller.LimitService" } }, ns: "${learnerTag}_DPNode1" }
+
+  - id: tidy
+    title: Tidy up
+    optional: true
+    text: |
+      Switch back to `${coachNs}`. When you no longer need them, delete `${learnerTag}_DPNode2` and `${learnerTag}_DPNode1` in **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, then the node to DPNode1 in **{{label:nav.admin.nodes}}**. Deleting a namespace cannot be undone.

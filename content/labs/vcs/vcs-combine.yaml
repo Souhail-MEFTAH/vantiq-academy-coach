@@ -1,0 +1,77 @@
+id: vcs-combine
+title: Combine work from another namespace
+minutes: 20
+summary: "Load the project into a second namespace, add to it there, and combine that work back into the first."
+sources: [vantiq://kr/gettingstarted/context/134_VCS_L1_1.1_VCS_Long.txt]
+requires: { developer: true }
+coachNote: >
+  Vantiq's VCS is not version control on the server: the IDE writes a project's resources into a folder on the learner's computer (Projects ▸
+  Sync Project to VCS), through the Vantiq CLI running there as `vantiq VCSSERVER` (Windows: `vantiq.bat VCSSERVER`, port 4347), and the
+  learner versions that folder with Git. Sync Project from VCS reads a project from the folder into a namespace; Combine Project from VCS
+  merges a project from the folder into the open one (an optional view name lists what came in; resources with the same name are
+  overwritten; records do not travel). The CLI needs Java; its reference is public at ${server}/docs/system/cli/index.html. The coach cannot
+  see the learner's computer: steps there are the learner's to confirm. The lab's project is ${learnerTag}Versioned, package
+  ${learnerPkg}.vcs; the second namespace is ${learnerTag}_Branch.
+steps:
+  - id: ns
+    title: A second namespace
+    anchor: [nsPane.name, nsList.add, nav.admin.namespaces]
+    text: |
+      Another developer works in a namespace of their own. Play that part: **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, **⊕ Namespace**, name it `${learnerTag}_Branch`, save, and switch to it (project: **Empty**).
+    verify:
+      - namespace: "${learnerTag}_Branch"
+
+  - id: load
+    title: Load the project there
+    anchor: nav.projects.syncFromVcs
+    text: |
+      In a terminal, in your Git folder, start a branch for this work:
+
+      `git switch -c field-work`
+
+      In the IDE, choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncFromVcs}}**, pick your folder and the project `${learnerTag}Versioned`. It arrives in `${learnerTag}_Branch`, as it was committed.
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.vcs.openOrders", ns: "${learnerTag}_Branch" }
+
+  - id: work
+    title: Add to it there
+    text: |
+      In `${learnerTag}_Branch`, add a procedure (**{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}}**, + New Procedure) and save it:
+
+      ```vail
+      // Close one work order.
+      package ${learnerPkg}.vcs
+      PROCEDURE closeOrder(orderId String REQUIRED)
+
+      UPDATE ${learnerPkg}.vcs.WorkOrder(Status: "closed") WHERE OrderId == orderId
+      return orderId + " closed"
+      ```
+
+      Then **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncToVcs}}**, and commit on the branch:
+
+      `git add .`
+
+      `git commit -m "Close a work order"`
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.vcs.closeOrder", ns: "${learnerTag}_Branch", expect: { vailErrors: "!" } }
+
+  - id: combine
+    title: Combine it into your project
+    anchor: nav.projects.combineFromVcs
+    text: |
+      Switch back to `${coachNs}` and open `${learnerTag}Versioned`. Your Git folder still has the branch checked out, with `closeOrder` in it.
+
+      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.combineFromVcs}}**, pick the folder and the project, and give a view name such as *Field work*: a tab of that name lists what came in. `closeOrder` is now in your project too.
+
+      Combining copies resources by name: one with the same name in both is overwritten by the folder's. Records do not travel.
+    verify:
+      - namespace: "${coachNs}"
+      - resource: { kind: procedures, id: "${learnerPkg}.vcs.closeOrder", expect: { vailErrors: "!" } }
+    proof:
+      - {"kind": "procedures", "id": "${learnerPkg}.vcs.closeOrder", "set": {"script": "// Close one work order.\npackage ${learnerPkg}.vcs\nPROCEDURE closeOrder(orderId String REQUIRED)\n\nUPDATE ${learnerPkg}.vcs.WorkOrder(Status: \"closed\") WHERE OrderId == orderId\nreturn orderId + \" closed\"\n"}}
+
+  - id: tidy
+    title: Tidy up
+    optional: true
+    text: |
+      In Git, `git switch main` and `git merge field-work` make the branch part of the main line, the way a team would. Delete `${learnerTag}_Branch` in **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}** when you no longer need it; that cannot be undone. Stop the VCS server with Ctrl+C.

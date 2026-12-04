@@ -118,7 +118,7 @@ for (const l of lessons) {
     }
     if (s.provide && !(s.verify || []).length) err(sw, 'provide needs a verify that says when it is there');
     // Only for tools/own-labs.mjs: not part of the page.
-    for (const p of s.proof || []) if (!(p.run && (p.gives || p.real)) && !(p.kind && p.id && p.set) && !(p.widget && p.of && p.set) && !(p.skill && p.of) && !(p.entries && p.data) && !(p.publish && p.with)) err(sw, 'a proof is { run, with, answers, gives or real }, { publish, with, on, answers, hears or real }, { kind, id, set }, { widget, of, set }, { skill, of, examples } or { entries, data }');
+    for (const p of s.proof || []) if (!(p.run && (p.gives || p.real)) && !(p.kind && p.id && p.set) && !(p.widget && p.of && p.set) && !(p.skill && p.of) && !(p.entries && p.data) && !(p.publish && p.with) && !(p.generator && ['run', 'stop', undefined].includes(p.op))) err(sw, 'a proof is { run, with, answers, gives or real }, { publish, with, on, answers, hears or real }, { kind, id, set }, { widget, of, set }, { skill, of, examples }, { entries, data } or { generator, op: run|stop, wait }');
     delete s.proof;
     for (const m of (s.text || '').matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
     for (const hnt of s.hints || []) for (const m of hnt.matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
@@ -127,8 +127,10 @@ for (const l of lessons) {
 for (const lab of labs) {
   for (const id of lab.needs || []) {
     const n = labs.find((x) => x.id === id);
-    if (!n || n === lab || n.project || !n.sections.length) err(`lab ${lab.id}`, `needs ${id}: that must be another lab, with sections in the learner's own package`);
+    if (!n || n === lab || !n.sections.length) err(`lab ${lab.id}`, `needs ${id}: that must be another lab with sections`);
+    if (n?.project && lab.project) err(`lab ${lab.id}`, `needs ${id}: a lab of a shared project builds on the earlier ones by itself`);
   }
+  for (const ns of lab.namespaces || []) if (typeof ns !== 'string' || !/^[\w${}]+$/.test(ns) || !ns.includes('${learnerTag}')) err(`lab ${lab.id}`, `namespaces: "${ns}" must be a namespace name made with \${learnerTag}, so that learners do not collide`);
   if (!lab.project) continue;
   const where = `lab ${lab.id}`;
   // "Reset all labs" deletes everything in this package: it must be a specific one, and never the coach's own.

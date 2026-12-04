@@ -1,0 +1,88 @@
+id: dep-nodes
+title: Two namespaces, two nodes
+minutes: 15
+summary: "Make the namespaces the application goes to, each with a node that points to it, and give the nodes the properties partitions select on."
+sources: [vantiq://kr/deployment/context/136_Deploy_L1_1.2_Nodes.txt]
+requires: { developer: true }
+coachNote: >
+  A node is this namespace's connection to another Vantiq namespace or server, with properties (ars_properties) that partitions,
+  environments and PROCESSED BY select on. Administer ▸ Namespaces ▸ + makes a namespace; with Create Node on, the namespace you are in
+  also gets a node pointing to the new one. Nodes go one way: ${coachNs} has a node to ${learnerTag}_DPNode1 (spot: caller), and
+  ${learnerTag}_DPNode1 has one to ${learnerTag}_DPNode2 (spot: holder), so DPNode2 is made from inside DPNode1. When the IDE opens a new
+  empty namespace it shows the New Project wizard: choose Empty. Network Graphs draws the nodes this namespace can reach.
+steps:
+  - id: ns1
+    title: The first namespace
+    anchor: [nsPane.createNode, nsPane.name, nsList.add, nav.admin.namespaces]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}** and click **⊕ Namespace** above the list to make a new one:
+      - **Namespace:** `${learnerTag}_DPNode1`
+      - switch on **Create Node**
+
+      Save (at the top right of the pane). This namespace now has a node that points to the new one, named like it.
+    verify:
+      - records: { type: system.nodes, where: { name: "${learnerTag}_DPNode1" }, ns: "${coachNs}" }
+    hints:
+      - "The namespace name must be new on the whole server: keep the ${learnerTag}_ in front."
+
+  - id: node1
+    title: A property for the node
+    anchor: [nodePane.addProperty, nav.admin.nodes]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.nodes}}**, click the node `${learnerTag}_DPNode1` and **{{label:nodePane.addProperty}}**:
+
+      **spot** : `caller`
+
+      Save the node. Partitions and environments find nodes by such properties, never by name.
+    verify:
+      - records: { type: system.nodes, where: { name: "${learnerTag}_DPNode1", "ars_properties.spot": "caller" }, ns: "${coachNs}" }
+
+  - id: switch1
+    title: Go to the new namespace
+    anchor: nav.namespace
+    text: |
+      Click the namespace name at the top right of the IDE and switch to `${learnerTag}_DPNode1`. The coach stays with you: this lab works there too.
+
+      The IDE asks for a project, as in every new namespace: choose **Empty**.
+    verify:
+      - namespace: "${learnerTag}_DPNode1"
+
+  - id: ns2
+    title: The second namespace, from the first
+    anchor: [nsPane.createNode, nsPane.name, nsList.add, nav.admin.namespaces]
+    text: |
+      In `${learnerTag}_DPNode1`, make the next namespace the same way: **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, **⊕ Namespace**:
+      - **Namespace:** `${learnerTag}_DPNode2`
+      - switch on **Create Node**
+
+      Save. Now `${learnerTag}_DPNode1` has a node to it: nodes go one way, from where they were made.
+    verify:
+      - records: { type: system.nodes, where: { name: "${learnerTag}_DPNode2" }, ns: "${learnerTag}_DPNode1" }
+
+  - id: node2
+    title: Its property
+    anchor: [nodePane.addProperty, nav.admin.nodes]
+    text: |
+      Still in `${learnerTag}_DPNode1`, open **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.nodes}}**, click the node `${learnerTag}_DPNode2` and **{{label:nodePane.addProperty}}**:
+
+      **spot** : `holder`
+
+      Save the node.
+    verify:
+      - records: { type: system.nodes, where: { name: "${learnerTag}_DPNode2", "ars_properties.spot": "holder" }, ns: "${learnerTag}_DPNode1" }
+
+  - id: back
+    title: Back to your namespace
+    anchor: nav.namespace
+    text: |
+      Switch back to `${coachNs}`, and open the project `${learnerTag}Deploy` from **{{label:nav.projects}}** if the IDE does not.
+    verify:
+      - namespace: "${coachNs}"
+
+  - id: graph
+    title: The network graph
+    anchor: nav.admin.networkGraphs
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.networkGraphs}}** and click **⊕ Graph**. It searches for everything this namespace can reach: *This System*, a line to the node of `${learnerTag}_DPNode1`, and from there one to `${learnerTag}_DPNode2`.
+
+      This namespace has no node to DPNode2 itself. It can still deploy there, through DPNode1.

@@ -1,0 +1,72 @@
+id: graf-load
+title: Something to measure
+minutes: 8
+summary: "A small application in your own package that keeps the namespace busy: generated readings, a service that stores them, and a live MQTT source."
+sources: [vantiq://kr/administration/context/140_OrgAdmin_L2_2.2_NSGrafana.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Grafana for Namespaces lab with an application of its own in the learner's package: the event generator
+  LoadGen publishes a pump reading every second to the topic /${learnerPkg}/load for 30 minutes, the service LoadService saves every one in
+  the standard type PumpLoad, and the MQTT source TempFeed gets pump temperatures from Vantiq's training data generator once the learner
+  submits their user id there. Grafana opens in a pane of the IDE (Administer ▸ Grafana); the coach cannot see inside it, so the dashboard
+  steps are read and done by the learner. The portal's lab has procedures, rules and three services as well; this one keeps to what the
+  dashboards need.
+reset:
+  - { kind: eventgenerators, id: "${learnerPkg}.LoadGen" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.LoadService.Readings" }
+  - { kind: services, id: "${learnerPkg}.LoadService" }
+  - { kind: sources, id: "${learnerPkg}.TempFeed" }
+  - { kind: topics, id: "/${learnerPkg}/load" }
+  - { kind: types, id: "${learnerPkg}.PumpLoad" }
+  - { kind: types, id: "${learnerPkg}.LoadReading" }
+steps:
+  - id: project
+    title: A project for it
+    anchor: nav.projects.new
+    text: |
+      This lab's resources go into a project of their own. Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, choose *Add Project*, choose **Empty**, and name it `${learnerTag}Grafana`.
+    verify:
+      - projectOpen: "${learnerTag}Grafana"
+
+  - id: data
+    title: Get the application
+    text: |
+      Grafana shows what a namespace is doing, so the namespace needs something to do. Let the coach create in your package `${learnerPkg}`:
+      - the event generator `LoadGen`, a pump reading every second for 30 minutes
+      - the service `LoadService`, whose event handler saves each reading in the standard type `PumpLoad`
+      - the MQTT source `TempFeed`, for live temperatures from Vantiq's training data generator
+    provide:
+      - {"kind": "types", "id": "${learnerPkg}.LoadReading", "create": {"role": "schema", "properties": {"PumpId": {"type": "String"}, "Temp": {"type": "Real"}, "RPMS": {"type": "Integer"}}}}
+      - {"kind": "types", "id": "${learnerPkg}.PumpLoad", "create": {"role": "standard", "properties": {"PumpId": {"type": "String"}, "Temp": {"type": "Real"}, "RPMS": {"type": "Integer"}}}}
+      - {"kind": "topics", "id": "/${learnerPkg}/load", "create": {"messageType": "${learnerPkg}.LoadReading", "isReliable": false, "autoUnwind": false}}
+      - {"kind": "eventgenerators", "id": "${learnerPkg}.LoadGen", "create": {"events": [{"duration": 1800000, "interval": 1000, "iterations": null, "op": null, "resource": "/topics/${learnerPkg}/load", "ruleList": [{"name": "Temp", "rule": {"randomRange": [150, 205]}}, {"name": "RPMS", "rule": {"randomRange": [3000, 4400]}}]}]}}
+      - {"kind": "services", "id": "${learnerPkg}.LoadService", "create": {"active": true, "replicationFactor": 1, "interface": [], "eventTypes": {}, "internalEventHandlers": ["/collaborationtypes/${learnerPkg}.LoadService.Readings"]}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.LoadService.Readings", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.LoadService", "assembly": {"ReadingStream": {"name": "ReadingStream", "pattern": "EventStream", "configuration": {"inboundResource": "topics", "inboundResourceId": "/${learnerPkg}/load", "schema": "${learnerPkg}.LoadReading", "parentStreams": [], "childStreams": ["SaveReading"]}}, "SaveReading": {"name": "SaveReading", "pattern": "SaveToType", "configuration": {"type": "${learnerPkg}.PumpLoad", "upsert": false, "parentStreams": ["ReadingStream"], "childStreams": []}}}}}
+      - {"kind": "sources", "id": "${learnerPkg}.TempFeed", "create": {"type": "MQTT", "active": true, "config": {"passwordType": "string", "contentType": "application/json", "qos": "AT_LEAST_ONCE", "keepAliveInterval": 15, "connectionTimeout": 15, "cleanSession": true, "maxInflight": 10, "serverURIs": ["tcp://public.vantiq.com:1883"], "topics": ["/pump/training/${userId}/temp"]}}}
+    verify:
+      - resource: { kind: eventgenerators, id: "${learnerPkg}.LoadGen" }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.LoadService.Readings" }
+      - resource: { kind: sources, id: "${learnerPkg}.TempFeed" }
+
+  - id: run
+    title: Start the readings
+    anchor: [genPane.start, nav.test.generators]
+    text: |
+      Open **{{label:nav.test}} ▸ {{label:nav.test.generators}}**, click `LoadGen` and **{{label:genPane.start}}**. A reading a second now reaches `LoadService`, which stores it in `PumpLoad`.
+
+      It runs for 30 minutes: enough for this lab. Run it again if it stops before you are done.
+    verify:
+      - records: { type: "${learnerPkg}.PumpLoad", min: 5 }
+    proof:
+      - { generator: "${learnerPkg}.LoadGen", op: run, wait: 9000 }
+    hints:
+      - "Nothing arrives? Open LoadService: its event handler must be active (the switch at the top of the handler)."
+
+  - id: feed
+    title: Live temperatures too
+    text: |
+      Vantiq's training data generator plays the part of pump sensors. Open the [training data generator](https://dev.vantiq.com/ui/rtc/index.html?run=TrainingClassDataGeneratorPublicUI&namespace=TrainingEventGenerator#!/launchRun) in a new tab, paste your user ID and submit it:
+
+      `${userId}`
+
+      It sends for one hour, to the topic `TempFeed` listens to. Open `TempFeed` and click **{{label:sourcePane.testReceipt}}** if you want to see the readings arrive.

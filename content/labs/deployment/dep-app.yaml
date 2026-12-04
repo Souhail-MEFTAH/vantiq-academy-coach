@@ -1,0 +1,72 @@
+id: dep-app
+title: The application to distribute
+minutes: 10
+summary: "A small application in two packages of yours: a service that asks for a pump's limits, and the type that holds them."
+sources: [vantiq://kr/deployment/context/136_Deploy_L1_1.4_Deploy.txt]
+requires: { developer: true }
+coachNote: >
+  The lab follows the portal's Deployment Lab (1.4.1) with an application of its own. In the project ${learnerTag}Deploy, package
+  ${learnerPkg}.caller has the event generator askGen (a pump id every 3 seconds), the service LimitService with the inbound event Ask, an
+  event handler that calls the procedure LimitService.limitsOf and logs its answer; package ${learnerPkg}.holder has the standard type
+  PumpLimits with the limits of five pumps. limitsOf reads PumpLimits; its PROCESSED BY clause is commented out until the last section.
+  The lab then makes two namespaces with nodes (${learnerTag}_DPNode1 with spot: caller, made from this namespace, and ${learnerTag}_DPNode2
+  with spot: holder, made from DPNode1), partitions the project by those properties, and deploys it: caller resources to DPNode1, holder
+  resources and the PumpLimits records to DPNode2. Names of resources in this namespace start with ${learnerTag} because a cohort shares it.
+reset:
+  - { kind: eventgenerators, id: "${learnerPkg}.caller.askGen" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.caller.LimitService.Ask" }
+  - { kind: procedures, id: "${learnerPkg}.caller.LimitService.limitsOf" }
+  - { kind: services, id: "${learnerPkg}.caller.LimitService" }
+  - { kind: types, id: "${learnerPkg}.caller.PumpAsk" }
+  - { kind: types, id: "${learnerPkg}.holder.PumpLimits" }
+steps:
+  - id: project
+    title: A project for it
+    anchor: nav.projects.new
+    text: |
+      A deployment copies a **project**, so this lab needs one of its own. Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, choose *Add Project*, choose **Empty**, and name it `${learnerTag}Deploy`.
+    verify:
+      - projectOpen: "${learnerTag}Deploy"
+
+  - id: data
+    title: Get the application
+    text: |
+      Let the coach put the application into your project, in two packages:
+      - `${learnerPkg}.caller`: the event generator `askGen`, which asks for the limits of a pump every 3 seconds, and the service `LimitService`, which looks them up and logs them
+      - `${learnerPkg}.holder`: the standard type `PumpLimits`, with the limits of five pumps
+    provide:
+      - {"kind": "types", "id": "${learnerPkg}.caller.PumpAsk", "create": {"role": "schema", "properties": {"PumpId": {"type": "String"}}}}
+      - {"kind": "types", "id": "${learnerPkg}.holder.PumpLimits", "create": {"role": "standard", "naturalKey": ["PumpId"], "indexes": [{"keys": ["PumpId"], "options": {"unique": true}}], "properties": {"PumpId": {"type": "String", "required": true}, "MaxTemp": {"type": "Integer"}, "MaxRPMS": {"type": "Integer"}}}}
+      - {"kind": "records", "id": "${learnerPkg}.holder.PumpLimits", "rows": [{"PumpId": "Pump1", "MaxTemp": 199, "MaxRPMS": 4250}, {"PumpId": "Pump2", "MaxTemp": 195, "MaxRPMS": 4200}, {"PumpId": "Pump3", "MaxTemp": 205, "MaxRPMS": 4300}, {"PumpId": "Pump4", "MaxTemp": 190, "MaxRPMS": 4100}, {"PumpId": "Pump5", "MaxTemp": 199, "MaxRPMS": 4250}]}
+      - {"kind": "services", "id": "${learnerPkg}.caller.LimitService", "create": {"active": true, "replicationFactor": 1, "interface": [{"name": "limitsOf", "parameters": [{"name": "event", "type": "Object", "multi": false, "required": false}], "returnType": {"type": "String", "multi": false}}], "eventTypes": {"Ask": {"direction": "INBOUND", "eventSchema": "${learnerPkg}.caller.PumpAsk", "implementingResource": "/collaborationtypes/${learnerPkg}.caller.LimitService.Ask/AskStream"}}}}
+      - {"kind": "procedures", "id": "${learnerPkg}.caller.LimitService.limitsOf", "create": {"script": "package ${learnerPkg}.caller\nPROCEDURE LimitService.limitsOf(event Object): String\n\n// With PROCESSED BY, the SELECT runs on every node that matches, and their rows come back together.\nvar rows = SELECT PumpId, MaxTemp, MaxRPMS FROM ${learnerPkg}.holder.PumpLimits WHERE PumpId == event.PumpId // PROCESSED BY ars_properties.spot == \"holder\"\nvar said = \"No limits known for \" + event.PumpId\nif (length(rows) > 0) {\n    var limits = rows[0]\n    said = limits.PumpId + \" may run up to \" + limits.MaxTemp + \" degrees and \" + limits.MaxRPMS + \" RPMS\"\n}\nreturn said\n"}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.caller.LimitService.Ask", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.caller.LimitService", "assembly": {"AskStream": {"name": "AskStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.caller.LimitService", "eventTypeName": "Ask", "schema": "${learnerPkg}.caller.PumpAsk", "parentStreams": [], "childStreams": ["limitsOf"]}}, "limitsOf": {"name": "limitsOf", "pattern": "Procedure", "configuration": {"procedure": "${learnerPkg}.caller.LimitService.limitsOf", "returnBehavior": "Use Return Value as Outbound event", "parentStreams": ["AskStream"], "childStreams": ["LogLimits"]}}, "LogLimits": {"name": "LogLimits", "pattern": "LogStream", "configuration": {"level": "info", "parentStreams": ["limitsOf"]}}}}}
+      - {"kind": "eventgenerators", "id": "${learnerPkg}.caller.askGen", "create": {"events": [{"duration": 600000, "interval": 3000, "iterations": null, "op": null, "resource": "/services/${learnerPkg}.caller.LimitService/Ask", "ruleList": [{"name": "PumpId", "rule": {"step": ["Pump1", "Pump2", "Pump3", "Pump4", "Pump5"]}}]}]}}
+    verify:
+      - resource: { kind: eventgenerators, id: "${learnerPkg}.caller.askGen" }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.caller.LimitService.Ask" }
+      - records: { type: "${learnerPkg}.holder.PumpLimits", min: 5 }
+
+  - id: run
+    title: Run it here first
+    anchor: [genPane.start, nav.test.generators]
+    text: |
+      Open **{{label:nav.test}} ▸ {{label:nav.test.generators}}**, click `askGen` and **{{label:genPane.start}}**. Then look at the panel at the bottom of the IDE (its title says *Errors* or *Debugging*): in the drop-down at its right, tick **Log Messages**. Every 3 seconds:
+
+      `Pump3 may run up to 205 degrees and 4300 RPMS`
+
+      The generator stops by itself after 10 minutes.
+    verify:
+      - records: { type: system.logs, where: { message: { "$regex": "may run up to.*${learnerPkg}.caller.LimitService" } } }
+    proof:
+      - { generator: "${learnerPkg}.caller.askGen", op: run, wait: 4000 }
+      - { generator: "${learnerPkg}.caller.askGen", op: stop }
+
+  - id: read
+    title: Where the limits are read
+    text: |
+      Open `LimitService.limitsOf` (in `LimitService`, **Implement** tab, under *Procedures*). It reads `PumpLimits` with a `SELECT` and takes the first row; behind the `SELECT` is a comment:
+
+      `// PROCESSED BY ars_properties.spot == "holder"`
+
+      Without it, the `SELECT` reads the type in the namespace the procedure runs in. With it, Vantiq sends the `SELECT` to the node whose property `spot` is `holder`, and the type can live in another namespace. In this lab the caller and the holder end up in two namespaces of their own, and you take the comment away at the end.

@@ -1,0 +1,84 @@
+id: graf-dashboards
+title: Read the dashboards
+minutes: 20
+summary: "Open Grafana from the IDE and find your application's activity in four dashboards: events, sources, REST calls and type storage."
+sources: [vantiq://kr/administration/context/140_OrgAdmin_L2_2.2_NSGrafana.txt]
+requires: { developer: true }
+coachNote: >
+  Grafana opens in a pane of the IDE (Administer ▸ Grafana; with Ctrl or Cmd held, in a new browser window). Its dashboards are reached from
+  the main menu at the top left of Grafana, then Dashboards. The coach cannot see inside Grafana: answer from the lecture and the dashboard
+  names, and say so when a question needs what is on the learner's screen. The learner's application from the previous section: LoadGen
+  (event generator, one reading a second to the topic /${learnerPkg}/load), LoadService (saves to the standard type PumpLoad), TempFeed (MQTT
+  source fed by the training data generator).
+reset:
+  - { kind: types, id: "${learnerPkg}.Visitor" }
+steps:
+  - id: open
+    title: Open Grafana
+    anchor: nav.admin.grafana
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.grafana}}**. Grafana opens in a pane of its own, already signed in and showing this namespace.
+
+      Hold Ctrl (Cmd on a Mac) while you click to open it in a browser window instead, if you prefer more room.
+    verify:
+      - any:
+          - paneOpen: Grafana
+          - clicked: nav.admin.grafana
+    demo:
+      - { type: click, target: nav.admin.grafana }
+
+  - id: events
+    title: Event Processing
+    text: |
+      In Grafana's menu on the left (the icon at the top left opens it), click **Dashboards**, then **Event Processing**.
+      1. At the top right, set the time range to *Last 5 minutes* and the refresh to every *10s*.
+      2. **Arrivals**, under *Aggregate Activity*, has a line per kind of resource: your `LoadGen` readings are the *topics* line, `TempFeed`'s the *sources* line. In the **resource** list at the top, keep only *sources*: what remains?
+      3. Below, every kind has a folded row: *sources*, *topics*, *services*, *types*… Open *topics* and find `/${learnerPkg}/load`, then *services* for `LoadService`.
+      4. Point at the title of **Arrivals**, open its menu and choose **Share**: the link opens that one panel in a browser tab of its own.
+
+  - id: sources
+    title: Source Activity
+    text: |
+      Go back to the list of dashboards (the *Dashboards* breadcrumb at the top of Grafana) and open **Source Activity**.
+
+      Here the events are per source. Find `TempFeed`: is the training data still arriving? Without it, submit your user ID to the generator again.
+
+  - id: rest
+    title: Resource Usage
+    text: |
+      Open **Resource Usage** and set the *resource* list to *REST*.
+
+      Look through the panels. Where do all these REST calls come from? Most are the IDE itself, and the coach you are using now: every click in the IDE asks the server for something. What are the `system.<name>` types for?
+
+  - id: type
+    title: A standard type of your own
+    anchor: [dialog.newType.create, dialog.newType.role, dialog.newType.name, nav.add.type]
+    text: |
+      Back in the IDE, choose **{{label:nav.add}} ▸ {{label:nav.add.type}}**, then **+ New Type**. Name it `Visitor`, package `${learnerPkg}`, and make it a **Standard** type (it stores records). Click **{{label:dialog.newType.create}}**.
+    verify:
+      - resource: { kind: types, id: "${learnerPkg}.Visitor", expect: { role: standard } }
+    proof:
+      - { kind: types, id: "${learnerPkg}.Visitor", set: { role: standard, properties: { Name: { type: String } } } }
+      - { generator: "${learnerPkg}.LoadGen", op: stop }
+    demo:
+      - { type: click, target: nav.add.type }
+      - { type: click, target: dialog.addResource.new }
+      - { type: fill, target: dialog.newType.name, value: Visitor }
+      - { type: fill, target: dialog.newType.package, value: "${learnerPkg}" }
+      - { type: fill, target: dialog.newType.role, value: standard }
+      - { type: click, target: dialog.newType.create }
+
+  - id: storage
+    title: Type Storage
+    text: |
+      In Grafana, open **Type Storage**. Is `${learnerPkg}.Visitor` listed? And `${learnerPkg}.PumpLoad`, which grows by a record a second?
+
+      A type takes storage from its first record on: give it a minute, and refresh the dashboard.
+
+  - id: more
+    title: The other dashboards
+    optional: true
+    text: |
+      Open as many of the other dashboards as you like, until you know your way around and what each one is for. When something looks wrong in a namespace, **Event Processing** shows *that* it happens, and the dashboard of the resource kind shows *where*.
+
+      `LoadGen` stops by itself after 30 minutes. To remove what this lab made, open its first section and click **Reset section** under a step.

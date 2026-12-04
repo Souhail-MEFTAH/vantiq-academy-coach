@@ -13,6 +13,8 @@ import { Overlay } from './bridge/overlay';
 import { Actuator } from './bridge/actuator';
 import { Platform } from './bridge/platform';
 import { LessonEngine } from './engine/lesson';
+import { expand } from './engine/verify';
+import { labOf } from './engine/labs';
 import { ProgressSync } from './engine/progressSync';
 import { CoachClient } from './coach/client';
 import { Copilot } from './copilot/apply';
@@ -41,7 +43,7 @@ function boot(): void {
   const overlay = new Overlay(overlayHost, locator);
   const actuator = new Actuator(locator, overlay, frame);
   const platform = new Platform(frame);
-  const vars: Record<string, string> = { learnerPkg: 'my.app', ns: '', user: '', userId: '', coachNs: COACH_NS, server: location.origin, wsServer: location.origin.replace(/^http/, 'ws') };
+  const vars: Record<string, string> = { learnerPkg: 'my.app', learnerTag: 'app', ns: '', user: '', userId: '', coachNs: COACH_NS, server: location.origin, wsServer: location.origin.replace(/^http/, 'ws') };
   const engine = new LessonEngine(content, { locator, sensor, platform, vars, clicks: new Set(), watched: new Set() });
   const progressSync = new ProgressSync(platform, engine);
   const coach = new CoachClient(platform);
@@ -82,6 +84,12 @@ function boot(): void {
     frame.reload();
   });
 
+  /** The open lab has the learner work in this namespace too (lab.yaml `namespaces`). */
+  const labWorksIn = (ns: string): boolean => {
+    const l = engine.view().lesson;
+    const lab = l ? labOf(content, l.id) : undefined;
+    return !!lab?.namespaces?.some((x) => expand(x, vars) === ns);
+  };
   let lastGate = '';
   const update = () => {
     const s = sensor.state;
@@ -89,14 +97,16 @@ function boot(): void {
     if (frame.state === 'loading') gate = { kind: 'loading' };
     else if (frame.state === 'login') gate = { kind: 'login' };
     else if (frame.state === 'unreachable') gate = { kind: 'unreachable' };
-    else if (COACH_NS && s.namespace && s.namespace !== COACH_NS) gate = { kind: 'namespace', ns: s.namespace };
+    else if (COACH_NS && s.namespace && s.namespace !== COACH_NS && !labWorksIn(s.namespace)) gate = { kind: 'namespace', ns: s.namespace };
     if (s.user) {
       vars.user = s.user;
       vars.ns = s.namespace;
       vars.userId = frame.session()?.userId || '';
       vars.learnerPkg = learnerPackage(s.user);
-      engine.bindLearner(s.namespace, s.user);
-      if (coach.bind(s.namespace, s.user)) panel.refreshChat();
+      vars.learnerTag = vars.learnerPkg.slice(3); // for names of namespaces the learner makes: souhail_Catalog
+      // Progress and the chat belong to the coach's namespace, also while a lab has the learner in another one.
+      engine.bindLearner(COACH_NS || s.namespace, s.user);
+      if (coach.bind(COACH_NS || s.namespace, s.user)) panel.refreshChat();
     }
     const key = JSON.stringify(gate);
     if (key !== lastGate) {
@@ -110,6 +120,15 @@ function boot(): void {
   };
   frame.onState(update);
   sensor.onState(update);
+  // Opening or leaving a lab that works in other namespaces changes the gate.
+  let lastLab = '';
+  engine.onChange((v) => {
+    const id = (v.lesson && labOf(content, v.lesson.id)?.id) || '';
+    if (id !== lastLab) {
+      lastLab = id;
+      update();
+    }
+  });
 
   // Debug handle for the build's own verification scripts; exposes no credentials.
   (window as any).__coach = { frame, locator, sensor, overlay, actuator, engine, panel, coach, copilot, progressSync, player, recorder, version: content.version };

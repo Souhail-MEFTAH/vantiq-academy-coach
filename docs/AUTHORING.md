@@ -32,7 +32,8 @@ Workflow: edit YAML, run `npm run build` (it validates every section against the
        text: |
          What to look out for, as it matters in this lab.
    project: { name: EngineMonitorProject, package: com.vantiq.engines }   # only for a lab in a shared project
-   needs: [openai-key]                  # optional: labs in the learner's own package whose results this one uses
+   needs: [openai-key]                  # optional: labs whose results this one uses
+   namespaces: ["${learnerTag}_Catalog"]   # optional: namespaces the learner makes during the lab (see below)
    links:                               # labs of this lesson that only the course portal has
      - { title: "Lab 5.5: Agents and Skills", url: https://community.vantiq.com/courses/… }
    sections:                            # in order; each is <id>.yaml in this folder
@@ -52,7 +53,7 @@ Workflow: edit YAML, run `npm run build` (it validates every section against the
 
 **Referring to another section**: write `{{section:t1-5-clean-model}}`. The build turns it into "section 5", so texts stay right when sections move. Never type a section number.
 
-**`needs`** names labs that have to be done first (not for labs in a shared project). Before each section the coach looks at the `resource` checks of those labs. If one does not hold, a card offers the missing section, with a way back afterwards, *Check again* and *Continue anyway*. All AI labs need `openai-key`.
+**`needs`** names labs that have to be done first (also a lab of a shared project, as long as this lab is not in one itself: there course order covers it). Before each section the coach looks at the `resource` checks of those labs. If one does not hold, a card offers the missing section, with a way back afterwards, *Check again* and *Continue anyway*. All AI labs need `openai-key`.
 
 **Ids are for good.** Section and step ids are the keys of learners' progress and of the cohort report. Folder names of labs are too, for their videos. Change titles freely.
 
@@ -130,6 +131,18 @@ Not every lab needs a shared project. For exercises on data, tests or a small cl
 - **No key is needed for that:** while something runs, the OpenAI models of the package are replaced by a stand-in (LangChain's `FakeListChatModel`) that says the first of `answers`. It cannot call tools. For that there is `--real`: it also runs the proofs that have `real` (a regular expression for what a real model should say) instead of `gives` or `hears`, with the OpenAI key in the secret `CoachTestOpenAIKey`. A person sets that secret in the IDE, and the answers cost a little. It is in `sm_Training_Playground`, so run `--real --main`: `--main` works there with the token of `.mcp.json`, in the same package `my.coachtest`. The tool also removes the collaborations of the package, which outlive their services.
 - **Agents in a lab.** Give every agent the learner's model in its *Advanced Agent Extension Options* (`https://vantiq.com/agents/requestDispatch`: `llm`), and an agent that a Discussion widget talks to *Discussion Creation* off (`https://vantiq.com/agents/discussion`: `creationDisabled: true`). With it on, the widget of 1.44.8 waits for the agent's discussion record, which only a client call to `onDiscussionInserted` delivers, and shows every answer inside "The General thread is in auto-create mode but the expected Discussion … never appeared". Name the agent and skill switches in plain text: `{{label:…}}` reads the label of another row for these checkboxes. Right after a procedure is added to a service, the first save of the service can drop a skill switch and its examples: say so in a hint. `{ skill, of, examples }` proves a skill; the stand-in model cannot drive an agent, so agent steps need `real` proofs.
 
+### Labs in more than one namespace
+
+Catalogs, assemblies, deployments and VCS need namespaces besides the coach's. The learner makes them in the IDE (**Administer ▸ Namespaces**, **⊕ Namespace**); the coach never does. List them in `lab.yaml` under `namespaces`, each with `${learnerTag}` in its name so that a cohort's learners do not collide (the build insists). While such a lab is open and the IDE is in one of them, the namespace card does not block the lab: the coach goes on there, and after a reload it offers **Go on here** besides **Switch for me**. Progress and the chat stay with the coach's namespace.
+
+- Checks in another namespace: `ns: "${learnerTag}_Field"` on `resource` and `records`. They run with the learner's session and `X-Target-Namespace`. A result that comes back from another namespace is ignored (the token's home namespace answers while the named one does not exist yet).
+- Vantiq's own resources: `records: { type: system.catalogs }`, `system.nodes`, `system.logs` (for example `where: { message: { "$regex": "…" } }` for a log line written in another namespace).
+- `needs` may name a lab of a shared project (`foundations-7` needs `foundations-4-2`).
+- Partitions: check the members of a partition, not its constraint alone, which holds as soon as the partition exists: `'partitions[constraint={"ars_properties.Type":"edge"}].members': { matches: ["SenseService", "TempMQTT"] }`. The IDE saves the project with every move.
+- Tokens (catalog tokens, access tokens for an Edge node) are the learner's: steps say they land on the clipboard and where to paste them. Never put one in a check, a demo or a hint.
+- A new namespace made with **Connect to Catalog** chosen was not connected once in two tries, without an error. Give such steps a hint that connects it afterwards with a new token.
+- `proof:` for `own-labs` may run and stop event generators: `{ generator, op: run }`, `{ generator, op: stop }`, with `wait` (seconds) to let it work.
+
 `handOver: true` in a step says that Show me only does the beginning, so the coach does not complain that the check does not pass yet.
 
 ### Text placeholders
@@ -139,6 +152,8 @@ Not every lab needs a shared project. For exercises on data, tests or a small cl
 | `${server}`, `${wsServer}` | The address of the Vantiq server, and the same for WebSockets |
 | `{{label:<anchor>}}` | The control's visible label in the learner's IDE (falls back to the UI map's English `label`) |
 | `${learnerPkg}` | The learner's package, `my.<username>` |
+| `${learnerTag}` | The same without `my.`, for names that are not in a package: namespaces, projects, environments, nodes |
+| `${coachNs}` | The namespace the coach is installed in |
 | `${userId}` | The learner's own user id (a UUID), for example in an MQTT topic |
 | `{{section:<id>}}` | "section 5": the number of another section of the same lab |
 | `{{ns}}`, `{{user}}` | The current namespace and user name |
@@ -168,8 +183,8 @@ Conditions describe a state, not an event. They are re-checked every 400 ms.
 | `namespace: <ns>` | The IDE is in this namespace |
 | `watched: <vimeo id>` | The learner watched this video since the step started (the video steps use it) |
 | `clicked: <anchor>` | The learner clicked this control since the step started |
-| `resource: {kind, id, expect}` | A REST check of a saved resource, run with the learner's session (see below) |
-| `records: { type, where, min, max }` | The type holds at least `min` (1 if nothing is given) and at most `max` records that match `where` (REST query syntax, for example `{ Status: cancelled }`). `max: 0` means none, and only counts when the type exists. `type: system.testreports` and the like look at Vantiq's own resources, `type: ArsSemanticIndexEntry` with `{ indexName, status: loaded }` at the entries of a semantic index |
+| `resource: {kind, id, expect, ns}` | A REST check of a saved resource, run with the learner's session (see below); `ns` reads it in another namespace |
+| `records: { type, where, min, max, ns }` | The type holds at least `min` (1 if nothing is given) and at most `max` records that match `where` (REST query syntax, for example `{ Status: cancelled }`). `max: 0` means none, and only counts when the type exists. `type: system.testreports` and the like look at Vantiq's own resources, `type: ArsSemanticIndexEntry` with `{ indexName, status: loaded }` at the entries of a semantic index |
 | `not: <condition>` | The condition does not hold |
 | `any: [<conditions>]` | At least one holds |
 
@@ -282,7 +297,7 @@ Argument anchors are used as `base:arg`, for example `dm.service:EngineMonitor`,
 
 Other fields: `optional: true` for controls the IDE renders only sometimes (a miss is not drift).
 
-A button id that several kinds of pane share (`paneBtnAdd`) needs its pane in the selector, or `{{label:…}}` shows what that button says in another open pane: `[id^='DashboardPane']:has(#defaultMinSimilarity) [id='paneBtnAdd']`.
+A button id that several kinds of pane share (`paneBtnAdd`) needs its pane in the selector, or `{{label:…}}` shows what that button says in another open pane: `[id^='DashboardPane']:has(#defaultMinSimilarity) [id='paneBtnAdd']`. The list panes have theirs: `nsList.add`, `catalogsList.add`, `nodesList.add` (Nodes and Node Configurations), `envList.add`, `deployList.add`, `graphList.add`, `tokensList.add`. Put the list button before the menu item in a step's `anchor` list, and the pane's own control (`envPane.byConstraint`, `partPane.new`, `asm.publish`) before both: the first one on screen is the one shown.
 
 Finding a handle for a new control: open the IDE's public templates (`/ui/ide/templates/...`, readable without signing in) or inspect the live IDE. Prefer, in order: an id, a `vn-click` or `ng-model` expression, a dialog template plus a field, then a structural selector. Scope pane controls with `@workspace` (layouts differ per project) or `@activePane` (several panes of one kind can be open).
 

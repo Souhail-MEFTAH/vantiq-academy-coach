@@ -1,4 +1,5 @@
-title: "Grafana"
+title: "Lab: Grafana for a namespace"
+summary: Keep your namespace busy with a small application, then find its activity in Grafana's dashboards.
 videos:
   - vimeo: "1235617218/138c5320d3"
     title: "Grafana"
@@ -12,5 +13,8 @@ videos:
     title: "Grafana for Organizations"
     seconds: 166
     uri: "vantiq://kr/administration/context/140_OrgAdmin_L2_2.3_OrgGrafana.txt"
+sections:
+  - graf-load
+  - graf-dashboards
 links:
   - { title: "Lab 2.2: Grafana for Namespaces", url: "https://community.vantiq.com/courses/organization-namespace-administration/" }

@@ -52,7 +52,7 @@ fs.rmSync(file, { force: true });
 
 const c = v.createClient(SERVER, token);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const vars = { learnerPkg: PKG, ns, user: 'coachtest', userId: 'coachtest', server: SERVER, wsServer: SERVER.replace(/^http/, 'ws'), coachNs: ns };
+const vars = { learnerPkg: PKG, learnerTag: PKG.slice(3), ns, user: 'coachtest', userId: 'coachtest', server: SERVER, wsServer: SERVER.replace(/^http/, 'ws'), coachNs: ns };
 const x = (t) => S.expand(t, vars);
 // The same paths as the coach's own client (shell/src/bridge/platform.ts).
 const platform = {
@@ -172,6 +172,7 @@ async function publishAndHear(p) {
   }
 }
 
+const running = new Map(); // event generator -> the _id of its run
 async function prove(p0) {
   const p = JSON.parse(x(JSON.stringify(p0)).replace(/\{\{(\w+)\}\}/g, (_, k) => kept[k] ?? `{{${k}}}`));
   if (p.kind === 'procedures') {
@@ -184,6 +185,14 @@ async function prove(p0) {
     const id = p.kind === 'genaiflows' && p.id.includes(':') ? { serviceName: p.id.split(':')[0], name: p.id.split(':')[1] } : { name: p.id };
     await c.request('POST', `resources/${p.kind}`, { body: { ...(now && S.editable(now, p.kind)), ...p.set, ...id }, query: { upsert: 'true' } });
     return `made ${p.id.slice(PKG.length + 1)}`;
+  }
+  if (p.generator) {
+    // What Run Generator and Stop do in the IDE.
+    // A run answers with the _id of the running generator, which stopping it needs.
+    if (p.op === 'stop') await c.request('POST', `resources/eventgenerators/${running.get(own(p.generator)) || own(p.generator)}`, { body: { op: 'stopGenerator' } });
+    else running.set(own(p.generator), (await c.request('POST', `resources/eventgenerators/${own(p.generator)}`, { body: { op: 'runGenerator' } }))?._id);
+    if (p.wait) await wait(p.wait);
+    return `${p.op === 'stop' ? 'stopped' : 'ran'} ${p.generator.split('.').at(-1)}`;
   }
   if (p.widget) {
     const now = S.editable(await platform.get('clients', own(p.of)), 'clients');

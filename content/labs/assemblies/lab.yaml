@@ -1,4 +1,6 @@
-title: "Assemblies"
+title: "Lab: Share an application as an assembly"
+summary: Turn a small application into an assembly with settings of its own, publish it to a catalog, and install, configure and update it in another namespace.
+needs: [openai-key]
 videos:
   - vimeo: "1228424192/c6c8cc8ae4"
     title: "Creating Assemblies"
@@ -16,5 +18,11 @@ videos:
     title: "Consuming Assemblies"
     seconds: 189
     uri: "vantiq://kr/catalog/context/142_Assembly_L1_1.4_ConsumeAssembly.txt"
+sections:
+  - asm-app
+  - asm-build
+  - asm-share
+# The learner makes these namespaces during the lab; the coach stays open in them.
+namespaces: ["${learnerTag}_Catalog", "${learnerTag}_Consumer"]
 links:
   - { title: "Lab: Creating and Consuming Assemblies", url: "https://community.vantiq.com/courses/1-34-vantiq-assemblies/" }

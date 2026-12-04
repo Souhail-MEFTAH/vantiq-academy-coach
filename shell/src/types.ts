@@ -36,7 +36,7 @@ export interface Condition {
   active?: string; // the pane in front shows this resource, "kind/id" (REST kinds: services, clients, designmodels...)
   saved?: string; // no open pane has unsaved changes to this resource, "kind/id"
   watched?: string; // edge: this training video (Vimeo id) ended, or the learner says so, since the step started
-  records?: { type: string; where?: Record<string, unknown>; min?: number; max?: number }; // how many records the type holds (that match `where`)
+  records?: { type: string; where?: Record<string, unknown>; min?: number; max?: number; ns?: string }; // how many records the type holds (that match `where`), in `ns` or the IDE's namespace
   handler?: HandlerCheck; // the event handler as it is in the editor right now, saved or not
   paneOpen?: string; // a pane whose title contains this text (a resource name, never a label)
   treeHas?: string; // Project Contents lists an entry containing this text
@@ -59,6 +59,7 @@ export interface HandlerCheck {
 export interface ResourceCheck {
   kind: string; // REST resource name: types, services, procedures, sources, clients, designmodels, collaborationtypes...
   id: string; // may contain ${learnerPkg}
+  ns?: string; // the namespace to look in (may contain ${learnerTag}, ${coachNs}); default: the one the IDE is in
   /**
    * path -> expectation. Paths are dotted; `list[key=value]` picks the first array element with that field.
    * Expectations: a plain value (strings compare case-insensitively), "*" present, "!" absent,
@@ -162,7 +163,8 @@ export interface Lab {
   video?: string; // the generated video section
   sections: string[]; // the hands-on ones, in order
   links?: { title: string; url: string }[]; // labs of this lesson that are only on the course portal
-  needs?: string[]; // labs whose results this one uses, in the learner's own package (their OpenAI key, for example)
+  needs?: string[]; // labs whose results this one uses (their OpenAI key, the Foundations application...)
+  namespaces?: string[]; // other namespaces the learner works in during this lab (may contain ${learnerTag}): the coach stays open there
   project?: { name: string; package: string }; // shared by the namespace, and by every lab that names it: their sections build on each other in course order
 }
 

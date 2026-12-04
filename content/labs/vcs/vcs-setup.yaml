@@ -1,0 +1,41 @@
+id: vcs-setup
+title: The VCS server on your computer
+minutes: 15
+summary: "Install the Vantiq CLI, start it as the IDE's VCS server, and make a Git folder for your project."
+sources: [vantiq://kr/gettingstarted/context/134_VCS_L1_1.1_VCS_Long.txt, vantiq://kr/ide/context/cli.md]
+requires: { developer: true }
+coachNote: >
+  Vantiq's VCS is not version control on the server: the IDE writes a project's resources into a folder on the learner's computer (Projects ▸
+  Sync Project to VCS), through the Vantiq CLI running there as `vantiq VCSSERVER` (Windows: `vantiq.bat VCSSERVER`, port 4347), and the
+  learner versions that folder with Git. Sync Project from VCS reads a project from the folder into a namespace; Combine Project from VCS
+  merges a project from the folder into the open one (an optional view name lists what came in; resources with the same name are
+  overwritten; records do not travel). The CLI needs Java; its reference is public at ${server}/docs/system/cli/index.html. The coach cannot
+  see the learner's computer: steps there are the learner's to confirm. The lab's project is ${learnerTag}Versioned, package
+  ${learnerPkg}.vcs; the second namespace is ${learnerTag}_Branch.
+steps:
+  - id: cli
+    title: The Vantiq CLI
+    text: |
+      The IDE cannot write to your disk by itself: the **Vantiq CLI** does it for it. Install the CLI as its [reference](${server}/docs/system/cli/index.html) describes (it needs Java), and Git if you do not have it.
+
+  - id: server
+    title: Start the VCS server
+    text: |
+      In a terminal, start the CLI as the IDE's VCS server and leave it running:
+
+      `vantiq VCSSERVER`
+
+      On Windows: `vantiq.bat VCSSERVER`. It listens on `localhost:4347`, where the IDE in this browser finds it.
+
+  - id: repo
+    title: A folder under Git
+    text: |
+      Make a folder for the project and put it under Git, for example:
+
+      `mkdir pump-vcs`
+
+      `cd pump-vcs`
+
+      `git init`
+
+      Remember the folder's full path: the IDE asks for it.

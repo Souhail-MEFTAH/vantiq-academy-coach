@@ -367,14 +367,25 @@ export class Panel {
           h('p', {}, 'The frame moved to another site, usually an external sign-in page that cannot run inside this page.'),
           h('div', { class: 'ac-row' }, h('a', { class: 'ac-btn', href: '/ui/ide/index.html', target: '_blank', rel: 'noopener' }, 'Sign in in a new tab'), h('button', { class: 'ac-btn ac-primary', onclick: () => this.d.reloadIde() }, 'Reload the IDE')),
         );
-      case 'namespace':
+      case 'namespace': {
+        // A lab that has the learner work in this namespace too can go on here (after a reload, nothing is open yet).
+        const v = this.d.engine.view();
+        const lab = currentLab(this.d.content, v.progress);
+        const next = lab && nextIn(lab, v.progress);
+        const here = !!(lab && next && g.ns && lab.namespaces?.some((x) => expand(x, this.d.vars) === g.ns));
         return h(
           'div',
           { class: 'ac-card' },
-          h('h3', {}, 'Switch namespace'),
-          h('p', { html: renderMarkdown(`Vantiq Coach is installed in **${COACH_NS}**, and your IDE is in **${g.ns || 'another namespace'}**. Click the namespace name in the top-right corner of the IDE (highlighted) and switch to **${COACH_NS}**.`) }),
-          h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', onclick: () => this.switchNamespace() }, 'Switch for me')),
+          h('h3', {}, here ? 'Go on with your lab here' : 'Switch namespace'),
+          h('p', { html: renderMarkdown(here ? `Your IDE is in **${g.ns}**, one of the namespaces of “${lab!.title}”. Go on with it here, or switch back to **${COACH_NS}**.` : `Vantiq Coach is installed in **${COACH_NS}**, and your IDE is in **${g.ns || 'another namespace'}**. Click the namespace name in the top-right corner of the IDE (highlighted) and switch to **${COACH_NS}**.`) }),
+          h(
+            'div',
+            { class: 'ac-row' },
+            here ? h('button', { class: 'ac-btn ac-primary', onclick: () => this.d.engine.start(next!) }, 'Go on here') : null,
+            h('button', { class: here ? 'ac-btn' : 'ac-btn ac-primary', onclick: () => this.switchNamespace() }, 'Switch for me'),
+          ),
         );
+      }
       case 'notDeveloper':
         return h('div', { class: 'ac-card' }, h('h3', {}, 'Developer access needed'), h('p', {}, `You can read this namespace but not create resources in it. Ask an administrator of ${COACH_NS} to give you Developer access.`));
     }
@@ -428,7 +439,7 @@ export class Panel {
   /** Platform calls pinned to one namespace. */
   private api(ns: string): SolutionApi {
     const p = this.d.platform;
-    return { get: (k, id) => p.get(k, id, ns), upsert: (k, def) => (k === 'procedures' ? p.saveProcedure((def as { script: string }).script, ns) : p.upsert(k, def, ns)), remove: (k, id) => p.remove(k, id, ns), records: (t, n) => p.records(t, n, ns), addRecords: (t, rows) => p.addRecords(t, rows, ns), entries: (i) => p.entries(i, ns), addEntries: (i, rows) => p.addEntries(i, rows, ns) };
+    return { get: (k, id, other) => p.get(k, id, other || ns), upsert: (k, def) => (k === 'procedures' ? p.saveProcedure((def as { script: string }).script, ns) : p.upsert(k, def, ns)), remove: (k, id) => p.remove(k, id, ns), records: (t, n) => p.records(t, n, ns), addRecords: (t, rows) => p.addRecords(t, rows, ns), entries: (i) => p.entries(i, ns), addEntries: (i, rows) => p.addEntries(i, rows, ns) };
   }
 
   /** Look at the server once per section start (and again with `again`): the project, and the earlier sections' work. */
@@ -450,7 +461,8 @@ export class Panel {
     const ns = this.d.sensor.state.namespace || this.d.vars.ns;
     void (async () => {
       const api = this.api(ns);
-      const needs = await unfinished(api, needed.filter((x) => outcomes(x).length), this.d.vars);
+      // What a needed lab made is in the coach's namespace, even while this lab has the learner in another one.
+      const needs = await unfinished(this.api(this.d.vars.coachNs || ns), needed.filter((x) => outcomes(x).length), this.d.vars);
       if (!project) return { needs };
       const { name, package: pkg } = project;
       const exists = !!(await api.get('projects', name));
