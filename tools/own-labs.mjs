@@ -83,7 +83,7 @@ const api = {
 const REAL = args.includes('--real');
 const REAL_KEY = 'CoachTestOpenAIKey';
 if (REAL && !(await platform.get('secrets', REAL_KEY))) throw new Error(`--real needs the secret ${REAL_KEY} with an OpenAI key in ${NAMESPACE}. A person sets it in the IDE: Administer ▸ Advanced ▸ Secrets`);
-const KINDS = ['semanticindexes', 'llms', 'secrets', 'testsuites', 'tests', 'clients', 'collaborationtypes', 'genaiflows', 'services', 'eventgenerators', 'topics', 'procedures', 'types', 'rules', 'documents'];
+const KINDS = ['semanticindexes', 'llms', 'secrets', 'testsuites', 'tests', 'clients', 'collaborationtypes', 'genaiflows', 'services', 'eventgenerators', 'sources', 'topics', 'procedures', 'types', 'rules', 'documents'];
 async function left() {
   const out = [];
   for (const k of KINDS) {
