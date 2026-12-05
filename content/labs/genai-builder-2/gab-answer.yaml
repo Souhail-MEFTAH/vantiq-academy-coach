@@ -78,5 +78,5 @@ steps:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.RepairDesk"}
     handOver: true
     hints:
-      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM under another name (for example `Gpt2`) and choose it in `Handbook`."
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `Handbook`."
 

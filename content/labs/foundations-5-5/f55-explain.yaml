@@ -65,7 +65,7 @@ steps:
 
       Save the service. A VAIL procedure, a prompt in a document and a model: the GenAI Builder wires them together.
     verify:
-      - {"resource": {"kind": "genaiflows", "id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition", "expect": {"vailErrors": "!", "assembly.PumpTrend.configuration": {"matches": "getPumpTrend"}, "assembly.ExplainPrompt.configuration.promptTemplate": {"matches": "explainPumpCondition"}, "assembly.Assessment.configuration.llm": "${learnerPkg}.Gpt", "assembly.ExplainPrompt.children": {"contains": "Assessment"}}}}
+      - {"resource": {"kind": "genaiflows", "id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition", "expect": {"vailErrors": "!", "assembly.PumpTrend.configuration": {"matches": "getPumpTrend"}, "assembly.ExplainPrompt.configuration.promptTemplate": {"matches": "explainPumpCondition"}, "assembly.Assessment.configuration.llm": {"matches": "^${learnerPkg}\\.Gpt2?$"}, "assembly.ExplainPrompt.children": {"contains": "Assessment"}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
     handOver: true
@@ -82,4 +82,6 @@ steps:
     demo:
       - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
     handOver: true
+    hints:
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `Assessment` of `explainPumpCondition`."
 

@@ -45,5 +45,5 @@ steps:
       - {"run": "io.vantiq.ai.ConversationMemory.getConversation", "with": {"conversationId": "{{visit}}"}, "gives": "What does a seal cost.*9 euros.*And three of them.*27 euros"}
       - {"run": "${learnerPkg}.HelpDesk.SessionClose", "with": {"entityId": "coachtest-visit"}, "gives": "true"}
     verify:
-      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat", "expect": {"vailErrors": "!", "assembly.Wrap.children": {"contains": "Conversation"}, "assembly.Conversation.configuration.inputMessagesKey": "question", "assembly.Conversation.subassemblies": {"matches": ["\"system\".*\"placeholder\".*\"human\"", "\"variableName\":\"history\"", "\\.Gpt\""]}}}}
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat", "expect": {"vailErrors": "!", "assembly.Wrap.children": {"contains": "Conversation"}, "assembly.Conversation.configuration.inputMessagesKey": "question", "assembly.Conversation.subassemblies": {"matches": ["\"system\".*\"placeholder\".*\"human\"", "\"variableName\":\"history\"", "\\.Gpt2?\""]}}}}
 

@@ -83,5 +83,5 @@ steps:
 
       Then ask again.
     hints:
-      - "The Playground and VAIL code always use the LLM as it is now. A GenAI procedure (the GenAI Builder labs, agents) may not: on some servers it keeps the copy of the LLM it loaded the first time, and no save of the LLM or the procedure changes that. If one still gives its old answer or error while the Playground works, make a copy of the LLM under another name (for example `Gpt2`) and choose that in its tasks."
+      - "The Playground and VAIL code always use the LLM as it is now. A GenAI procedure (the GenAI Builder labs, agents) may not: on some servers it keeps the copy of the LLM it loaded the first time, and no save of the LLM or the procedure changes that. If one still gives its old answer or error while the Playground works, make a copy of the LLM named `${learnerPkg}.Gpt2` (the labs' checks accept it) and choose that in its tasks, or as an agent's `llm` in its Advanced Agent Extension Options."
 

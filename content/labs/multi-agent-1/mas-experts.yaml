@@ -49,7 +49,7 @@ steps:
     proof:
       - {"kind": "services", "id": "${learnerPkg}.TimeExpert", "set": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true, "description": "Knows the date and the time.", "agentExtensionConfig": {"https://vantiq.com/agents/discussion": {"creationDisabled": false}, "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt"}}, "ars_properties": {"tags": ["expert"]}}}
     verify:
-      - {"resource": {"kind": "services", "id": "${learnerPkg}.TimeExpert", "expect": {"description": {"matches": "time"}, "ars_properties.tags": {"contains": "expert"}, "agentExtensionConfig": {"matches": "\"llm\":\"${learnerPkg}\\.Gpt\""}}}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.TimeExpert", "expect": {"description": {"matches": "time"}, "ars_properties.tags": {"contains": "expert"}, "agentExtensionConfig": {"matches": "\"llm\":\"${learnerPkg}\\.Gpt2?\""}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.TimeExpert"}
     handOver: true
@@ -129,7 +129,7 @@ steps:
     proof:
       - {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "set": {"active": true, "replicationFactor": 1, "eventTypes": {}, "isAgent": true, "description": "Knows the weather.", "agentExtensionConfig": {"https://vantiq.com/agents/discussion": {"creationDisabled": false}, "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt"}}, "ars_properties": {"tags": ["expert"]}}}
     verify:
-      - {"resource": {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "expect": {"description": {"matches": "weather"}, "ars_properties.tags": {"contains": "expert"}, "agentExtensionConfig": {"matches": "\"llm\":\"${learnerPkg}\\.Gpt\""}}}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "expect": {"description": {"matches": "weather"}, "ars_properties.tags": {"contains": "expert"}, "agentExtensionConfig": {"matches": "\"llm\":\"${learnerPkg}\\.Gpt2?\""}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.WeatherExpert"}
     handOver: true

@@ -84,7 +84,7 @@ steps:
     proof:
       - {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "set": {"agentExtensionConfig": {"https://vantiq.com/agents/discussion": {"creationDisabled": true}, "https://vantiq.com/agents/requestDispatch": {"llm": "${learnerPkg}.Gpt", "algorithm": "tools"}}}}
     verify:
-      - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"agentExtensionConfig": {"matches": ["\"llm\":\"${learnerPkg}\\.Gpt\"", "\"algorithm\":\"tools\"", "\"creationDisabled\":true"]}}}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"agentExtensionConfig": {"matches": ["\"llm\":\"${learnerPkg}\\.Gpt2?\"", "\"algorithm\":\"tools\"", "\"creationDisabled\":true"]}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
     handOver: true

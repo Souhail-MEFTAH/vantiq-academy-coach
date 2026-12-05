@@ -56,4 +56,5 @@ steps:
     hints:
       - "No answer after half a minute? Ask the coach to look at the errors: a mistake in an expert shows there."
       - "The answer comes with \"the expected Discussion … never appeared\"? Discussion Creation of the orchestrator is on: switch it off, save, and run the client again."
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `PlanMaker` of `ReWOOPlan`, and put it as the `llm` in the Advanced Agent Extension Options of `OrchestratorAgent`, `TimeExpert` and `WeatherExpert`."
 

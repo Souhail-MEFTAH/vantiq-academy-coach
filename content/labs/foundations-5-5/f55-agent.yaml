@@ -56,7 +56,7 @@ steps:
 
       `llm` is the model the agent uses. `creationDisabled: true` switches **Discussion Creation** off: the agent keeps no discussion record of its own for each conversation. The Discussion widget you add to the dashboard in lab 8.2 waits for such a record, and in this version of the IDE it never sees it arrive, so every answer would come with an error. Save the service.
     verify:
-      - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"agentExtensionConfig": {"matches": ["\"llm\":\"${learnerPkg}\\.Gpt\"", "\"creationDisabled\":true"]}}}}
+      - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"agentExtensionConfig": {"matches": ["\"llm\":\"${learnerPkg}\\.Gpt2?\"", "\"creationDisabled\":true"]}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
     handOver: true
