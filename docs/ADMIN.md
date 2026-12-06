@@ -24,7 +24,7 @@ Everything the coach changes in the IDE, it changes in the learner's browser wit
 
 ## Requirements
 
-- A Vantiq server with GenAI procedures and LLM resources (tested on 1.44.8).
+- A Vantiq server with GenAI procedures and LLM resources (tested on 1.44.8 and 1.45.0).
 - Administrator rights in the namespace where you install the kit. Learners need Developer rights in that namespace.
 - An Anthropic API key.
 - A token for the Vantiq KB MCP server (`https://dev.vantiq.com/mcp/com.vantiq.KB.KB`), from Vantiq.

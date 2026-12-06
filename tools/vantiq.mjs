@@ -91,15 +91,30 @@ export function createClient(baseUrl, token) {
       url.searchParams.set(k, typeof v === 'string' ? v : JSON.stringify(v));
     }
     const isText = typeof body === 'string';
-    const res = await fetch(url, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': isText ? 'text/plain' : 'application/json',
-        ...(headers || {}),
-      },
-      body: body === undefined ? undefined : isText ? body : JSON.stringify(body),
-    });
+    const send = () =>
+      fetch(url, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': isText ? 'text/plain' : 'application/json',
+          ...(headers || {}),
+        },
+        body: body === undefined ? undefined : isText ? body : JSON.stringify(body),
+      });
+    let res = await send();
+    // A server that is restarting (dev after the 1.45 upgrade) answers a read with a 5xx now and then (a gateway
+    // timeout, or 500 "Timed out after waiting 30000(ms) for a reply"). Reads are tried twice more; writes never, since
+    // one may have arrived.
+    for (let i = 0; i < 2 && method === 'GET' && res.status >= 500; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      res = await send();
+    }
+    // 429 "Could not obtain the credit necessary to execute the operation": the namespace's quota is used up for the
+    // moment and nothing was done, so any request may wait and go again.
+    for (let i = 0; i < 4 && res.status === 429; i++) {
+      await new Promise((r) => setTimeout(r, 15000 * (i + 1)));
+      res = await send();
+    }
     if (raw) return res;
     const text = await res.text();
     let parsed;

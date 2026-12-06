@@ -194,8 +194,10 @@ async function test() {
     addEntries: (index, rows) => c.request('POST', `resources/semanticindexes/${encodeURIComponent(index)}`, { body: { op: 'addEntries', data: rows } }),
   };
   // A GenAI procedure is <service>:<name>; documents of the copy are <package>/… as well as <package>.….
+  // Only the names: on 1.45 a full listing of a namespace's procedures takes about two minutes (595 of them on dev).
+  const OWN = { $regex: `^${COPY.replaceAll('.', '\\.')}[.:/]` };
   const inCopy = async (k) =>
-    (await c.select(k, {}))
+    (await c.select(k, { props: k === 'genaiflows' ? ['name', 'serviceName'] : ['name'] }))
       .filter((r) => (k === 'genaiflows' ? String(r.serviceName) : r.name || r.id || '').startsWith(`${COPY}.`) || (k === 'documents' && String(r.name).startsWith(`${COPY}/`)))
       .map((r) => (k === 'genaiflows' ? `${r.serviceName}:${r.name}` : r.name));
   const clean = async () => {
@@ -240,7 +242,8 @@ async function test() {
   const errors = async () => {
     const bad = [];
     for (const k of ['services', 'collaborationtypes', 'procedures', 'rules', 'clients']) {
-      for (const r of (await c.select(k, {})).filter((x) => (x.name || '').startsWith(`${COPY}.`))) {
+      // Clients have no vailErrors property; asking for one is an error.
+      for (const r of (await c.select(k, { where: { name: OWN }, props: k === 'clients' ? ['name'] : ['name', 'vailErrors'] })).filter((x) => (x.name || '').startsWith(`${COPY}.`))) {
         const e = (r.vailErrors || []).filter((x) => (x.severity || 'ERROR') === 'ERROR');
         if (e.length) bad.push(`${r.name}: ${e[0].error?.message || e[0].message || ''}`.slice(0, 200));
       }
@@ -256,10 +259,13 @@ async function test() {
         const r = { name: id };
         const def = Object.fromEntries(Object.entries(S.editable(await api.get(k, r.name), k)).filter(([p]) => k !== 'genaiflows' || !FLOW_COMPILED.includes(p)));
         if (Array.isArray(def.interface)) def.interface.sort((a, b) => (a.name < b.name ? -1 : 1)); // in no fixed order
+        // Since 1.45 the server adds `routes` (eventTypeName, path /topics/…) to a service's event types by itself, some
+        // time after a save: it came and went between two snapshots of the same state. Not part of a section's work.
+        if (k === 'services' && def.eventTypes) for (const e of Object.values(def.eventTypes)) if (e && typeof e === 'object') delete e.routes;
         if (!S.hasRoles(def.collaborationStateConfig)) delete def.collaborationStateConfig; // settings without roles are none
         all.set(`${k}/${r.name}`, stable(Object.fromEntries(Object.entries(def).filter(([, x]) => x !== null)))); // an empty property may be null or absent
       }
-    for (const r of (await c.select('procedures', {})).filter((x) => (x.name || '').startsWith(`${COPY}.`))) all.set(`procedures/${r.name}`, 'there');
+    for (const r of (await c.select('procedures', { where: { name: OWN }, props: ['name'] })).filter((x) => (x.name || '').startsWith(`${COPY}.`))) all.set(`procedures/${r.name}`, 'there');
     return all;
   };
 
@@ -339,7 +345,15 @@ async function test() {
     const want = starts.get(l.id);
     const now = await snapshot();
     const odd = [...new Set([...want.keys(), ...now.keys()])].filter((k) => want.get(k) !== now.get(k));
-    check(!odd.length, `${l.id}: back to where it started (${written.length} set back)${odd.map((k) => `\n      ${k} ${!now.has(k) ? 'is missing' : !want.has(k) ? 'should not be there' : 'differs'}`).join('')}`);
+    // Which properties differ, with the start of each value, so a change on the server's side (a new release) shows.
+    const how = (k) => {
+      const [a, b] = [JSON.parse(want.get(k)), JSON.parse(now.get(k))];
+      return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+        .filter((p) => stable(a[p]) !== stable(b[p]))
+        .map((p) => `\n        ${p}: was ${String(stable(a[p])).slice(0, 1500)}\n        ${' '.repeat(p.length)}  now ${String(stable(b[p])).slice(0, 1500)}`)
+        .join('');
+    };
+    check(!odd.length, `${l.id}: back to where it started (${written.length} set back)${odd.map((k) => `\n      ${k} ${!now.has(k) ? 'is missing' : !want.has(k) ? 'should not be there' : `differs:${how(k)}`}`).join('')}`);
     const gone = await missing([l]);
     const earlier = await missing(lessons.filter((x) => chain.indexOf(x.id) < at));
     check(gone.length === 1 && !earlier.length, `${l.id}: there to do again, and the sections before it still done${earlier.map((a) => `\n      ${a.lesson.id}: ${a.why}`).join('')}`);

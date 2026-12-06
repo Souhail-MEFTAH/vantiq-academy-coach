@@ -82,13 +82,13 @@ steps:
 
   - id: timeskill
     title: "Make it a skill"
-    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:checkTime", "svc.tab.interface"]
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:checkTime", "svc.iface.procedures", "svc.tab.interface"]
     text: |
       Back on the **{{label:svc.tab.interface}}** tab, click `checkTime` under *Procedures*. At the bottom of its settings:
       - **GenAI Agent Skill:** on
       - **Skill Examples:** click **{{label:svc.newExample}}** twice and write *What time is it?* and *Is it dinnertime yet?*
 
-      Examples tell the model what kind of question the skill is for. Save the service.
+      Examples tell the model what kind of question the skill is for. Save the service. Once it is a skill, the IDE lists it under *Agent Skills*.
     proof:
       - {"skill": "checkTime", "of": "${learnerPkg}.TimeExpert", "examples": ["What time is it?", "Is it dinnertime yet?"]}
     verify:
@@ -162,7 +162,7 @@ steps:
 
   - id: weatherskill
     title: "Make it a skill"
-    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:checkWeather", "svc.tab.interface"]
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:checkWeather", "svc.iface.procedures", "svc.tab.interface"]
     text: |
       On **{{label:svc.tab.interface}}**, click `checkWeather` and switch **GenAI Agent Skill** on, with the examples *Is it going to rain?*, *Should I go for a walk now?* and *What should I wear today?* Save.
     proof:

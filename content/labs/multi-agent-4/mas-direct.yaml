@@ -50,18 +50,18 @@ steps:
       PROCEDURE bypassOrchestrator()
 
       var message = io.vantiq.a2a.Message.forValue("Is it sunny outside?")
-      var task = io.vantiq.ai.A2A.messageSend("${learnerPkg}.WeatherExpert", message)
+      var task = io.vantiq.ai.A2A.sendMessage("${learnerPkg}.WeatherExpert", message)
       return task
       ```
 
-      `io.vantiq.a2a.Message.forValue` makes a message, and `io.vantiq.ai.A2A.messageSend` sends it to an agent and waits for the task. Look through it: the **status** with its message, the **history** of everything that was said, and the **artifacts**, what the skills returned. The final answer is written by the agent's model, so it may say more, or less, than the skill did.
+      `io.vantiq.a2a.Message.forValue` makes a message, and `io.vantiq.ai.A2A.sendMessage` sends it to an agent and waits for the task. (Before Vantiq 1.45 it was called `messageSend`.) Look through it: the **status** with its message, the **history** of everything that was said, and the **artifacts**, what the skills returned. The final answer is written by the agent's model, so it may say more, or less, than the skill did.
     proof:
       - {"run": "${learnerPkg}.bypassOrchestrator", "real": "\"state\":\"completed\""}
     verify:
-      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator", "expect": {"vailErrors": "!", "script": {"matches": ["messageSend", "WeatherExpert"]}}}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator", "expect": {"vailErrors": "!", "script": {"matches": ["sendMessage|messageSend", "WeatherExpert"]}}}}
     handOver: true
     hints:
-      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.messageSend(\"${learnerPkg}.WeatherExpert\", message)\nreturn task\n```"
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nreturn task\n```"
 
   - id: value
     title: "Only the answer"
@@ -76,5 +76,5 @@ steps:
       - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}
     handOver: true
     hints:
-      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.messageSend(\"${learnerPkg}.WeatherExpert\", message)\nreturn task.status.message.value\n```"
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nreturn task.status.message.value\n```"
 

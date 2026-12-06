@@ -65,7 +65,7 @@ steps:
       Fill in the dialog:
       1. **Name:** `DogSchema`
       2. **Package:** `${learnerPkg}`
-      3. **Description:** `The schema for the dog entity role`
+      3. **Description:** click the box, write `The schema for the dog entity role` in the *Edit Markdown* dialog and click **OK**
       4. **Type:** leave it on *schema*
 
       Then click **{{label:dialog.newType.create}}**.
@@ -75,7 +75,11 @@ steps:
     demo:
       - { type: fill, target: dialog.newType.name, value: DogSchema }
       - { type: fill, target: dialog.newType.package, value: "${learnerPkg}" }
-      - { type: fill, target: dialog.newType.description, value: The schema for the dog entity role }
+      # Since 1.45 the description is a Markdown box with its own dialog; before, a text field.
+      - { type: click, target: dialog.newType.descriptionBox, optional: true }
+      - { type: fill, target: dialog.markdown.editor, value: The schema for the dog entity role, optional: true, wait: 3 }
+      - { type: click, target: dialog.markdown.ok, optional: true }
+      - { type: fill, target: dialog.newType.description, value: The schema for the dog entity role, optional: true }
       - { type: fill, target: dialog.newType.role, value: schema }
       - { type: click, target: dialog.newType.create }
     hints:

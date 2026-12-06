@@ -59,12 +59,12 @@ steps:
       PROCEDURE bypassOrchestrator()
 
       var message = io.vantiq.a2a.Message.forValue("Is it sunny outside?")
-      var task = io.vantiq.ai.A2A.messageSend("${learnerPkg}.WeatherExpert", message)
+      var task = io.vantiq.ai.A2A.sendMessage("${learnerPkg}.WeatherExpert", message)
       var answer = task.status.message.value
       // The state is not a String: toString gives Completed, InputRequired, Failed...
       if (toString(task.status.state) == "InputRequired") {
           var reply = io.vantiq.a2a.Message.build([io.vantiq.a2a.Part.forValue("Lisbon")], null, task.id, task.contextId)
-          var second = io.vantiq.ai.A2A.messageSend("${learnerPkg}.WeatherExpert", reply)
+          var second = io.vantiq.ai.A2A.sendMessage("${learnerPkg}.WeatherExpert", reply)
           answer = second.status.message.value
       }
       return answer
@@ -80,6 +80,6 @@ steps:
     handOver: true
     hints:
       - "task.status.state looks like a String, but is not one: compare toString(task.status.state)."
-      - "VAIL does not let you write messageSend(…).status: put the task into a variable first."
-      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.messageSend(\"${learnerPkg}.WeatherExpert\", message)\nvar answer = task.status.message.value\n// The state is not a String: toString gives Completed, InputRequired, Failed...\nif (toString(task.status.state) == \"InputRequired\") {\n    var reply = io.vantiq.a2a.Message.build([io.vantiq.a2a.Part.forValue(\"Lisbon\")], null, task.id, task.contextId)\n    var second = io.vantiq.ai.A2A.messageSend(\"${learnerPkg}.WeatherExpert\", reply)\n    answer = second.status.message.value\n}\nreturn answer\n```"
+      - "VAIL does not let you write sendMessage(…).status: put the task into a variable first."
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nvar answer = task.status.message.value\n// The state is not a String: toString gives Completed, InputRequired, Failed...\nif (toString(task.status.state) == \"InputRequired\") {\n    var reply = io.vantiq.a2a.Message.build([io.vantiq.a2a.Part.forValue(\"Lisbon\")], null, task.id, task.contextId)\n    var second = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", reply)\n    answer = second.status.message.value\n}\nreturn answer\n```"
 

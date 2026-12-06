@@ -50,6 +50,17 @@ await Promise.all(
 const markup = [index.body, ...templates].join('\n');
 const js = main.body;
 const corpus = `${markup}\n${js}`;
+// Each dialog's own template, by the controller named in its leading comment ("AddTypePopupController.js").
+const dialogs = new Map();
+for (const t of templates) {
+  const m = t.match(/^\s*<!--\s*([\w./-]+\.js)\s*-->/);
+  if (m) dialogs.set(m[1].split('/').pop(), t);
+}
+/** A field that an anchor finds inside a dialog must be in that dialog's template (when the IDE has one for it). */
+const inDialog = (dialog, test) => {
+  const t = dialog && dialog !== 'bootbox' ? dialogs.get(dialog.split('/').pop()) : null;
+  return t ? test(t) : null;
+};
 
 /**
  * Some ids are assembled at runtime, e.g. id="{{ieh.prefix}}ImplementHeader" with prefix
@@ -70,7 +81,9 @@ function tokens(s) {
   if (s.id) t.push({ what: `id ${s.id}`, test: () => corpus.includes(`"${s.id}"`) || corpus.includes(`'${s.id}'`) || corpus.includes(`id=${s.id}`) });
   if (s.vnClick) t.push({ what: `vn-click ${s.vnClick}`, test: () => corpus.includes(s.vnClick) });
   if (s.ngClick) t.push({ what: `ng-click ${s.ngClick}`, test: () => corpus.includes(s.ngClick) });
-  if (s.ngModel) t.push({ what: `ng-model ${s.ngModel}`, test: () => corpus.includes(`ng-model="${s.ngModel}"`) || js.includes(s.ngModel) });
+  // In a dialog, the field must be in that dialog's template: the same model name elsewhere in the IDE proves nothing
+  // (1.45 replaced the New Type dialog's description field by a Markdown box, and model.description lives on in others).
+  if (s.ngModel) t.push({ what: `ng-model ${s.ngModel}`, test: () => inDialog(s.inModal, (tpl) => tpl.includes(`ng-model="${s.ngModel}"`)) ?? (corpus.includes(`ng-model="${s.ngModel}"`) || js.includes(s.ngModel)) });
   if (s.modal && s.modal !== 'bootbox') t.push({ what: `dialog ${s.modal}`, test: () => new RegExp(`<!--\\s*${s.modal.replace(/\./g, '\\.')}\\s*-->`).test(markup) });
   if (s.inModal && s.inModal !== 'bootbox') t.push({ what: `dialog ${s.inModal}`, test: () => new RegExp(`<!--\\s*${s.inModal.replace(/\./g, '\\.')}\\s*-->`).test(markup) });
   if (s.ctxKey) t.push({ what: `context-menu key ${s.ctxKey}`, test: () => js.includes(`${s.ctxKey}:{`) || js.includes(`"${s.ctxKey}"`) });
@@ -98,4 +111,80 @@ for (const [id, a] of Object.entries(uiMap.anchors)) {
 }
 console.log(`\n  ${base} (IDE ${index.version || '?'}, map authored for ${uiMap.ide}): ${templates.length} templates scanned, ${checked} anchors checked`);
 console.log(`  ${missingRequired ? '✗' : '✓'} ${missingRequired} required anchors missing, ${missingOptional} optional`);
-process.exitCode = missingRequired ? 1 : 0;
+
+/**
+ * IDE internals the shell reaches into at run time (bridge/, copilot/, panel.ts), beyond the UI map. Only names a text
+ * search can confirm are here: property names survive minification, generic ones (name, key, project) prove nothing and
+ * need a live look. Libraries (jQuery contextMenu, fancytree, bootbox) ship apart from main-min.js, under /ui/lib.
+ */
+const libPaths = [...new Set([...index.body.matchAll(/src=["']([^"']*lib\/[^"']+\.js)[^"']*["']/g)].map((m) => new URL(m[1], `${base}/ui/ide/`).pathname))];
+const libs = (await Promise.all(libPaths.map((p) => text(`${base}${p}`).then((r) => r.body, () => '')))).join('\n');
+const INTERNALS = [
+  // Session
+  ['MODELOSCOPE', 'projects, panes, opening resources'],
+  ['AuthenticationService', 'the session token and namespace'],
+  ['getAccessToken', 'the session token'],
+  ['getNamespace', 'the namespace after a switch'],
+  ['loginNamespace', 'the fallback namespace'],
+  ['IDECredentials', 'the session in storage'],
+  ['hasDevInOrgProfile', 'developer-only lessons'],
+  // Projects and panes
+  ['controllerScope', 'opening resources, the unsaved list'],
+  ['newPaneFromKey', 'openResource, Show me, co-pilot pane refresh'],
+  ['getKeyForProjectResource', 'pane keys of every kind'],
+  ['getResourceByKey', 'the guard against opening an empty canvas over a resource'],
+  ['activeDashboardPane', '@activePane anchors'],
+  ['projectToolKey', 'the active condition'],
+  ['projectTools', 'the unsaved list'],
+  ['iconMask', 'the unsaved list'],
+  ['SAVE_PANE_ICON', 'the unsaved list'],
+  ['onSaveClicked', 'the unsaved list'],
+  ['_hasBeenModified', 'a project save still pending'],
+  ['isBlocked', 'waiting for saves'],
+  ['blockList', 'waiting for saves'],
+  [/\bclass Project\b/, 'pane keys (a top-level class read by name)'],
+  [/\bclass DashboardPane\b/, 'the unsaved list (a top-level class read by name)'],
+  // Pane keys are <tool name>/<resource>; the names come from Project.toolTypeToNameHash.
+  [/ToolType\.DESIGNMODEL\]="designmodel"/, 'Design Model pane keys'],
+  [/ToolType\.APP\]="app"/, 'event handler pane keys'],
+  [/ToolType\.CLIENT\]="client"/, 'client pane keys'],
+  [/ToolType\.SERVICE\]="services"/, 'service pane keys'],
+  // Canvases and editors
+  ['aiComponent', 'GenAI Builder handler checks'],
+  ['initialConfigurationProperties', 'GenAI Builder handler checks'],
+  ['arsCollaborationType', 'event handler checks'],
+  ['contextualizedAssembly', 'event handler checks'],
+  ['nodeGroup', 'canvas anchors and callout placement'],
+  ['nodeLabel', 'named canvas anchors'],
+  ['gePaletteObject', 'the ring without dimming on palettes'],
+  // Pane DOM
+  ['titleBarTextCell', 'pane titles (paneOpen, co-pilot pane lookup)'],
+  ['FLEXGRID', '@workspace anchors'],
+  ['TILEGRID', '@workspace anchors'],
+  ['LEFTDOCK', 'docks are not panes'],
+  ['BOTTOMDOCK', 'docks are not panes'],
+  ['projectContentsTree', 'treeHas checks, the resource list'],
+  ['paneBtnSave', 'the co-pilot unsaved-edits guard'],
+  ['paneBtnClose', 'co-pilot pane refresh'],
+  ['NewProjectWizardController.js', 'dismissing the first-run wizard'],
+  ['btn-dangerRight', 'never clicking destructive buttons'],
+  // Address and page
+  ['targetNS', 'Open it for me, Switch for me'],
+  ['targetProject', 'Open it for me'],
+  ['onbeforeunload', 'the leave-page prompt on project switches'],
+  // Libraries
+  ['contextMenuKey', 'right-click menu anchors', libs],
+  ['context-menu-list', 'right-click menus', libs],
+  ['fancytree-title', 'named tree anchors', libs],
+];
+let missingInternals = 0;
+for (const [token, use, where = `${corpus}\n${libs}`] of INTERNALS) {
+  if (token instanceof RegExp ? token.test(where) : where.includes(token)) continue;
+  missingInternals++;
+  console.log(`  ✗ internal ${token}: ${use}`);
+}
+// Angular scopes (handler checks, the co-pilot's pane version) need debug info, which a production build may turn off.
+const noDebug = /debugInfoEnabled\(\s*(!1|false)\s*\)/.test(js);
+if (noDebug) console.log('  ✗ Angular debug info is off: .scope() returns nothing (handler checks, co-pilot pane versions)');
+console.log(`  ${missingInternals || noDebug ? '✗' : '✓'} ${missingInternals} of ${INTERNALS.length} IDE internals missing (${libPaths.length} library files scanned)`);
+process.exitCode = missingRequired || missingInternals || noDebug ? 1 : 0;

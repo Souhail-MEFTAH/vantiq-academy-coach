@@ -220,10 +220,15 @@ export class Locator {
     return out;
   }
 
-  /** Named canvas nodes on screen (design model nodes, event handler tasks), as "veh.task:Name" style anchors. */
+  /**
+   * Named canvas nodes on screen (design model nodes, event handler tasks), as "veh.task:Name" style anchors. Palette
+   * entries come last: a palette alone (about 30 in the GenAI Builder of 1.45) would otherwise use up the limit.
+   */
   visibleNamedNodes(limit = 30): string[] {
     const out: string[] = [];
-    for (const [id, a] of Object.entries(this.map)) {
+    const entries = Object.entries(this.map);
+    const palette = (id: string) => /\.palette$/.test(id);
+    for (const [id, a] of [...entries.filter(([i]) => !palette(i)), ...entries.filter(([i]) => palette(i))]) {
       const s = a.find.find((x) => x.named === '$1' && x.css);
       if (!s) continue;
       const d = this.frame.doc;

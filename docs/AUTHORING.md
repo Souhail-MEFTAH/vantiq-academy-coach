@@ -239,7 +239,7 @@ Every step card has **Show me**, which points at each target in turn, and, when 
 | `highlight` | `target`, `note` | same |
 | `callout` | `text` | same |
 | `click` | `target` | highlighted only |
-| `fill` | `target`, `value` | highlighted, with "Type: value" |
+| `fill` | `target`, `value` (text fields, lists, and CodeMirror editors such as `dialog.markdown.editor`) | highlighted, with "Type: value" |
 | any | `optional: true`: skip it when its target is not on screen (Save when nothing changed) | |
 | any | `wait: <seconds>`: how long the target may take to appear (the next live event), at most 30 | |
 | `openResource` | `resource` (types, services, procedures, clients, sources, designmodels, collaborationtypes, eventgenerators, llms, semanticindexes, genaiflows, documents), `id` | not run |
@@ -303,7 +303,9 @@ A button id that several kinds of pane share (`paneBtnAdd`) needs its pane in th
 
 Finding a handle for a new control: open the IDE's public templates (`/ui/ide/templates/...`, readable without signing in) or inspect the live IDE. Prefer, in order: an id, a `vn-click` or `ng-model` expression, a dialog template plus a field, then a structural selector. Scope pane controls with `@workspace` (layouts differ per project) or `@activePane` (several panes of one kind can be open).
 
-`node tools/drift.mjs [https://server]` checks every anchor against a server's IDE build and exits 1 when a required one is missing. Run it for each new Vantiq release and before installing on another server.
+`node tools/drift.mjs [https://server]` checks every anchor against a server's IDE build and exits 1 when a required one is missing. A field found inside a dialog must be in that dialog's own template. It also checks the IDE internals the coach uses at run time (`MODELOSCOPE`, `newPaneFromKey`, the pane key names, canvas classes, and so on). Run it for each new Vantiq release and before installing on another server, then walk the canvases (event handler, GenAI Builder, Design Model), a dialog step and an agent's Interface tab by hand: drift reads files, not the running IDE.
+
+When a release changes a control, keep the old anchor as `optional: true` and add the new one, and let the demo try both with `optional` actions: servers on the older release keep working. Example: since 1.45 the New Type dialog's description is a Markdown box (`dialog.newType.descriptionBox`, then `dialog.markdown.editor` and `dialog.markdown.ok`), before it a text field (`dialog.newType.description`).
 
 ## Solutions
 

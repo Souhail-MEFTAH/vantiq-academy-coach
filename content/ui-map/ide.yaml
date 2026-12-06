@@ -1,7 +1,7 @@
 # UI map: semantic anchors for Vantiq IDE controls.
 # Find strategies never use visible text (the IDE is localized). Order = preference.
-# Verified against dev.vantiq.com build 1.44.8 (2026-12-01). Run `npm run drift` against a new build.
-ide: "1.44.8"
+# Verified against dev.vantiq.com build 1.44.8 (2026-12-01) and 1.45.0 (2026-12-05). Run `npm run drift` against a new build.
+ide: "1.45.0"
 anchors:
   # ----- navigation bar -----
   nav.bar:
@@ -323,6 +323,13 @@ anchors:
   dialog.newType.description:
     find: [{ ngModel: model.description, inModal: AddTypePopupController.js }]
     label: Description
+    about: The description field of IDEs before 1.45
+    optional: true
+  dialog.newType.descriptionBox:
+    find: [{ id: addTypeDescriptionMD, inModal: AddTypePopupController.js }]
+    label: Description
+    about: Since 1.45 the description is a Markdown box; a click opens the Edit Markdown dialog
+    optional: true
   dialog.newType.role:
     find: [{ id: addTypeRole, inModal: AddTypePopupController.js }]
     label: Type
@@ -764,7 +771,12 @@ anchors:
   svc.iface.procedures:
     find: [{ css: "[id^='procedureInterfaceHeader']", within: "@activePane" }]
     label: Procedures
-    about: The procedures a service offers; the + adds one
+    about: The procedures a service offers; the + adds one. Since 1.45 an agent's skills are listed under Agent Skills instead
+  svc.iface.skills:
+    find: [{ css: "[id^='skillInterfaceHeader']", within: "@activePane" }]
+    label: Agent Skills
+    about: Since 1.45, the procedures of an agent that are skills (Interface tab)
+    optional: true
   svc.impl.unbound:
     find: [{ css: "[id^='unboundProcedureImplementHeader']", within: "@activePane" }]
     label: Unbound Procedures
@@ -818,6 +830,16 @@ anchors:
   dialog.object:
     find: [{ modal: EditObjectPopupController.js }]
     label: JSON editor
+  dialog.markdown:
+    find: [{ modal: EditHtmlController.js }]
+    label: Edit Markdown
+    about: The editor behind every Markdown description box (service, and since 1.45 the New Type dialog)
+  dialog.markdown.editor:
+    find: [{ css: ".CodeMirror", inModal: EditHtmlController.js }]
+    label: the text
+  dialog.markdown.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditHtmlController.js }]
+    label: OK
   dialog.object.ok:
     find: [{ vnClick: "onOkClicked()", inModal: EditObjectPopupController.js }]
     label: OK

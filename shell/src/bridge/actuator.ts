@@ -40,6 +40,21 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Fields for the value of a secret or a password (not for the name of one). The coach never types into them. */
 const SECRET_VALUE = /\.(secret|password|token)$/i;
 
+/** What the coach uses of a CodeMirror 5 editor. */
+interface CodeMirrorLike {
+  focus(): void;
+  setValue(v: string): void;
+  setCursor(line: number, ch: number): void;
+  lineCount(): number;
+}
+
+/** The CodeMirror editor an anchor points at: the editor element itself, one inside it, or the one it is in. */
+function codeMirrorOf(el: Element): CodeMirrorLike | null {
+  const host = el.classList.contains('CodeMirror') ? el : el.closest('.CodeMirror') || el.querySelector('.CodeMirror');
+  const cm = host ? (host as unknown as { CodeMirror?: CodeMirrorLike }).CodeMirror : null;
+  return cm && typeof cm.setValue === 'function' ? cm : null;
+}
+
 export class Actuator {
   constructor(private locator: Locator, private overlay: Overlay, private frame: IdeFrame) {}
 
@@ -211,13 +226,15 @@ export class Actuator {
         }
         case 'fill': {
           if (!action.target) return { ok: false, action, error: 'fill needs a target' };
-          const el = await this.reveal(action.target);
+          const el = await this.reveal(action.target, action.wait);
           if (!el) return action.optional ? { ok: true, action } : { ok: false, action, error: `${this.locator.label(action.target)} is not on screen` };
           if (SECRET_VALUE.test(el.getAttribute('ng-model') || '') || (el as HTMLInputElement).type === 'password') return { ok: false, action, error: 'keys and passwords are yours to fill in' };
           const over = await this.stillInTheWay(el);
           if (over) return { ok: false, action, error: over };
           await this.overlay.ghostTo(el);
-          await this.typeValue(el, action.value ?? '');
+          const cm = codeMirrorOf(el);
+          if (cm) await this.typeInEditor(cm, action.value ?? '');
+          else await this.typeValue(el, action.value ?? '');
           await sleep(150);
           return { ok: true, action };
         }
@@ -280,6 +297,24 @@ export class Actuator {
     }
     field.dispatchEvent(new w.Event('change', { bubbles: true }));
     field.dispatchEvent(new w.Event('blur', { bubbles: true }));
+  }
+
+  /**
+   * Type into a CodeMirror editor (the Edit Markdown dialog, the JSON editor) through its own API: the dialog listens to
+   * the editor's changes, not to the hidden textarea behind it.
+   */
+  private async typeInEditor(cm: CodeMirrorLike, value: string): Promise<void> {
+    cm.focus();
+    if (value.length > 200 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cm.setValue(value);
+      return;
+    }
+    const delay = Math.max(18, Math.min(45, Math.round(900 / Math.max(1, value.length))));
+    for (let i = 0; i <= value.length; i++) {
+      cm.setValue(value.slice(0, i));
+      cm.setCursor(cm.lineCount(), 0);
+      await sleep(delay);
+    }
   }
 
   /** Set a field the way a person would, so AngularJS sees the change. */

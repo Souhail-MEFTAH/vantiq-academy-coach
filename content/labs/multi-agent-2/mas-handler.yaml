@@ -72,9 +72,9 @@ steps:
 
   - id: skill
     title: "Make it the skill"
-    anchor: ["svc.skill", "svc.iface.proc:requestHandler", "svc.tab.interface"]
+    anchor: ["svc.skill", "svc.iface.proc:requestHandler", "svc.iface.procedures", "svc.tab.interface"]
     text: |
-      On the **{{label:svc.tab.interface}}** tab, click `requestHandler` under *Procedures* and switch **GenAI Agent Skill** on. Save the service.
+      On the **{{label:svc.tab.interface}}** tab, click `requestHandler` under *Procedures* and switch **GenAI Agent Skill** on. Save the service. Once it is a skill, the IDE lists it under *Agent Skills*.
 
       It is the orchestrator's only skill, and its description says to use it for every request.
     proof:

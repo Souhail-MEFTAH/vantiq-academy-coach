@@ -46,7 +46,8 @@ export class Sensor {
 
   constructor(private frame: IdeFrame, private locator: Locator) {
     setInterval(() => this.poll(), 300);
-    fetch('/ui/ide/index.html', { method: 'HEAD', credentials: 'same-origin' })
+    // A GET (the frame has just loaded the page, so it is cached): since 1.45 the server answers HEAD with 404.
+    fetch('/ui/ide/index.html', { credentials: 'same-origin' })
       .then((r) => (this.ideVersion = r.headers.get('x-server-version') || ''))
       .catch(() => undefined);
   }

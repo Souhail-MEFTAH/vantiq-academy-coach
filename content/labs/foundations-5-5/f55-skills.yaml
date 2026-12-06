@@ -51,9 +51,9 @@ steps:
 
   - id: trendskill
     title: "Make it a skill"
-    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:getPumpTrend", "svc.tab.interface"]
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:getPumpTrend", "svc.iface.procedures", "svc.tab.interface"]
     text: |
-      On the **{{label:svc.tab.interface}}** tab, click `getPumpTrend` under *Procedures* and switch **GenAI Agent Skill** on. Under **Skill Examples**, click **{{label:svc.newExample}}** and write *Has Pump3 been running hot all morning?* Save the service.
+      On the **{{label:svc.tab.interface}}** tab, click `getPumpTrend` under *Procedures* and switch **GenAI Agent Skill** on. Once it is a skill, the IDE lists it under *Agent Skills*. Under **Skill Examples**, click **{{label:svc.newExample}}** and write *Has Pump3 been running hot all morning?* Save the service.
     verify:
       - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"interface[name=getPumpTrend].isAgentSkill": true}}}
     demo:
@@ -104,9 +104,9 @@ steps:
 
   - id: abnormalskill
     title: "The second skill"
-    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:listAbnormalPumps", "svc.tab.interface"]
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:listAbnormalPumps", "svc.iface.procedures", "svc.tab.interface"]
     text: |
-      On the **{{label:svc.tab.interface}}** tab, click `listAbnormalPumps` under *Procedures* and switch **GenAI Agent Skill** on. As an example, write *Which pumps are in trouble right now?* Save the service.
+      On the **{{label:svc.tab.interface}}** tab, click `listAbnormalPumps` under *Procedures* and switch **GenAI Agent Skill** on. Once it is a skill, the IDE lists it under *Agent Skills*. As an example, write *Which pumps are in trouble right now?* Save the service.
     verify:
       - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"interface[name=listAbnormalPumps].isAgentSkill": true}}}
     demo:
@@ -163,7 +163,7 @@ steps:
 
   - id: compareskill
     title: "The third skill"
-    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:comparePumpToFleet", "svc.tab.interface"]
+    anchor: ["pane.save", "svc.newExample", "svc.skill", "svc.iface.proc:comparePumpToFleet", "svc.iface.procedures", "svc.tab.interface"]
     text: |
       Make `comparePumpToFleet` a skill as well, on the **{{label:svc.tab.interface}}** tab, with the example *Is Pump2 worse than the others?* Save the service.
     verify:
@@ -207,20 +207,20 @@ steps:
       package ${learnerPkg}
       PROCEDURE askAnalyze(question String)
 
-      var task = io.vantiq.ai.A2A.messageSend("com.vantiq.pumps.AnalyzeService", io.vantiq.a2a.Message.forValue(question))
+      var task = io.vantiq.ai.A2A.sendMessage("com.vantiq.pumps.AnalyzeService", io.vantiq.a2a.Message.forValue(question))
       var answer = task.status.message.value
       return answer
       ```
 
-      Then try *Has Pump3 been running hot over the last hour?* and *Is Pump2 worse than the others?*: the model picks a different skill each time, and writes the answer from what the skill returned.
+      Then try *Has Pump3 been running hot over the last hour?* and *Is Pump2 worse than the others?*: the model picks a different skill each time, and writes the answer from what the skill returned. (Before Vantiq 1.45 it was called `messageSend`.)
 
       The pumps report only while the training data generator sends (an hour after you submit your user id, lab 2.1). Without readings, the agent says so.
     outcome: false
     verify:
-      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.askAnalyze", "expect": {"vailErrors": "!", "script": {"matches": ["messageSend", "AnalyzeService"]}}}}
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.askAnalyze", "expect": {"vailErrors": "!", "script": {"matches": ["sendMessage|messageSend", "AnalyzeService"]}}}}
     handOver: true
     hints:
       - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do."
-      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE askAnalyze(question String)\n\nvar task = io.vantiq.ai.A2A.messageSend(\"com.vantiq.pumps.AnalyzeService\", io.vantiq.a2a.Message.forValue(question))\nvar answer = task.status.message.value\nreturn answer\n```"
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE askAnalyze(question String)\n\nvar task = io.vantiq.ai.A2A.sendMessage(\"com.vantiq.pumps.AnalyzeService\", io.vantiq.a2a.Message.forValue(question))\nvar answer = task.status.message.value\nreturn answer\n```"
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and put it as the `llm` in the Advanced Agent Extension Options of `com.vantiq.pumps.AnalyzeService`."
 
