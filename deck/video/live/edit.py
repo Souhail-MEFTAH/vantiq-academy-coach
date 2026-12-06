@@ -3,8 +3,9 @@
     python edit.py raw.mkv marks.json out.mp4
 
 marks.json is window.__demo.marks from the page: [{t: epoch ms, label}]. The recording is synced to the page clock
-by finding the first frame where the intro slate is fully on screen (mark "slate:Vantiq Academy Coach"). The video
-starts at the intro slate, waits between "ff-start" and "ff-end" are sped up to about 5 seconds each, and it ends
+by finding the first frame where the intro slate is fully on screen (the first "slate:…" mark). The video
+starts at the intro slate, waits between "ff-start" and "ff-end" are sped up to about 5 seconds each, stretches between
+"fast-start" and "fast-end" play 3 times as fast, and it ends
 shortly after the outro slate ("end"). Also writes a 720p copy.
 """
 import json
@@ -46,7 +47,8 @@ def navy_fractions(seconds, fps=10, start=0.0):
 
 
 t_page = {m['label']: m['t'] / 1000 for m in reversed(marks)}  # first occurrence wins
-slate_mark = t_page['slate:Vantiq Academy Coach']
+# The intro slate is the first one shown (driver.js and lab-driver.js give it different titles).
+slate_mark = next(m['t'] / 1000 for m in marks if m['label'].startswith('slate:'))
 # Expected from the wall clock (ffmpeg starts within a few hundred ms), refined by finding the slate on screen.
 expected = slate_mark - meta['started']
 # ffmpeg's first frame comes a second or more after `started`, so the wall clock alone cuts late.
@@ -74,23 +76,47 @@ end = to_video(t_page['end']) + 1.0 if 'end' in t_page else None
 shifted = [t for t, _, strip in navy_fractions((end or start + 600) - start, fps=2, start=start) if strip < 0.5]
 if shifted:
     print(f'WARNING: caption strip missing in {len(shifted)} frames, first at {shifted[0]:.1f}s (page shifted?)')
-# Fast-forward segments, in order.
-ffs, open_at = [], None
-for m in marks:
-    if m['label'] == 'ff-start':
-        open_at = to_video(m['t'] / 1000)
-    elif m['label'] == 'ff-end' and open_at is not None:
-        ffs.append((open_at, to_video(m['t'] / 1000)))
-        open_at = None
+# Sped-up segments: waits ("ff-start"/"ff-end", each shortened to about WAIT_SECONDS) and stretches played FAST times as
+# fast ("fast-start"/"fast-end"). A wait inside a fast stretch gets the stronger of the two.
+FAST = 3.0
 
-pieces, cursor = [], start
-for a, b in ffs:
-    if a > cursor:
-        pieces.append((cursor, a, 1.0))
-    factor = max(1.0, (b - a) / WAIT_SECONDS)
-    pieces.append((a, b, factor))
-    cursor = b
-pieces.append((cursor, end, 1.0))
+
+def segments(start_label, end_label):
+    out, open_at = [], None
+    for m in marks:
+        if m['label'] == start_label:
+            open_at = to_video(m['t'] / 1000)
+        elif m['label'] == end_label and open_at is not None:
+            out.append((open_at, to_video(m['t'] / 1000)))
+            open_at = None
+    return out
+
+
+ffs, fasts = segments('ff-start', 'ff-end'), segments('fast-start', 'fast-end')
+last = end if end is not None else max([start] + [b for _, b in ffs + fasts])
+cuts = sorted({start, last, *[t for s in ffs + fasts for t in s if start < t < last]})
+
+
+def factor_at(t):
+    f = 1.0
+    for a, b in fasts:
+        if a <= t < b:
+            f = max(f, FAST)
+    for a, b in ffs:
+        if a <= t < b:
+            f = max(f, (b - a) / WAIT_SECONDS)
+    return f
+
+
+pieces = []
+for a, b in zip(cuts, cuts[1:]):
+    f = factor_at((a + b) / 2)
+    if pieces and abs(pieces[-1][2] - f) < 1e-9 and pieces[-1][1] == a:
+        pieces[-1] = (pieces[-1][0], b, f)
+    else:
+        pieces.append((a, b, f))
+if end is None:
+    pieces.append((last, None, 1.0))
 for a, b, f in pieces:
     print(f'  {a:7.2f} - {"end" if b is None else f"{b:7.2f}"}  x{f:.1f}')
 

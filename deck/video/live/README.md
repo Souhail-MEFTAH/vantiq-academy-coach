@@ -13,6 +13,60 @@ Type dialog → Show me for the property steps and Save (server check) → the b
 chip "Why doesn't averageOf compile?" is clicked, progress lines, the answer with a code block, Copy → Co-pilot
 consent, "Can you fix it for me?", the diff, Apply → closing slate.
 
+## The full-lab demo for executives (`lab-driver.js`, 2026-12-06)
+
+`../Vantiq-Coach-full-lab-demo.mp4` (2026-12-06, 1080p, + `-720p`). One complete lab, *Find your way around the
+IDE*, from **Start lab** to **Lab complete**: both videos over the IDE (the first plays a few seconds, then *I've
+watched it*), the tour (the partner opens two menus and the steps tick themselves, then **Do it** and **Next**), the
+schema section (the partner opens Add ▸ Type and + New Type, **Do it** fills the dialog including the Markdown
+description, adds and changes the property, saves; the server check), the AI coach answering a question and the
+co-pilot adding a property, then the new property in the type's Properties tab (scenes `ask` and `copilot`, which need
+dev's GenAI), the completion card and two closing slates. Captions are written for executives. A run takes about
+3.5 minutes (both model waits were under 7 s); the cut is about 3:25.
+
+- Load it differently from `driver.js`: the page's CSP forbids `eval`, the framed IDE has none. Add a file input to the
+  page, put the file into it with the extension's file upload, then
+  `document.querySelector('iframe').contentWindow.Function('window', 'document', 'navigator', text)(window, document, navigator)`
+  (not `'return ' + text`: the file starts with a comment, so that returns nothing).
+  Its timers belong to the IDE frame, which this lab never reloads.
+- Before recording, bring the Engine Monitor's Design Model to the front
+  (`controllerScope.newPaneFromKey('designmodel/com.vantiq.engines.EngineMonitor')`), so the opening shows a real
+  application instead of an empty workspace. The pane then counts as edited (a view fit only): never save it.
+- `edit.py` syncs on the first slate of any driver.
+- `flicker.py` on the first take: two one-frame flashes, both IDE dialogs fading (the Add Property dialog has one frame
+  about 13 % lighter before its backdrop dims), and a blink inside the lecture video itself. Nothing torn.
+- `await __demo.prep()` resets the lab's progress in the page and the watched videos; `__demo.run(null, { ai: false })`
+  leaves out the AI scenes.
+- Around a run: back up and restore the progress rows (`demo-progress.mjs backup|restore` in the session scratchpad
+  did it: the rows of the lab's sections, and the events the run adds) and the browser's `vantiqAcademy.v1.*` keys;
+  afterwards `node deck/video/live/reset.mjs --clean` and take `my.partner.DogSchema` out of the project's list
+  (the IDE adds a type created while a project is open, and may save the project with it): change the project on the
+  server, then reload the page so the IDE does not write its own copy back. Close the demo tab before restoring the
+  progress rows: the page sends its progress when the tab is hidden.
+- dev on 1.45 shows an error dialog now and then ("Request failed while getting status on … 502"): dismiss it before
+  recording.
+
+## The coach doing an advanced lab by itself (`agents-driver.js`, 2026-12-06)
+
+*Lab: Agents and skills* (AI Multi-Agent Architecture), every hands-on step done by the coach's **Do it** in the real
+IDE: the orchestrator agent (created through Add ▸ Service, its description in the Markdown dialog, its model in the
+agent options JSON), then the time expert (tag, description, model; its skill's code typed into the procedure editor
+from *Add Public Procedure*; the skill switch and examples) in real time, the weather expert at 3× (marks
+`fast-start`/`fast-end`, which `edit.py` plays 3 times as fast), the lab complete card, the time expert's *Agent Skills*
+in the IDE, and two closing slates. The IDE's *Generating…* after each new agent is an `ff` wait (badge "Sped up while
+Vantiq saves the agent"). A run takes about 6 minutes.
+
+- Starting state: project `PartnerAgents` in `sm_Academy_Install` open in the IDE and empty, no `my.partner.*` agents
+  (`agents-clean.mjs --delete` in the session scratchpad removed the services, their procedures and GenAI procedures,
+  the generated types and documents, and the project's entries). Take the IDE off the page (`onbeforeunload = null`,
+  frame to `about:blank`) before deleting, or it writes the project back.
+- `prep()` sets the learner to `my.partner`, presses *Continue anyway* on the OpenAI-key card for this lab (the lab names
+  the model but never calls it), and clears the lab's progress.
+- The lab's course is folded on the home screen; the `home` scene unfolds it.
+- The extension's tab group lives in the user's main Chrome window: the tab must be in front while recording (window
+  capture shows the active tab). Calibrate with two 20 px magenta squares at the stage's corners (`cal.py` in the
+  scratchpad grabs one frame of the whole window): on the maximized ultrawide window it is `--x 0 --y 121`.
+
 ## Files
 
 - `driver.js`: evaluated in the coach page. Draws a presenter pointer (white arrow; the coach's own Show me

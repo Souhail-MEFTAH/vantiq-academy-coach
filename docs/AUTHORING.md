@@ -238,8 +238,8 @@ Every step card has **Show me**, which points at each target in turn, and, when 
 |---|---|---|
 | `highlight` | `target`, `note` | same |
 | `callout` | `text` | same |
-| `click` | `target` | highlighted only |
-| `fill` | `target`, `value` (text fields, lists, and CodeMirror editors such as `dialog.markdown.editor`) | highlighted, with "Type: value" |
+| `click` | `target` (also an item of a right-click menu, `ctx.*`: click the button that opens the menu first, as `svc.impl.procedures.add` then `ctx.addProcImpl`) | highlighted only |
+| `fill` | `target`, `value` (text fields, lists, and CodeMirror editors such as `dialog.markdown.editor`, `dialog.object.editor` and `proc.editor`) | highlighted, with "Type: value" |
 | any | `optional: true`: skip it when its target is not on screen (Save when nothing changed) | |
 | any | `wait: <seconds>`: how long the target may take to appear (the next live event), at most 30 | |
 | `openResource` | `resource` (types, services, procedures, clients, sources, designmodels, collaborationtypes, eventgenerators, llms, semanticindexes, genaiflows, documents), `id` | not run |
@@ -254,6 +254,10 @@ demo:
       - { type: click, target: veh.delete }
   - { type: click, target: pane.save, optional: true }
 ```
+
+`doOnly: true` on a group keeps it out of Show me: use it for what only matters while doing, such as closing a pane to get a fresh copy, or a second try when the server check shows the first one was lost (the agent skill steps of `multi-agent-1` do both: right after a procedure was added, the first save of the service's old copy can drop the skill switch).
+
+Aim for a `demo` that does the whole step, so that a learner can let the coach do an entire lab. `handOver: true` is for what Do it really cannot do (a drag onto a canvas, a file from the learner's computer). Typing code into an editor is fine: Do it waits a moment after typing and changes the text once more, because the IDE starts listening to a new editor only a moment after showing it (code set at once into a fresh *Add Public Procedure* editor was lost, and Save stored the template).
 
 `openResource` refuses a Design Model that is not in the open project: the IDE would show an empty canvas whose Save button can overwrite the real one.
 
@@ -292,6 +296,7 @@ Strategies (never visible text: the IDE is translated):
 | `named` | With `css`: keep the element whose node label or text equals this; `"$1"` makes it an argument anchor |
 | `within` | Search scope: a CSS selector, `@workspace` (the pane area in any layout) or `@activePane` |
 | `inModal` | Search only inside the dialog with this template |
+| `last` | Of several matches on screen, the last one: the row a **New …** button just added (`svc.tag`, `svc.example`) |
 
 Items of the *Advanced* submenus open on hover only. Give them the menu button as `parent`: while the menu is open the coach points at the submenu's entry, and Show me opens it for the click.
 

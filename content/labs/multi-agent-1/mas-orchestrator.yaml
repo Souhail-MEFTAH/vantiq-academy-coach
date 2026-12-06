@@ -13,10 +13,18 @@ steps:
     title: Open a project of yours
     anchor: nav.projects
     text: |
-      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `AgentsLab`).
     verify:
       - projectOpen: true
       - not: { projectOpen: VantiqAcademy }
+    demo:
+      - { when: { not: { anchorVisible: dialog.newProject.add } }, do: [{ type: click, target: nav.projects.new }] }
+      - { type: click, target: dialog.newProject.add, wait: 5 }
+      - { type: click, target: dialog.newProject.continue }
+      - { type: click, target: dialog.newProject.empty, wait: 5 }
+      - { type: click, target: dialog.newProject.continue }
+      - { type: fill, target: dialog.newProject.name, value: AgentsLab, wait: 5 }
+      - { type: click, target: dialog.newProject.continue }
 
   - id: new
     title: "An agent is a service"
@@ -59,7 +67,11 @@ steps:
       - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"description": {"matches": "any question"}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.description"}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "Answers any question or request from the user, on any topic. It finds the expert agents, decides which of them can answer, asks them and returns one answer.", "wait": 4}
+      - {"type": "click", "target": "dialog.markdown.ok"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: model
     title: "Its own model"
@@ -87,7 +99,11 @@ steps:
       - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"agentExtensionConfig": {"matches": ["\"llm\":\"${learnerPkg}\\.Gpt2?\"", "\"algorithm\":\"tools\"", "\"creationDisabled\":true"]}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.agentOptions"}
+      - {"type": "fill", "target": "dialog.object.editor", "wait": 4, "value": "{\n    \"https://vantiq.com/agents/discussion\": {\"creationDisabled\": true},\n    \"https://vantiq.com/agents/requestDispatch\": {\"llm\": \"${learnerPkg}.Gpt\", \"algorithm\": \"tools\"}\n}"}
+      - {"type": "click", "target": "dialog.object.ok"}
+      - {"type": "click", "target": "pane.save"}
     hints:
       - "The part after \"requestDispatch\" is new, and false became true. Keep the quotes: it is JSON."
       - "The OK button stays grey while the text is not valid JSON, or when nothing has changed."

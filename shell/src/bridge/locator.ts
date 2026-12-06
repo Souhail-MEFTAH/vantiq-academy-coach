@@ -126,6 +126,10 @@ export class Locator {
       all = all.filter((e) => !all.some((o) => o !== e && e.contains(o)));
     }
     // Prefer a visible match: the IDE keeps hidden duplicates (overflow menus, closed dialogs, inactive panes).
+    if (s.last) {
+      const shown = all.filter((e) => isVisible(e));
+      return shown[shown.length - 1] || all[all.length - 1] || null;
+    }
     return all.find((e) => isVisible(e)) || all[0] || null;
   }
 

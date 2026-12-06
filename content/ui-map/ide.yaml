@@ -658,6 +658,10 @@ anchors:
   ctx.removeFromModel:
     find: [{ ctxKey: delete }]
     label: Remove From Model
+  ctx.addProcImpl:
+    find: [{ ctxKey: addProcImpl }]
+    label: Add Public Procedure
+    about: The menu behind the + next to Procedures ▸ Public (Implement tab); opens a new public procedure in the pane
 
   # ----- GenAI Builder (its tasks are veh.task:<name> as well) -----
   svc.gab.public:
@@ -796,6 +800,10 @@ anchors:
     find: [{ css: "[id^='procedurePublicImplementHeader']", within: "@activePane" }]
     label: Public
     about: The public procedures of a service (Implement tab, under Procedures); the + adds one
+  svc.impl.procedures.add:
+    find: [{ css: "[id^='procedurePublicImplementAddNew']", within: "@activePane" }]
+    label: +
+    about: The + next to Procedures ▸ Public on the Implement tab; opens a menu with Add Public Procedure
   svc.iface.proc:
     find: [{ css: "[vn-click='onInterfaceProcedureSelectionChangedFromUI(proc)']", named: "$1", within: "@activePane" }]
     about: A procedure on a service's Interface tab, by name (click it to see its settings)
@@ -817,6 +825,11 @@ anchors:
     label: New Tag
     about: Adds a tag to an agent (Interface tab); other agents can look for it
     optional: true
+  svc.tag:
+    find: [{ ngModel: "service.tags[$index]", within: "@activePane", last: true }]
+    label: Tag
+    about: The field of the tag added last (New Tag adds a row at the end)
+    optional: true
   svc.skill:
     find: [{ ngModel: model.selectedProcedureInterface.isAgentSkill, within: "@activePane" }]
     label: GenAI Agent Skill
@@ -827,9 +840,17 @@ anchors:
     label: New Example
     about: Adds an example question to the selected skill
     optional: true
+  svc.example:
+    find: [{ ngModel: "model.selectedProcedureInterface.skillExamples[$index]", within: "@activePane", last: true }]
+    label: Example
+    about: The field of the skill example added last (New Example adds a row at the end)
+    optional: true
   dialog.object:
     find: [{ modal: EditObjectPopupController.js }]
     label: JSON editor
+  dialog.object.editor:
+    find: [{ css: ".CodeMirror", inModal: EditObjectPopupController.js }]
+    label: the text
   dialog.markdown:
     find: [{ modal: EditHtmlController.js }]
     label: Edit Markdown

@@ -12,6 +12,7 @@ export interface Strategy {
   named?: string; // with css: keep the match whose node label / own text equals this resource or task name ("$1" = anchor argument)
   within?: string; // CSS scope for the search; "@workspace" = the pane area in any layout
   inModal?: string; // restrict the search to the dialog with this template
+  last?: boolean; // of several matches on screen, the last one: the row just added to a list (a tag, an example)
 }
 
 export interface Anchor {
@@ -89,6 +90,7 @@ export interface UiAction {
 export interface DemoGroup {
   when: Condition;
   do: DemoItem[];
+  doOnly?: true; // only when the coach does the step (a fresh copy of a pane, a second try); Show me leaves it out
 }
 
 export type DemoItem = UiAction | DemoGroup;

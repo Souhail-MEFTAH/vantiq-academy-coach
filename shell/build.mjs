@@ -35,7 +35,7 @@ const uiMap = {};
 for (const [id, a] of Object.entries(uiDoc.anchors || {})) {
   if (!Array.isArray(a.find) || !a.find.length) err(`ui-map ${id}`, 'needs at least one find strategy');
   for (const s of a.find || []) {
-    const keys = Object.keys(s).filter((k) => !['within', 'inModal', 'named'].includes(k));
+    const keys = Object.keys(s).filter((k) => !['within', 'inModal', 'named', 'last'].includes(k));
     if (keys.length !== 1) err(`ui-map ${id}`, `each strategy needs exactly one of id/vnClick/ngClick/ngModel/css/modal/ctxKey, got ${JSON.stringify(s)}`);
     if (s.css && /:contains|text\(/.test(s.css)) err(`ui-map ${id}`, 'css strategies may not match on text');
     if (s.named && !s.css) err(`ui-map ${id}`, '"named" only works together with "css"');
@@ -72,11 +72,12 @@ function checkCondition(where, c) {
   for (const s of c.any || []) checkCondition(where, s);
 }
 
-/** Demo entries are actions, or { when, do } groups that only run while the condition holds. */
+/** Demo entries are actions, or { when, do, doOnly? } groups that only run while the condition holds. */
 function checkDemo(where, list) {
   for (const a of list || []) {
     if (a.do) {
-      if (!a.when || Object.keys(a).length !== 2) err(where, 'a demo group has exactly "when" and "do"');
+      const extra = Object.keys(a).filter((k) => !['when', 'do', 'doOnly'].includes(k));
+      if (!a.when || extra.length || (a.doOnly !== undefined && a.doOnly !== true)) err(where, 'a demo group has "when" and "do", and may have "doOnly: true"');
       else checkCondition(where, a.when);
       checkDemo(where, a.do);
       continue;

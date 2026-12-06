@@ -46,6 +46,9 @@ interface CodeMirrorLike {
   setValue(v: string): void;
   setCursor(line: number, ch: number): void;
   lineCount(): number;
+  lastLine(): number;
+  getLine(n: number): string;
+  replaceRange(text: string, from: { line: number; ch: number }, to?: { line: number; ch: number }): void;
 }
 
 /** The CodeMirror editor an anchor points at: the editor element itself, one inside it, or the one it is in. */
@@ -261,6 +264,14 @@ export class Actuator {
   private press(el: Element): void {
     const w = el.ownerDocument.defaultView as (Window & typeof globalThis) | null;
     if (!w) return;
+    // Items of a right-click menu (jQuery contextMenu, also behind some "+" buttons) ignore click events: the library
+    // runs an item on its own mouseup handler, which a jQuery-triggered mouseup reaches.
+    const item = el.closest('.context-menu-list > li');
+    const jq = (w as any).jQuery;
+    if (item && jq) {
+      jq(item).trigger('mouseup');
+      return;
+    }
     if (el instanceof w.HTMLElement) {
       el.click();
       return;
@@ -305,16 +316,23 @@ export class Actuator {
    */
   private async typeInEditor(cm: CodeMirrorLike, value: string): Promise<void> {
     cm.focus();
-    if (value.length > 200 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      cm.setValue(value);
-      return;
+    if (value.length > 200 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) cm.setValue(value);
+    else {
+      const delay = Math.max(18, Math.min(45, Math.round(900 / Math.max(1, value.length))));
+      for (let i = 0; i <= value.length; i++) {
+        cm.setValue(value.slice(0, i));
+        cm.setCursor(cm.lineCount(), 0);
+        await sleep(delay);
+      }
     }
-    const delay = Math.max(18, Math.min(45, Math.round(900 / Math.max(1, value.length))));
-    for (let i = 0; i <= value.length; i++) {
-      cm.setValue(value.slice(0, i));
-      cm.setCursor(cm.lineCount(), 0);
-      await sleep(delay);
-    }
+    // The IDE starts listening to a new editor a moment after showing it: text set before then never reached its copy,
+    // and Save stored the procedure template (Add Public Procedure, 1.45, a whole procedure set at once). So after a
+    // pause, change the text once more and back: the IDE then takes in all of it.
+    await sleep(800);
+    const end = { line: cm.lastLine(), ch: cm.getLine(cm.lastLine()).length };
+    cm.replaceRange(' ', end);
+    cm.replaceRange('', end, { line: end.line, ch: end.ch + 1 });
+    await sleep(400);
   }
 
   /** Set a field the way a person would, so AngularJS sees the change. */

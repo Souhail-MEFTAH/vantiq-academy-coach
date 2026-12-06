@@ -52,7 +52,16 @@ steps:
       - {"resource": {"kind": "services", "id": "${learnerPkg}.TimeExpert", "expect": {"description": {"matches": "time"}, "ars_properties.tags": {"contains": "expert"}, "agentExtensionConfig": {"matches": "\"llm\":\"${learnerPkg}\\.Gpt2?\""}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.TimeExpert"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.newTag"}
+      - {"type": "fill", "target": "svc.tag", "value": "expert", "wait": 3}
+      - {"type": "click", "target": "svc.description"}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "Knows the date and the time.", "wait": 4}
+      - {"type": "click", "target": "dialog.markdown.ok"}
+      - {"type": "click", "target": "svc.agentOptions"}
+      - {"type": "fill", "target": "dialog.object.editor", "value": "{\n    \"https://vantiq.com/agents/discussion\": {\"creationDisabled\": false},\n    \"https://vantiq.com/agents/requestDispatch\": {\"llm\": \"${learnerPkg}.Gpt\"}\n}", "wait": 4}
+      - {"type": "click", "target": "dialog.object.ok"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: checktime
     title: "Its skill"
@@ -76,7 +85,11 @@ steps:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.TimeExpert.checkTime", "expect": {"vailErrors": "!", "script": {"matches": "now\\(\\)"}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.TimeExpert"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.procedures.add"}
+      - {"type": "click", "target": "ctx.addProcImpl", "wait": 3}
+      - {"type": "fill", "target": "proc.editor", "value": "// The current date and time. Use it for every question about what time or day it is.\npackage ${learnerPkg}\n\nstateless PROCEDURE TimeExpert.checkTime(): DateTime\n\nreturn now()\n", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
     hints:
       - "The whole procedure:\n```vail\n// The current date and time. Use it for every question about what time or day it is.\npackage ${learnerPkg}\n\nstateless PROCEDURE TimeExpert.checkTime(): DateTime\n\nreturn now()\n```"
 
@@ -94,8 +107,18 @@ steps:
     verify:
       - {"resource": {"kind": "services", "id": "${learnerPkg}.TimeExpert", "expect": {"interface[name=checkTime].isAgentSkill": true}}}
     demo:
+      - {"when": {"not": {"anchorVisible": "pane.save"}}, "do": [{"type": "click", "target": "pane.close"}], "doOnly": true}
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.TimeExpert"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.iface.proc:checkTime"}}, "do": [{"type": "click", "target": "svc.iface.procedures"}]}
+      - {"type": "click", "target": "svc.iface.proc:checkTime", "wait": 3}
+      - {"type": "click", "target": "svc.skill", "wait": 3}
+      - {"type": "click", "target": "svc.newExample"}
+      - {"type": "fill", "target": "svc.example", "value": "What time is it?", "wait": 3}
+      - {"type": "click", "target": "svc.newExample"}
+      - {"type": "fill", "target": "svc.example", "value": "Is it dinnertime yet?", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.TimeExpert", "expect": {"interface[name=checkTime].isAgentSkill": true}}}}, "do": [{"when": {"not": {"anchorVisible": "svc.iface.proc:checkTime"}}, "do": [{"type": "click", "target": "svc.iface.procedures"}]}, {"type": "click", "target": "svc.iface.proc:checkTime", "wait": 3}, {"type": "click", "target": "svc.skill", "wait": 3}, {"type": "click", "target": "svc.newExample"}, {"type": "fill", "target": "svc.example", "value": "What time is it?", "wait": 3}, {"type": "click", "target": "svc.newExample"}, {"type": "fill", "target": "svc.example", "value": "Is it dinnertime yet?", "wait": 3}, {"type": "click", "target": "pane.save"}], "doOnly": true}
     hints:
       - "Saved, and the switch is off again? Right after a procedure was added, the first save of the service can lose it, examples and all. Switch it on once more and save again."
 
@@ -132,7 +155,16 @@ steps:
       - {"resource": {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "expect": {"description": {"matches": "weather"}, "ars_properties.tags": {"contains": "expert"}, "agentExtensionConfig": {"matches": "\"llm\":\"${learnerPkg}\\.Gpt2?\""}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.WeatherExpert"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.newTag"}
+      - {"type": "fill", "target": "svc.tag", "value": "expert", "wait": 3}
+      - {"type": "click", "target": "svc.description"}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "Knows the weather.", "wait": 4}
+      - {"type": "click", "target": "dialog.markdown.ok"}
+      - {"type": "click", "target": "svc.agentOptions"}
+      - {"type": "fill", "target": "dialog.object.editor", "value": "{\n    \"https://vantiq.com/agents/discussion\": {\"creationDisabled\": false},\n    \"https://vantiq.com/agents/requestDispatch\": {\"llm\": \"${learnerPkg}.Gpt\"}\n}", "wait": 4}
+      - {"type": "click", "target": "dialog.object.ok"}
+      - {"type": "click", "target": "pane.save"}
     hints:
       - "The options:\n```json\n{\n    \"https://vantiq.com/agents/discussion\": {\"creationDisabled\": false},\n    \"https://vantiq.com/agents/requestDispatch\": {\"llm\": \"${learnerPkg}.Gpt\"}\n}\n```"
 
@@ -156,7 +188,11 @@ steps:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.WeatherExpert.checkWeather", "expect": {"vailErrors": "!", "script": {"matches": "rain"}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.WeatherExpert"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.procedures.add"}
+      - {"type": "click", "target": "ctx.addProcImpl", "wait": 3}
+      - {"type": "fill", "target": "proc.editor", "value": "// The weather for today. Use it for questions about rain, sun, temperature or what to wear.\npackage ${learnerPkg}\n\nstateless PROCEDURE WeatherExpert.checkWeather(): String\n\nreturn \"It is going to rain this afternoon.\"\n", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
     hints:
       - "The whole procedure:\n```vail\n// The weather for today. Use it for questions about rain, sun, temperature or what to wear.\npackage ${learnerPkg}\n\nstateless PROCEDURE WeatherExpert.checkWeather(): String\n\nreturn \"It is going to rain this afternoon.\"\n```"
 
@@ -170,8 +206,20 @@ steps:
     verify:
       - {"resource": {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "expect": {"interface[name=checkWeather].isAgentSkill": true}}}
     demo:
+      - {"when": {"not": {"anchorVisible": "pane.save"}}, "do": [{"type": "click", "target": "pane.close"}], "doOnly": true}
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.WeatherExpert"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.iface.proc:checkWeather"}}, "do": [{"type": "click", "target": "svc.iface.procedures"}]}
+      - {"type": "click", "target": "svc.iface.proc:checkWeather", "wait": 3}
+      - {"type": "click", "target": "svc.skill", "wait": 3}
+      - {"type": "click", "target": "svc.newExample"}
+      - {"type": "fill", "target": "svc.example", "value": "Is it going to rain?", "wait": 3}
+      - {"type": "click", "target": "svc.newExample"}
+      - {"type": "fill", "target": "svc.example", "value": "Should I go for a walk now?", "wait": 3}
+      - {"type": "click", "target": "svc.newExample"}
+      - {"type": "fill", "target": "svc.example", "value": "What should I wear today?", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.WeatherExpert", "expect": {"interface[name=checkWeather].isAgentSkill": true}}}}, "do": [{"when": {"not": {"anchorVisible": "svc.iface.proc:checkWeather"}}, "do": [{"type": "click", "target": "svc.iface.procedures"}]}, {"type": "click", "target": "svc.iface.proc:checkWeather", "wait": 3}, {"type": "click", "target": "svc.skill", "wait": 3}, {"type": "click", "target": "svc.newExample"}, {"type": "fill", "target": "svc.example", "value": "Is it going to rain?", "wait": 3}, {"type": "click", "target": "svc.newExample"}, {"type": "fill", "target": "svc.example", "value": "Should I go for a walk now?", "wait": 3}, {"type": "click", "target": "svc.newExample"}, {"type": "fill", "target": "svc.example", "value": "What should I wear today?", "wait": 3}, {"type": "click", "target": "pane.save"}], "doOnly": true}
 
   - id: card
     title: "What other agents see"

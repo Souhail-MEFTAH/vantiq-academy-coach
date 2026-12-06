@@ -1603,7 +1603,9 @@ export class Panel {
   private async runDemo(items: DemoItem[], point = false): Promise<string | null> {
     for (const a0 of items) {
       if ('do' in a0) {
-        // While only pointing, nothing changes between entries, so show every one of them.
+        // While only pointing, nothing changes between entries, so show every one of them, except what only matters
+        // while doing (closing a pane for a fresh copy, a second try).
+        if (point && a0.doOnly) continue;
         if (point || (await this.d.engine.check(a0.when).catch(() => false))) {
           const why = await this.runDemo(a0.do, point);
           if (why) return why;
