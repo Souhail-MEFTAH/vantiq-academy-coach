@@ -10,6 +10,7 @@ import { begun, chainOf, currentLab, labAfter, labOf, labState, lessonOf, nextIn
 import { expand, invalidateResources } from '../engine/verify';
 import { applySolution, isAt, listInProject, outcomes, preview, sealWritten, setBack, startOf, undoSolution, unfinished, withFollowers, type SolutionApi, type Target, type Written } from '../engine/solutions';
 import type { Locator } from '../bridge/locator';
+import { isVisible } from '../bridge/locator';
 import type { Overlay } from '../bridge/overlay';
 import type { Actuator } from '../bridge/actuator';
 import type { Sensor } from '../bridge/sensor';
@@ -397,7 +398,8 @@ export class Panel {
   }
 
   /** Load the IDE in the coach's namespace. Edits that are not saved would be lost, so those come first. */
-  private switchNamespace(): void {
+  private async switchNamespace(): Promise<void> {
+    await this.projectSaved();
     const unsaved = this.d.sensor.state.project ? this.unsavedInIde() : null;
     if (unsaved) return this.d.overlay.toast(unsaved, 9000);
     // Back to the lab's project when the learner is in one that has one; otherwise the namespace's last project.
@@ -500,7 +502,13 @@ export class Panel {
     const ns = this.d.sensor.state.namespace || this.d.vars.ns;
     void (async () => {
       // Finished work, not some of it: a learner who made the first resource and reloaded is not offered a reset.
-      if (outcomes(l).length) return !(await unfinished(this.api(ns), [l], this.d.vars)).length;
+      if (outcomes(l).length) {
+        if ((await unfinished(this.api(ns), [l], this.d.vars)).length) return false;
+        // The records a section enters (a pump typed in by hand, an import) are its work as much as its resources.
+        for (const s of l.steps.filter((x) => x.outcome !== false))
+          for (const c of (s.verify || []).filter((x) => x.records)) if (!(await this.d.engine.check(c).catch(() => true))) return false;
+        return true;
+      }
       if (this.redoOf(l) !== 'reset') return false;
       for (const x of l.reset || []) if (await this.d.platform.get(x.kind, expand(x.id, this.d.vars), ns)) return true;
       return false;
@@ -645,7 +653,8 @@ export class Panel {
     return card;
   }
 
-  private openLabProject(name: string): void {
+  private async openLabProject(name: string): Promise<void> {
+    await this.projectSaved();
     const unsaved = this.d.sensor.state.project ? this.unsavedInIde() : null;
     if (unsaved) return this.d.overlay.toast(unsaved, 9000);
     this.d.openProject(this.d.sensor.state.namespace, name);
@@ -790,6 +799,7 @@ export class Panel {
     const project = l && this.projectOf(l);
     if (!l || !project || s.working || this.busy || this.gate) return;
     const ns = this.d.sensor.state.namespace;
+    await this.projectSaved();
     const unsaved = this.d.sensor.state.project ? this.unsavedInIde() : null;
     if (unsaved) {
       s.error = `Nothing was changed. ${unsaved}`;
@@ -1244,6 +1254,11 @@ export class Panel {
     return { name, pkg, resources, others, checked: false, typed: '' };
   }
 
+  /** The IDE saves the open project a moment after resources were added to it: wait for that (at most 15 s). */
+  private async projectSaved(): Promise<void> {
+    for (const t0 = Date.now(); this.d.sensor.projectSavePending() && Date.now() - t0 < 15000; ) await new Promise((r) => setTimeout(r, 500));
+  }
+
   /** Unsaved work in the IDE that removing the project would destroy, or null. */
   private unsavedInIde(): string | null {
     const s = this.d.sensor.state;
@@ -1600,6 +1615,11 @@ export class Panel {
   }
 
   /** Run demo entries in order, or only point at each control. Returns a reason when one could not be done. */
+  /** The data file of the step whose demo is running (for upload actions). */
+  private demoFile: Step['file'] = undefined;
+  /** The last demo action that ran (a final callout hands the step over). */
+  private lastDone: UiAction | undefined;
+
   private async runDemo(items: DemoItem[], point = false): Promise<string | null> {
     for (const a0 of items) {
       if ('do' in a0) {
@@ -1612,16 +1632,32 @@ export class Panel {
         }
         continue;
       }
-      const a: UiAction = { ...a0, value: a0.value !== undefined ? expand(a0.value, this.d.vars) : undefined, id: a0.id !== undefined ? expand(a0.id, this.d.vars) : undefined };
+      const x = (v: string | undefined) => (v !== undefined ? expand(v, this.d.vars) : undefined);
+      // Anchor arguments can name the learner's resources too (docPicker.item:${learnerPkg}/handbook.txt).
+      const a: UiAction = { ...a0, value: x(a0.value), id: x(a0.id), target: x(a0.target), to: x(a0.to), text: x(a0.text), note: x(a0.note) };
+      // An upload without a file of its own takes the step's data file, the one the card offers to save.
+      if (a.type === 'upload' && a.value === undefined && this.demoFile) {
+        a.value = JSON.stringify(this.demoFile.rows, null, 2);
+        a.name = a.name || this.demoFile.name;
+      }
       if (point || a.type === 'highlight') {
         if (!a.target) continue;
-        const note = a.note || (a.type === 'fill' ? `Type: ${a.value}` : a.type === 'click' ? `Click ${this.d.locator.label(a.target)}` : undefined);
+        const note =
+          a.note ||
+          (a.type === 'fill'
+            ? `Type: ${a.value}`
+            : a.type === 'drag' && a.to
+              ? `Drag it onto ${this.d.locator.label(a.to)}`
+              : a.type === 'click'
+                ? `${a.right ? 'Right-click' : 'Click'} ${this.d.locator.label(a.target)}`
+                : undefined);
         this.d.overlay.spotlight(a.target, note);
         await sleep(1900);
         continue;
       }
       const r = await this.d.actuator.run(a);
       if (!r.ok) return r.error || 'it did not work';
+      this.lastDone = a;
     }
     return null;
   }
@@ -1643,6 +1679,9 @@ export class Panel {
     const { namespace: ns, project } = this.d.sensor.state;
     if (this.busy || this.gate) return;
     const ops = JSON.parse(expand(JSON.stringify(step.provide), this.d.vars)) as SolutionOp[];
+    // A procedure result left open by the step before only shows something: close it rather than refuse.
+    if (isVisible(this.d.locator.resolve('dialog.execute.ok'))) await this.d.actuator.run({ type: 'click', target: 'dialog.execute.ok' });
+    await this.projectSaved();
     const why = !project
       ? 'Open a project first: the new resources are listed in it.'
       : project === 'VantiqAcademy'
@@ -1712,19 +1751,28 @@ export class Panel {
   private async showMe(step: Step, how: 'point' | 'do'): Promise<void> {
     if (this.busy) return;
     this.busy = true;
+    let handed: UiAction | undefined;
     this.d.engine.track('showMe');
     // What is already done is never done twice: show where it is done.
     const point = how === 'point' || this.d.engine.view().status === 'already';
     this.renderMain(this.d.engine.view());
     try {
+      // The result of a procedure run in the step before can still be open: it only shows something, so close it.
+      if (!point && this.d.locator.resolve('dialog.execute.ok') && isVisible(this.d.locator.resolve('dialog.execute.ok')))
+        await this.d.actuator.run({ type: 'click', target: 'dialog.execute.ok' });
       if (step.anchor && (point || !this.actsIn(step.demo || []))) await this.bringUp(step, point);
       const demo: DemoItem[] = step.demo?.length ? step.demo : step.anchor ? [{ type: 'highlight', target: this.firstOnScreen(step.anchor), note: step.title }] : [];
+      this.demoFile = step.file;
+      this.lastDone = undefined;
       const why = await this.runDemo(demo, point);
+      // A demo that ends with a callout on a control hands the rest over: the callout says what is left, and stays.
+      const last = this.lastDone as UiAction | undefined;
+      handed = !point && !why && last?.type === 'callout' && last.target && this.d.locator.visible(last.target) ? last : undefined;
       const l = this.d.engine.view().lesson;
       const rescue = l && this.canFinish(l) ? ' “Finish this section for me”, below, always works.' : '';
       if (why) this.d.overlay.toast(`I couldn't do that step for you: ${why}. Try it yourself; the highlight shows where.${rescue}`, 10000);
       else if (!point && step.handOver) this.d.overlay.toast('That was the beginning. The rest of the step is yours.', 7000);
-      else if (!point && this.actsIn(demo) && step.verify?.length) {
+      else if (!handed && !point && this.actsIn(demo) && step.verify?.length) {
         // The work is done; give the check a moment, and say so if it still does not agree.
         const end = Date.now() + 8000;
         const waiting = () => this.d.engine.view().step === step && this.d.engine.view().status === 'active';
@@ -1733,7 +1781,10 @@ export class Panel {
       }
     } finally {
       this.busy = false;
-      if (step.anchor && this.d.engine.view().step === step) this.d.overlay.spotlight(step.anchor, step.title);
+      if (this.d.engine.view().step !== step) {
+        /* moved on */
+      } else if (handed) this.d.overlay.spotlight(handed.target!, handed.text || handed.note);
+      else if (step.anchor) this.d.overlay.spotlight(step.anchor, step.title);
       this.renderMain(this.d.engine.view());
       // The IDE changed while we were busy, which disabled the chat; enable it again now.
       this.renderChatAvailability();

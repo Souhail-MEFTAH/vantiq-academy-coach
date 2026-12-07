@@ -41,7 +41,9 @@ steps:
     demo:
       - { type: openResource, resource: collaborationtypes, id: com.vantiq.engines.EngineMonitor.SensorReading1 }
       - { when: { anchorVisible: "veh.unselected:PublishStatus" }, do: [{ type: click, target: "veh.task:PublishStatus" }] }
-      - { when: { not: { anchorVisible: veh.taskEvents.open } }, do: [{ type: click, target: veh.taskEvents }] }
+      - { when: { anchorVisible: veh.taskEvents.open }, do: [{ type: click, target: veh.taskEvents.open }] }
+      - { type: click, target: veh.taskEvents, wait: 3 }
+      - { type: pause, seconds: 2, text: "Loading the task's events…" }
       - { type: click, target: veh.taskEvent, wait: 25 }
       - { type: click, target: dialog.taskEvent.createType }
       - { type: fill, target: dialog.typeFromEvent.name, value: StatusEvent }
@@ -66,7 +68,9 @@ steps:
     demo:
       - { type: openResource, resource: collaborationtypes, id: com.vantiq.engines.EngineMonitor.SensorReading0 }
       - { when: { anchorVisible: "veh.unselected:PublishSpeed" }, do: [{ type: click, target: "veh.task:PublishSpeed" }] }
-      - { when: { not: { anchorVisible: veh.taskEvents.open } }, do: [{ type: click, target: veh.taskEvents }] }
+      - { when: { anchorVisible: veh.taskEvents.open }, do: [{ type: click, target: veh.taskEvents.open }] }
+      - { type: click, target: veh.taskEvents, wait: 3 }
+      - { type: pause, seconds: 2, text: "Loading the task's events…" }
       - { type: click, target: veh.taskEvent, wait: 25 }
       - { type: click, target: dialog.taskEvent.createType }
       - { type: fill, target: dialog.typeFromEvent.name, value: SpeedEvent }

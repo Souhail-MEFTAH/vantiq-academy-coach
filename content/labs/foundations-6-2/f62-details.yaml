@@ -10,16 +10,17 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: page
     title: Add the page
     anchor: cb.editTab
     text: |
       On the **{{label:cb.editTab}}** tab, click the **+** in the small circle to add a page, and name it `PumpDetailsPage`.
-
     demo:
-      - { type: openResource, resource: clients, id: com.vantiq.pumps.AnalyzeReportClient }
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.tree:PumpDetailsPage"}}, "do": [{"type": "click", "target": "cb.addPage", "wait": 3}, {"type": "fill", "target": "dialog.page.name", "value": "PumpDetailsPage", "wait": 3}, {"type": "click", "target": "dialog.page.ok", "wait": 3}]}
 
   - id: widgets
     title: Place its widgets
@@ -28,6 +29,42 @@ steps:
       Drag three **Text** widgets and two **Gauge** widgets (**Data Display**) and one **String** input (**Data Input**) onto the page.
       - Texts: `CurrentPump` above the input, `Temp` and `RPMS` below the gauges
       - Input, **Common ▸ Name**: `CurrentPumpInput`
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"type": "click", "target": "cb.tree:PumpDetailsPage", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 5}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group"}]}
+      - {"type": "drag", "target": "cb.palette.entry:Text", "to": "cb.canvas", "dy": -220, "wait": 5}
+      - {"type": "click", "target": "cb.newest:StaticText", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Text", "value": "CurrentPump", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 3}
+      - {"when": {"anchorVisible": "cb.palette.inputs"}, "do": [{"type": "click", "target": "cb.palette.inputs"}]}
+      - {"type": "drag", "target": "cb.palette.entry:String", "to": "cb.canvas", "dy": -150, "wait": 5}
+      - {"type": "click", "target": "cb.newest:InputString", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Name", "value": "CurrentPumpInput", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 3}
+      - {"type": "drag", "target": "cb.palette.entry:Gauge", "to": "cb.canvas", "dy": -40, "wait": 5}
+      - {"type": "click", "target": "cb.newest:Gauge", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Name", "value": "PumpTempGauge", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 3}
+      - {"type": "drag", "target": "cb.palette.entry:Gauge", "to": "cb.canvas", "dy": 40, "wait": 5}
+      - {"type": "click", "target": "cb.newest:Gauge", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Name", "value": "PumpRPMSGauge", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 3}
+      - {"type": "drag", "target": "cb.palette.entry:Text", "to": "cb.canvas", "dy": 160, "wait": 5}
+      - {"type": "click", "target": "cb.newest:StaticText", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Text", "value": "Temp", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 3}
+      - {"type": "drag", "target": "cb.palette.entry:Text", "to": "cb.canvas", "dy": 220, "wait": 5}
+      - {"type": "click", "target": "cb.newest:StaticText", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Text", "value": "RPMS", "wait": 3}
 
   - id: gauges
     title: Set the ranges of the gauges
@@ -37,6 +74,24 @@ steps:
       - `PumpRPMSGauge`: minimum `2000`, zones `2000:3000`, `3000:4250`, `4250:4500`, maximum `4500`
 
       The red zones start at the limits of a failing pump.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"type": "click", "target": "cb.tree:PumpDetailsPage", "wait": 3}
+      - {"type": "click", "target": "cb.widget:PumpTempGauge", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Minimum"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Minimum", "value": "0", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Low Range Zones", "value": "0:150"}
+      - {"type": "fill", "target": "cb.prop:Medium Range Zones", "value": "150:199"}
+      - {"type": "fill", "target": "cb.prop:High Range Zones", "value": "199:250"}
+      - {"type": "fill", "target": "cb.prop:Maximum", "value": "250"}
+      - {"type": "click", "target": "cb.widget:PumpRPMSGauge", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Minimum"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Minimum", "value": "2000", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Low Range Zones", "value": "2000:3000"}
+      - {"type": "fill", "target": "cb.prop:Medium Range Zones", "value": "3000:4250"}
+      - {"type": "fill", "target": "cb.prop:High Range Zones", "value": "4250:4500"}
+      - {"type": "fill", "target": "cb.prop:Maximum", "value": "4500"}
 
   - id: save
     title: Save the client
@@ -45,3 +100,6 @@ steps:
       Save the client with **{{label:pane.save}}**.
     verify:
       - resource: { kind: clients, id: com.vantiq.pumps.AnalyzeReportClient, expect: { views: { matches: ["PumpDetailsPage", "CurrentPumpInput", "PumpTempGauge", "PumpRPMSGauge"] } } }
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "pane.save", "optional": true}

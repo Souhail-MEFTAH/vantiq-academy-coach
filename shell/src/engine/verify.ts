@@ -162,7 +162,7 @@ export async function holds(c: Condition, ctx: EvalContext, fresh = false): Prom
     const min = c.records.min ?? (max === undefined ? 1 : 0);
     // A type that is not there yet has no records, and asking for them is an error: that never counts as "none left".
     const other = ns ? expand(ns, ctx.vars) : undefined;
-    const n = await ctx.platform.records(expand(c.records.type, ctx.vars), Math.max(min, (max ?? -1) + 1), other, where && JSON.parse(expand(JSON.stringify(where), ctx.vars))).then((x) => x.filter((r) => fromNamespace(r, other)).length, () => -1);
+    const n = await ctx.platform.records(expand(c.records.type, ctx.vars), Math.max(min, (max ?? -1) + 1), other, where && JSON.parse(expand(JSON.stringify(where), ctx.vars)), ['ars_namespace']).then((x) => x.filter((r) => fromNamespace(r, other)).length, () => -1);
     if (n < min || (max !== undefined && n > max)) return false;
   }
   return true;

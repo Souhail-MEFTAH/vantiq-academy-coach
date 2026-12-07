@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: type
     title: Create the PumpFailure schema
@@ -19,6 +19,26 @@ steps:
       Open the configuration of **Transform**. At the top of the visual list, click **Create Schema**: name it `PumpFailure`, package `com.vantiq.pumps`, role *schema*. **Create Schema** makes every property a *String*. Open the new type, set `Time` to *DateTime*, `RPMS` and `Temp` to *Integer* and both locations to *GeoJSON*, and save it.
     verify:
       - resource: { kind: types, id: com.vantiq.pumps.PumpFailure, expect: { role: schema, properties.PumpId: "*", properties.Address: "*", properties.Time.type: DateTime } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "types", "id": "com.vantiq.pumps.PumpFailure"}}}, "do": [{"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}, {"type": "click", "target": "veh.task:Transform", "wait": 5}, {"type": "click", "target": "task.config", "wait": 4}, {"type": "click", "target": "task.setting:transformation", "wait": 3}, {"type": "click", "target": "dialog.union.createSchema", "wait": 3}, {"type": "fill", "target": "dialog.typeFromEvent.name", "value": "PumpFailure", "wait": 3}, {"type": "fill", "target": "dialog.typeFromEvent.package", "value": "com.vantiq.pumps"}, {"type": "click", "target": "dialog.typeFromEvent.save"}, {"type": "click", "target": "dialog.union.ok", "wait": 3}, {"type": "click", "target": "task.settings.ok", "wait": 3}]}
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.pumps.PumpFailure"}
+      - {"type": "click", "target": "typePane.propertiesTab"}
+      - {"type": "click", "target": "typePane.editPropertyOf:Time", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "DateTime"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "typePane.editPropertyOf:RPMS", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "Integer"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "typePane.editPropertyOf:Temp", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "Integer"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "typePane.editPropertyOf:IndoorLocation", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "GeoJSON"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "typePane.editPropertyOf:OutdoorLocation", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "GeoJSON"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: outbound
     title: Declare the outbound event
@@ -28,8 +48,12 @@ steps:
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpFailure.direction: OUTBOUND } }
     demo:
-      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
-      - { type: click, target: svc.tab.interface }
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 4}
+      - {"when": {"not": {"anchorVisible": "svc.iface.event:PumpFailure"}}, "do": [{"when": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"eventTypes.PumpFailure": "*"}}}, "do": [{"type": "click", "target": "svc.iface.outbound"}]}, {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"eventTypes.PumpFailure": "*"}}}}, "do": [{"type": "click", "target": "svc.iface.outbound.add"}, {"type": "fill", "target": "svc.iface.eventName", "value": "PumpFailure", "wait": 3}]}]}
+      - {"type": "click", "target": "svc.iface.event:PumpFailure", "wait": 3}
+      - {"type": "fill", "target": "svc.iface.eventSchema", "value": "com.vantiq.pumps.PumpFailure"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: publish
     title: Publish and save
@@ -41,3 +65,12 @@ steps:
     verify:
       - saved: services/com.vantiq.pumps.AnalyzeService
       - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.Transform.configuration.childStreams: { contains: PublishFailure }, assembly.PublishFailure.configuration.eventTypeName: PumpFailure } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:PublishFailure"}}, "do": [{"type": "click", "target": "veh.task:Transform", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "PublishToService", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "PublishFailure"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:PublishFailure", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:service", "value": "com.vantiq.pumps.AnalyzeService", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:eventTypeName", "value": "PumpFailure", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

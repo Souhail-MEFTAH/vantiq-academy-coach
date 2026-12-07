@@ -15,10 +15,18 @@ steps:
     title: Open a project of yours
     anchor: nav.projects
     text: |
-      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `DynamicClient3Lab`).
     verify:
       - projectOpen: true
       - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "DynamicClient3Lab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: data
     title: Get the starting material
@@ -42,7 +50,12 @@ steps:
 
       `widget.addEventHandler("<event>", function)` connects your code to a widget. The reference lists each widget's events.
     demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorLog"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
 
   - id: close
     title: The Close button
@@ -53,9 +66,6 @@ steps:
       Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
     verify:
       - resource: { kind: clients, id: "${learnerPkg}.VisitorLog", expect: { controllers.page.Start.onClientStart: { matches: ["closeBtn\\s*\\.addEventHandler", "onClick", "client\\.terminate"] } } }
-    demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
-    handOver: true
     hints:
       - "Look up client.terminate()."
       - |
@@ -65,6 +75,16 @@ steps:
             client.terminate();
         });
         ```
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorLog"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "closeBtn.addEventHandler(\"onClick\", () => {\n    client.terminate();\n});\n", "append": true, "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: select
     title: A row opens the details
@@ -75,9 +95,6 @@ steps:
       Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
     verify:
       - resource: { kind: clients, id: "${learnerPkg}.VisitorLog", expect: { controllers.page.Start.onClientStart: { matches: ["visitorTable\\s*\\.addEventHandler", "onSelect", "popupPage", "VisitorPage", "record"] } } }
-    demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
-    handOver: true
     hints:
       - "It is not onClick: tables have the event onSelect, and selectedRowObject."
       - "client.popupPage(page, title, parameters). The page's own On Start reads parameters.record."
@@ -88,6 +105,16 @@ steps:
             client.popupPage("VisitorPage", "Visitor", { record: visitorTable.selectedRowObject });
         });
         ```
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorLog"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "visitorTable.addEventHandler(\"onSelect\", () => {\n    client.popupPage(\"VisitorPage\", \"Visitor\", { record: visitorTable.selectedRowObject });\n});\n", "append": true, "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: columns
     title: Two columns
@@ -98,9 +125,6 @@ steps:
       Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
     verify:
       - resource: { kind: clients, id: "${learnerPkg}.VisitorLog", expect: { controllers.page.Start.onClientStart: { matches: ["columnDescriptors", "FirstName", "LastName"] } } }
-    demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
-    handOver: true
     hints:
       - "columnDescriptors is an array of objects with propertyName, title and dataType."
       - |
@@ -111,6 +135,16 @@ steps:
             { propertyName: "LastName", title: "Last name", dataType: "String" }
         ];
         ```
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorLog"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "visitorTable.columnDescriptors = [\n    { propertyName: \"FirstName\", title: \"First name\", dataType: \"String\" },\n    { propertyName: \"LastName\", title: \"Last name\", dataType: \"String\" }\n];\n", "append": true, "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: refresh
     title: The Refresh button starts a stream
@@ -121,9 +155,6 @@ steps:
       Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
     verify:
       - resource: { kind: clients, id: "${learnerPkg}.VisitorLog", expect: { controllers.page.Start.onClientStart: { matches: ["refreshBtn\\s*\\.addEventHandler", "TimedQueryParameters", "createTimedQueryDataStream", "dataStreamUUID", "Visitors"] } } }
-    demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorLog" }
-    handOver: true
     hints:
       - "Set typeName and updateIntervalInSeconds of a TimedQueryParameters object, and give it to client.createTimedQueryDataStream(...)."
       - "The table listens to the stream whose uuid is in its dataStreamUUID."
@@ -140,6 +171,16 @@ steps:
             buttonRow.removeChild(refreshBtn);
         });
         ```
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorLog"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "refreshBtn.addEventHandler(\"onClick\", () => {\n    let query = new TimedQueryParameters();\n    query.typeName = \"${learnerPkg}.Visitors\";\n    query.updateIntervalInSeconds = 10;\n    let visitors = client.createTimedQueryDataStream(query);\n    visitorTable.dataStreamUUID = visitors.uuid;\n    // once is enough: the query now runs every ten seconds\n    buttonRow.removeChild(refreshBtn);\n});\n", "append": true, "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: run
     title: Run it

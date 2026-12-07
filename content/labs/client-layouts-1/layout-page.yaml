@@ -17,10 +17,18 @@ steps:
     title: Open a project of yours
     anchor: nav.projects
     text: |
-      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `ClientLayouts1Lab`).
     verify:
       - projectOpen: true
       - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "ClientLayouts1Lab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: data
     title: "Get the starting material"
@@ -46,6 +54,10 @@ steps:
       Stop it and look at the tree on the **{{label:cb.editTab}}** tab: a vertical layout that holds two horizontal ones. Work like this, from the outside in or from the inside out, but never with loose widgets on the page.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardExample"}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 6, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
 
   - id: single
     title: "One layout for the whole page"
@@ -58,7 +70,11 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.layoutType": "single", "views.Start.bodyChildren[name=PageLayout].type": "VerticalLayout", "views.Start.bodyChildren[name=PageLayout].widthPolicy": "sizeToCell", "views.Start.bodyChildren[name=PageLayout].heightPolicy": "sizeToCell"}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.layoutType": "single"}}}}, "do": [{"type": "click", "target": "cb.tree:Start", "right": true, "wait": 4}, {"type": "click", "target": "ctx.editPageProps", "wait": 3}, {"type": "click", "target": "dialog.page.single", "wait": 3}, {"type": "click", "target": "dialog.page.ok", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.layouts"}, "do": [{"type": "click", "target": "cb.palette.layouts", "wait": 2}]}, {"type": "drag", "target": "cb.palette.vertical", "to": "cb.canvas", "dx": 0, "dy": 0, "wait": 5}, {"type": "click", "target": "cb.newest:VerticalLayout", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "PageLayout", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: title
     title: "The title bar"
@@ -71,11 +87,15 @@ steps:
       If a widget lands in the wrong place, drag it to the right one. Save when both are in the bar.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].widthPolicy": "sizeToCell", "views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].children[type=StaticImage].url": {"matches": "plant\\.svg"}, "views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].children[type=StaticText].text": {"matches": "plant overview"}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
-    handOver: true
     hints:
       - "The tree on the Edit tab shows which widget is inside which. You can also select a layout there when it is hard to hit on the page."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=TitleBar]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.layouts"}, "do": [{"type": "click", "target": "cb.palette.layouts", "wait": 2}]}, {"when": {"anchorVisible": "cb.widget:PageLayout"}, "do": [{"type": "drag", "target": "cb.palette.horizontal", "to": "cb.widget:PageLayout", "dx": 0, "dy": 0, "wait": 5}]}, {"when": {"not": {"anchorVisible": "cb.widget:PageLayout"}}, "do": [{"type": "drag", "target": "cb.palette.horizontal", "to": "cb.first:VerticalLayout", "dx": 0, "dy": 0, "wait": 5}]}, {"type": "click", "target": "cb.newest:HorizontalLayout", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "TitleBar", "wait": 3}, {"when": {"anchorVisible": "cb.propGroupFolded:Layout"}, "do": [{"type": "click", "target": "cb.propGroup:Layout", "wait": 2}]}, {"type": "fill", "target": "cb.prop:Width Policy", "value": "Size to Parent", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].children[type=StaticImage]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"when": {"anchorVisible": "cb.widget:TitleBar"}, "do": [{"type": "drag", "target": "cb.palette.image", "to": "cb.widget:TitleBar", "dx": 0, "dy": 0, "wait": 5}]}, {"when": {"not": {"anchorVisible": "cb.widget:TitleBar"}}, "do": [{"type": "drag", "target": "cb.palette.image", "to": "cb.newest:HorizontalLayout", "dx": 0, "dy": 0, "wait": 5}]}, {"type": "click", "target": "cb.newest:StaticImage", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Image"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Image", "value": "../../docs/${learnerPkg}/plant.svg", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].children[type=StaticText]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"when": {"anchorVisible": "cb.widget:TitleBar"}, "do": [{"type": "drag", "target": "cb.palette.text", "to": "cb.widget:TitleBar", "dx": 120, "dy": 0, "wait": 5}]}, {"when": {"not": {"anchorVisible": "cb.widget:TitleBar"}}, "do": [{"type": "drag", "target": "cb.palette.text", "to": "cb.newest:HorizontalLayout", "dx": 120, "dy": 0, "wait": 5}]}, {"type": "click", "target": "cb.newest:StaticText", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Text", "value": "Plant overview", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: card
     title: "The first card"
@@ -90,7 +110,12 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children[name=Card1].widthPolicy": "sizeToCell", "views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children[name=Card1].children": {"minItems": 2}, "views.Start.bodyChildren[name=PageLayout].children[name=CardRow]": {"matches": "pumps running"}}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=CardRow]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.layouts"}, "do": [{"type": "click", "target": "cb.palette.layouts", "wait": 2}]}, {"when": {"anchorVisible": "cb.widget:PageLayout"}, "do": [{"type": "drag", "target": "cb.palette.horizontal", "to": "cb.widget:PageLayout", "dx": 0, "dy": 120, "wait": 5}]}, {"when": {"not": {"anchorVisible": "cb.widget:PageLayout"}}, "do": [{"type": "drag", "target": "cb.palette.horizontal", "to": "cb.first:VerticalLayout", "dx": 0, "dy": 120, "wait": 5}]}, {"type": "click", "target": "cb.newest:HorizontalLayout", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "CardRow", "wait": 3}, {"when": {"anchorVisible": "cb.propGroupFolded:Layout"}, "do": [{"type": "click", "target": "cb.propGroup:Layout", "wait": 2}]}, {"type": "fill", "target": "cb.prop:Width Policy", "value": "Size to Parent", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children[name=Card1]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.layouts"}, "do": [{"type": "click", "target": "cb.palette.layouts", "wait": 2}]}, {"when": {"anchorVisible": "cb.widget:CardRow"}, "do": [{"type": "drag", "target": "cb.palette.vertical", "to": "cb.widget:CardRow", "dx": 0, "dy": 0, "wait": 5}]}, {"when": {"not": {"anchorVisible": "cb.widget:CardRow"}}, "do": [{"type": "drag", "target": "cb.palette.vertical", "to": "cb.newest:HorizontalLayout", "dx": 0, "dy": 0, "wait": 5}]}, {"type": "click", "target": "cb.newest:VerticalLayout", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "Card1", "wait": 3}, {"when": {"anchorVisible": "cb.propGroupFolded:Layout"}, "do": [{"type": "click", "target": "cb.propGroup:Layout", "wait": 2}]}, {"type": "fill", "target": "cb.prop:Width Policy", "value": "Size to Parent", "wait": 3}, {"when": {"anchorVisible": "cb.propGroupFolded:Style"}, "do": [{"type": "click", "target": "cb.propGroup:Style", "wait": 2}]}, {"type": "fill", "target": "cb.prop:Border Thickness", "value": "1", "wait": 3}, {"type": "fill", "target": "cb.prop:Border Radius", "value": "8", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children[name=Card1].children[text=Pumps running]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"when": {"anchorVisible": "cb.widget:Card1"}, "do": [{"type": "drag", "target": "cb.palette.text", "to": "cb.widget:Card1", "dx": 0, "dy": 0, "wait": 5}]}, {"when": {"not": {"anchorVisible": "cb.widget:Card1"}}, "do": [{"type": "drag", "target": "cb.palette.text", "to": "cb.newest:VerticalLayout", "dx": 0, "dy": 0, "wait": 5}]}, {"type": "click", "target": "cb.newest:StaticText", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Text", "value": "Pumps running", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children[name=Card1].children[text=12]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"when": {"anchorVisible": "cb.widget:Card1"}, "do": [{"type": "drag", "target": "cb.palette.text", "to": "cb.widget:Card1", "dx": 0, "dy": 12, "wait": 5}]}, {"when": {"not": {"anchorVisible": "cb.widget:Card1"}}, "do": [{"type": "drag", "target": "cb.palette.text", "to": "cb.newest:VerticalLayout", "dx": 0, "dy": 12, "wait": 5}]}, {"type": "click", "target": "cb.newest:StaticText", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Text", "value": "12", "wait": 3}, {"when": {"anchorVisible": "cb.propGroupFolded:Style"}, "do": [{"type": "click", "target": "cb.propGroup:Style", "wait": 2}]}, {"type": "click", "target": "cb.propMenu:Font Size", "wait": 3}, {"type": "click", "target": "cb.propChoice:28", "wait": 2}, {"type": "fill", "target": "cb.prop:Font Weight", "value": "Bold", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: cards
     title: "Copy it twice"
@@ -101,11 +126,14 @@ steps:
       Because each card is sized to its parent, the three share the row.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children": {"minItems": 3}, "views": {"matches": ["open tasks", "temperature"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
-    handOver: true
     hints:
       - "If the copy lands next to the row, drag it into CardRow."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=CardRow].children": {"minItems": 3}}}}}, "do": [{"when": {"anchorVisible": "cb.widget:Card1"}, "do": [{"type": "click", "target": "cb.widget:Card1", "wait": 4}]}, {"when": {"not": {"anchorVisible": "cb.widget:Card1"}}, "do": [{"type": "click", "target": "cb.newest:VerticalLayout", "wait": 4}]}, {"type": "click", "target": "cb.copy", "wait": 2}, {"when": {"anchorVisible": "cb.widget:CardRow"}, "do": [{"type": "click", "target": "cb.widget:CardRow", "wait": 4}]}, {"when": {"not": {"anchorVisible": "cb.widget:CardRow"}}, "do": [{"type": "click", "target": "cb.newest:HorizontalLayout", "wait": 4}]}, {"type": "click", "target": "cb.paste", "wait": 3}, {"when": {"anchorVisible": "cb.widget:CardRow"}, "do": [{"type": "click", "target": "cb.widget:CardRow", "wait": 4}]}, {"when": {"not": {"anchorVisible": "cb.widget:CardRow"}}, "do": [{"type": "click", "target": "cb.newest:HorizontalLayout", "wait": 4}]}, {"type": "click", "target": "cb.paste", "wait": 3}, {"type": "click", "target": "cb.newest4:StaticText", "wait": 4}, {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Text", "value": "Open tasks", "wait": 3}, {"type": "click", "target": "cb.newest3:StaticText", "wait": 4}, {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Text", "value": "3", "wait": 3}, {"type": "click", "target": "cb.newest2:StaticText", "wait": 4}, {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Text", "value": "Temperature", "wait": 3}, {"type": "click", "target": "cb.newest:StaticText", "wait": 4}, {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Text", "value": "21 °C", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: weights
     title: "Who gets more room"
@@ -116,7 +144,17 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.BoardClient", "expect": {"views.Start.bodyChildren[name=PageLayout].children[name=TitleBar].vertWeight": "*", "views.Start.bodyChildren[name=PageLayout].children[name=CardRow].vertWeight": "*"}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"when": {"anchorVisible": "cb.widget:TitleBar"}, "do": [{"type": "click", "target": "cb.widget:TitleBar", "wait": 4}]}
+      - {"when": {"not": {"anchorVisible": "cb.widget:TitleBar"}}, "do": [{"type": "click", "target": "cb.first:HorizontalLayout", "wait": 4}]}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Vertical Weight"}}, "do": [{"type": "click", "target": "cb.propGroup:Layout", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Vertical Weight", "value": "1", "wait": 3}
+      - {"when": {"anchorVisible": "cb.widget:CardRow"}, "do": [{"type": "click", "target": "cb.widget:CardRow", "wait": 4}]}
+      - {"when": {"not": {"anchorVisible": "cb.widget:CardRow"}}, "do": [{"type": "click", "target": "cb.newest:HorizontalLayout", "wait": 4}]}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Vertical Weight"}}, "do": [{"type": "click", "target": "cb.propGroup:Layout", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Vertical Weight", "value": "5", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: run
     title: "Run it"
@@ -125,4 +163,5 @@ steps:
       Click **{{label:pane.run}}** and compare with `BoardExample`. Then go further: colors, icons, a fourth card, a chart in a card. The portal's lab shows a much richer page to aim for; its picture is in the lab kit.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.BoardClient"}
-
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "pane.run", "wait": 3}

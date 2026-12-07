@@ -18,7 +18,9 @@ function attrSel(name: string, value: string): string {
 export function isVisible(el: Element | null): boolean {
   if (!el) return false;
   const r = el.getBoundingClientRect();
-  if (r.width < 2 || r.height < 2) return false;
+  // A straight line of a canvas is as thin as its stroke in one direction.
+  const line = ['path', 'line', 'polyline'].includes(el.tagName.toLowerCase());
+  if (line ? r.width < 2 && r.height < 2 : r.width < 2 || r.height < 2) return false;
   // Panes behind other tabs stay rendered, parked far to the left of the window.
   const pane = el.closest('[id^="DashboardPane"]');
   if (pane && pane.getBoundingClientRect().right <= 0) return false;
@@ -36,6 +38,10 @@ export function modalTemplate(modal: Element): string | null {
 
 /** The name shown on a canvas node or list entry: its `.nodeLabel`, else its own trimmed text. */
 function nameOf(el: Element): string {
+  // A tick box is named by the label beside it (the IDE's checklists wrap both in a div.pretty).
+  if (el.tagName === 'INPUT') return (el.closest('.pretty, label')?.textContent || '').trim();
+  // The arrow and the tick box of a tree entry are named by the entry's title.
+  if (el.classList.contains('fancytree-expander') || el.classList.contains('fancytree-checkbox')) return (el.parentElement?.querySelector('.fancytree-title')?.textContent || '').trim();
   const label = el.querySelector('.nodeLabel, .fancytree-title');
   return ((label ? label.textContent : el.textContent) || '').trim();
 }
@@ -111,24 +117,92 @@ export class Locator {
       return items.find((li) => w?.jQuery && w.jQuery(li).data('contextMenuKey') === s.ctxKey) || null;
     }
     let sel: string | null = null;
-    if (s.id) sel = `#${CSS.escape(s.id)}`;
+    if (s.id) {
+      // "$1": the element whose id is the anchor's argument (a widget of the Client Builder's page is named by its id).
+      const id = s.id === '$1' ? arg : s.id;
+      if (!id) return null;
+      sel = `#${CSS.escape(id)}`;
+    }
     else if (s.vnClick) sel = attrSel('vn-click', s.vnClick);
     else if (s.ngClick) sel = attrSel('ng-click', s.ngClick);
     else if (s.ngModel) sel = attrSel('ng-model', s.ngModel);
-    else if (s.css) sel = s.css;
+    else if (s.css) {
+      // "$1" inside the selector: the anchor's argument (the newest widget of a kind: [id^='$1']).
+      if (s.css.includes('$1') && !arg) return null;
+      sel = s.css.includes('$1') ? s.css.split('$1').join((arg || '').replace(/["'\\\]]/g, '')) : s.css;
+    }
     if (!sel) return null;
     let all = [...scope.querySelectorAll(sel)];
     if (s.named) {
       const want = s.named === '$1' ? arg : s.named;
       if (!want) return null;
-      all = all.filter((e) => nameOf(e) === want);
+      // "Parent/Child": an entry of a tree under the entry named Parent (a page's own On Start, not the client's).
+      const slash = all.some((e) => e.classList.contains('fancytree-title')) ? want.indexOf('/') : -1;
+      const [parent, child] = slash > 0 ? [want.slice(0, slash), want.slice(slash + 1)] : [null, want];
+      const parentOf = (e: Element) => {
+        const li = e.closest('li')?.parentElement?.closest('li');
+        return li ? (li.querySelector(':scope > span .fancytree-title, :scope > .fancytree-node .fancytree-title')?.textContent || '').trim() : '';
+      };
+      all = all.filter((e) => nameOf(e) === child && (!parent || parentOf(e) === parent));
       // Nested groups can all carry the same first label: keep the innermost match.
       all = all.filter((e) => !all.some((o) => o !== e && e.contains(o)));
+    }
+    if (s.rowOf) {
+      // A setting in a table of settings (a task's configuration): the row whose first cell starts with its name.
+      const want = s.rowOf === '$1' ? arg : s.rowOf;
+      if (!want) return null;
+      // The value often sits in a table of its own inside the row: look at every row around it.
+      // A row of settings starts with the setting's name; a row of a list (resources) has the name in a cell of its own;
+      // a row of a record form has it in a cell with its type ("PumpId (String)").
+      const text = (c: Element | undefined) => (c?.textContent || '').replace(/\s+/g, ' ').trim();
+      const exactly = (tr: HTMLTableRowElement) => [...tr.cells].some((c) => text(c) === want);
+      const named = (tr: HTMLTableRowElement) => {
+        const first = text(tr.cells[0]);
+        if (first === want || first.startsWith(`${want} `) || first.startsWith(`${want}(`)) return true;
+        return [...tr.cells].some((c) => {
+          const t = text(c);
+          return t === want || t.startsWith(`${want} (`);
+        });
+      };
+      const inRow = (e: Element, test: (tr: HTMLTableRowElement) => boolean) => {
+        for (let tr = e.closest('tr') as HTMLTableRowElement | null; tr; tr = tr.parentElement?.closest('tr') as HTMLTableRowElement | null) if (test(tr)) return true;
+        return false;
+      };
+      // A row named exactly so wins over one whose name only starts so ("Height" before "Height Policy").
+      const exact = all.filter((e) => inRow(e, exactly));
+      all = exact.length ? exact : all.filter((e) => inRow(e, named));
+    }
+    if (s.linkOf) {
+      // A line of an event handler or GenAI canvas: its d3 data names the task it comes from and the one it goes to.
+      const want = s.linkOf === '$1' ? arg : s.linkOf;
+      if (!want) return null;
+      const [from, to] = want.split('/');
+      const nameOf = (n: any) => n?.name ?? n?.label ?? n?.data?.name;
+      all = all.filter((e) => {
+        const d = (e as unknown as { __data__?: any }).__data__;
+        return d && nameOf(d.source) === from && nameOf(d.target) === to;
+      });
+    }
+    if (s.ofNode) {
+      // A connector dot of the Design Model is its own SVG group; its d3 data names the node it belongs to.
+      const want = s.ofNode === '$1' ? arg : s.ofNode;
+      if (!want) return null;
+      const [node, connector] = want.split('/');
+      all = all.filter((e) => {
+        const d = (e as unknown as { __data__?: any }).__data__;
+        const n = d?.designResourceNode;
+        return n && (n.label === node || n.name === node) && (!connector || d.name === connector);
+      });
     }
     // Prefer a visible match: the IDE keeps hidden duplicates (overflow menus, closed dialogs, inactive panes).
     if (s.last) {
       const shown = all.filter((e) => isVisible(e));
       return shown[shown.length - 1] || all[all.length - 1] || null;
+    }
+    // Counted from the end (2 = the one before the last): copies pasted after one another.
+    if (s.fromEnd) {
+      const shown = all.filter((e) => isVisible(e));
+      return shown[shown.length - s.fromEnd] || null;
     }
     return all.find((e) => isVisible(e)) || all[0] || null;
   }

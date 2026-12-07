@@ -18,10 +18,18 @@ steps:
     title: Open a project of yours
     anchor: nav.projects
     text: |
-      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `ClientLayouts2Lab`).
     verify:
       - projectOpen: true
       - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "ClientLayouts2Lab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: client
     title: "Create the client"
@@ -50,6 +58,10 @@ steps:
       A theme holds for all pages and widgets, so nobody has to set colors one by one.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"anchorVisible": "dialog.clientProps.ok"}}, "do": [{"type": "click", "target": "cb.editTab", "wait": 4}, {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}, {"type": "click", "target": "ctx.editClientProps", "wait": 3}]}
+      - {"type": "click", "target": "dialog.clientProps.themeTab", "wait": 3}
+      - {"type": "fill", "target": "dialog.clientProps.theme", "value": "Dark Theme", "wait": 3}
 
   - id: bars
     title: "Add a sidebar and a topbar"
@@ -59,8 +71,13 @@ steps:
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"options.hasSidebar": true, "options.hasTopbar": true}}}
     demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
-    handOver: true
+      - {"when": {"not": {"anchorVisible": "dialog.clientProps.ok"}}, "do": [{"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}, {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}, {"type": "click", "target": "cb.editTab", "wait": 4}, {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}, {"type": "click", "target": "ctx.editClientProps", "wait": 3}]}
+      - {"type": "click", "target": "dialog.clientProps.advanced", "wait": 3}
+      - {"type": "fill", "target": "dialog.clientProps.sidebar", "value": "true", "wait": 3}
+      - {"type": "fill", "target": "dialog.clientProps.topbar", "value": "true"}
+      - {"type": "fill", "target": "dialog.clientProps.launchable", "value": "true"}
+      - {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: about
     title: "Add an About page"
@@ -71,7 +88,10 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"views.AboutUs.bodyChildren": {"minItems": 1}}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"views.AboutUs": "*"}}}}, "do": [{"type": "click", "target": "cb.editTab", "wait": 4}, {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}, {"type": "click", "target": "ctx.addPage", "wait": 3}, {"type": "fill", "target": "dialog.page.name", "value": "AboutUs", "wait": 3}, {"type": "click", "target": "dialog.page.ok", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"views.AboutUs.bodyChildren": {"minItems": 1}}}}}, "do": [{"when": {"anchorVisible": "cb.pageMenu"}, "do": [{"type": "click", "target": "cb.pageMenu", "wait": 2}, {"type": "click", "target": "cb.page:AboutUs", "wait": 3}]}, {"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Text", "to": "cb.canvas", "dy": -150, "wait": 5}, {"type": "click", "target": "cb.newest:StaticText", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Text", "value": "We keep pumps and plants running, day and night.", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: buttons
     title: "Buttons in the sidebar"
@@ -83,11 +103,14 @@ steps:
       4. Delete the *Menu Button* widgets that came with the bars, or use them. Save.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"controllers.sidebar": {"matches": ["goToPage\\([^)]*AboutUs", "goToPage\\([^)]*Start"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
-    handOver: true
     hints:
       - "Go to Page… writes one line of JavaScript: client.goToPage(\"AboutUs\"). Click to Edit shows it."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"controllers.sidebar": {"matches": "goToPage\\([^)]*Start"}}}}}, "do": [{"type": "click", "target": "cb.pageMenu", "wait": 3}, {"type": "click", "target": "cb.page:AboutUs", "wait": 3}, {"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.buttons"}, "do": [{"type": "click", "target": "cb.palette.buttons", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Inline", "to": "cb.sidebar", "dx": 0, "dy": 60, "wait": 5}, {"type": "click", "target": "cb.newest:Button", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Button Label"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Button Label", "value": "Home", "wait": 3}, {"when": {"anchorVisible": "cb.propGroupFolded:Event"}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 2}]}, {"type": "fill", "target": "cb.goToPage:On Click", "value": "Start", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.CompanyLook", "expect": {"controllers.sidebar": {"matches": "goToPage\\([^)]*AboutUs"}}}}}, "do": [{"type": "click", "target": "cb.pageMenu", "wait": 3}, {"type": "click", "target": "cb.page:Start", "wait": 3}, {"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.buttons"}, "do": [{"type": "click", "target": "cb.palette.buttons", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Inline", "to": "cb.sidebar", "dx": 0, "dy": 100, "wait": 5}, {"type": "click", "target": "cb.newest:Button", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Button Label"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Button Label", "value": "About us", "wait": 3}, {"when": {"anchorVisible": "cb.propGroupFolded:Event"}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 2}]}, {"type": "fill", "target": "cb.goToPage:On Click", "value": "AboutUs", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: save
     title: "Save it as a template"
@@ -99,7 +122,12 @@ steps:
       - {"resource": {"kind": "documents", "id": "vantiq/clientTemplates/${learnerPkg}.CompanyLook.ctp"}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.CompanyLook"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"anchorVisible": "dialog.clientProps.ok"}}, "do": [{"type": "click", "target": "cb.editTab", "wait": 4}, {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}, {"type": "click", "target": "ctx.editClientProps", "wait": 3}]}
+      - {"type": "click", "target": "dialog.clientProps.advanced", "wait": 3}
+      - {"type": "fill", "target": "dialog.clientProps.saveAsTemplate", "value": "true", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: use
     title: "Start a client from it"
@@ -108,14 +136,16 @@ steps:
       Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}** and create a client `FromTemplate` in `${learnerPkg}`. Your template is in the list now, after the ones that come with the IDE: choose it before you click **{{label:dialog.newClient.create}}**.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.FromTemplate", "expect": {"options.hasSidebar": true, "views.AboutUs": "*"}}}
-    demo:
-      - {"type": "click", "target": "nav.add.client"}
-      - {"type": "click", "target": "dialog.addResource.new"}
-      - {"type": "fill", "target": "dialog.newClient.name", "value": "FromTemplate"}
-      - {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}
-    handOver: true
     hints:
       - "Made from *BrowserEmpty* by mistake? Delete `FromTemplate` in Project Contents (right-click) and create it again."
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.client"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "dialog.newClient.name", "value": "FromTemplate", "wait": 3}
+      - {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newClient.template:${learnerPkg}.CompanyLook", "wait": 5}
+      - {"type": "click", "target": "dialog.newClient.create", "wait": 5}
 
   - id: run
     title: "Run it"
@@ -124,4 +154,4 @@ steps:
       Click **{{label:pane.run}}** and use the two buttons. The theme, the bars, the About page and the code of the buttons all came with the template. From here on the new client is on its own: later changes to the template do not reach it.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.FromTemplate"}
-
+      - {"type": "click", "target": "pane.run", "wait": 3}

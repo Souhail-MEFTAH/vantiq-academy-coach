@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: service
     title: Create SenseService
@@ -34,7 +34,12 @@ steps:
     verify:
       - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH }
     demo:
-      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH }
+      - { type: openResource, resource: services, id: com.vantiq.pumps.SenseService }
+      - { type: click, target: svc.tab.implement, wait: 5 }
+      - { type: click, target: svc.impl.source.add }
+      - { type: click, target: ctx.newSourceHandler, wait: 3 }
+      - { type: fill, target: dialog.newVeh.name, value: IngestSensorEventsVEH, wait: 4 }
+      - { type: click, target: dialog.newVeh.create }
 
   - id: temp-stream
     title: Listen to the temperatures
@@ -46,6 +51,19 @@ steps:
       - **schema:** `com.vantiq.pumps.TempReading`
     verify:
       - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.TempSensor.configuration.inboundResource: sources, tasks.TempSensor.configuration.inboundResourceId: com.vantiq.pumps.TempSensorSource } }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH }
+      - when: { anchorVisible: "veh.task:Initiate" }
+        do:
+          - { type: click, target: "veh.task:Initiate" }
+          - { type: fill, target: task.name, value: TempSensor, wait: 4 }
+      - { type: click, target: "veh.task:TempSensor", wait: 5 }
+      - { type: click, target: task.config, wait: 4 }
+      - { type: fill, target: "task.settingField:inboundResource", value: sources, wait: 4 }
+      - { type: fill, target: "task.settingField:inboundResourceId", value: com.vantiq.pumps.TempSensorSource }
+      - { type: fill, target: "task.settingField:schema", value: com.vantiq.pumps.TempReading }
+      - { type: click, target: task.settings.ok }
+      - { type: click, target: pane.save }
     hints:
       - Click an empty part of the canvas to put the property pane away.
 
@@ -56,6 +74,24 @@ steps:
       From **Flow Control**, drag an **EventStream** onto the canvas. Rename it `RPMSSensor` and configure it the same way for `com.vantiq.pumps.RPMSSensorSource` and `com.vantiq.pumps.RPMSReading`.
     verify:
       - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.RPMSSensor.pattern: EventStream, tasks.RPMSSensor.configuration.inboundResourceId: com.vantiq.pumps.RPMSSensorSource } }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH }
+      # The task menu's Add EventStream puts a new EventStream next to the others, named NewStream: no drag needed.
+      - when: { not: { anchorVisible: "veh.task:RPMSSensor" } }
+        do:
+          - when: { not: { anchorVisible: "veh.task:NewStream" } }
+            do:
+              - { type: click, target: "veh.task:TempSensor", right: true, wait: 5 }
+              - { type: click, target: ctx.addEventStream, wait: 3 }
+          - { type: click, target: "veh.task:NewStream", wait: 4 }
+          - { type: fill, target: task.name, value: RPMSSensor, wait: 4 }
+      - { type: click, target: "veh.task:RPMSSensor", wait: 5 }
+      - { type: click, target: task.config, wait: 4 }
+      - { type: fill, target: "task.settingField:inboundResource", value: sources, wait: 4 }
+      - { type: fill, target: "task.settingField:inboundResourceId", value: com.vantiq.pumps.RPMSSensorSource }
+      - { type: fill, target: "task.settingField:schema", value: com.vantiq.pumps.RPMSReading }
+      - { type: click, target: task.settings.ok }
+      - { type: click, target: pane.save }
 
   - id: save
     title: Save and watch the badges

@@ -13,7 +13,7 @@ steps:
     title: "From a button"
     anchor: ["cb.palette.button", "cb.palette.buttons", "cb.addTab", "pane.save"]
     text: |
-      A client can talk to an agent without a widget. On the **{{label:cb.addTab}}** tab of `AskTheExperts`, under **{{label:cb.palette.buttons}}**, drag an **{{label:cb.palette.button}}** button below the discussion. Name it `Tokyo`, with the label *Tokyo*, and give it this code for **On Click**:
+      A client can talk to an agent without a widget. On the **{{label:cb.addTab}}** tab of `AskTheExperts`, under **{{label:cb.palette.buttons}}**, drag an **{{label:cb.palette.button}}** button below the discussion. Give it the label *Tokyo* first and then the name `Tokyo` (in this order: the IDE does not take a text that is the same as the widget's name), and this code for **On Click**:
 
       ```javascript
       // On Click of Tokyo
@@ -31,13 +31,20 @@ steps:
       - {"widget": "Tokyo", "of": "${learnerPkg}.AskTheExperts", "set": {"type": "Button", "name": "Tokyo", "uuid": "6bb188de-3123-5de8-97d8-a62a5854bf44", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 490, "buttonLabel": "Tokyo", "submitValue": 100}}
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.AskTheExperts", "expect": {"views.Start.bodyChildren[buttonLabel=Tokyo]": "*", "controllers.page.Start.widgets": {"matches": ["a2aMessageSend", "TimeExpert"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AskTheExperts"}
-    handOver: true
     hints:
       - "The time expert's skill only knows the time in UTC; its model works out the time in Tokyo."
       - "The whole On Click code:\n```javascript\n// On Click of Tokyo\nvar message = new A2AMessage();\nmessage.parts.push(new A2ATextPart(\"What time is it in Tokyo right now? One plain sentence.\"));\nclient.a2aMessageSend(\"${learnerPkg}.TimeExpert\", message, null).then(function (task) {\n    client.infoDialog(task.status.message.parts[0].text, \"Tokyo\");\n}, function (error) {\n    client.errorDialog(JSON.stringify(error), \"The agent did not answer\");\n});\n```"
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `PlanMaker` of `ReWOOPlan`, and put it as the `llm` in the Advanced Agent Extension Options of `OrchestratorAgent`, `TimeExpert` and `WeatherExpert`."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AskTheExperts"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.AskTheExperts", "expect": {"views.Start.bodyChildren[name=Tokyo]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.buttons"}, "do": [{"type": "click", "target": "cb.palette.buttons", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Inline", "to": "cb.canvas", "dy": 200, "wait": 5}, {"type": "click", "target": "cb.newest:Button", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Button Label"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Button Label", "value": "Tokyo", "wait": 3}, {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "Tokyo", "wait": 3}]}
+      - {"when": {"resource": {"kind": "clients", "id": "${learnerPkg}.AskTheExperts", "expect": {"views.Start.bodyChildren[name=Tokyo]": "*"}}}, "do": [{"type": "click", "target": "cb.widget:Tokyo", "wait": 5}, {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.AskTheExperts", "expect": {"views.Start.bodyChildren[buttonLabel=Tokyo]": "*"}}}}, "do": [{"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "TokyoButton", "wait": 3}, {"when": {"not": {"anchorVisible": "cb.prop:Button Label"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Button Label", "value": "Tokyo", "wait": 3}, {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "Tokyo", "wait": 3}]}]}
+      - {"when": {"not": {"anchorVisible": "cb.propLink:On Click"}}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 3}]}
+      - {"type": "click", "target": "cb.propLink:On Click", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "var message = new A2AMessage();\nmessage.parts.push(new A2ATextPart(\"What time is it in Tokyo right now? One plain sentence.\"));\nclient.a2aMessageSend(\"${learnerPkg}.TimeExpert\", message, null).then(function (task) {\n    client.infoDialog(task.status.message.parts[0].text, \"Tokyo\");\n}, function (error) {\n    client.errorDialog(JSON.stringify(error), \"The agent did not answer\");\n});\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: bypass
     title: "From VAIL"
@@ -59,9 +66,14 @@ steps:
       - {"run": "${learnerPkg}.bypassOrchestrator", "real": "\"state\":\"completed\""}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator", "expect": {"vailErrors": "!", "script": {"matches": ["sendMessage|messageSend", "WeatherExpert"]}}}}
-    handOver: true
     hints:
       - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nreturn task\n```"
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nreturn task\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: value
     title: "Only the answer"
@@ -72,9 +84,8 @@ steps:
       - {"run": "${learnerPkg}.bypassOrchestrator", "real": "rain|sun"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator", "expect": {"vailErrors": "!", "script": {"matches": "status\\.message\\.value"}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}
-    handOver: true
     hints:
       - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nreturn task.status.message.value\n```"
-
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}, {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nreturn task.status.message.value\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nreturn task.status.message.value\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}

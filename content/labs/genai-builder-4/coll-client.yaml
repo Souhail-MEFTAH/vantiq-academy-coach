@@ -20,7 +20,10 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.HelpClient", "expect": {"models.dataObjects.__GLOBAL__.properties.sessionId.type": "String"}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.HelpClient", "expect": {"models.dataObjects.__GLOBAL__.properties.sessionId": "*"}}}}, "do": [{"when": {"not": {"anchorVisible": "cb.tree:Client Data Object (client.data.*)"}}, "do": [{"type": "click", "target": "cb.dataObjects", "wait": 3}]}, {"type": "click", "target": "cb.tree:Client Data Object (client.data.*)", "wait": 3}, {"type": "click", "target": "dialog.dataObject.add", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.name", "value": "sessionId", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.type", "value": "String"}, {"type": "click", "target": "dialog.dataObject.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: start
     title: "Open the case"
@@ -34,12 +37,19 @@ steps:
       Save the code and the client.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.HelpClient", "expect": {"controllers.page.Start.onClientStart": {"matches": ["SessionActivate", "setCollaborationContext", "sessionId"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
-    handOver: true
     hints:
       - "client.execute takes the parameters in order, as an array, then the name of the procedure, then a function that gets the result."
       - "The code:\n```javascript\nclient.data.sessionId = client.generateUUID();\nvar session = {id: client.data.sessionId};\nclient.execute([session.id, session, session.id], \"${learnerPkg}.HelpDesk.SessionActivate\", function (collaborationId) {\n    client.setCollaborationContext({id: collaborationId});\n});\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "client.data.sessionId = client.generateUUID();\nvar session = {id: client.data.sessionId};\nclient.execute([session.id, session, session.id], \"${learnerPkg}.HelpDesk.SessionActivate\", function (collaborationId) {\n    client.setCollaborationContext({id: collaborationId});\n});\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: end
     title: "Close it again"
@@ -48,11 +58,18 @@ steps:
       A case that is over should be closed. In the tree, open **On End** of the **Client** (not of the page), and execute `SessionClose` with the id and *false*, which means that it was no failure. Save.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.HelpClient", "expect": {"controllers.client.onEnd": {"matches": ["SessionClose", "sessionId"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
-    handOver: true
     hints:
       - "The line:\n```javascript\n// Client On End\nclient.execute([client.data.sessionId, false], \"${learnerPkg}.HelpDesk.SessionClose\", function () {});\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Client/On End"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Client"}, "do": [{"type": "click", "target": "cb.treeExpand:Client", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Client/On End", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "client.execute([client.data.sessionId, false], \"${learnerPkg}.HelpDesk.SessionClose\", function () {});\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: talk
     title: "It remembers"
@@ -61,9 +78,10 @@ steps:
       Run the client: *What does a seal cost?*, *And three of them?*, *And with a filter on top?*
 
       In the service, **State ▸ Collaboration State Properties ▸ Show all active Collaborations** lists the case while the client runs, and not any more when you stop it.
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
-    handOver: true
     hints:
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `Model`."
-
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

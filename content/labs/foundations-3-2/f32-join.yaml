@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: join
     title: Join the streams
@@ -24,6 +24,19 @@ steps:
     hints:
       - "Got two Join tasks? Delete the second one, then right-click EnrichRPMS ▸ Link Existing Task ▸ JoinStreams."
       - The sensors report at different moments. Without a time window, a temperature could be paired with a speed from minutes ago.
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.SenseService.IngestSensorEventsVEH"}
+      - {"when": {"not": {"anchorVisible": "veh.task:JoinStreams"}}, "do": [{"type": "click", "target": "veh.task:EnrichTemp", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Join", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "JoinStreams"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"when": {"not": {"handler": {"id": "com.vantiq.pumps.SenseService.IngestSensorEventsVEH", "expect": {"tasks.EnrichRPMS.configuration.childStreams": {"contains": "JoinStreams"}}}}}, "do": [{"type": "click", "target": "veh.task:EnrichRPMS", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}, {"type": "fill", "target": "dialog.linkTask.name", "value": "JoinStreams", "wait": 4}, {"type": "click", "target": "dialog.linkTask.ok"}]}
+      - {"type": "click", "target": "veh.task:JoinStreams", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:constraints", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "dialog.array.item"}}, "do": [{"type": "click", "target": "dialog.array.add", "wait": 3}]}
+      - {"type": "fill", "target": "dialog.array.item", "value": "EnrichTemp.Sensors.PumpId == EnrichRPMS.Sensors.PumpId", "wait": 3}
+      - {"type": "click", "target": "dialog.array.ok"}
+      - {"type": "fill", "target": "task.settingField:withinDuration", "value": "11 seconds", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: transform
     title: Keep what matters
@@ -36,6 +49,28 @@ steps:
       - `Time`: `now()`
     verify:
       - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.JoinStreams.configuration.childStreams: { contains: TransformEvents }, tasks.TransformEvents.pattern: Transformation, tasks.TransformEvents.configuration.transformation: { matches: ["PumpId", "Temp", "RPMS", "Time"] } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.SenseService.IngestSensorEventsVEH"}
+      - {"when": {"not": {"anchorVisible": "veh.task:TransformEvents"}}, "do": [{"type": "click", "target": "veh.task:JoinStreams", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "TransformEvents"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:TransformEvents", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "PumpId", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.EnrichTemp.Sensors.PumpId"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Temp", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.EnrichTemp.Temp"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "RPMS", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.EnrichRPMS.RPMS"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Time", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "now()"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: save
     title: Save, and check the result

@@ -16,10 +16,18 @@ steps:
     title: Open a project of yours
     anchor: nav.projects
     text: |
-      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `Launchable2Lab`).
     verify:
       - projectOpen: true
       - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "Launchable2Lab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: data
     title: "Get the starting material"
@@ -41,7 +49,16 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.WelcomeClient", "expect": {"views": {"matches": "\"text\":\"[$]"}}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}
+      - {"type": "click", "target": "ctx.editClientProps", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.localizeTab", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.generateSymbols", "wait": 3}
+      - {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 3}]}
+      - {"type": "click", "target": "dialog.info.ok", "wait": 8}
+      - {"type": "click", "target": "dialog.clientProps.cancel", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: translate
     title: "Translate the messages"
@@ -54,11 +71,20 @@ steps:
       5. Click **Import**, then **OK**, and save the client.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.WelcomeClient", "expect": {"options.localizationHash": {"matches": "[$]"}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
-    handOver: true
     hints:
       - "The copy for German, with the names the IDE made:\n```json\n{\n  \"$WelcomeToThePlant\": \"Willkommen im Werk\",\n  \"$PleaseSignInAtTheDesk\": \"Bitte melden Sie sich am Empfang.\",\n  \"$WeCloseAtSix\": \"Wir schließen um sechs.\"\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}
+      - {"type": "click", "target": "ctx.editClientProps", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.localizeTab", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.importLocalization", "wait": 3}
+      - {"type": "upload", "target": "dialog.localeImport.file", "name": "locales.zip", "value": "{\"default.json\": \"{\\n  \\\"$WelcomeToThePlant\\\": \\\"Welcome to the plant\\\",\\n  \\\"$PleaseSignInAtTheDesk\\\": \\\"Please sign in at the desk.\\\",\\n  \\\"$WeCloseAtSix\\\": \\\"We close at six.\\\"\\n}\", \"de.json\": \"{\\n  \\\"$WelcomeToThePlant\\\": \\\"Willkommen im Werk\\\",\\n  \\\"$PleaseSignInAtTheDesk\\\": \\\"Bitte melden Sie sich am Empfang.\\\",\\n  \\\"$WeCloseAtSix\\\": \\\"Wir schließen um sechs.\\\"\\n}\"}", "wait": 5}
+      - {"type": "click", "target": "dialog.localeImport.ok", "wait": 5}
+      - {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: force
     title: "Try it"
@@ -67,7 +93,24 @@ steps:
       Open the **Localization** tab again: your language is now in the list under **Force Locale when testing**. Choose it, click **OK**, save, and run the client with **{{label:pane.run}}**. Afterwards stop it, and set the list back to *Default Locale*.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}
+      - {"type": "click", "target": "ctx.editClientProps", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.localizeTab", "wait": 3}
+      - {"type": "fill", "target": "dialog.clientProps.forceLocale", "value": "de", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 8, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}
+      - {"type": "click", "target": "ctx.editClientProps", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.localizeTab", "wait": 3}
+      - {"type": "fill", "target": "dialog.clientProps.forceLocale", "value": "Default Locale", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: parameter
     title: "Choose it in the address"
@@ -76,12 +119,19 @@ steps:
       A launched client can read the parameters of its address. In *On Start* of the page *Start* (the **</>** icon, then *Start*), read the parameter `locale` and make it the client's language. Click **Save** below the code, and save the client.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.WelcomeClient", "expect": {"controllers.page.Start": {"matches": ["getRequestParameters", "overrideLocale", "locale"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
-    handOver: true
     hints:
       - "client.getRequestParameters() returns an object with everything after the ? in the address, and client.overrideLocale takes a language code."
       - "One way to write it:\n```javascript\nlet request = client.getRequestParameters();\nif (request.locale) {\n    client.overrideLocale = request.locale;\n}\n```\nDo not call the variable `parameters`: the event handler already has one of that name."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.WelcomeClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "let request = client.getRequestParameters();\nif (request.locale) {\n    client.overrideLocale = request.locale;\n}\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: launch
     title: "Launch it in your language"

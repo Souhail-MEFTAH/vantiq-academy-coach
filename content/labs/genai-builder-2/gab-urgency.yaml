@@ -7,7 +7,7 @@ requires: { developer: true }
 coachNote: >
   The lab follows the portal's GenAI Builder lab 2.2 with a story of its own: the GenAI procedure advise of the service RepairDesk answers a trouble report (a String) from the pump handbook. Tasks: Input, Question (PromptFromTemplate),
   AsText (CodeBlock), Handbook (RAG), Answer (CodeBlock); then Urgency (Categorize) and Decide (Branch, case Stop) from Input, and Reply (CodeBlock) below Answer and Decide. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key, embedding model
-  ${learnerPkg}.Embedder without a key, semantic index ${learnerPkg}.HandbookSI. The coach cannot drag: the learner does.
+  ${learnerPkg}.Embedder without a key, semantic index ${learnerPkg}.HandbookSI. Do it adds tasks through a task's right-click menu (Link New Task).
 steps:
   - id: urgency
     title: "Sort the report"
@@ -21,8 +21,20 @@ steps:
     verify:
       - {"handler": {"id": "${learnerPkg}.RepairDesk:advise", "expect": {"tasks.Urgency.configuration.categories": {"matches": "stop the pump now"}, "tasks.Urgency.configuration.categorizerLLM": {"matches": "^${learnerPkg}\\.Gpt2?$"}, "tasks.Input.configuration.children": {"contains": "Urgency"}}}}
     demo:
-      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.RepairDesk"}
-    handOver: true
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.RepairDesk:advise"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Urgency"}}, "do": [{"type": "click", "target": "veh.task:Input", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "Categorize", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "Urgency"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:Urgency", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:categorizerLLM", "value": "${learnerPkg}.Gpt", "wait": 3}
+      - {"type": "click", "target": "task.setting:categories", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add", "wait": 3}
+      - {"type": "fill", "target": "dialog.array.item", "value": "stop the pump now", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add", "wait": 3}
+      - {"type": "fill", "target": "dialog.array.item", "value": "this week", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add", "wait": 3}
+      - {"type": "fill", "target": "dialog.array.item", "value": "no hurry", "wait": 3}
+      - {"type": "click", "target": "dialog.array.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: decide
     title: "Two ways to go"
@@ -35,6 +47,16 @@ steps:
       Leave the default as it is: it has no condition and comes last.
     verify:
       - {"handler": {"id": "${learnerPkg}.RepairDesk:advise", "expect": {"tasks.Decide.configuration.branches": {"matches": ["category", "stop the pump now"]}, "tasks.Urgency.configuration.children": {"contains": "Decide"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.RepairDesk:advise"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Decide"}}, "do": [{"type": "click", "target": "veh.task:Urgency", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "Branch", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "Decide"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:Decide", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:branches", "wait": 3}
+      - {"type": "fill", "target": "dialog.branch.label", "value": "Stop", "wait": 3}
+      - {"type": "fill", "target": "dialog.branch.code", "value": "input.category.includes(\"stop the pump now\")"}
+      - {"type": "click", "target": "dialog.array.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: lanes
     title: "What each case says"
@@ -45,6 +67,24 @@ steps:
       - **Default:** name it `Calm`, with the code `return ""`
     verify:
       - {"handler": {"id": "${learnerPkg}.RepairDesk:advise", "expect": {"tasks.Alarm.configuration.codeBlock": {"matches": "STOP THE PUMP"}, "tasks.Calm.configuration.codeBlock": {"matches": "return"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.RepairDesk:advise"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Alarm"}}, "do": [{"type": "click", "target": "veh.task:Stop", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "CodeBlock", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "Alarm"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:Alarm", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:codeBlock", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.language", "value": "VAIL", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.editor", "value": "return \"STOP THE PUMP. \"", "wait": 4}
+      - {"type": "click", "target": "dialog.code.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "veh.task:Calm"}}, "do": [{"type": "click", "target": "veh.task:Default", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "CodeBlock", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "Calm"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:Calm", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:codeBlock", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.language", "value": "VAIL", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.editor", "value": "return \"\"", "wait": 4}
+      - {"type": "click", "target": "dialog.code.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: reply
     title: "Join them"
@@ -63,15 +103,38 @@ steps:
       - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise", "expect": {"vailErrors": "!", "assembly.Urgency.configuration.categories": {"matches": "stop the pump now"}, "assembly.Input.children": {"contains": "Urgency"}, "assembly.Decide.configuration.branches": {"matches": ["category", "stop the pump now"]}, "assembly.Decide.subassemblies": {"matches": "STOP THE PUMP"}, "assembly.Decide.children": {"contains": "Reply"}, "assembly.Answer.children": {"contains": "Reply"}}}}
     hints:
       - "Only Reply should have the thick black frame: that is what the procedure returns."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.RepairDesk:advise"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Reply"}}, "do": [{"type": "click", "target": "veh.task:Answer", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "CodeBlock", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "Reply"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:Reply", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:codeBlock", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.language", "value": "VAIL", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.editor", "value": "return input.Decide + input.Answer", "wait": 4}
+      - {"type": "click", "target": "dialog.code.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "veh.task:Decide Endpoint", "right": true, "wait": 5}
+      - {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}
+      - {"type": "fill", "target": "dialog.aiLink.child", "value": "Reply", "wait": 3}
+      - {"type": "click", "target": "dialog.aiLink.ok"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: run
     title: "Two reports"
     anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
     text: |
       Execute it with *The housing is 95 degrees hot and it smells burnt*, and once more with *The paint is coming off*. The badges on the canvas show which case it was.
-    demo:
-      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.RepairDesk"}
-    handOver: true
     hints:
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `Handbook` and `Urgency`."
-
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.RepairDesk:advise"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.RepairDesk:advise"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "The housing is 95 degrees hot and it smells burnt", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "The paint is coming off", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}

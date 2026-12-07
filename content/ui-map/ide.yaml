@@ -68,10 +68,21 @@ anchors:
     find: [{ vnClick: "MODELOSCOPE.onManageProjects()", within: "#projectsBtnBtnList" }]
     parent: nav.projects
     label: Manage Projects…
+  nav.projects.item:
+    find: [{ css: "#projectsBtnBtnList a[vn-click='MODELOSCOPE.onSelectProject(p)']", named: "$1" }]
+    parent: nav.projects
+    about: A project listed in the Projects menu, by its name; a click opens it
   nav.projects.import:
     find: [{ vnClick: "MODELOSCOPE.onImportProject()", within: "#projectsBtnBtnList" }]
     parent: nav.projects
     label: Import…
+  # The menu lists only recent projects; Manage Projects lists them all.
+  dialog.projects.filter:
+    find: [{ css: "input#filterinput", inModal: ProjectManagerPopupController.js }]
+    about: The search box of Manage Projects
+  dialog.projects.open:
+    find: [{ css: "a[vn-click='onSelectProject(arsProject._id)']", named: "$1", inModal: ProjectManagerPopupController.js }]
+    about: A project in Manage Projects, by its name; a click opens it
 
   # ----- Add menu -----
   nav.add.service:
@@ -155,6 +166,62 @@ anchors:
     find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.EVENTGENERATOR)", within: "#testingBtnBtnList" }]
     parent: nav.test
     label: Event Generators
+  nav.test.captures:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onCaptureListClicked()", within: "#testingBtnBtnList" }]
+    parent: nav.test
+    label: Captures
+  nav.activeResources:
+    find: [{ vnClick: "onActiveResources()" }]
+    label: Active Resource Control Center
+    about: The top-bar icon next to the magnifying glass; a pane that switches sources, rules and generators on and off
+  arcc.switch:
+    find: [{ vnClick: "updateActivationStatus(resource)", rowOf: "$1", within: "@activePane" }]
+    about: In the Active Resource Control Center, the on/off switch of a resource, by its short name (TempSensorSource)
+  captures.targeted:
+    find: [{ vnClick: "onCustomCapture([])", within: "@activePane" }]
+    label: Targeted Capture
+  captures.refresh:
+    find: [{ vnClick: "pbc.onRefreshClicked()", within: "@activePane" }]
+    label: Refresh
+  captures.item:
+    find: [{ vnClick: "onSelectCapture(arsCapture._id, $event)", within: "@activePane" }]
+    label: the capture
+    about: A capture in the Captures list (its start time); a click opens it
+  capture.stop:
+    find: [{ vnClick: "onStopCapture()", within: "@activePane" }]
+    label: Stop Capture
+    safe: true # red in the IDE, but it only ends the recording: the captured events stay
+  capture.create:
+    find: [{ css: "[id^='captureCreate']", within: "@activePane" }]
+    label: Create
+    about: In a stopped capture, opens a menu with Create Generator From Capture
+  ctx.createGenerator:
+    find: [{ ctxKey: createGenerator }]
+    label: Create Generator From Capture
+  dialog.capture.resource:
+    find: [{ ngModel: model.resource, inModal: CustomCapturePopupController.js }]
+    label: Resource
+  dialog.capture.resourceId:
+    find: [{ ngModel: model.resourceId, inModal: CustomCapturePopupController.js }]
+    label: ResourceId
+  dialog.capture.add:
+    find: [{ vnClick: "onAddResource()", inModal: CustomCapturePopupController.js }]
+    label: Add
+  dialog.capture.start:
+    find: [{ vnClick: "onOkClicked()", inModal: CustomCapturePopupController.js }]
+    label: Start Capture
+  dialog.captureGenerator.create:
+    find: [{ vnClick: "onCreateGeneratorClicked()", inModal: ConvertCaptureToGeneratorPopup.js }]
+    label: Create Generator From Capture
+  dialog.newGenerator.name:
+    find: [{ ngModel: model.name, inModal: AddEventGeneratorPopupController.js }]
+    label: Name
+  dialog.newGenerator.package:
+    find: [{ ngModel: model.packageName, inModal: AddEventGeneratorPopupController.js }]
+    label: Package
+  dialog.newGenerator.create:
+    find: [{ vnClick: "onOkClicked()", inModal: AddEventGeneratorPopupController.js }]
+    label: Create
   nav.test.errors:
     find: [{ vnClick: "MODELOSCOPE.menuController.onErrors()", within: "#testingBtnBtnList" }]
     parent: nav.test
@@ -216,6 +283,32 @@ anchors:
     parent: nav.show
     label: Catalogs
     about: The catalogs this namespace is connected to, with what they offer
+  nav.show.assembly:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onAssemblyDetail()", within: "#showBtnBtnList" }]
+    parent: nav.show
+    label: Assembly
+    about: Opens the Assembly pane of the open project once it is an assembly
+  catalogsList.item:
+    find: [{ css: "#CatalogsTable a[vn-click='onSelectCatalog($index)']", named: "$1", within: "@activePane" }]
+    about: A catalog this namespace is connected to (Show > Catalogs), by its name; a click opens its entries
+  catalogsList.first:
+    find: [{ css: "#CatalogsTable a[vn-click='onSelectCatalog($index)']", within: "@activePane" }]
+    label: the catalog
+    about: The first catalog this namespace is connected to (its name has the server in front)
+  catalogPane.section:
+    find: [{ css: ".fancytree-title", named: "$1", within: "@activePane" }]
+    about: A kind of entry in a catalog's pane (Event Types, Services, Assemblies, Semantic Indexes), by its name
+  catalogPane.install:
+    find: [{ css: "a[vn-click='onSubscribeClicked(catalogEntry)']", rowOf: "$1", within: "@activePane" }]
+    label: Install
+    about: Installs (subscribes to) a catalog entry, by the entry's name; the IDE keeps it in the row's right-click actions
+    rowAction: true
+  dialog.asmConfig.override:
+    find: [{ css: ".modal-content [ng-model='cp.consumerValue'], .modal-content [ng-model='cp.consumerItem']", rowOf: "$1" }]
+    about: The override of a configuration property when an assembly is installed or updated, by the property's name
+  dialog.asmConfig.ok:
+    find: [{ css: ".modal-content button[vn-click='onOkClicked()']", last: true }]
+    label: OK
   nav.projects.partitions:
     find: [{ vnClick: "MODELOSCOPE.menuController.onShowPartitions()", within: "#projectsBtnBtnList" }]
     parent: nav.projects
@@ -281,6 +374,9 @@ anchors:
   dialog.addResource.cancel:
     find: [{ vnClick: "onCancelClicked()", inModal: AddArtifactPopupController.js }]
     label: Cancel
+  dialog.addResource.item:
+    find: [{ css: "[vn-click='onArtifactClicked(artifact)']", named: "$1", inModal: AddArtifactPopupController.js }]
+    about: An existing resource in the Add dialog, by its full name (a click opens it, or places it on a Design Model)
 
   # ----- dialogs: New Client and New Component -----
   dialog.newClient.name:
@@ -293,6 +389,9 @@ anchors:
     find: [{ vnClick: "onOkClicked()", inModal: AddClientPopupController.js }]
     label: Create
 
+  dialog.newClient.template:
+    find: [{ css: "[vn-click^='updateTemplateSelection'], .cbLayoutTypeSelected", named: "$1", inModal: AddClientPopupController.js }]
+    about: A template in the New Client dialog, by the name it shows (BrowserEmpty, or a client saved as a template)
   # ----- dialogs: a task's live event ▸ Create Data Type -----
   dialog.taskEvent.createType:
     find: [{ vnClick: "onCreateTypeClicked()", inModal: popups/dataControllers/EditObjectController.js }]
@@ -359,14 +458,19 @@ anchors:
     about: The Namespace button above the list of Administer > Namespaces
     optional: true
   catalogsList.add:
-    find: [{ css: "[id^='DashboardPane']:has(#CatalogsTable) [id='paneBtnAdd']" }]
+    find: [{ css: "[id^='DashboardPane']:has(#CatalogsTable) [id='paneBtnConnect']" }, { css: "[id^='DashboardPane']:has(#CatalogsTable) [id='paneBtnAdd']" }]
     label: "Connect"
     about: Connects this namespace to a catalog (Show > Catalogs)
     optional: true
   nodesList.add:
-    find: [{ css: "[id^='DashboardPane']:has(#ShowNodesTable) [id='paneBtnAdd']" }]
+    find: [{ css: "[id^='DashboardPane']:has(#nodeList_toggleAll) [id='paneBtnAdd']" }]
     label: "Node"
-    about: The add button of Nodes and Node Configurations
+    about: The Node button above the list of Administer > Deploy > Nodes
+    optional: true
+  nodeConfigList.add:
+    find: [{ css: "[id^='DashboardPane']:has(#nodeConfigList_toggleAll) [id='paneBtnAdd']" }]
+    label: "Configuration"
+    about: The Configuration button above the list of Administer > Deploy > Node Configurations
     optional: true
   tokensList.add:
     find: [{ css: "[id^='DashboardPane']:has(#ShowTokensTable) [id='paneBtnAdd']" }]
@@ -383,6 +487,29 @@ anchors:
     label: "Deployment"
     about: The Deployment button of Administer > Deploy > Deployments
     optional: true
+  deployList.item:
+    find: [{ css: "#ShowDeploymentsTable a[vn-click='onSelect(deployment.name)']", named: "$1", within: "@activePane" }]
+    about: A deployment in the Deployments list, by its name; a click opens it
+  deployPane.newParam:
+    find: [{ css: "span[vn-click^='onAddParameterClicked']", rowOf: "$1", within: "@activePane" }]
+    label: New Parameter
+    about: "A deployment's Settings tab, in the row of a partition (the row starts with 'Partition', then the constraint); data or settings that go with that partition"
+  deployPane.deploy:
+    find: [{ vnClick: "onDeployClicked()", within: "@activePane" }]
+    label: Deploy
+  dialog.param.resource:
+    find: [{ id: resourceType, inModal: NewParameterPopupController.js }]
+    label: Resource
+  dialog.param.type:
+    find: [{ id: resourceKey, inModal: NewParameterPopupController.js }]
+    label: ResourceId
+  dialog.param.records:
+    find: [{ css: ".CodeMirror", inModal: NewParameterPopupController.js }]
+    label: the records
+    about: A deployment parameter's records (a JSON array) that go with the type to its partition's nodes
+  dialog.param.ok:
+    find: [{ id: editOk, inModal: NewParameterPopupController.js }]
+    label: OK
   graphList.add:
     find: [{ css: "[id^='DashboardPane']:has(#ShowGraphsTable) [id='paneBtnAdd']" }]
     label: "Graph"
@@ -392,6 +519,11 @@ anchors:
     find: [{ id: paneBtnRun, within: "@activePane" }]
     label: Run
     about: Pane title-bar Run button (clients)
+    optional: true
+  pane.stop:
+    find: [{ id: paneBtnStop, within: "@activePane" }]
+    label: Stop
+    about: Pane title-bar Stop button of a client that runs in the IDE
     optional: true
   procPane.execute:
     find: [{ id: execute, within: "@activePane" }]
@@ -449,6 +581,56 @@ anchors:
   typePane.showRecords:
     find: [{ id: showRecordsBtn, within: "@activePane" }]
     label: Show All Records
+  typePane.addIndex:
+    find: [{ vnClick: "onEditIndexClicked(-1)", within: "@activePane" }]
+    parent: typePane.indexesTab
+    label: Add Index
+  dialog.index.unique:
+    find: [{ id: editIndex_unique, inModal: EditIndexController.js }]
+    label: Is Index unique?
+  dialog.index.property:
+    find: [{ ngModel: k.name, inModal: EditIndexController.js, last: true }]
+    label: the property
+    about: The property of the index's last row (a new index starts with _id)
+  dialog.index.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditIndexController.js }]
+    label: OK
+  typePane.editKeys:
+    find: [{ vnClick: "onEditNaturalKeyClicked()", within: "@activePane" }]
+    parent: typePane.naturalKeysTab
+    label: Edit Keys
+  dialog.naturalKey.add:
+    find: [{ vnClick: "onInsertKeyClicked(-1)", inModal: EditNaturalKeyController.js }]
+    label: + Keys
+  dialog.naturalKey.item:
+    find: [{ ngModel: "model.naturalKey[$index]", inModal: EditNaturalKeyController.js, last: true }]
+    label: the key
+    about: The property of the natural key's last row
+  dialog.naturalKey.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditNaturalKeyController.js }]
+    label: OK
+  record.field:
+    find: [{ ngModel: p.value, rowOf: "$1", within: "@activePane" }]
+    about: A property's value in the Add Record form of a type, by the property's name
+  record.geo:
+    find: [{ vnClick: "onChangeGeoClicked(p.id)", rowOf: "$1", within: "@activePane" }]
+    about: The "No location specified" link of a GeoJSON property in the Add Record form, by the property's name
+  record.insert:
+    find: [{ vnClick: "onRunInsertClicked()", within: "@activePane" }]
+    label: Add New Record
+    about: Saves the record of the Add Record form
+  dialog.geo.type:
+    find: [{ ngModel: model.geoType, inModal: popups/dataControllers/EditGeoController.js }]
+    label: Location Type
+  dialog.geo.longitude:
+    find: [{ id: longitude, inModal: popups/dataControllers/EditGeoController.js }]
+    label: Longitude
+  dialog.geo.latitude:
+    find: [{ id: latitude, inModal: popups/dataControllers/EditGeoController.js }]
+    label: Latitude
+  dialog.geo.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: popups/dataControllers/EditGeoController.js }]
+    label: OK
   typePane.addProperty:
     find: [{ vnClick: "onEditPropertyClicked(null)", within: "@activePane" }]
     parent: typePane.propertiesTab
@@ -458,6 +640,11 @@ anchors:
     parent: typePane.propertiesTab
     label: Edit property
     about: The pencil icon on a property row
+  typePane.editPropertyOf:
+    find: [{ vnClick: "onEditPropertyClicked(p.name)", rowOf: "$1", within: "@activePane" }]
+    parent: typePane.propertiesTab
+    label: Edit property
+    about: The pencil icon on the row of the property with this name
   dialog.property:
     find: [{ modal: EditPropertyController.js }]
     label: Property dialog
@@ -531,11 +718,19 @@ anchors:
   dialog.import.ok:
     find: [{ vnClick: "onOkClicked()", inModal: ImportProjectPopupController.js }]
     label: Import
+  dialog.import.file:
+    find: [{ id: chooseImportFile, inModal: ImportProjectPopupController.js }]
+    label: the drop zone
+    about: The file chooser behind the Import dialog's drop zone; Do it uploads the step's data file into it
   dialog.confirm.accept:
     find: [{ css: ".bootbox-accept", inModal: bootbox }]
     label: Reload
     about: The primary button of an IDE confirmation box (for example Reload after an import)
 
+  dialog.info.ok:
+    find: [{ css: ".modal-footer button.btn-primary", inModal: bootbox }]
+    label: OK
+    about: The OK of an IDE message box (Info)
   # ----- Change Namespace dialog -----
   nsPane.name:
     find: [{ ngModel: arsNamespace.namespace, within: "@activePane" }]
@@ -553,10 +748,88 @@ anchors:
     find: [{ vnClick: "onInsertArs_NVPClicked(-1)", within: "@activePane" }]
     label: Add a Property
     about: Adds a property (ars_properties) to the node that is open
+  nodePane.propName:
+    find: [{ css: "input[ng-model='k.name'][placeholder='Property Name']", last: true, within: "@activePane" }]
+    label: Property Name
+    about: The name of the node property just added (ars_properties)
+  nodePane.propValue:
+    find: [{ css: "input[ng-model='k.value'][placeholder='Property Value']", last: true, within: "@activePane" }]
+    label: Property Value
+  nodeList.item:
+    find: [{ css: "#ShowNodesTable a[vn-click^='onSelectNode']", named: "$1", within: "@activePane" }]
+    about: A node in the Nodes list, by its name; a click opens it
+  nodePane.type:
+    find: [{ ngModel: model.nodeType, within: "@activePane" }]
+    label: Type
+    about: Node or Template; set it first, the form changes
+  nodePane.name:
+    find: [{ css: "input[ng-model='model.name'][placeholder='Enter Node name']", within: "@activePane" }]
+    label: Name
+  nodePane.parentName:
+    find: [{ ngModel: model.originatingName, within: "@activePane" }]
+    label: Name of 'parent' Node
+  nodePane.uri:
+    find: [{ ngModel: model.uri, within: "@activePane" }]
+    label: URI
+  nodePane.credentialType:
+    find: [{ ngModel: model.credentialType, within: "@activePane" }]
+    label: Credential Type
+  nodePane.accessToken:
+    find: [{ ngModel: model.accessToken, within: "@activePane" }]
+    label: Access Token
+    about: The learner pastes the token here; the coach only points at it
+    optional: true
+  nodePane.reconnect:
+    find: [{ ngModel: model.reconnect, within: "@activePane" }]
+    label: Reconnect
+  nodePane.addPartition:
+    find: [{ vnClick: "onInsertPartitionClicked(-1)", within: "@activePane" }]
+    label: Add a Deployment Partition
+  nodePane.partition:
+    find: [{ css: "select[ng-model='model.partitions[$index]']", last: true, within: "@activePane" }]
+    label: Partition
+  nodePane.addTemplateProp:
+    find: [{ vnClick: "onInsertTemplateNVPClicked(-1)", within: "@activePane" }]
+    label: Add a Template Property
+  nodePane.templatePropName:
+    find: [{ css: "input[ng-model='k.name'][placeholder='Template Property Name']", last: true, within: "@activePane" }]
+    label: Template Property Name
+  nodePane.templatePropValue:
+    find: [{ css: "input[ng-model='k.value'][placeholder='value']", last: true, within: "@activePane" }]
+    label: value
+  nodePane.namespace:
+    find: [{ ngModel: model.namespaceName, within: "@activePane" }]
+    label: Namespace Name
+  nodePane.direction:
+    find: [{ ngModel: model.direction, within: "@activePane" }]
+    label: Direction
+  dialog.nodeConfig.name:
+    find: [{ ngModel: model.name, inModal: NodeConfigDetailController.js }]
+    label: Name
+  dialog.nodeConfig.template:
+    find: [{ ngModel: model.templateName, inModal: NodeConfigDetailController.js }]
+    label: Template Name
+  dialog.nodeConfig.uri:
+    find: [{ ngModel: model.remoteUri, inModal: NodeConfigDetailController.js }]
+    label: URI
+  dialog.nodeConfig.prop:
+    find: [{ css: "input[ng-model='k.value']", rowOf: "$1", inModal: NodeConfigDetailController.js }]
+    about: The value of a template property in the new node configuration, by the property's name
+  dialog.nodeConfig.create:
+    find: [{ vnClick: "onOkClicked()", inModal: NodeConfigDetailController.js }]
+    label: Create
+  nodeConfigList.show:
+    find: [{ css: "a[vn-click='onShowClicked(nc._id)']", rowOf: "$1", within: "@activePane" }]
+    rowAction: true
+    label: Show Configuration JSON
+    about: Shows a node configuration's JSON (the bootstrap file), by the configuration's name
   catalogPane.create:
     find: [{ vnClick: "onCreateCatalog()", within: "@activePane" }]
     label: Create Catalog
     about: Makes this namespace a catalog (Administer ▸ Advanced ▸ Catalog)
+  dialog.addCatalog.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: AddCatalogController.js }]
+    label: Create Catalog
   catalogPane.newToken:
     find: [{ vnClick: "onCreateToken()", within: "@activePane" }]
     label: New Token
@@ -565,6 +838,33 @@ anchors:
     find: [{ vnClick: "onAddByConstraints()", within: "@activePane" }]
     label: Add Nodes by Constraint
     about: Adds a node constraint to the environment that is open
+  envPane.name:
+    find: [{ ngModel: environment.name, within: "@activePane" }]
+    label: Name
+  dialog.newEnv.name:
+    find: [{ id: envName, inModal: NewEnvironmentPopupController.js }]
+    label: Name
+  dialog.newEnv.ok:
+    find: [{ id: editOk, inModal: NewEnvironmentPopupController.js }]
+    label: OK
+  dialog.nodesByConstraint.editor:
+    find: [{ css: ".CodeMirror", inModal: AddNodesByConstraintPopupController.js }]
+    label: Constraint
+  dialog.nodesByConstraint.ok:
+    find: [{ id: editOk, inModal: AddNodesByConstraintPopupController.js }]
+    label: OK
+  dialog.newDeployment.name:
+    find: [{ ngModel: model.deploymentName, inModal: NewDeploymentPopupController.js }]
+    label: Name
+  dialog.newDeployment.env:
+    find: [{ ngModel: model.envName, inModal: NewDeploymentPopupController.js }]
+    label: Environment
+  dialog.newDeployment.project:
+    find: [{ ngModel: model.projectName, inModal: NewDeploymentPopupController.js }]
+    label: Project
+  dialog.newDeployment.ok:
+    find: [{ id: editOk, inModal: NewDeploymentPopupController.js }]
+    label: Create
   # ----- Project Partitions pane (Projects ▸ Show Partitions) -----
   partPane.new:
     find: [{ css: "#addParBtn", within: "@activePane" }]
@@ -576,6 +876,24 @@ anchors:
   partPane.update:
     find: [{ css: "#updateParBtn", within: "@activePane" }]
     label: Update Partitions
+  partPane.tick:
+    find: [{ css: ".fancytree-checkbox", named: "$1", within: "@activePane" }]
+    about: The tick box of a resource (or partition) in the Partitions tree, by its full name
+  dialog.partition.constraint:
+    find: [{ css: ".CodeMirror", inModal: NewPartitionPopupController.js }]
+    label: Constraint
+  dialog.partition.parent:
+    find: [{ ngModel: model.parentId, inModal: NewPartitionPopupController.js }]
+    label: Parent Partition
+  dialog.partition.ok:
+    find: [{ id: editOk, inModal: NewPartitionPopupController.js }]
+    label: OK
+  dialog.moveTo.partition:
+    find: [{ ngModel: model.newPartitionConstraint, inModal: MovetoPartitionPopupController.js }]
+    label: Partition
+  dialog.moveTo.ok:
+    find: [{ id: editOk, inModal: MovetoPartitionPopupController.js }]
+    label: OK
   # ----- Assembly pane (Projects ▸ Convert To Assembly, Show ▸ Assembly) -----
   asm.tab.general:
     find: [{ css: "a[id^='generalTab']", within: "@activePane" }]
@@ -586,13 +904,47 @@ anchors:
   asm.tab.visible:
     find: [{ css: "a[id^='resourcesTab']", within: "@activePane" }]
     label: Visible Resources
+  asm.resource:
+    find: [{ css: ".fancytree-title", named: "$1", within: "@activePane" }]
+    about: A resource in the Visible Resources tab's trees, by its simple name (the first is in Project Resources); drag it to asm.visibleRoot
+  asm.visibleRoot:
+    find: [{ css: ".fancytree-title", named: "Visible Resources", within: "@activePane" }]
+    label: Visible Resources
   asm.consumer:
     find: [{ css: "#configureAsConsumer", within: "@activePane" }]
     label: Configure As Consumer
     about: Switches the Assembly pane between Configure As Consumer and Edit As Author
+  asm.override:
+    find: [{ css: "[ng-model='cp.consumerValue'], [ng-model='cp.consumerItem']", rowOf: "$1", within: "@activePane" }]
+    about: In Configure As Consumer mode, the override of a configuration property, by the property's name
   asm.newProperty:
     find: [{ vnClick: "onEditPropClicked(-1)", within: "@activePane" }]
     label: New Property
+  asm.prop.name:
+    find: [{ ngModel: model.popupName, within: "@activePane" }]
+    label: Name
+    about: The new configuration property of an assembly (Configuration tab, after + Property)
+  asm.prop.type:
+    find: [{ ngModel: model.popupDTD, within: "@activePane" }]
+    label: Type
+  asm.prop.default:
+    find: [{ ngModel: model.popupDefaultValue, within: "@activePane" }]
+    label: Default
+  asm.prop.addReference:
+    find: [{ vnClick: "onAddReference()", within: "@activePane" }]
+    label: Add Reference
+  asm.prop.refResource:
+    find: [{ css: "select[ng-model='pu.resource']", last: true, within: "@activePane" }]
+    label: Resource
+  asm.prop.refId:
+    find: [{ css: "select[ng-model='pu.id']", last: true, within: "@activePane" }]
+    label: Id
+  asm.prop.refProperty:
+    find: [{ css: "[ng-model='pu.property']", last: true, within: "@activePane" }]
+    label: Property
+  asm.prop.add:
+    find: [{ id: typeOkBtn, within: "@activePane" }]
+    label: Add
   asm.publish:
     find: [{ css: "[vn-click$='publishAssemblyToCatalog(catalog.name, true)']", within: "@activePane" }]
     label: Publish
@@ -601,6 +953,25 @@ anchors:
     find: [{ vnClick: "publishAssemblyToCatalog(catalog.name, false)", within: "@activePane" }]
     label: Update
     about: Sends the assembly's changes to a catalog it is published in (General tab)
+  svc.iface.publish:
+    find: [{ vnClick: "publishServiceToCatalog(catalog.name)", within: "@activePane" }]
+    label: Publish
+    about: On a service's Interface tab (General), the Publish arrow in the row of a connected catalog
+  dialog.updateDescription.text:
+    find: [{ css: "[id^='AddCatalogChangePopupController'] #inputUpdateDescription" }]
+    label: Description
+    about: The optional description of an assembly update, asked when the assembly's Update is clicked
+  dialog.updateDescription.ok:
+    find: [{ css: "[id^='AddCatalogChangePopupController'] button[vn-click='onOkClicked()']" }]
+    label: OK
+  catalogPane.updatesTab:
+    find: [{ css: "a[id^='updatesTab']", within: "@activePane" }]
+    label: Updates
+    about: The Catalogs pane's tab of updates to installed assemblies and subscribed services, with their descriptions
+  catalogPane.updateAll:
+    find: [{ id: paneBtnBulkUpdate, within: "@activePane" }]
+    label: Update All
+    about: On the Updates tab of the Catalogs pane; asks for the configuration again, prefilled with the consumer's values
   nav.catalogUpdates:
     find: [{ css: "#catalogUpdatesBtn a" }]
     label: Catalog Updates Available
@@ -640,8 +1011,44 @@ anchors:
     find: [{ css: "g.nodeGroup.dm_external", named: "$1", within: "@workspace" }]
     about: An External System node in the Design Model, by label
   dm.palette:
-    find: [{ css: "td.gePaletteObject", named: "$1", within: "@activePane" }]
-    about: A part in the Design Model palette, by its name (New Service, Service, New Client, Client, External)
+    find: [{ css: "#sidePaletteHolder [id$='PaletteObject']", named: "$1", within: "@activePane" }, { css: "td.gePaletteObject", named: "$1", within: "@activePane" }]
+    about: A part in the Design Model palette, by its name (New Service, Service, New Client, Client, External); drag it onto dm.canvas
+  dm.canvas:
+    find: [{ id: GraphViewport, within: "@activePane" }]
+    label: the canvas
+  dm.output:
+    find: [{ css: "g.dm_output", ofNode: "$1", within: "@activePane" }]
+    about: An output dot of a Design Model node, by the node's label ("Node/NEW-EXT-OUT" for one dot of several); right-click ▸ Create Connection draws a line
+  dialog.connection.target:
+    find: [{ ngModel: model.targetNode, inModal: DMCreateConnection.js }]
+    label: Target Node
+  dialog.connection.connector:
+    find: [{ ngModel: model.targetConnector, inModal: DMCreateConnection.js }]
+    label: Target Node Connection
+  dialog.connection.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: DMCreateConnection.js }]
+    label: OK
+  dialog.connection.eventName:
+    find: [{ ngModel: model.inputEventName, inModal: DMConnectionDialog.js }]
+    label: Event Name
+    about: The name of the inbound event a line to a service's blue + creates
+  dialog.connection.eventOk:
+    find: [{ vnClick: "onOkClicked()", inModal: DMConnectionDialog.js }]
+    label: OK
+  ctx.nodeProperties:
+    find: [{ ctxKey: properties }]
+    label: Properties
+    about: Right-click a Design Model node ▸ Properties opens its label, description and resource
+  dialog.dmNode.label:
+    find: [{ id: nodeLabel, inModal: EditDMNodePropertiesController.js }]
+    label: Label
+  dialog.dmNode.resource:
+    find: [{ ngModel: model.dmr.resourceName, inModal: EditDMNodePropertiesController.js }]
+    label: Service
+    about: The service or client a Design Model node stands for; "Create New Service" makes one named after the label
+  dialog.dmNode.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditDMNodePropertiesController.js }]
+    label: OK
   dm.todo:
     find: [{ css: "tr[vn-click='errorClicked($index)']", within: "@workspace" }]
     label: To Do List
@@ -662,6 +1069,309 @@ anchors:
     find: [{ ctxKey: addProcImpl }]
     label: Add Public Procedure
     about: The menu behind the + next to Procedures ▸ Public (Implement tab); opens a new public procedure in the pane
+  ctx.newVisualEventHandler:
+    find: [{ ctxKey: newVisualEventHandler }]
+    label: Add Public Visual Event Handler
+  ctx.vailEventHandler:
+    find: [{ ctxKey: vailEventHandler }]
+    label: Add Public VAIL Event Handler
+  ctx.newSourceHandler:
+    find: [{ ctxKey: newVisualInternalHandler }]
+    label: Add Source Visual Event Handler
+    about: The menu behind the + next to Event Handlers ▸ Source; asks only for a name (dialog.newVeh.*)
+  ctx.newAIProc:
+    find: [{ ctxKey: newAIProc }]
+    label: Add Public GenAI Procedure
+  gab.enclose:
+    find: [{ css: "[id^='encloseBtn']", within: "@activePane" }]
+    label: Enclose In...
+    about: GenAI Builder toolbar; encloses the selected tasks (Shift+click) in a Conversation, Optional, Loop, Map or Repeat
+  ctx.encloseInConversation:
+    find: [{ ctxKey: encloseInConversation }]
+    label: Conversation
+  gab.selectDone:
+    find: [{ vnClick: "onCancelCreatingComponent()", within: "@activePane" }]
+    label: Cancel
+    about: GenAI Builder toolbar, while tasks are being selected (Shift+click); ends the selection (nothing is undone)
+  ctx.linkNewTask:
+    find: [{ ctxKey: linkNewTask }]
+    label: Link New Task
+    about: Right-click a task ▸ Link New Task adds a task of any pattern after it (no drag from the palette)
+  veh.link:
+    find: [{ css: "path.glink", linkOf: "$1", within: "@activePane" }]
+    about: The line between two tasks of a canvas, "From/To"; right-click ▸ Insert Task puts a new task between them
+  ctx.insertTask:
+    find: [{ ctxKey: insertAppTask }]
+    label: Insert Task
+    about: On a line between two tasks, adds a task between them (the Link New Task dialog)
+  ctx.deleteLink:
+    find: [{ ctxKey: deleteLink }]
+    label: Delete Link
+  ctx.linkExistingTask:
+    find: [{ ctxKey: linkExistingTask }]
+    label: Link Existing Task
+  ctx.configureTask:
+    find: [{ ctxKey: configureTask }]
+    label: Edit Configuration
+    about: Right-click a task ▸ Edit Configuration opens its settings
+  ctx.addEventStream:
+    find: [{ ctxKey: addEventStream }]
+    label: Add EventStream
+  ctx.bindToEventType:
+    find: [{ ctxKey: bindToEventType }]
+    label: Bind to Event Type
+  ctx.taskEvents:
+    find: [{ ctxKey: subscribeAppTask }]
+    label: View Task Events
+  ctx.deleteTask:
+    find: [{ ctxKey: deleteActivity }]
+    label: Delete Task
+  ctx.deleteTaskAndReconnect:
+    find: [{ ctxKey: deleteTaskAndReconnectChildren }]
+    label: Delete Task and Reconnect Children
+  ctx.createConnection:
+    find: [{ ctxKey: createConnection }]
+    label: Create Connection
+    about: Right-click a Design Model node's output dot ▸ Create Connection draws a line to another node
+
+  # ----- Implement tab: the + of each group (right-click style menus behind them) -----
+  svc.impl.eh.add:
+    find: [{ css: "[id^='publicEHImplementAddNew']", within: "@activePane" }]
+    label: +
+    about: The + next to Event Handlers ▸ Public; its menu adds a visual or VAIL event handler
+  svc.impl.eh.privateAdd:
+    find: [{ css: "[id^='privateEHImplementAddNew']", within: "@activePane" }]
+    label: +
+  svc.impl.source.add:
+    find: [{ css: "[id^='sourceEventHandlerImplementAddNew']", within: "@activePane" }]
+    label: +
+    about: The + next to Event Handlers ▸ Source; adds a handler for a source's messages
+  svc.impl.serviceEvents.add:
+    find: [{ css: "[id^='serviceEventHandlerImplementAddNew']", within: "@activePane" }]
+    label: +
+  svc.impl.procedures.privateAdd:
+    find: [{ css: "[id^='procedurePrivateImplementAddNew']", within: "@activePane" }]
+    label: +
+  svc.impl.gab.add:
+    find: [{ css: "[id^='publicAIProcImplementAddNew']", within: "@activePane" }]
+    label: +
+    about: The + next to GenAI Procedures ▸ Public; its menu adds a GenAI procedure
+
+  # ----- event handler and GenAI canvases: dialogs behind the task menu -----
+  dialog.newHandler.event:
+    find: [{ ngModel: model.eventTypeName, inModal: AddEventTypePopupController.js }]
+    label: Event Type Name
+  dialog.newHandler.name:
+    find: [{ ngModel: model.eventHandlerName, inModal: AddEventTypePopupController.js }]
+    label: Event Handler Name
+  dialog.newHandler.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: AddEventTypePopupController.js }]
+    label: OK
+  dialog.newVeh.name:
+    find: [{ ngModel: model.name, inModal: AddCollaborationTypePopupController.js }]
+    label: Name
+  dialog.newVeh.create:
+    find: [{ vnClick: "onOkClicked()", inModal: AddCollaborationTypePopupController.js }]
+    label: Create
+  task.name:
+    find: [{ css: "input[ng-model='pd.workingValue']", rowOf: Name, within: "@activePane" }]
+    label: Name
+    about: The selected task's name in the property pane (click the task first)
+  task.config:
+    find: [{ vnClick: "onLinkClicked($index)", rowOf: Configuration, within: "@activePane" }]
+    label: Click to Edit
+    about: Opens the selected task's configuration from the property pane (the same dialog as right-click ▸ Edit Configuration)
+  dialog.newTask.pattern:
+    find: [{ ngModel: model.config.activitypattern, inModal: AddEventPopupController.js }]
+    label: Activity Pattern
+  dialog.newTask.name:
+    find: [{ ngModel: model.config.activityname, inModal: AddEventPopupController.js }]
+    label: Name
+  dialog.newTask.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: AddEventPopupController.js }]
+    label: OK
+  task.setting:
+    find: [{ css: "[vn-click^='onChange']", rowOf: "$1", inModal: EditTypedParametersPopupController.js }]
+    about: In a task's configuration, the value of a setting, by the setting's name (a click opens its editor)
+  task.settingField:
+    find: [{ css: "input, select, textarea", rowOf: "$1", inModal: EditTypedParametersPopupController.js }]
+    about: In a task's configuration, a setting typed in place, by the setting's name
+  task.settingMenu:
+    find: [{ css: "button.dropdown-toggle", rowOf: "$1", inModal: EditTypedParametersPopupController.js }]
+    about: In a task's configuration, the arrow next to a setting that lists choices (clientName ▸ Create placeholder Client…)
+  task.menuChoice:
+    find: [{ css: ".dropdown-menu [vn-click^='cpd.workingValue']", named: "$1", inModal: EditTypedParametersPopupController.js }]
+    about: A choice of the open list of a task setting, by its text
+  dialog.newTask.upstream:
+    find: [{ ngModel: model.config.upstreamConnect, inModal: AddEventPopupController.js }]
+    label: Downstream event
+    about: Which output of the task the new one follows (whileTrue, firstResponse, response...), for tasks with several
+  dialog.placeholderClient.name:
+    find: [{ id: theClientName, inModal: CreateClientPopupController.js }]
+    label: Client Name
+  dialog.placeholderClient.package:
+    find: [{ ngModel: model.packageName, inModal: CreateClientPopupController.js }]
+    label: Package
+  dialog.placeholderClient.mobile:
+    find: [{ css: "input[type=radio][ng-model='model.config.layoutType'][value='mobile']", inModal: CreateClientPopupController.js }]
+    label: Design for mobile apps
+  dialog.placeholderClient.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: CreateClientPopupController.js }]
+    label: OK
+  svc.impl.state:
+    find: [{ vnClick: "onViewState()", within: "@activePane" }]
+    label: State
+    about: The State of a service on its Implement tab (state types, scheduled procedures, collaboration roles)
+  svc.impl.collabState:
+    find: [{ vnClick: "onToggleShowStateProperties()", within: "@activePane" }]
+    label: Collaboration State Properties
+    about: Folds or unfolds the collaboration roles under State
+  svc.impl.entityRoles:
+    find: [{ vnClick: "onEditEntityRoles()", within: "@activePane" }]
+    label: Click to Edit
+    about: Entity Roles of the service's collaborations
+  svc.impl.gsep:
+    find: [{ vnClick: "onToggleGSEP()", within: "@activePane" }]
+    label: Generate State/Entity Procedures
+    about: Under State; folds or unfolds the list of state properties and entity roles that procedures can be written for
+  svc.impl.gsepRole:
+    find: [{ css: "[id^='GSEPTree'] .fancytree-checkbox", named: "$1", within: "@activePane" }]
+    about: The tick box of an entity role (or state property) under Generate State/Entity Procedures, by its name; ticking it writes the procedures at once
+  svc.impl.closeAll:
+    find: [{ vnClick: "closeAllCollaborations()", within: "@activePane" }]
+    label: Close all active collaborations
+    about: Under State ▸ Collaboration State Properties; ends every open case of the service
+  svc.impl.collaboratorRoles:
+    find: [{ vnClick: "onEditCollaboratorRoles()", within: "@activePane" }]
+    label: Click to Edit
+    about: Collaborator Roles of the service's collaborations
+  dialog.entityRoles.add:
+    find: [{ vnClick: "onInsertItemClicked(-1)", inModal: EditArrayOfEntityRolesPopupController.js }]
+    label: Add an Entity Role
+  dialog.entityRoles.name:
+    find: [{ ngModel: "model.arrayOfEntityRoles[$index].name", inModal: EditArrayOfEntityRolesPopupController.js, last: true }]
+    label: Variable Reference
+  dialog.entityRoles.type:
+    find: [{ ngModel: "model.arrayOfEntityRoles[$index].type", inModal: EditArrayOfEntityRolesPopupController.js, last: true }]
+    label: Of Type
+  dialog.entityRoles.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditArrayOfEntityRolesPopupController.js }]
+    label: OK
+  dialog.strings.add:
+    find: [{ vnClick: "onInsertItemClicked(-1)", inModal: EditArrayOfStringsPopupController.js }]
+    label: Add an Item
+  dialog.strings.item:
+    find: [{ ngModel: "model.arrayOfStrings[$index]", inModal: EditArrayOfStringsPopupController.js, last: true }]
+    label: the item
+  dialog.strings.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditArrayOfStringsPopupController.js }]
+    label: OK
+  task.option:
+    find: [{ css: "input[type=checkbox]", named: "$1", inModal: EditTypedParametersPopupController.js }]
+    about: In a task's configuration, one tick box of a checklist setting (Analytics operations), by its label
+  task.settings.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditTypedParametersPopupController.js }]
+    label: OK
+  task.expose:
+    find: [{ css: "[vn-click='exposeParameter(cpd)']", rowOf: "$1", inModal: EditTypedParametersPopupController.js }]
+    label: Expose Property
+    about: In an App Component's task configuration, the small blue + at the right of a setting, by the setting's name; it makes the setting one that each user of the component sets
+  dialog.exposeName:
+    find: [{ ngModel: model.configPropName, inModal: SelectConfigurationProperty.js }]
+    label: the parameter's name
+  dialog.exposeName.ok:
+    find: [{ id: selectConfigPropOk, inModal: SelectConfigurationProperty.js }]
+    label: OK
+  dialog.paramConflict.useExisting:
+    find: [{ css: ".modal-content button#storageOkBtn", named: "Use Existing Parameter" }]
+    label: Use Existing Parameter
+    about: Parameter Name Conflict; the setting shares the component parameter of that name
+  dialog.union.kind:
+    find: [{ ngModel: model.choice, inModal: EditUnionParameterPopupController.js }]
+    label: Type
+  dialog.union.value:
+    find: [{ ngModel: model.rawValue, inModal: EditUnionParameterPopupController.js }]
+    label: the value
+  dialog.union.code:
+    find: [{ css: ".CodeMirror", inModal: EditUnionParameterPopupController.js }]
+    label: the code
+    about: The code editor of a setting whose type is a VAIL Block (AccumulateState's procedure)
+  dialog.union.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditUnionParameterPopupController.js }]
+    label: OK
+  dialog.union.removeAll:
+    find: [{ vnClick: "onDeleteAllItemsClicked()", inModal: EditUnionParameterPopupController.js }]
+    label: Remove All
+    about: In a property map (foreignKeys, a Visual Transformation), removes every row but leaves one empty row
+  dialog.union.addItem:
+    find: [{ vnClick: "onInsertItemClicked(-1)", inModal: EditUnionParameterPopupController.js }]
+    label: Add
+    about: Adds a row at the end of a property map
+  dialog.union.itemName:
+    find: [{ ngModel: "model.arrayOfVisualExpressions[$index].name", inModal: EditUnionParameterPopupController.js, last: true }]
+    label: the property's name
+    about: The name of the last row of a property map
+  dialog.union.itemValue:
+    find: [{ ngModel: "model.arrayOfVisualExpressions[$index].rawValue", inModal: EditUnionParameterPopupController.js, last: true }]
+    label: its value
+    about: The expression of the last row of a property map
+  dialog.union.itemOp:
+    find: [{ ngModel: "model.arrayOfVisualExpressions[$index].rawValue.op", inModal: EditUnionParameterPopupController.js, last: true }]
+    label: the comparison
+    about: The comparison (<, >, ==...) of the last row of a Visual Filter
+  dialog.union.itemExpr:
+    find: [{ css: "input[ng-model$='rawValue.expression']", inModal: EditUnionParameterPopupController.js, last: true }]
+    label: the value
+    about: The value compared with, in the last row of a Visual Filter
+  dialog.union.interval:
+    find: [{ vnClick: "onIntervalHelperClicked()", inModal: EditUnionParameterPopupController.js }]
+    label: Click to set
+    about: For an interval (a Dwell's duration), opens the helper with a number and a unit
+  dialog.union.createSchema:
+    find: [{ vnClick: "onCreateSchema()", inModal: EditUnionParameterPopupController.js }]
+    label: Create Schema
+    about: In a Visual Transformation, makes a schema type with the transformation's properties (all of them String)
+  task.interval:
+    find: [{ css: "[vn-click^='onIntervalHelperClicked']", rowOf: "$1", inModal: EditTypedParametersPopupController.js }]
+    about: In a task's configuration, an interval setting (CachedEnrich's refreshInterval) by name; a click opens the helper
+  dialog.interval.value:
+    find: [{ id: value, inModal: IntervalHelperPopupController }]
+    label: Value
+  dialog.interval.units:
+    find: [{ id: units, inModal: IntervalHelperPopupController }]
+    label: Units
+  dialog.interval.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: IntervalHelperPopupController }]
+    label: OK
+  dialog.array.add:
+    find: [{ vnClick: "onInsertItemClicked(-1)", inModal: EditMixedArrayOfKnownTypesController.js }]
+    label: Add an Item
+  dialog.array.item:
+    find: [{ ngModel: sp.workingValue, inModal: EditMixedArrayOfKnownTypesController.js, last: true }]
+    label: the item
+    about: The last item of a list setting (a Join's constraints)
+  dialog.array.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditMixedArrayOfKnownTypesController.js }]
+    label: OK
+  dialog.array.insertAt:
+    find: [{ css: ".vdataTable > tbody > tr:nth-last-of-type($1) a[vn-click='onInsertItemClicked($index)']", inModal: EditMixedArrayOfKnownTypesController.js }]
+    label: Insert Item Above
+    about: The + of a row of a list setting, the row counted from the end (1 = the last); it inserts an item above that row
+  dialog.array.msgType:
+    find: [{ css: ".vdataTable > tbody > tr:nth-last-of-type($1) select[ng-model='sp.workingValue.type']", inModal: EditMixedArrayOfKnownTypesController.js }]
+    label: Message Type
+    about: The type of a message in a prompt's message list (System, Human, Placeholder…), the row counted from the end
+  dialog.array.msgVariable:
+    find: [{ css: ".vdataTable > tbody > tr:nth-last-of-type($1) input[ng-model='sp.workingValue.variableName']", inModal: EditMixedArrayOfKnownTypesController.js }]
+    label: Variable Name
+    about: The variable name of a Placeholder message, the row counted from the end
+  dialog.linkTask.name:
+    find: [{ ngModel: model.config.activityname, inModal: LinkEventPopupController.js }]
+    label: Task Name
+    about: Link Existing Task's list of the tasks this one may lead to
+  dialog.linkTask.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: LinkEventPopupController.js }]
+    label: OK
 
   # ----- GenAI Builder (its tasks are veh.task:<name> as well) -----
   svc.gab.public:
@@ -672,6 +1382,54 @@ anchors:
   dialog.newGenAI.create:
     find: [{ vnClick: "onOkClicked()", inModal: AddAICPopupController.js }]
     label: Create
+  dialog.newGenAI.name:
+    find: [{ ngModel: model.name, inModal: AddAICPopupController.js }]
+    label: Name
+  dialog.newAITask.pattern:
+    find: [{ ngModel: model.pattern, inModal: AIAddPopupController.js }]
+    label: Activity Pattern
+    about: The kind of the new GenAI task (Link New Task on a GenAI Builder task)
+  dialog.newAITask.name:
+    find: [{ ngModel: model.taskName, inModal: AIAddPopupController.js }]
+    label: Task Name
+  dialog.newAITask.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: AIAddPopupController.js }]
+    label: OK
+  dialog.branch.label:
+    find: [{ ngModel: sp.workingValue.label, inModal: EditMixedArrayOfKnownTypesController.js }]
+    label: Label
+    about: The label of the first case of a Branch (GenAI Builder); it also names the case's diamond
+  dialog.branch.code:
+    find: [{ ngModel: sp.workingValue.code, inModal: EditMixedArrayOfKnownTypesController.js }]
+    label: Expression
+    about: The condition of the first case of a Branch (GenAI Builder)
+  dialog.aiLink.child:
+    find: [{ ngModel: model.child, inModal: AILinkPopupController.js }]
+    label: the existing task
+    about: Link Existing Task in the GenAI Builder, the task that follows
+  dialog.aiLink.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: AILinkPopupController.js }]
+    label: OK
+  dialog.code.editor:
+    find: [{ css: ".CodeMirror", inModal: EditCodeBlockParameterPopupController.js }]
+    label: the code
+    about: The code of a Code Block setting (a GenAI task's parameters)
+  dialog.code.language:
+    find: [{ ngModel: model.rawValue.language, inModal: EditCodeBlockParameterPopupController.js }]
+    label: Language
+  dialog.code.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditCodeBlockParameterPopupController.js }]
+    label: OK
+  svc.iface.execute:
+    find: [{ vnClick: "executeProcedure()", within: "@activePane" }]
+    label: Execute
+    about: Runs the procedure selected on a service's Interface tab
+  dialog.execute.paramType:
+    find: [{ css: "select[ng-model='sp.type']", rowOf: "$1", inModal: EditUntypedParametersPopupController.js }]
+    about: The Value Type of a parameter in the Execute dialog of a procedure without declared types, by name
+  dialog.execute.param:
+    find: [{ css: "input[ng-model='sp.workingValue']", rowOf: "$1", inModal: EditUntypedParametersPopupController.js }]
+    about: The value of a parameter in the Execute dialog of a procedure without declared types (a GenAI procedure), by name
   # ----- secrets, LLMs, semantic indexes, the LLM Playground -----
   proc.editor:
     find: [{ css: ".CodeMirror", within: "@activePane" }]
@@ -681,6 +1439,10 @@ anchors:
     find: [{ css: "a[vn-click='onEditClicked(arsDocument)']", named: "$1", within: "@activePane" }]
     about: A document in the list of documents, by its full name (a click opens its editor)
     optional: true
+  docEdit.editor:
+    find: [{ css: ".CodeMirror", inModal: EditTextDocumentPopupController.js }]
+    label: the text
+    about: The text of a document open in the editor dialog (Show ▸ Documents, click the document)
   docEdit.save:
     find: [{ id: saveBtn, inModal: EditTextDocumentPopupController.js }]
     label: Save
@@ -727,6 +1489,29 @@ anchors:
     label: Resource Reference
     about: Picks the document for a new entry of a semantic index (only for the entry type Resource)
     optional: true
+  siEntry.type:
+    find: [{ ngModel: model.entryTypeValue, inModal: ManageSIEntryPopupController.js }]
+    label: Entry Type
+  siEntry.id:
+    find: [{ id: name, inModal: ManageSIEntryPopupController.js }]
+    label: Id
+  docPicker.filter:
+    find: [{ id: searchinput, inModal: SelectDocPopupController.js }]
+    label: the filter
+    about: The filter above the list of documents (it filters as you type)
+  docPicker.item:
+    find: [{ css: "[vn-click='onSelectDocument(arsDocument)']", named: "$1", inModal: SelectDocPopupController.js }]
+    about: A document in the document picker, by its full name
+  playground.rag:
+    find: [{ vnClick: "toggleUseRAG()", within: "@activePane" }]
+    label: RAG
+    about: Switches retrieval from a semantic index on or off in the LLM Playground
+  playground.index:
+    find: [{ ngModel: model.selectedIndex, within: "@activePane" }]
+    label: Semantic Index
+  playground.input:
+    find: [{ id: playgroundInputArea, within: "@activePane" }]
+    label: the prompt
   siEntry.create:
     find: [{ vnClick: "onOkClicked()", inModal: ManageSIEntryPopupController.js }]
     label: Create
@@ -763,15 +1548,121 @@ anchors:
   svc.tab.implement:
     find: [{ css: "#implementTabCtrl a", within: "@activePane" }]
     label: Implement
+  svc.impl.publicEH:
+    find: [{ css: "[id^='publicEHImplementHeader']", within: "@activePane" }]
+    label: Public
+    about: The group of public event handlers on a service's Implement tab (a click folds or unfolds it)
+  svc.impl.privateEH:
+    find: [{ css: "[id^='privateEHImplementHeader']", within: "@activePane" }]
+    label: Private
+    about: The group of private event handlers on a service's Implement tab (a click folds or unfolds it)
+  svc.impl.handler:
+    find: [{ css: "[vn-click^='onImplementationEventSelectionChanged']", named: "$1", within: "@activePane" }]
+    about: The handler of a service's event on its Implement tab, by the event's name (a click shows its canvas)
   svc.tab.test:
     find: [{ css: "#testTabCtrl a", within: "@activePane" }]
     label: Test
+  svc.test:
+    find: [{ css: ".fancytree-title", named: "$1", within: "@activePane" }]
+    about: A test or test suite in the tree of a service's Test tab, by its full name; a click opens it
+  svc.test.addIntegration:
+    find: [{ vnClick: "addNewTest()", within: "@activePane" }]
+    label: +
+    about: Test tab, next to Integration Tests; starts a new integration test of the service
+  dialog.createTest.name:
+    find: [{ id: enterTestName, inModal: CreateTestPopupController.js }]
+    label: Name
+  dialog.createTest.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: CreateTestPopupController.js }]
+    label: OK
+  ctx.addToSuite:
+    find: [{ ctxKey: addToSuite }]
+    label: Add to Suite
+  dialog.addToSuite.suite:
+    find: [{ css: "input[ng-model='arsTestSuite.selected']", rowOf: "$1", inModal: AddTestToSuitePopupController.js }]
+    about: The tick box of a test suite in the Add to Suite dialog, by the suite's full name
+  dialog.addToSuite.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: AddTestToSuitePopupController.js }]
+    label: OK
+  svc.test.suites:
+    find: [{ css: "[vn-click^='model.showTestSuites']", within: "@activePane" }]
+    label: Test Suites
+    about: Test tab; folds or unfolds the service's test suites
+  svc.testSuite:
+    find: [{ css: "div[vn-click^='onTestSuiteSelectionChanged']", named: "$1", within: "@activePane" }]
+    about: A test suite listed on a service's Test tab, by its full name; a click opens it with Run Test Suite
+  svc.intTest:
+    find: [{ css: "div[vn-click^='onTestSelectionChanged']", named: "$1", within: "@activePane" }]
+    about: An integration test listed on a service's Test tab, by its full name; a click opens it
+  svc.test.integration:
+    find: [{ css: "[vn-click^='model.showIntgTests']", within: "@activePane" }]
+    label: Integration Tests
+    about: Test tab; folds or unfolds the service's integration tests
+  svc.test.name:
+    find: [{ css: "input[ng-model='model.name']", within: "@activePane" }]
+    label: Name
+    about: The name of a new integration test (Test tab)
+  svc.test.package:
+    find: [{ css: "input[id^='package'][ng-model='model.packageName']", within: "@activePane" }]
+    label: Package
+  svc.test.inputsTab:
+    find: [{ css: "a[id^='inputsTab']", within: "@activePane" }]
+    label: Inputs
+  svc.test.outputsTab:
+    find: [{ css: "a[id^='outputsTab']", within: "@activePane" }]
+    label: Outputs
+  svc.test.addInput:
+    find: [{ vnClick: "onEditInputClicked(null, null)", within: "@activePane" }]
+    label: + Add Input
+  svc.test.addOutput:
+    find: [{ vnClick: "onEditOutputClicked(null, null)", within: "@activePane" }]
+    label: + Add Outputs
+  dialog.testInput.resource:
+    find: [{ id: inputResource, inModal: EditTestInputController.js }]
+    label: Resource
+  dialog.testInput.serviceEvent:
+    find: [{ id: serviceResource, inModal: EditTestInputController.js }]
+    label: ResourceId
+  dialog.testInput.event:
+    find: [{ id: inputEventObj, inModal: EditTestInputController.js }]
+    label: Click to Edit
+  dialog.testInput.ok:
+    find: [{ id: propOkBtn2, inModal: EditTestInputController.js }]
+    label: OK
+  dialog.testOutput.resource:
+    find: [{ id: outputResource, inModal: EditTestOutputController.js }]
+    label: Resource
+  dialog.testOutput.serviceEvent:
+    find: [{ id: serviceResource, inModal: EditTestOutputController.js }]
+    label: ResourceId
+  dialog.testOutput.event:
+    find: [{ id: outputEventObj, inModal: EditTestOutputController.js }]
+    label: Click to Edit
+  dialog.testOutput.ok:
+    find: [{ id: propOkBtn2, inModal: EditTestOutputController.js }]
+    label: OK
+  svc.iface.general:
+    find: [{ vnClick: "onViewGeneral()", within: "@activePane" }]
+    label: General
+    about: The service's own settings on the Interface tab (name, description, GenAI Agent and its options)
   svc.iface.inbound:
     find: [{ css: "[id^='inboundInterfaceHeader']", within: "@activePane" }]
     label: Inbound
   svc.iface.outbound:
     find: [{ css: "[id^='outboundInterfaceHeader']", within: "@activePane" }]
     label: Outbound
+  svc.iface.inbound.add:
+    find: [{ vnClick: "addNewInboundEvent()", within: "@activePane" }]
+    label: Add inbound event
+    about: The + next to Inbound on a service's Interface tab; adds an event without a name, selected
+  svc.iface.outbound.add:
+    find: [{ vnClick: "addNewOutboundEvent()", within: "@activePane" }]
+    label: Add outbound event
+    about: The + next to Outbound on a service's Interface tab; adds an event without a name, selected
+  svc.iface.eventDelivery:
+    find: [{ id: editETDeliveryMode, within: "@activePane" }]
+    label: Delivery Mode
+    about: At Least Once or At Most Once, for the selected event of a service's Interface tab
   svc.iface.procedures:
     find: [{ css: "[id^='procedureInterfaceHeader']", within: "@activePane" }]
     label: Procedures
@@ -786,6 +1677,42 @@ anchors:
     label: Unbound Procedures
     about: Procedures of the interface that have no code yet (right-click one, Add Procedure)
     optional: true
+  svc.impl.unboundProc:
+    find: [{ css: "td.paletteRow", rowOf: "$1", within: "@activePane" }]
+    about: A procedure under Unbound Procedures (Implement tab), by name; right-click ▸ Add Procedure writes its code
+  svc.impl.addProcDef:
+    find: [{ vnClick: "addProcedureDefinition(proc)", rowOf: "$1", within: "@activePane" }]
+    rowAction: true
+    label: Add Procedure
+    about: Right-click an unbound procedure ▸ Add Procedure opens an editor with its declaration
+  svc.iface.procedures.add:
+    find: [{ vnClick: "addNewProcedureInterface(false)", within: "@activePane" }]
+    label: Add procedure
+    about: The + next to Procedures on a service's Interface tab; declares a procedure (name, parameters, return type)
+  svc.iface.procName:
+    find: [{ ngModel: model.selectedProcedureInterfaceName, within: "@activePane" }]
+    label: Name
+  svc.iface.procReturn:
+    find: [{ ngModel: model.selectedProcedureInterface.returnType.type, within: "@activePane" }]
+    label: Return Type
+  svc.iface.procReturnMulti:
+    find: [{ ngModel: model.selectedProcedureInterface.returnType.multi, within: "@activePane" }]
+    label: Multi
+    about: Ticked, the procedure returns a list of its return type
+  svc.iface.newParam:
+    find: [{ vnClick: "onNewParamClicked()", within: "@activePane" }]
+    label: New Parameter
+  svc.iface.paramName:
+    find: [{ ngModel: param.name, within: "@activePane", last: true }]
+    label: the parameter's name
+    about: The name of the procedure's last parameter (Interface tab)
+  svc.iface.paramRequired:
+    find: [{ ngModel: param.required, within: "@activePane", last: true }]
+    label: Required
+    about: The Required tick box of the procedure's last parameter (Interface tab)
+  svc.iface.paramType:
+    find: [{ ngModel: param.type, within: "@activePane", last: true }]
+    label: the parameter's type
   svc.impl.public:
     find: [{ css: "[id^='publicEHImplementHeader']", within: "@activePane" }]
     label: Public
@@ -886,6 +1813,15 @@ anchors:
     find: [{ css: "button[vn-click='onCreateComponent()']", within: "@activePane" }]
     label: Save Component
     about: Makes the App Component from the chosen (green) tasks
+  dialog.addComponent.name:
+    find: [{ ngModel: model.name, inModal: AddComponentController.js }]
+    label: Name
+  dialog.addComponent.package:
+    find: [{ ngModel: model.packageName, inModal: AddComponentController.js }]
+    label: Package
+  dialog.addComponent.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: AddComponentController.js }]
+    label: OK
   veh.taskEvents:
     find: [{ id: showTaskEventsLabel, within: "@activePane" }]
     label: View Task Events
@@ -905,6 +1841,49 @@ anchors:
     about: Trash can in the event handler toolbar; deletes the selected task
 
   # ----- Client Builder -----
+  cb.canvas:
+    find: [{ id: ClientEditCanvas, within: "@activePane" }]
+    label: the page
+    about: The Client Builder's page, where widgets are dropped (drag a palette entry onto it)
+  cb.sidebar:
+    find: [{ css: "#ClientEditCanvas [id='_Sidebar_']", within: "@activePane" }]
+    label: the sidebar
+    about: The sidebar of a client that has one (left of every page); drop widgets on it to put them there
+  cb.topbar:
+    find: [{ css: "#ClientEditCanvas [id='_Topbar_']", within: "@activePane" }]
+    label: the topbar
+  cb.pageMenu:
+    find: [{ css: "#pageSelector button[data-toggle='dropdown']", within: "@activePane" }]
+    label: "Page:"
+    about: The list of the client's pages at the top right of the Client Builder (shown when there are several); picks the page on the canvas
+  cb.page:
+    find: [{ css: "#pageSelector .dropdown-menu a[vn-click='changePage(page)']", named: "$1", within: "@activePane" }]
+    about: A page in the Client Builder's page list, by its name
+  cb.goToPage:
+    find: [{ css: "select#gotoPageSelector", rowOf: "$1", within: "@activePane" }]
+    label: Go to Page...
+    about: Next to an event of the selected widget (On Click), a list of the other pages; choosing one writes the code that shows it
+  cb.events:
+    find: [{ vnClick: "onToggleEvents()", within: "@activePane" }]
+    label: </>
+    about: On the Edit tab, shows the client's and pages' events (Custom Code, On Start, On Client Start...) in the tree
+  cb.event:
+    find: [{ css: ".fancytree-title", named: "$1", within: "@activePane" }]
+    about: An entry of the Edit tab's tree by its title (an event such as On Start, a page, a widget); a click on an event opens its code
+  cb.code:
+    find: [{ id: CMpopoutJavaScript, within: "@activePane" }]
+    label: the code
+    about: The code editor of a client event (Monaco); the coach types only the function's body
+  cb.code.save:
+    find: [{ vnClick: "onPopoutEditorOkClicked()", within: "@activePane" }]
+    label: Save
+    about: Saves the event's code into the client (then save the client itself)
+  cb.code.apply:
+    find: [{ vnClick: "onPopoutEditorOkClicked(true)", within: "@activePane" }]
+    label: Save without exit
+  cb.code.cancel:
+    find: [{ vnClick: "onPopoutEditorCancelClicked()", within: "@activePane" }]
+    label: Cancel
   cb.addTab:
     find: [{ css: "a.TabAdd", within: "@activePane" }]
     label: Add
@@ -976,6 +1955,232 @@ anchors:
     find: [{ css: "#popoutPropertySheet label.discloseLabel[vn-click='onTogglePropCategory(pSection)']", within: "@activePane" }]
     label: Specific
     about: The first group of the selected widget's properties (Specific), at the right of the Client Builder
+    optional: true
+  cb.widget:
+    find: [{ id: "$1", within: "@activePane" }]
+    about: A widget on the Client Builder's page, by its name (a click selects it and shows its properties on the right)
+  cb.palette.entry:
+    find: [{ css: "#paletteList [id$='PaletteObject']", named: "$1", within: "@activePane" }]
+    parent: cb.addTab
+    about: Any entry of the Client Builder palette, by the name it shows (Table, Bar, String, Gauge...); drag it onto cb.canvas
+  cb.copy:
+    find: [{ vnClick: "onCopyClicked()", within: "@activePane" }]
+    label: Copy
+    about: Client Builder toolbar; copies the selected widget (with what it holds)
+  cb.paste:
+    find: [{ vnClick: "onPasteClicked()", within: "@activePane" }]
+    label: Paste
+    about: Client Builder toolbar; pastes the copied widget into the selected layout
+  cb.palette.inputs:
+    find: [{ css: "#paletteList .cbpcContracted[vn-click^='model.showCategoryDataInput']", within: "@activePane" }]
+    parent: cb.addTab
+    label: Data Input
+    about: Expands Data Input in the Client Builder palette (String, Integer, Droplist...)
+    optional: true
+  cb.propGroup:
+    find: [{ css: "label.discloseLabel[vn-click='onTogglePropCategory(pSection)']", named: "$1", within: "@activePane" }]
+    about: A group of the selected widget's properties (Specific, Common, Data, Event, Style, Layout); a click folds or unfolds it
+  cb.prop:
+    find: [{ css: "[ng-model='model.values[p.name]']", rowOf: "$1", within: "@activePane" }]
+    about: A property of the selected widget, by its label (Name, Data Stream, Button Label...); its group must be unfolded
+  cb.propGroupFolded:
+    find: [{ css: "span.icon-arrow-right ~ label.discloseLabel[vn-click='onTogglePropCategory(pSection)']", named: "$1", within: "@activePane" }]
+    about: A folded group of the selected widget's properties, by its name (on screen only while it is folded)
+    optional: true
+  cb.propMenu:
+    find: [{ css: "button.dropdown-toggle", rowOf: "$1", within: "@activePane" }]
+    about: The list of suggested values next to a property (Font Size), by the property's label
+  cb.propChoice:
+    find: [{ css: ".dropdown.open .dropdown-menu a", named: "$1", within: "@activePane" }]
+    about: A suggestion in the open list of a property (a font size), by its text
+  cb.propLink:
+    find: [{ css: "a[vn-click]", rowOf: "$1", within: "@activePane" }]
+    about: The link of a property of the selected widget that opens an editor of its own (Columns, an event's code), by the property's label
+  cb.newest:
+    find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", last: true, within: "@activePane" }]
+    about: The widget of a kind added last to the page (StaticText, Gauge, InputString...), by the start of its name; a click selects it
+  cb.newest2:
+    find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", fromEnd: 2, within: "@activePane" }]
+    about: The widget of a kind that is second from the end of the page (copies pasted one after another), by the start of its name
+  cb.newest3:
+    find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", fromEnd: 3, within: "@activePane" }]
+    about: The widget of a kind that is third from the end of the page (copies pasted one after another), by the start of its name
+  cb.newest4:
+    find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", fromEnd: 4, within: "@activePane" }]
+    about: The widget of a kind that is fourth from the end of the page (copies pasted one after another), by the start of its name
+  cb.first:
+    find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", within: "@activePane" }]
+    about: The first widget of a kind on the page (outermost and topmost), by the start of its name
+  cb.placedComponent:
+    find: [{ css: "#ClientEditCanvas .geObject[id*='_$1']", last: true, within: "@activePane" }]
+    about: A client component placed on the page (its element is named after the component's full name with underscores), by the component's simple name; a click selects it
+    optional: true
+  run.widget:
+    find: [{ css: "#ClientRunCanvas [id='$1'], #ClientRunCanvas [id^='$1_']", within: "@activePane" }]
+    about: A widget of the client running in its pane (Run), by its name (inside a component the name has a suffix)
+    optional: true
+  run.input:
+    find: [{ css: "#ClientRunCanvas [id='$1'] input, #ClientRunCanvas [id^='$1_'] input, #ClientRunCanvas [id='$1'] textarea", within: "@activePane" }]
+    about: The text field of an input widget of the running client, by the widget's name
+    optional: true
+  run.button:
+    find: [{ css: "#ClientRunCanvas [id='$1'] button, #ClientRunCanvas [id^='$1_'] button", within: "@activePane" }]
+    about: The button of a button widget of the running client, by the widget's name
+    optional: true
+  cb.addPage:
+    find: [{ vnClick: "onAddPageClicked(false)", within: "@activePane" }]
+    label: +
+    about: The + in the small circle on the Edit tab, which adds a page
+  dialog.page.name:
+    find: [{ id: thePageName, inModal: EditPagePropertiesController.js }]
+    label: Page Name
+  dialog.page.single:
+    find: [{ vnClick: "model.layoutType='single';model.hasBeenModified=true", inModal: EditPagePropertiesController.js }]
+    label: Single
+    about: The page layout type that gives all of the page to one layout
+  dialog.page.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditPagePropertiesController.js }]
+    label: OK
+  ctx.addClientEventStream:
+    find: [{ ctxKey: addOnCE }]
+    label: Add 'On Client Event'
+    about: Right-click Data Streams ▸ a data stream the client's own code feeds (client.sendClientEvent)
+  dialog.stream.schemaFromType:
+    find: [{ css: "input[type=radio][ng-model='model.clientEventType'][value='1']", inModal: EditDataStreamPopupController.js }]
+    label: Get schema from Type
+  dialog.stream.type:
+    find: [{ ngModel: model.selectedDataStreamTypeName, inModal: EditDataStreamPopupController.js }]
+    label: Data Type
+  dialog.stream.groupBy:
+    find: [{ ngModel: model.editedDataStream.property, inModal: EditDataStreamPopupController.js }]
+    label: Group By
+  cb.dataObjects:
+    find: [{ css: ".FTDATAOBJECTS .fancytree-expander", within: "@activePane" }]
+    label: Data Objects
+    about: The arrow that expands Data Objects in the Client Builder's Edit tab
+    optional: true
+  dialog.dataObject.which:
+    find: [{ ngModel: model.selected, inModal: EditDataObjectsController.js }]
+    label: Editing Data Object
+    about: Which data object the dialog edits (client.data, or page.data of a page)
+  dialog.dataObject.add:
+    find: [{ vnClick: "onInsertItemClicked(-1)", inModal: EditDataObjectsController.js }]
+    label: Add Property
+  dialog.dataObject.name:
+    find: [{ ngModel: p.name, inModal: EditDataObjectsController.js, last: true }]
+    label: Name
+  dialog.dataObject.type:
+    find: [{ ngModel: p.dataType, inModal: EditDataObjectsController.js, last: true }]
+    label: Data Type
+  dialog.dataObject.typed:
+    find: [{ css: "#addDataObject button.dropdown-toggle", inModal: EditDataObjectsController.js }]
+    label: Add a "Typed Object"
+    about: Lists the types of the namespace; choosing one adds a property of that type to the data object
+  dialog.dataObject.typedChoice:
+    find: [{ css: "#addDataObject .dropdown-menu a", named: "$1", inModal: EditDataObjectsController.js }]
+    about: A type in the Add a "Typed Object" list, by its full name
+  dialog.dataObject.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditDataObjectsController.js }]
+    label: Save and Exit
+  ctx.editClientProps:
+    find: [{ ctxKey: editClientProps }]
+    label: Edit Client Properties...
+    about: Right-click Client in the Edit tab's tree ▸ Edit Client Properties (launchable, public, topbar, sidebar)
+  ctx.addPage:
+    find: [{ ctxKey: addPage }]
+    label: Add Page...
+  ctx.editPageProps:
+    find: [{ ctxKey: editPageProps }]
+    label: Edit Page Properties
+    about: Right-click a page in the Client Builder's tree; its name, layout type, footer and events
+  dialog.clientProps.advanced:
+    find: [{ id: advancedTab, inModal: EditClientPropertiesController.js }]
+    label: Advanced
+  dialog.clientProps.launchable:
+    find: [{ id: clientProperties_isLaunchable, inModal: EditClientPropertiesController.js }]
+    label: Mark as Launchable
+  dialog.clientProps.public:
+    find: [{ id: clientProperties_isPublic, inModal: EditClientPropertiesController.js }]
+    label: Mark as Public
+  dialog.clientProps.topbar:
+    find: [{ id: clientProperties_hasTopbar, inModal: EditClientPropertiesController.js }]
+    label: Create Topbar
+  dialog.clientProps.sidebar:
+    find: [{ id: clientProperties_hasSidebar, inModal: EditClientPropertiesController.js }]
+    label: Create Sidebar
+  dialog.clientProps.themeTab:
+    find: [{ id: themeTab, inModal: EditClientPropertiesController.js }]
+    label: Theme
+  dialog.clientProps.theme:
+    find: [{ ngModel: model.theme, inModal: EditClientPropertiesController.js }]
+    label: Theme
+    about: The client's theme (Default, Dark, Custom…); its colors hold for every page and widget
+  dialog.clientProps.saveAsTemplate:
+    find: [{ id: clientProperties_saveAsClientTemplate, inModal: EditClientPropertiesController.js }]
+    label: Save as Client Template
+  dialog.clientProps.configTab:
+    find: [{ id: interfaceTab, inModal: EditClientPropertiesController.js }]
+    label: Configuration
+    about: A client component's properties tab; what each client that uses the component sets
+  dialog.clientProps.addProperty:
+    find: [{ vnClick: "addPropertyClicked()", inModal: EditClientPropertiesController.js }]
+    label: Add Property
+  dialog.clientProps.propName:
+    find: [{ ngModel: p.propertyLabel, inModal: EditClientPropertiesController.js, last: true }]
+    label: Name
+  dialog.clientProps.propLabel:
+    find: [{ ngModel: p.propertySheetLabel, inModal: EditClientPropertiesController.js, last: true }]
+    label: Prop Sheet Label
+  dialog.clientProps.propType:
+    find: [{ ngModel: p.propertyType, inModal: EditClientPropertiesController.js, last: true }]
+    label: Type
+  dialog.clientProps.localizeTab:
+    find: [{ id: localizeTab, inModal: EditClientPropertiesController.js }]
+    label: Localization
+  dialog.clientProps.generateSymbols:
+    find: [{ vnClick: "onGenerateSymbols()", inModal: EditClientPropertiesController.js }]
+    label: Click here to generate any missing localization symbols
+  dialog.clientProps.importLocalization:
+    find: [{ vnClick: "onImportLocalization()", inModal: EditClientPropertiesController.js }]
+    label: Import Localization Files
+  dialog.clientProps.forceLocale:
+    find: [{ ngModel: model.localeOverride, inModal: EditClientPropertiesController.js }]
+    label: Force Locale when testing
+  dialog.localeImport.file:
+    find: [{ id: chooseImportFile, inModal: ImportLocalizationPopupController.js }]
+    label: the drop zone
+    about: The file chooser behind the localization import's drop zone (a zip of the JSON files); Do it uploads the step's files into it
+  dialog.localeImport.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: ImportLocalizationPopupController.js }]
+    label: Import
+  dialog.clientProps.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditClientPropertiesController.js }]
+    label: OK
+  dialog.clientProps.cancel:
+    find: [{ vnClick: "onCancelClicked()", inModal: EditClientPropertiesController.js }]
+    label: Cancel
+    about: Closes the client properties; changes the dialog made to the client itself (generated symbols) stay
+  dialog.columns.use:
+    find:
+      - { vnClick: "onMakeItemInUseClicked($index)", rowOf: "$1", inModal: EditDataTableColumnListController.js }
+      - { vnClick: "onMakeItemInUseClicked($index)", rowOf: "$1", inModal: EditDataStreamPropertyListController.js }
+    about: The arrow that adds a property to a table's columns or a chart's X-Axis properties, by the property's name
+  dialog.columns.ok:
+    find:
+      - { vnClick: "onOkClicked()", inModal: EditDataTableColumnListController.js }
+      - { vnClick: "onOkClicked()", inModal: EditDataStreamPropertyListController.js }
+    label: OK
+  dialog.connection.targetType:
+    find: [{ ngModel: model.targetNodeType, inModal: DMCreateConnection.js }]
+    label: Target Node Type
+    about: What a Design Model line goes to, a Service or a Client
+  dialog.connection.streamName:
+    find: [{ ngModel: model.datastreamName, inModal: DMConnectionDialog.js }]
+    label: Data Stream Name
+    about: The name of the data stream a line to a client's blue + creates
+  cb.treeExpand:
+    find: [{ css: ".fancytree-node.fancytree-has-children:not(.fancytree-expanded) > .fancytree-expander", named: "$1", within: "@activePane" }]
+    about: The arrow of a folded entry of the Edit tab's tree (a page), by the entry's title; a click unfolds it
     optional: true
   cb.tree:
     find: [{ css: ".fancytree-title", named: "$1", within: "@activePane" }]

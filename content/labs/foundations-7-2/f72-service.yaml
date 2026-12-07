@@ -11,8 +11,7 @@ coachNote: >
   com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
   through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
   collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
-  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
-  widgets is done by the learner: the coach cannot drag.
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: service
     title: Create RepairService from the drawing
@@ -25,11 +24,13 @@ steps:
       - **Service:** *Create New Service*
 
       Click **OK** and save the model.
-    demo:
-      - { type: openResource, resource: designmodels, id: com.vantiq.pumps.PumpMonitorDM }
-    handOver: true
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.RepairService }
+    demo:
+      - {"type": "openResource", "resource": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM"}
+      - {"when": {"not": {"any": [{"anchorVisible": "dm.service:RepairService"}, {"anchorVisible": "dm.service:Service1"}]}}, "do": [{"type": "drag", "target": "dm.palette:New Service", "to": "dm.canvas", "dx": 150, "dy": 260, "wait": 8}]}
+      - {"when": {"anchorVisible": "dm.service:Service1"}, "do": [{"type": "click", "target": "dm.service:Service1", "right": true, "wait": 5}, {"type": "click", "target": "ctx.nodeProperties", "wait": 3}, {"type": "fill", "target": "dialog.dmNode.label", "value": "RepairService", "wait": 3}, {"type": "fill", "target": "dialog.dmNode.resource", "value": "Create New Service"}, {"type": "click", "target": "dialog.dmNode.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: connect
     title: Send it the failures
@@ -41,6 +42,10 @@ steps:
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.RepairService, expect: { eventTypes.PumpFailure.direction: INBOUND } }
       - resource: { kind: designmodels, id: com.vantiq.pumps.PumpMonitorDM, expect: { "serviceEventRoutes[eventTarget.serviceName=com.vantiq.pumps.RepairService].eventSource.eventTypeName": PumpFailure } }
+    demo:
+      - {"type": "openResource", "resource": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM"}
+      - {"when": {"not": {"resource": {"kind": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM", "expect": {"serviceEventRoutes[eventTarget.serviceName=com.vantiq.pumps.RepairService].eventSource.eventTypeName": "PumpFailure"}}}}, "do": [{"type": "click", "target": "dm.output:AnalyzeService/PumpFailure", "right": true, "wait": 5}, {"type": "click", "target": "ctx.createConnection", "wait": 3}, {"type": "fill", "target": "dialog.connection.target", "value": "RepairService", "wait": 3}, {"type": "click", "target": "dialog.connection.ok"}, {"type": "fill", "target": "dialog.connection.eventName", "value": "PumpFailure", "wait": 4}, {"type": "click", "target": "dialog.connection.eventOk"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: schema
     title: Check its schema

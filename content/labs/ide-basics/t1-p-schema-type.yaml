@@ -16,9 +16,17 @@ steps:
     title: Open a project
     anchor: nav.projects
     text: |
-      Resources live in a project. Open one from **{{label:nav.projects}}**, or create one with **{{label:nav.projects}} ▸ New Project…** (choose *Empty*).
+      Resources live in a project. Open one from **{{label:nav.projects}}**, or create one with **{{label:nav.projects}} ▸ New Project…** (choose *Empty*; *Do it* makes one called `IdeBasicsLab`).
     verify:
       - projectOpen: true
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "IdeBasicsLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: why
     title: What's a schema type?

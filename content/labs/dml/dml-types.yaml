@@ -41,6 +41,12 @@ steps:
             naturalKey: ["OrderId"]
         })
         ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE keyOrders()\nALTER TYPE ({\n    name: \"${learnerPkg}.WorkOrders\",\n    indexes: [{keys: [\"OrderId\"], options: {unique: true}}],\n    naturalKey: [\"OrderId\"]\n})\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: alter-run
     title: Run it
@@ -76,6 +82,12 @@ steps:
         PROCEDURE dropOld()
         DROP TYPE "${learnerPkg}.OldOrders"
         ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE dropOld()\nDROP TYPE \"${learnerPkg}.OldOrders\"\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: drop-run
     title: Run it
@@ -121,6 +133,12 @@ steps:
         var target = "${learnerPkg}.OpenOrders"
         INSERT @target(open)
         ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE makeOpenOrders()\nCREATE TYPE ({\n    name: \"${learnerPkg}.OpenOrders\",\n    role: \"standard\",\n    properties: {OrderId: {type: \"String\"}, PumpId: {type: \"String\"}}\n})\n\nvar open = SELECT OrderId, PumpId FROM ${learnerPkg}.WorkOrders WHERE Status == \"open\"\n// the type does not exist yet when this compiles, so its name comes from a variable\nvar target = \"${learnerPkg}.OpenOrders\"\nINSERT @target(open)\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: create-run
     title: Run it

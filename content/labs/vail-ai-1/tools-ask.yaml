@@ -20,12 +20,12 @@ steps:
       - {"run": "${learnerPkg}.ShiftAssistant.ask", "with": {"input": "Hello"}, "answers": ["Good morning"], "gives": "Good morning"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask", "expect": {"vailErrors": "!", "script": {"matches": ["submitPrompt", "${learnerPkg}.Gpt", "\\binput\\b[^\\n]*\\)?"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}
-    handOver: true
     hints:
       - "After the package line: import service io.vantiq.ai.LLM. Then LLM.submitPrompt(llmName: …, prompt: …)."
       - "The whole procedure:\n```vail\n// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: input)\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}, {"type": "fill", "target": "proc.editor", "value": "// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: input)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: input)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: connect
     title: "Connect the chat window"
@@ -42,7 +42,11 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.AssistantClient", "expect": {"views.Start.bodyChildren[name=Chat].serviceName": "${learnerPkg}.ShiftAssistant", "views.Start.bodyChildren[name=Chat].serviceGenAIProcName": {"matches": "\\bask$"}}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AssistantClient"}
-    handOver: true
+      - {"type": "click", "target": "cb.widget:Chat", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Service"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Service", "value": "${learnerPkg}.ShiftAssistant", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Procedure", "value": "ask", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
 
   - id: talk
     title: "Talk to it"
@@ -51,11 +55,13 @@ steps:
       Click **{{label:pane.run}}** and ask *Why is the sky blue?* Then ask *Who is on the night shift on Monday?* It cannot know. At best it says so, at worst it makes somebody up.
 
       Stop the client afterwards.
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AssistantClient"}
-    handOver: true
     hints:
       - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AssistantClient"}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}
 
   - id: role
     title: "Give it a role"
@@ -68,10 +74,9 @@ steps:
       - {"run": "${learnerPkg}.ShiftAssistant.ask", "with": {"input": "Hello", "config": {}}, "answers": ["At your service"], "gives": "At your service"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask", "expect": {"vailErrors": "!", "script": {"matches": ["buildSystemMessage", "buildHumanMessage", "submitPrompt"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}
-    handOver: true
     hints:
       - "ChatMessage.buildSystemMessage(\"…\") and ChatMessage.buildHumanMessage(input), both in one array, and the array is the prompt."
       - "The whole procedure:\n```vail\n// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You are the shift assistant of a pump station. Answer in one or two sentences.\"),\n    ChatMessage.buildHumanMessage(input)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages)\n```"
-
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}, {"type": "fill", "target": "proc.editor", "value": "// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You are the shift assistant of a pump station. Answer in one or two sentences.\"),\n    ChatMessage.buildHumanMessage(input)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.ShiftAssistant.ask"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// Answers the user of AssistantClient. The Conversation widget calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE ShiftAssistant.ask(input String Required, config Object): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You are the shift assistant of a pump station. Answer in one or two sentences.\"),\n    ChatMessage.buildHumanMessage(input)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}

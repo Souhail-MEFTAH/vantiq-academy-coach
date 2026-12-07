@@ -42,6 +42,7 @@ function boot(): void {
   const sensor = new Sensor(frame, locator);
   const overlay = new Overlay(overlayHost, locator);
   const actuator = new Actuator(locator, overlay, frame);
+  actuator.nothingUnsaved = () => !sensor.state.unsaved.length && !sensor.projectSavePending();
   const platform = new Platform(frame);
   const vars: Record<string, string> = { learnerPkg: 'my.app', learnerTag: 'app', ns: '', user: '', userId: '', coachNs: COACH_NS, server: location.origin, wsServer: location.origin.replace(/^http/, 'ws') };
   const engine = new LessonEngine(content, { locator, sensor, platform, vars, clicks: new Set(), watched: new Set() });

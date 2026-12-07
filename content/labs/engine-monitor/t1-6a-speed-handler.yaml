@@ -12,7 +12,7 @@ writes: ["com.vantiq.engines.*"]
 coachNote: >
   Until every event handler is finished ({{section:t1-6c-ingest-handlers}}), the IDE shows red task outlines, "Generation Error" and compile
   errors for handlers that still use old event names or unconfigured tasks. That is expected; explain it, and only help
-  with the handler this section is about. Dragging tasks is done by the learner: the coach cannot drag.
+  with the handler this section is about. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream).
 steps:
   - id: open-handler
     title: Open the speed event handler
@@ -40,6 +40,9 @@ steps:
     hints:
       - Drop it right on top of SensorReading so it becomes its child.
       - Renaming happens in the task's configuration panel on the right, in the name field at the top.
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading0"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SaveSpeed"}}, "do": [{"type": "click", "target": "veh.task:SensorReading", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "AccumulateState", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SaveSpeed"}, {"type": "click", "target": "dialog.newTask.ok"}]}
 
   - id: configure-accumulate
     title: Store the speed in state
@@ -57,6 +60,16 @@ steps:
           expect:
             tasks.SaveSpeed.configuration.stateProperty: speed
             tasks.SaveSpeed.configuration.procedure: { matches: "event\\.speed" }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading0"}
+      - {"type": "click", "target": "veh.task:SaveSpeed", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:procedure", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Block", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.code", "value": "var curSpeed = event.speed\nstate = curSpeed", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "fill", "target": "task.settingField:stateProperty", "value": "speed", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: link-react
     title: Link SaveSpeed to React
@@ -71,6 +84,12 @@ steps:
           - handler:
               id: com.vantiq.engines.EngineMonitor.SensorReading0
               expect: { tasks.SaveSpeed.configuration.childStreams: { contains: PublishSpeed } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading0"}
+      - {"type": "click", "target": "veh.task:SaveSpeed", "right": true, "wait": 5}
+      - {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}
+      - {"type": "fill", "target": "dialog.linkTask.name", "value": "React", "wait": 3}
+      - {"type": "click", "target": "dialog.linkTask.ok", "wait": 3}
 
   - id: rename-react
     title: Publish to EngineSpeed
@@ -81,6 +100,13 @@ steps:
       - handler:
           id: com.vantiq.engines.EngineMonitor.SensorReading0
           expect: { tasks.PublishSpeed.configuration.eventTypeName: EngineSpeed }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading0"}
+      - {"when": {"anchorVisible": "veh.task:React"}, "do": [{"type": "click", "target": "veh.task:React", "wait": 5}, {"type": "fill", "target": "task.name", "value": "PublishSpeed", "wait": 4}]}
+      - {"type": "click", "target": "veh.task:PublishSpeed", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:eventTypeName", "value": "EngineSpeed", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: delete-unused
     title: Delete the tasks you don't need

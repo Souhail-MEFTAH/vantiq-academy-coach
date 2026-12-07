@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: details
     title: Add the pump's details
@@ -24,6 +24,22 @@ steps:
       The details hardly ever change, so reading them from memory is enough.
     verify:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.PumpStatusCheck.configuration.childStreams: { contains: AddDetails }, tasks.AddDetails.pattern: CachedEnrich, tasks.AddDetails.configuration.associatedType: com.vantiq.pumps.PumpDetails, tasks.AddDetails.configuration.foreignKeys: { matches: "PumpId" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AddDetails"}}, "do": [{"type": "click", "target": "veh.task:PumpStatusCheck", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "CachedEnrich", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AddDetails"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AddDetails", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:associatedType", "value": "com.vantiq.pumps.PumpDetails", "wait": 4}
+      - {"type": "click", "target": "task.setting:foreignKeys", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "PumpId", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.PumpId"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.interval:refreshInterval", "wait": 3}
+      - {"type": "fill", "target": "dialog.interval.value", "value": "1", "wait": 3}
+      - {"type": "fill", "target": "dialog.interval.units", "value": "hour"}
+      - {"type": "click", "target": "dialog.interval.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: address
     title: Look up the address
@@ -32,6 +48,14 @@ steps:
       From **Actions**, drag a **Procedure** onto **AddDetails**. Name it `AddressLookup`, choose `com.vantiq.pumps.GeoService.lookupAddress`, and set the return behavior to **Use Return Value as Outbound event**.
     verify:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.AddDetails.configuration.childStreams: { contains: AddressLookup }, tasks.AddressLookup.pattern: Procedure, tasks.AddressLookup.configuration.procedure: { matches: "lookupAddress" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AddressLookup"}}, "do": [{"type": "click", "target": "veh.task:AddDetails", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Procedure", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AddressLookup"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AddressLookup", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:procedure", "value": "com.vantiq.pumps.GeoService.lookupAddress", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:returnBehavior", "value": "Use Return Value as Outbound event"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: transform
     title: Tidy up the event
@@ -43,6 +67,36 @@ steps:
       - `PumpId`, `RPMS`, `Temp`, `Time`, `Address`: the property of the same name, e.g. `event.PumpId`
     verify:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.AddressLookup.configuration.childStreams: { contains: Transform }, tasks.Transform.pattern: Transformation, tasks.Transform.configuration.transformation: { matches: ["IndoorLocation", "OutdoorLocation", "PumpId", "Address"] } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:Transform"}}, "do": [{"type": "click", "target": "veh.task:AddressLookup", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Transform"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:Transform", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "IndoorLocation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.PumpDetails.IndoorLocation"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "OutdoorLocation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.PumpDetails.OutdoorLocation"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "PumpId", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.PumpId"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "RPMS", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.RPMS"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Temp", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Temp"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Time", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Time"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Address", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Address"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: save
     title: Save the service

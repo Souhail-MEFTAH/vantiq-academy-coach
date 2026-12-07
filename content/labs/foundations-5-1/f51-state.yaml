@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: accumulate
     title: Hold the latest reading
@@ -19,6 +19,9 @@ steps:
       In the **PumpEvent** handler, drag **AccumulateState** (from **Modifiers**) onto **LevelProperties** and name it `Accumulator`. Look at its procedure: by default it sets the state to the event, which is what you want. Leave it as it is.
     verify:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.LevelProperties.configuration.childStreams: { contains: Accumulator }, tasks.Accumulator.pattern: AccumulateState } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:Accumulator"}}, "do": [{"type": "click", "target": "veh.task:LevelProperties", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "AccumulateState", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Accumulator"}, {"type": "click", "target": "dialog.newTask.ok"}]}
 
   - id: publish
     title: Publish the statistics
@@ -28,3 +31,12 @@ steps:
     verify:
       - saved: services/com.vantiq.pumps.AnalyzeService
       - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.Accumulator.configuration.childStreams: { contains: PublishToPumpStats }, assembly.PublishToPumpStats.configuration.eventTypeName: PumpStats } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:PublishToPumpStats"}}, "do": [{"type": "click", "target": "veh.task:Accumulator", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "PublishToService", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "PublishToPumpStats"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:PublishToPumpStats", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:service", "value": "com.vantiq.pumps.AnalyzeService", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:eventTypeName", "value": "PumpStats", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

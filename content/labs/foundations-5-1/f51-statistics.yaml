@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: data
     title: Start the training data
@@ -31,6 +31,30 @@ steps:
       - **operations:** everything from *Count* to *StandardDeviation*
     verify:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.SplitByPump.configuration.childStreams: { contains: AnalyzeReadings }, tasks.AnalyzeReadings: "*", tasks.AnalyzeReadings.configuration.inboundProperties: { matches: ["RPMS", "Temp"] } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AnalyzeReadings"}}, "do": [{"type": "click", "target": "veh.task:SplitByPump", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Analytics", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AnalyzeReadings"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AnalyzeReadings", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:inboundProperties", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add", "wait": 3}
+      - {"type": "fill", "target": "dialog.array.item", "value": "RPMS", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add"}
+      - {"type": "fill", "target": "dialog.array.item", "value": "Temp", "wait": 3}
+      - {"type": "click", "target": "dialog.array.ok"}
+      - {"type": "fill", "target": "task.settingField:reservoirType", "value": "Sliding Time Window", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:windowLength", "value": "1 hour"}
+      - {"type": "fill", "target": "task.option:Count", "value": "true"}
+      - {"type": "fill", "target": "task.option:Mean", "value": "true"}
+      - {"type": "fill", "target": "task.option:Median", "value": "true"}
+      - {"type": "fill", "target": "task.option:Max", "value": "true"}
+      - {"type": "fill", "target": "task.option:Min", "value": "true"}
+      - {"type": "fill", "target": "task.option:StandardDeviation", "value": "true"}
+      - {"type": "fill", "target": "task.option:GeometricMean", "value": "false"}
+      - {"type": "fill", "target": "task.option:Variance", "value": "false"}
+      - {"type": "fill", "target": "task.option:Skewness", "value": "false"}
+      - {"type": "fill", "target": "task.option:Kurtosis", "value": "false"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: collect
     title: Fetch them from the state
@@ -44,6 +68,30 @@ steps:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.AnalyzeReadings.configuration.childStreams: { contains: CollectPumpInfo }, tasks.CollectPumpInfo.configuration.transformation: { matches: "AnalyzeReadingsStateGet_PumpEvent" } } }
     hints:
       - "The generated procedure is listed with the public procedures of the service when you switch on Generated."
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:CollectPumpInfo"}}, "do": [{"type": "click", "target": "veh.task:AnalyzeReadings", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "CollectPumpInfo"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:CollectPumpInfo", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "PumpId", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.PumpId"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "RPMS", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.RPMS"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Temp", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Temp"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Time", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Time"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Statistics", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "com.vantiq.pumps.AnalyzeService.AnalyzeReadingsStateGet_PumpEvent(event.PumpId)"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: level
     title: Put the numbers on one level
@@ -59,6 +107,40 @@ steps:
     verify:
       - saved: services/com.vantiq.pumps.AnalyzeService
       - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.CollectPumpInfo.configuration.childStreams: { contains: LevelProperties }, assembly.LevelProperties.configuration.transformation: { matches: ["RPMSMean", "RPMSStdDeviation", "TempMean", "TempStdDeviation"] } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:LevelProperties"}}, "do": [{"type": "click", "target": "veh.task:CollectPumpInfo", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "LevelProperties"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:LevelProperties", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "PumpId", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.PumpId"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "RPMS", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.RPMS"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Temp", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Temp"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Time", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Time"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "RPMSMean", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Statistics.RPMS.mean"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "RPMSStdDeviation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Statistics.RPMS.stdDev"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "TempMean", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Statistics.Temp.mean"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "TempStdDeviation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Statistics.Temp.stdDev"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: type
     title: Create the PumpStats schema
@@ -80,6 +162,26 @@ steps:
             properties.RPMSStdDeviation.type: { matches: "^(Real|Decimal)$" }
             properties.TempMean.type: { matches: "^(Real|Decimal)$" }
             properties.TempStdDeviation.type: { matches: "^(Real|Decimal)$" }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "types", "id": "com.vantiq.pumps.PumpStats"}}}, "do": [{"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}, {"when": {"anchorVisible": "veh.unselected:LevelProperties"}, "do": [{"type": "click", "target": "veh.task:LevelProperties", "wait": 5}]}, {"when": {"not": {"anchorVisible": "veh.taskEvents.open"}}, "do": [{"type": "click", "target": "veh.taskEvents"}]}, {"type": "click", "target": "veh.taskEvent", "wait": 30}, {"type": "click", "target": "dialog.taskEvent.createType"}, {"type": "fill", "target": "dialog.typeFromEvent.name", "value": "PumpStats"}, {"type": "fill", "target": "dialog.typeFromEvent.package", "value": "com.vantiq.pumps"}, {"type": "click", "target": "dialog.typeFromEvent.save"}, {"type": "click", "target": "dialog.taskEvent.ok"}]}
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.pumps.PumpStats"}
+      - {"type": "click", "target": "typePane.propertiesTab"}
+      - {"type": "click", "target": "typePane.editPropertyOf:Time", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "DateTime"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "typePane.editPropertyOf:RPMSMean", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "Real"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "typePane.editPropertyOf:RPMSStdDeviation", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "Real"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "typePane.editPropertyOf:TempMean", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "Real"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "typePane.editPropertyOf:TempStdDeviation", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "Real"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: outbound
     title: Declare the outbound event
@@ -89,5 +191,9 @@ steps:
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpStats.direction: OUTBOUND, eventTypes.PumpStats.eventSchema: com.vantiq.pumps.PumpStats } }
     demo:
-      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
-      - { type: click, target: svc.tab.interface }
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 4}
+      - {"when": {"not": {"anchorVisible": "svc.iface.event:PumpStats"}}, "do": [{"when": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"eventTypes.PumpStats": "*"}}}, "do": [{"type": "click", "target": "svc.iface.outbound"}]}, {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"eventTypes.PumpStats": "*"}}}}, "do": [{"type": "click", "target": "svc.iface.outbound.add"}, {"type": "fill", "target": "svc.iface.eventName", "value": "PumpStats", "wait": 3}]}]}
+      - {"type": "click", "target": "svc.iface.event:PumpStats", "wait": 3}
+      - {"type": "fill", "target": "svc.iface.eventSchema", "value": "com.vantiq.pumps.PumpStats"}
+      - {"type": "click", "target": "pane.save", "optional": true}

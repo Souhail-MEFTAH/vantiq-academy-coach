@@ -57,7 +57,7 @@ const x = (t) => S.expand(t, vars);
 // The same paths as the coach's own client (shell/src/bridge/platform.ts).
 const platform = {
   get: (k, id) => c.request('GET', `resources/${k}/${encodeURIComponent(id)}`).catch((e) => (/404|not be found|not found/i.test(e.message) ? null : Promise.reject(e))),
-  records: (t, limit, _ns, where) => c.request('GET', `resources/${t.startsWith('system.') ? t.slice(7) : `custom/${t}`}`, { query: { limit: String(limit), ...(where ? { where: JSON.stringify(where) } : {}) } }),
+  records: (t, limit, _ns, where, props) => c.request('GET', `resources/${t.startsWith('system.') ? t.slice(7) : `custom/${t}`}`, { query: { limit: String(limit), ...(where ? { where: JSON.stringify(where) } : {}), ...(props ? { props: JSON.stringify(props) } : {}) } }),
 };
 const own = (id) => {
   if (![`${PKG}.`, `/${PKG}/`, `${PKG}/`, `public/${PKG}/`].some((p) => String(id).startsWith(p))) throw new Error(`Not touching ${id}: outside ${PKG}`);

@@ -22,7 +22,16 @@ steps:
 
       OK. It finds one node (*1 Nodes*), the one to `${learnerTag}_DPNode1`. The node to DPNode2 is not this namespace's: you reach it through DPNode1. Save.
     verify:
-      - resource: { kind: environments, id: "${learnerTag}Production", expect: { "": { matches: "caller" } } }
+      - resource: { kind: environments, id: "${learnerTag}Production", ns: "${coachNs}", expect: { "": { matches: "caller" } } }
+    demo:
+      - {"type": "click", "target": "nav.admin.environments", "wait": 4}
+      - {"type": "click", "target": "envList.add", "wait": 4}
+      - {"type": "fill", "target": "dialog.newEnv.name", "value": "${learnerTag}Production", "wait": 4}
+      - {"type": "click", "target": "dialog.newEnv.ok", "wait": 4}
+      - {"type": "click", "target": "envPane.byConstraint", "wait": 3}
+      - {"type": "fill", "target": "dialog.nodesByConstraint.editor", "value": "{ \"ars_properties.spot\": \"caller\" }", "wait": 3}
+      - {"type": "click", "target": "dialog.nodesByConstraint.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: partitions
     title: Two partitions
@@ -37,10 +46,25 @@ steps:
       - resource:
           kind: projects
           id: "${learnerTag}Deploy"
+          ns: "${coachNs}"
           expect:
             'partitions[constraint={"ars_properties.spot":"caller"}].members': { matches: "caller\\.LimitService" }
             'partitions[constraint={"ars_properties.spot":"holder"}].members': { matches: "holder\\.PumpLimits" }
             'partitions[constraint=default].members': []
+    demo:
+      - {"type": "click", "target": "nav.projects.partitions", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "${learnerTag}Deploy", "expect": {"partitions[constraint={\"ars_properties.spot\":\"caller\"}]": "*"}}}}, "do": [{"type": "click", "target": "partPane.new", "wait": 3}, {"type": "fill", "target": "dialog.partition.constraint", "value": "{\"ars_properties.spot\": \"caller\"}", "wait": 3}, {"type": "click", "target": "dialog.partition.ok", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "${learnerTag}Deploy", "expect": {"partitions[constraint={\"ars_properties.spot\":\"holder\"}]": "*"}}}}, "do": [{"type": "click", "target": "partPane.new", "wait": 3}, {"type": "fill", "target": "dialog.partition.constraint", "value": "{\"ars_properties.spot\": \"holder\"}", "wait": 3}, {"type": "fill", "target": "dialog.partition.parent", "value": "{\"ars_properties.spot\":\"caller\"}", "wait": 3}, {"type": "click", "target": "dialog.partition.ok", "wait": 3}]}
+      - {"type": "click", "target": "partPane.tick:${learnerPkg}.caller.LimitService", "wait": 3}
+      - {"type": "click", "target": "partPane.tick:${learnerPkg}.caller.PumpAsk", "wait": 3}
+      - {"type": "click", "target": "partPane.tick:${learnerPkg}.caller.askGen", "wait": 3}
+      - {"type": "click", "target": "partPane.move", "wait": 3}
+      - {"type": "fill", "target": "dialog.moveTo.partition", "value": "{\"ars_properties.spot\":\"caller\"}", "wait": 3}
+      - {"type": "click", "target": "dialog.moveTo.ok", "wait": 4}
+      - {"type": "click", "target": "partPane.tick:${learnerPkg}.holder.PumpLimits", "wait": 3}
+      - {"type": "click", "target": "partPane.move", "wait": 3}
+      - {"type": "fill", "target": "dialog.moveTo.partition", "value": "{\"ars_properties.spot\":\"holder\"}", "wait": 3}
+      - {"type": "click", "target": "dialog.moveTo.ok", "wait": 4}
 
   - id: deployment
     title: A deployment that brings the data
@@ -53,7 +77,16 @@ steps:
 
       Instead of pasting, the dialog can also *use a query* that selects the records when the deployment runs.
     verify:
-      - resource: { kind: deployconfigs, id: "${learnerTag}Deploy1", expect: { "": { matches: ["${learnerTag}Production", "PumpLimits"] } } }
+      - resource: { kind: deployconfigs, id: "${learnerTag}Deploy1", ns: "${coachNs}", expect: { "": { matches: ["${learnerTag}Production", "PumpLimits"] } } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "deployconfigs", "id": "${learnerTag}Deploy1"}}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.add", "wait": 4}, {"type": "fill", "target": "dialog.newDeployment.name", "value": "${learnerTag}Deploy1", "wait": 3}, {"type": "click", "target": "dialog.newDeployment.ok", "wait": 4}]}
+      - {"when": {"resource": {"kind": "deployconfigs", "id": "${learnerTag}Deploy1"}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.item:${learnerTag}Deploy1", "wait": 4}]}
+      - {"type": "click", "target": "deployPane.newParam:Partition: {\"ars_properties.spot\":\"holder\"}", "wait": 4}
+      - {"type": "fill", "target": "dialog.param.resource", "value": "Type", "wait": 3}
+      - {"type": "fill", "target": "dialog.param.type", "value": "${learnerPkg}.holder.PumpLimits", "wait": 3}
+      - {"type": "fill", "target": "dialog.param.records", "value": "[\n  {\n    \"PumpId\": \"Pump1\",\n    \"MaxTemp\": 199,\n    \"MaxRPMS\": 4250\n  },\n  {\n    \"PumpId\": \"Pump2\",\n    \"MaxTemp\": 195,\n    \"MaxRPMS\": 4200\n  },\n  {\n    \"PumpId\": \"Pump3\",\n    \"MaxTemp\": 205,\n    \"MaxRPMS\": 4300\n  },\n  {\n    \"PumpId\": \"Pump4\",\n    \"MaxTemp\": 190,\n    \"MaxRPMS\": 4100\n  },\n  {\n    \"PumpId\": \"Pump5\",\n    \"MaxTemp\": 199,\n    \"MaxRPMS\": 4250\n  }\n]", "wait": 3}
+      - {"type": "click", "target": "dialog.param.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: deploy
     title: Deploy
@@ -64,19 +97,31 @@ steps:
     verify:
       - resource: { kind: services, id: "${learnerPkg}.caller.LimitService", ns: "${learnerTag}_DPNode1" }
       - records: { type: "${learnerPkg}.holder.PumpLimits", min: 5, ns: "${learnerTag}_DPNode2" }
+    demo:
+      - {"when": {"not": {"anchorVisible": "deployPane.deploy"}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.item:${learnerTag}Deploy1", "wait": 4}]}
+      - {"type": "click", "target": "deployPane.deploy", "wait": 4}
+      - {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 3}]}
+      - {"type": "pause", "seconds": 20, "text": "Deploying node by node…"}
 
   - id: remote
     title: Read the limits from the other namespace
     anchor: nav.namespace
     text: |
       Switch to `${learnerTag}_DPNode1` and open the project the deployment made there (**{{label:nav.projects}}**, its name ends in `_by_${learnerTag}Deploy1`).
-      1. Delete the type `${learnerPkg}.holder.PumpLimits` here: it was only needed to deploy.
+      1. Delete the type `${learnerPkg}.holder.PumpLimits` here: it was only needed to deploy. (*Do it* does the rest of this step; deleting is yours.)
       2. In `LimitService.limitsOf`, take away the `//` in front of `PROCESSED BY`, and save.
 
       Now the `SELECT` runs on the node whose `spot` is `holder`: in DPNode2.
     verify:
       - not: { resource: { kind: types, id: "${learnerPkg}.holder.PumpLimits", ns: "${learnerTag}_DPNode1" } }
       - resource: { kind: procedures, id: "${learnerPkg}.caller.LimitService.limitsOf", ns: "${learnerTag}_DPNode1", expect: { vailErrors: "!", script: { matches: "event\\.PumpId\\s+PROCESSED BY" } } }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_DPNode1"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_DPNode1", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_DPNode1", "wait": 5}]}
+      - {"when": {"not": {"projectOpen": "${learnerTag}Deploy_by_${learnerTag}Deploy1"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}Deploy_by_${learnerTag}Deploy1"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}Deploy_by_${learnerTag}Deploy1", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}Deploy_by_${learnerTag}Deploy1"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}Deploy_by_${learnerTag}Deploy1", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}Deploy_by_${learnerTag}Deploy1", "wait": 8}]}]}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.caller.LimitService.limitsOf"}
+      - {"when": {"not": {"anchorVisible": "proc.editor"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.caller.LimitService.limitsOf"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}.caller\nPROCEDURE LimitService.limitsOf(event Object): String\n\n// With PROCESSED BY, the SELECT runs on every node that matches, and their rows come back together.\nvar rows = SELECT PumpId, MaxTemp, MaxRPMS FROM ${learnerPkg}.holder.PumpLimits WHERE PumpId == event.PumpId PROCESSED BY ars_properties.spot == \"holder\"\nvar said = \"No limits known for \" + event.PumpId\nif (length(rows) > 0) {\n    var limits = rows[0]\n    said = limits.PumpId + \" may run up to \" + limits.MaxTemp + \" degrees and \" + limits.MaxRPMS + \" RPMS\"\n}\nreturn said\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: run
     title: Run it across two namespaces
@@ -85,6 +130,12 @@ steps:
       Still in `${learnerTag}_DPNode1`, run `askGen` (**{{label:nav.test}} ▸ {{label:nav.test.generators}}**). The log messages say the same as at the start of the lab, but this namespace has no `PumpLimits` any more: every answer was read in `${learnerTag}_DPNode2`.
     verify:
       - records: { type: system.logs, where: { message: { "$regex": "may run up to.*${learnerPkg}.caller.LimitService" } }, ns: "${learnerTag}_DPNode1" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_DPNode1"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_DPNode1", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_DPNode1", "wait": 5}]}
+      - {"when": {"not": {"projectOpen": "${learnerTag}Deploy_by_${learnerTag}Deploy1"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}Deploy_by_${learnerTag}Deploy1"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}Deploy_by_${learnerTag}Deploy1", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}Deploy_by_${learnerTag}Deploy1"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}Deploy_by_${learnerTag}Deploy1", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}Deploy_by_${learnerTag}Deploy1", "wait": 8}]}]}]}
+      - {"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.caller.askGen"}
+      - {"type": "click", "target": "genPane.start", "wait": 5}
+      - {"type": "pause", "seconds": 8, "text": "The generator asks every 3 seconds…"}
 
   - id: tidy
     title: Tidy up

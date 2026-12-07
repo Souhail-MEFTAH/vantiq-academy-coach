@@ -25,6 +25,9 @@ steps:
       - namespace: "${learnerTag}_Catalog"
     hints:
       - "The namespace name must be new on the whole server: keep the ${learnerTag}_ in front."
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Catalog"}}, "do": [{"when": {"not": {"records": {"type": "system.catalogs", "where": {"host": true}, "ns": "${learnerTag}_Catalog"}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_Catalog", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}]}, {"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Catalog", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Catalog", "wait": 5}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "CatalogHome", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
 
   - id: create
     title: Make it a catalog
@@ -33,6 +36,9 @@ steps:
       In `${learnerTag}_Catalog`, choose **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.catalog}}** and click **{{label:catalogPane.create}}**. Leave the name empty: Vantiq makes one up from the server and the namespace.
     verify:
       - records: { type: system.catalogs, where: { host: true }, ns: "${learnerTag}_Catalog" }
+    demo:
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "CatalogHome", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+      - {"when": {"not": {"records": {"type": "system.catalogs", "where": {"host": true}, "ns": "${learnerTag}_Catalog"}}}, "do": [{"type": "click", "target": "nav.admin.catalog", "wait": 5}, {"type": "click", "target": "catalogPane.create", "wait": 5}, {"type": "click", "target": "dialog.confirm.accept", "wait": 4}, {"type": "click", "target": "dialog.addCatalog.ok", "wait": 4}]}
 
   - id: token
     title: A token to connect with

@@ -88,6 +88,14 @@ export class Overlay {
     this.cursor.classList.remove('press');
   }
 
+  /** The ghost pointer keeps the button down and moves to a point (a drag from where it is). */
+  async ghostDragTo(x: number, y: number): Promise<void> {
+    this.cursor.classList.add('on', 'press');
+    this.cursor.style.transform = `translate(${x}px, ${y}px)`;
+    await new Promise((res) => setTimeout(res, 700));
+    this.cursor.classList.remove('press');
+  }
+
   hideCursor(): void {
     this.cursor.classList.remove('on');
   }

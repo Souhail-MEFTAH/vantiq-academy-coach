@@ -11,8 +11,7 @@ coachNote: >
   com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
   through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
   collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
-  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
-  widgets is done by the learner: the coach cannot drag.
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: type
     title: Create the Technicians type
@@ -55,11 +54,19 @@ steps:
       - **Location:** a *Point*, longitude `-122.06`, latitude `37.91`. Most of the pumps are near there.
 
       Save the record. Notifications go to a user ID, not to a name.
-    demo:
-      - { type: openResource, resource: types, id: com.vantiq.pumps.Technicians }
-    handOver: true
     verify:
       - records: { type: com.vantiq.pumps.Technicians, where: { UserId: "${userId}" }, min: 1 }
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.pumps.Technicians"}
+      - {"type": "click", "target": "typePane.addRecord", "wait": 3}
+      - {"type": "fill", "target": "record.field:Name", "value": "${user}", "wait": 5}
+      - {"type": "fill", "target": "record.field:UserId", "value": "${userId}"}
+      - {"type": "click", "target": "record.geo:Location", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.type", "value": "Point", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.longitude", "value": "-122.06", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.latitude", "value": "37.91"}
+      - {"type": "click", "target": "dialog.geo.ok"}
+      - {"type": "click", "target": "record.insert"}
 
   - id: roles
     title: Who and what takes part
@@ -72,13 +79,17 @@ steps:
       - **Collaborator Roles** ▸ *Click to Edit* ▸ **Add an Item**: `tech`
 
       Save the service. This time it takes up to a minute: the IDE makes the procedures that keep the collaborations.
-    demo:
-      - { type: openResource, resource: services, id: com.vantiq.pumps.RepairService }
-      - { type: click, target: svc.tab.implement }
-    handOver: true
     verify:
       - saved: services/com.vantiq.pumps.RepairService
       - resource: { kind: services, id: com.vantiq.pumps.RepairService, expect: { "collaborationStateConfig.entityRoles[name=Pump].type": com.vantiq.pumps.PumpFailureInstance, collaborationStateConfig.collaboratorRoles: { contains: tech } } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.entityRoles"}}, "do": [{"type": "click", "target": "svc.impl.collabState", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.RepairService", "expect": {"collaborationStateConfig.entityRoles[name=Pump].type": "com.vantiq.pumps.PumpFailureInstance"}}}}, "do": [{"type": "click", "target": "svc.impl.entityRoles", "wait": 3}, {"type": "click", "target": "dialog.entityRoles.add", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.name", "value": "Pump", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.type", "value": "com.vantiq.pumps.PumpFailureInstance"}, {"type": "click", "target": "dialog.entityRoles.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.RepairService", "expect": {"collaborationStateConfig.collaboratorRoles": {"contains": "tech"}}}}}, "do": [{"type": "click", "target": "svc.impl.collaboratorRoles", "wait": 3}, {"type": "click", "target": "dialog.strings.add", "wait": 3}, {"type": "fill", "target": "dialog.strings.item", "value": "tech", "wait": 3}, {"type": "click", "target": "dialog.strings.ok"}]}
+      - {"type": "click", "target": "pane.save"}
 
   - id: assign
     title: The pump starts the case
@@ -90,11 +101,17 @@ steps:
       - **entityId:** `event.PumpId`
 
       The first collaboration task in a handler starts a new collaboration. From here on, every task belongs to it.
-    demo:
-      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure }
-    handOver: true
     verify:
       - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.PumpFailureStream.configuration.childStreams: { contains: AssignPump }, tasks.AssignPump.pattern: Assign, tasks.AssignPump.configuration.roleType: entity, tasks.AssignPump.configuration.roleName: Pump } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.RepairService.PumpFailure"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AssignPump"}}, "do": [{"type": "click", "target": "veh.task:PumpFailureStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Assign", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AssignPump"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AssignPump", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:roleType", "value": "entity", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:roleName", "value": "Pump", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:entityId", "value": "event.PumpId", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: target
     title: The same name for the same thing
@@ -105,6 +122,33 @@ steps:
       - `PumpId`, `RPMS`, `Temp`, `Time`, `Address`: the property of the same name
     verify:
       - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.AssignPump.configuration.childStreams: { contains: SetTarget }, tasks.SetTarget.pattern: Transformation, tasks.SetTarget.configuration.transformation.Location: { matches: "OutdoorLocation" }, tasks.SetTarget.configuration.transformation.PumpId: "*" } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.RepairService.PumpFailure"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SetTarget"}}, "do": [{"type": "click", "target": "veh.task:AssignPump", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SetTarget"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:SetTarget", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "PumpId", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.PumpId"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "RPMS", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.RPMS"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Temp", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Temp"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Time", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Time"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Address", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.Address"}
+      - {"type": "click", "target": "dialog.union.addItem"}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Location", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.OutdoorLocation"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: find
     title: Find the technicians
@@ -119,6 +163,16 @@ steps:
       The event now carries the nearest technicians as `event.techs`, nearest first.
     verify:
       - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.SetTarget.configuration.childStreams: { contains: FindTechnicians }, tasks.FindTechnicians.pattern: Recommend, tasks.FindTechnicians.configuration.candidateType: com.vantiq.pumps.Technicians, tasks.FindTechnicians.configuration.recommendationProcedure: { matches: "nearbyRecommendations" }, tasks.FindTechnicians.configuration.returnProperty: techs } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.RepairService.PumpFailure"}
+      - {"when": {"not": {"anchorVisible": "veh.task:FindTechnicians"}}, "do": [{"type": "click", "target": "veh.task:SetTarget", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Recommend", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "FindTechnicians"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:FindTechnicians", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:candidateType", "value": "com.vantiq.pumps.Technicians", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:recommendationProcedure", "value": "system.Recommend.nearbyRecommendations", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:returnBehavior", "value": "Attach Return Value to returnProperty", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:returnProperty", "value": "techs", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: save
     title: Save the service

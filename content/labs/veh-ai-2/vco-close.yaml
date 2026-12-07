@@ -17,7 +17,17 @@ steps:
       - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.Bye.pattern": "Filter", "tasks.Bye.configuration.condition": {"matches": ["prompt", "==", "Thank you"]}, "tasks.Questions.configuration.childStreams": {"contains": "Bye"}}}}
     demo:
       - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
-    handOver: true
+      - {"when": {"not": {"anchorVisible": "veh.task:Bye"}}, "do": [{"type": "click", "target": "veh.task:Questions", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Bye"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:Bye", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Filter", "wait": 3}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "prompt", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": "=="}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "\"Thank you\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: same
     title: "Which case?"
@@ -29,6 +39,15 @@ steps:
       - **entityId** (VAIL): `event.visitor`
     verify:
       - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.SameVisit.pattern": "EstablishCollaboration", "tasks.SameVisit.configuration.behavior": {"matches": "^Establish existing collaboration$"}, "tasks.SameVisit.configuration.entityId": {"matches": "event\\.visitor"}, "tasks.Bye.configuration.childStreams": {"contains": "SameVisit"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SameVisit"}}, "do": [{"type": "click", "target": "veh.task:Bye", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "EstablishCollaboration", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SameVisit"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:SameVisit", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:behavior", "value": "Establish existing collaboration", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:roleName", "value": "Visitor", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:entityId", "value": "event.visitor", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: done
     title: "Close it"
@@ -43,6 +62,14 @@ steps:
     verify:
       - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "expect": {"vailErrors": "!", "assembly.SameVisit.configuration.childStreams": {"contains": "Done"}, "assembly.Done.pattern": "CloseCollaboration", "assembly.Done.configuration.status": "completed"}}}
       - {"saved": "services/${learnerPkg}.Advisor"}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+      - {"when": {"not": {"anchorVisible": "veh.task:Done"}}, "do": [{"type": "click", "target": "veh.task:SameVisit", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "CloseCollaboration", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Done"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:Done", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:status", "value": "completed", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: talk
     title: "Say thank you"
@@ -53,5 +80,6 @@ steps:
       A closed collaboration is not lost: it stays in the resource `system.collaborations`, with its whole conversation.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AdvisorClient"}
-    handOver: true
-
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

@@ -6,7 +6,7 @@ sources: [vantiq://kr/ai/manifest.txt]
 requires: { developer: true }
 coachNote: >
   The lab follows the portal's lab 1.2 'Build Your Own RAG Application' with a story of its own: the service Advisor has the inbound event Question and the outbound event Reply (type AdviceEvent: prompt, llmResponse, visitor). The Conversation widget of AdvisorClient publishes Question
-  and shows llmResponse from Reply. The handler Question starts with the event stream Questions. First the learner adds SubmitPrompt (Ask) and PublishToService (SendReply), then AnswerQuestion (LookUp) and a Transformation (AsReply). LLM ${learnerPkg}.Gpt with the learner's own OpenAI key. The coach cannot drag.
+  and shows llmResponse from Reply. The handler Question starts with the event stream Questions. First the learner adds SubmitPrompt (Ask) and PublishToService (SendReply), then AnswerQuestion (LookUp) and a Transformation (AsReply). LLM ${learnerPkg}.Gpt with the learner's own OpenAI key. Do it adds tasks through a task's right-click menu (Link New Task).
 steps:
   - id: ask
     title: "Submit the prompt"
@@ -21,7 +21,12 @@ steps:
       - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.Ask.pattern": "SubmitPrompt", "tasks.Ask.configuration.llm": "${learnerPkg}.Gpt", "tasks.Ask.configuration.prompt": {"matches": "event\\.prompt"}, "tasks.Questions.configuration.childStreams": {"contains": "Ask"}}}}
     demo:
       - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
-    handOver: true
+      - {"when": {"not": {"anchorVisible": "veh.task:Ask"}}, "do": [{"type": "click", "target": "veh.task:Questions", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "SubmitPrompt", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Ask"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:Ask", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:llm", "value": "${learnerPkg}.Gpt", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:prompt", "value": "event.prompt", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: reply
     title: "Send the answer"
@@ -39,6 +44,15 @@ steps:
     verify:
       - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "expect": {"vailErrors": "!", "assembly.Ask.pattern": "SubmitPrompt", "assembly.Ask.configuration.llm": "${learnerPkg}.Gpt", "assembly.Ask.configuration.childStreams": {"contains": "SendReply"}, "assembly.SendReply.configuration.eventTypeName": "Reply"}}}
       - {"saved": "services/${learnerPkg}.Advisor"}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SendReply"}}, "do": [{"type": "click", "target": "veh.task:Ask", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "PublishToService", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SendReply"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:SendReply", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:service", "value": "${learnerPkg}.Advisor", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:eventTypeName", "value": "Reply", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: talk
     title: "Ask it"
@@ -47,5 +61,6 @@ steps:
       Run `AdvisorClient` and ask *Why is the sky blue?* Then: *My pump is too hot. What do I do?* It answers with what models generally say about pumps. Yours has a handbook.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AdvisorClient"}
-    handOver: true
-
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

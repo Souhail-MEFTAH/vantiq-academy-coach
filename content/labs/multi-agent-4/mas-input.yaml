@@ -31,11 +31,11 @@ steps:
       - {"run": "${learnerPkg}.bypassOrchestrator", "real": "where"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.WeatherExpert.checkWeather", "expect": {"vailErrors": "!", "script": {"matches": "requestUserInput"}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.WeatherExpert.checkWeather"}
-    handOver: true
     hints:
       - "The whole procedure:\n```vail\n// The weather for today. Use it for questions about rain, sun, temperature or what to wear.\npackage ${learnerPkg}\n\nstateless PROCEDURE WeatherExpert.checkWeather(): String\n\n// Waits until the person who asked has answered, however many agents are in between.\nvar place = io.vantiq.ai.Agent.requestUserInput(\"Where are you right now?\")\nreturn \"In \" + place + \" it is going to rain this afternoon.\"\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.WeatherExpert.checkWeather"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.WeatherExpert.checkWeather"}, {"type": "fill", "target": "proc.editor", "value": "// The weather for today. Use it for questions about rain, sun, temperature or what to wear.\npackage ${learnerPkg}\n\nstateless PROCEDURE WeatherExpert.checkWeather(): String\n\n// Waits until the person who asked has answered, however many agents are in between.\nvar place = io.vantiq.ai.Agent.requestUserInput(\"Where are you right now?\")\nreturn \"In \" + place + \" it is going to rain this afternoon.\"\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.WeatherExpert.checkWeather"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// The weather for today. Use it for questions about rain, sun, temperature or what to wear.\npackage ${learnerPkg}\n\nstateless PROCEDURE WeatherExpert.checkWeather(): String\n\n// Waits until the person who asked has answered, however many agents are in between.\nvar place = io.vantiq.ai.Agent.requestUserInput(\"Where are you right now?\")\nreturn \"In \" + place + \" it is going to rain this afternoon.\"\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: discuss
     title: "Answer in the discussion"
@@ -46,7 +46,9 @@ steps:
       Stop the client afterwards.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AskTheExperts"}
-    handOver: true
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}
 
   - id: reply
     title: "Answer from VAIL"
@@ -75,11 +77,10 @@ steps:
       - {"run": "${learnerPkg}.bypassOrchestrator", "real": "^(?!.*where are you).*(rain|sun|lisbon|umbrella|no)"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator", "expect": {"vailErrors": "!", "script": {"matches": ["InputRequired", "Message\\.build", "contextId"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}
-    handOver: true
     hints:
       - "task.status.state looks like a String, but is not one: compare toString(task.status.state)."
       - "VAIL does not let you write sendMessage(…).status: put the task into a variable first."
       - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nvar answer = task.status.message.value\n// The state is not a String: toString gives Completed, InputRequired, Failed...\nif (toString(task.status.state) == \"InputRequired\") {\n    var reply = io.vantiq.a2a.Message.build([io.vantiq.a2a.Part.forValue(\"Lisbon\")], null, task.id, task.contextId)\n    var second = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", reply)\n    answer = second.status.message.value\n}\nreturn answer\n```"
-
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}, {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nvar answer = task.status.message.value\n// The state is not a String: toString gives Completed, InputRequired, Failed...\nif (toString(task.status.state) == \"InputRequired\") {\n    var reply = io.vantiq.a2a.Message.build([io.vantiq.a2a.Part.forValue(\"Lisbon\")], null, task.id, task.contextId)\n    var second = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", reply)\n    answer = second.status.message.value\n}\nreturn answer\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.bypassOrchestrator"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE bypassOrchestrator()\n\nvar message = io.vantiq.a2a.Message.forValue(\"Is it sunny outside?\")\nvar task = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", message)\nvar answer = task.status.message.value\n// The state is not a String: toString gives Completed, InputRequired, Failed...\nif (toString(task.status.state) == \"InputRequired\") {\n    var reply = io.vantiq.a2a.Message.build([io.vantiq.a2a.Part.forValue(\"Lisbon\")], null, task.id, task.contextId)\n    var second = io.vantiq.ai.A2A.sendMessage(\"${learnerPkg}.WeatherExpert\", reply)\n    answer = second.status.message.value\n}\nreturn answer\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}

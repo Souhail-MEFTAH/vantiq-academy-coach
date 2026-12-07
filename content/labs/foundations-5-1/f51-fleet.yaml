@@ -10,18 +10,22 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: declare
     title: Declare makePumpArray
     anchor: [svc.iface.procedures, svc.tab.interface]
     text: |
       On the **{{label:svc.tab.interface}}** tab of **AnalyzeService**, click the **+** next to **{{label:svc.iface.procedures}}**. Name it `makePumpArray`, without parameters, with the return type *Object*, and tick **Multi** next to it: it returns one entry per pump. Save the service.
-    demo:
-      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
-      - { type: click, target: svc.tab.interface }
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { "interface[name=makePumpArray].returnType.multi": true } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"interface[name=makePumpArray]": "*"}}}}, "do": [{"type": "click", "target": "svc.iface.procedures.add", "wait": 3}, {"type": "fill", "target": "svc.iface.procName", "value": "makePumpArray", "wait": 3}, {"type": "fill", "target": "svc.iface.procReturn", "value": "Object"}]}
+      - {"when": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"interface[name=makePumpArray]": "*"}}}, "do": [{"type": "click", "target": "svc.iface.proc:makePumpArray", "wait": 3}]}
+      - {"type": "fill", "target": "svc.iface.procReturnMulti", "value": "true", "wait": 3}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: write
     title: Write it
@@ -57,6 +61,13 @@ steps:
       - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { "interface[name=makePumpArray].returnType.multi": true } }
     hints:
       - "The check also wants multi on the return type in the Interface tab. Without it the next task fails when it runs."
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.impl.unboundProc:makePumpArray"}}, "do": [{"type": "click", "target": "svc.impl.unbound", "wait": 3}]}
+      - {"type": "click", "target": "svc.impl.addProcDef:makePumpArray", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "// The latest levelled reading of every pump, for the table of the dashboard.\npackage com.vantiq.pumps\n\nstateless PROCEDURE AnalyzeService.makePumpArray(): Object Array\n\nvar fleet = []\nfor (pump in SELECT PumpId FROM com.vantiq.pumps.PumpDetails) {\n    var latest = null\n    try {\n        latest = AnalyzeService.AccumulatorStateGet_PumpEvent(pump.PumpId)\n    } catch (error) {\n        // this pump has not reported yet\n        latest = null\n    }\n    if (latest != null) {\n        fleet.add(latest)\n    }\n}\nreturn fleet\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: call
     title: Call it for every event
@@ -66,6 +77,16 @@ steps:
     verify:
       - saved: services/com.vantiq.pumps.AnalyzeService
       - resource: { kind: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { assembly.PumpStatusStream.configuration.childStreams: { contains: StateArray }, assembly.StateArray.configuration.childStreams: { contains: HoldState }, assembly.HoldState.pattern: AccumulateState } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:StateArray"}}, "do": [{"type": "click", "target": "veh.task:PumpStatusStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Procedure", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "StateArray"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:StateArray", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:procedure", "value": "com.vantiq.pumps.AnalyzeService.makePumpArray", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:returnBehavior", "value": "Use Return Value as Outbound event"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "veh.task:HoldState"}}, "do": [{"type": "click", "target": "veh.task:StateArray", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "AccumulateState", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "HoldState"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "pane.save"}
 
   - id: outbound
     title: One more outbound event
@@ -75,5 +96,9 @@ steps:
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpStateArray.direction: OUTBOUND } }
     demo:
-      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
-      - { type: click, target: svc.tab.interface }
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 4}
+      - {"when": {"not": {"anchorVisible": "svc.iface.event:PumpStateArray"}}, "do": [{"when": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"eventTypes.PumpStateArray": "*"}}}, "do": [{"type": "click", "target": "svc.iface.outbound"}]}, {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"eventTypes.PumpStateArray": "*"}}}}, "do": [{"type": "click", "target": "svc.iface.outbound.add"}, {"type": "fill", "target": "svc.iface.eventName", "value": "PumpStateArray", "wait": 3}]}]}
+      - {"type": "click", "target": "svc.iface.event:PumpStateArray", "wait": 3}
+      - {"type": "fill", "target": "svc.iface.eventSchema", "value": "com.vantiq.pumps.PumpStats"}
+      - {"type": "click", "target": "pane.save", "optional": true}

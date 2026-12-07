@@ -18,11 +18,17 @@ steps:
       Make one more namespace: **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, **⊕ Namespace**, named `${learnerTag}_Field`. In **{{label:nsPane.catalog}}**, choose your catalog: the new namespace is connected to it from the start, without another token. Save.
 
       Switch to `${learnerTag}_Field` and choose **Empty** for the project.
+
+      Vantiq sometimes makes the namespace without connecting it: **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}** then lists nothing there. Connect it the way you connected `${coachNs}`: a new token from **Manage Catalog** in `${learnerTag}_Catalog`, then **⊕ Connect** in `${learnerTag}_Field`.
     verify:
       - namespace: "${learnerTag}_Field"
       - records: { type: system.catalogs, where: { host: { "$ne": true } }, ns: "${learnerTag}_Field" }
     hints:
       - "No catalog to choose? Connect ${learnerTag}_Field afterwards the way you connected ${coachNs}: a new token from Manage Catalog in ${learnerTag}_Catalog, then Show ▸ Catalogs ▸ ⊕ Connect here."
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Field"}}, "do": [{"when": {"not": {"records": {"type": "system.namespaces", "where": {"namespace": "${learnerTag}_Field"}}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_Field", "wait": 4}, {"type": "fill", "target": "nsPane.catalog", "value": "${learnerTag}_Catalog", "wait": 3}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}]}, {"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Field", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Field", "wait": 5}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "FieldHome", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+      - {"when": {"namespace": "${learnerTag}_Field", "not": {"records": {"type": "system.catalogs", "where": {"host": {"$ne": true}}, "ns": "${learnerTag}_Field"}}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "callout", "target": "catalogsList.add", "text": "Vantiq made this namespace without connecting it to your catalog. Make a new token in Manage Catalog in ${learnerTag}_Catalog, then click Connect here and paste it. The token is yours: the coach never types it."}]}
 
   - id: subscribe
     title: Subscribe to AnalyzeService
@@ -33,6 +39,8 @@ steps:
       A copy of AnalyzeService appears in this namespace. It has an **{{label:svc.tab.interface}}** tab and nothing else: its procedures run in `${coachNs}`, where the service lives.
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, ns: "${learnerTag}_Field" }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService"}}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.first", "wait": 4}, {"type": "click", "target": "catalogPane.section:Services", "wait": 4}, {"type": "click", "target": "catalogPane.install:com.vantiq.pumps.AnalyzeService", "wait": 4}, {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}, {"type": "pause", "seconds": 5, "text": "Subscribing…"}]}
 
   - id: model
     title: A repair service that listens
@@ -46,6 +54,18 @@ steps:
       Save. RepairService now has an inbound event and an event handler that receives every pump failure the pump application detects.
     verify:
       - resource: { kind: services, id: com.vantiq.field.RepairService, ns: "${learnerTag}_Field", expect: { eventTypes.PumpFailure.direction: INBOUND } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "designmodels", "id": "com.vantiq.field.FieldModel"}}}, "do": [{"type": "click", "target": "nav.add.designModel"}, {"type": "click", "target": "dialog.addResource.new", "wait": 4}, {"type": "fill", "target": "dialog.newModel.name", "value": "FieldModel", "wait": 3}, {"type": "fill", "target": "dialog.newModel.package", "value": "com.vantiq.field"}, {"type": "click", "target": "dialog.newModel.create", "wait": 6}]}
+      - {"when": {"not": {"anchorVisible": "dm.service:AnalyzeService"}}, "do": [{"type": "drag", "target": "dm.palette:Service", "to": "dm.canvas", "dx": -150, "dy": -60, "wait": 8}, {"type": "click", "target": "dialog.addResource.item:com.vantiq.pumps.AnalyzeService", "wait": 5}]}
+      - {"when": {"not": {"any": [{"anchorVisible": "dm.service:RepairService"}, {"anchorVisible": "dm.service:Service1"}]}}, "do": [{"type": "drag", "target": "dm.palette:New Service", "to": "dm.canvas", "dx": 150, "dy": 120, "wait": 8}]}
+      - {"when": {"anchorVisible": "dm.service:Service1"}, "do": [{"type": "click", "target": "dm.service:Service1", "right": true, "wait": 5}, {"type": "click", "target": "ctx.nodeProperties", "wait": 3}, {"type": "fill", "target": "dialog.dmNode.label", "value": "RepairService", "wait": 3}, {"type": "fill", "target": "dialog.dmNode.resource", "value": "Create New Service"}, {"type": "click", "target": "dialog.dmNode.ok"}]}
+      - {"type": "click", "target": "dm.output:AnalyzeService/PumpFailure", "right": true, "wait": 5}
+      - {"type": "click", "target": "ctx.createConnection", "wait": 3}
+      - {"type": "fill", "target": "dialog.connection.target", "value": "RepairService", "wait": 3}
+      - {"type": "click", "target": "dialog.connection.ok"}
+      - {"type": "fill", "target": "dialog.connection.eventName", "value": "PumpFailure", "wait": 4}
+      - {"type": "click", "target": "dialog.connection.eventOk"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: how
     title: How the events travel

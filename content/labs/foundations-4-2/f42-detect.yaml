@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: data
     title: Start the training data
@@ -29,9 +29,7 @@ steps:
     verify:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent }
     demo:
-      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.AnalyzeService.PumpEvent }
-      - { type: click, target: svc.tab.implement, optional: true }
-    handOver: true
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
 
   - id: stream
     title: Name the stream
@@ -40,6 +38,9 @@ steps:
       Click the first task, **EventStream**, and rename it `PumpStatusStream`. Its badge counts the events that come from **SenseService**.
     verify:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.PumpStatusStream: "*" } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"anchorVisible": "veh.task:EventStream"}, "do": [{"type": "click", "target": "veh.task:EventStream", "wait": 5}, {"type": "fill", "target": "task.name", "value": "PumpStatusStream", "wait": 4}]}
 
   - id: split
     title: One stream per pump
@@ -48,6 +49,13 @@ steps:
       From **Flow Control**, drag a **SplitByGroup** onto **PumpStatusStream**. Name it `SplitByPump` and set **groupBy** to `event.PumpId`. Everything after it now works per pump.
     verify:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.PumpStatusStream.configuration.childStreams: { contains: SplitByPump }, tasks.SplitByPump.pattern: SplitByGroup, tasks.SplitByPump.configuration.groupBy: { matches: "PumpId" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SplitByPump"}}, "do": [{"type": "click", "target": "veh.task:PumpStatusStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "SplitByGroup", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SplitByPump"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:SplitByPump", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:groupBy", "value": "event.PumpId", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: dwell
     title: Too fast and too hot, for five seconds
@@ -60,6 +68,29 @@ steps:
       A single high reading may be noise. A **Dwell** passes an event on only when the condition has held for the whole time.
     verify:
       - handler: { id: com.vantiq.pumps.AnalyzeService.PumpEvent, expect: { tasks.SplitByPump.configuration.childStreams: { contains: PumpStatusCheck }, tasks.PumpStatusCheck.pattern: Dwell, tasks.PumpStatusCheck.configuration.condition: { matches: ["RPMS", "4250", "Temp", "199"] }, tasks.PumpStatusCheck.configuration.duration: "*" } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.AnalyzeService.PumpEvent"}
+      - {"when": {"not": {"anchorVisible": "veh.task:PumpStatusCheck"}}, "do": [{"type": "click", "target": "veh.task:SplitByPump", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Dwell", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "PumpStatusCheck"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:PumpStatusCheck", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Filter", "wait": 3}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "RPMS", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": ">"}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "4250"}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Temp", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": ">"}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "199"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.setting:duration", "wait": 3}
+      - {"type": "click", "target": "dialog.union.interval", "wait": 3}
+      - {"type": "fill", "target": "dialog.interval.value", "value": "5", "wait": 3}
+      - {"type": "fill", "target": "dialog.interval.units", "value": "seconds"}
+      - {"type": "click", "target": "dialog.interval.ok"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: save
     title: Save, and wait for one

@@ -133,14 +133,15 @@ Not every lab needs a shared project. For exercises on data, tests or a small cl
 
 ### Labs in more than one namespace
 
-Catalogs, assemblies, deployments and VCS need namespaces besides the coach's. The learner makes them in the IDE (**Administer ▸ Namespaces**, **⊕ Namespace**); the coach never does. List them in `lab.yaml` under `namespaces`, each with `${learnerTag}` in its name so that a cohort's learners do not collide (the build insists). While such a lab is open and the IDE is in one of them, the namespace card does not block the lab: the coach goes on there, and after a reload it offers **Go on here** besides **Switch for me**. Progress and the chat stay with the coach's namespace.
+Catalogs, assemblies, deployments and VCS need namespaces besides the coach's. They are made in the IDE (**Administer ▸ Namespaces**, **⊕ Namespace**), by the learner or by Do it; whether one exists already: `records: { type: system.namespaces, where: { namespace: "${learnerTag}_Field" } }` (no `ns`: every namespace lists them). List them in `lab.yaml` under `namespaces`, each with `${learnerTag}` in its name so that a cohort's learners do not collide (the build insists). While such a lab is open and the IDE is in one of them, the namespace card does not block the lab: the coach goes on there, and after a reload it offers **Go on here** besides **Switch for me**. Progress and the chat stay with the coach's namespace.
 
 - Checks in another namespace: `ns: "${learnerTag}_Field"` on `resource` and `records`. They run with the learner's session and `X-Target-Namespace`. A result that comes back from another namespace is ignored (the token's home namespace answers while the named one does not exist yet).
-- Vantiq's own resources: `records: { type: system.catalogs }`, `system.nodes`, `system.logs` (for example `where: { message: { "$regex": "…" } }` for a log line written in another namespace).
+- Vantiq's own resources: `records: { type: system.catalogs }`, `system.nodes`, `system.logs` (for example `where: { message: { "$regex": "…" } }` for a log line written in another namespace), `system.namespaces`. A `records` check only counts rows and asks the server for `ars_namespace` alone (namespace records carry the namespace's encryption key).
 - `needs` may name a lab of a shared project (`foundations-7` needs `foundations-4-2`).
 - Partitions: check the members of a partition, not its constraint alone, which holds as soon as the partition exists: `'partitions[constraint={"ars_properties.Type":"edge"}].members': { matches: ["SenseService", "TempMQTT"] }`. The IDE saves the project with every move.
-- Tokens (catalog tokens, access tokens for an Edge node) are the learner's: steps say they land on the clipboard and where to paste them. Never put one in a check, a demo or a hint.
-- A new namespace made with **Connect to Catalog** chosen was not connected once in two tries, without an error. Give such steps a hint that connects it afterwards with a new token.
+- Tokens (catalog tokens, access tokens for an Edge node) are the learner's: steps say they land on the clipboard and where to paste them. Never put one in a check, a demo or a hint. Do it refuses fields whose model ends in `.secret`, `.password`, `.token`, `accessToken` or `apiKey`. A step that needs a token gets `handOver: true` and a demo that fills everything else and ends with a `callout` on the token field (the Edge node template, `nodePane.accessToken`).
+- **Opening a project by name**: the Projects menu lists only recent projects (`nav.projects.item:<name>`). When it is not there, open `nav.projects.manage`, fill `dialog.projects.filter` and click `dialog.projects.open:<name>` (the scratchpad helper `open_project` does both).
+- A new namespace made with **Connect to Catalog** chosen was not connected in two of three tries, without an error. Such a step says so in its text and ends its demo with a group for that case: open `nav.show.catalogs` and a `callout` on `catalogsList.add` that says where the token comes from (`c71-subscribe`, step `ns`).
 - `proof:` for `own-labs` may run and stop event generators: `{ generator, op: run }`, `{ generator, op: stop }`, with `wait` (seconds) to let it work.
 
 `handOver: true` in a step says that Do it only does the beginning, so the coach does not complain that the check does not pass yet.
@@ -237,9 +238,14 @@ Every step card has **Show me**, which points at each target in turn, and, when 
 | Action | Fields | With Show me (pointing) |
 |---|---|---|
 | `highlight` | `target`, `note` | same |
-| `callout` | `text` | same |
+| `callout` | `text`, `target` (optional): with a target the text stands next to that control, scrolled into view, and stays there after Do it when it is the demo's last action (a hand-over: "paste your token here"); without, a toast. `${…}` works in `text` and `note` | same |
 | `click` | `target` (also an item of a right-click menu, `ctx.*`: click the button that opens the menu first, as `svc.impl.procedures.add` then `ctx.addProcImpl`) | highlighted only |
-| `fill` | `target`, `value` (text fields, lists, and CodeMirror editors such as `dialog.markdown.editor`, `dialog.object.editor` and `proc.editor`) | highlighted, with "Type: value" |
+| `fill` | `target`, `value`, `append: true` to add the value at the end of the code an editor already has (unless it is there): a lab that builds one event's code step by step (text fields; lists, by value or by the text shown, also the name in front of a description in brackets, or the one choice that ends with `_<value>` (catalogs carry the server in front), and an error when the list has no such choice; tick boxes with `true`/`false`; CodeMirror and Monaco editors such as `dialog.markdown.editor`, `dialog.object.editor`, `proc.editor` and `cb.code`) | highlighted, with "Type: value" |
+| `click` with `right: true` | opens the right-click menu of a canvas task or node (then click a `ctx.*` item) | highlighted, "Right-click …" |
+| `click` with `shift: true` | adds a canvas task to the selection, as Shift+click does (GenAI Builder: select several tasks, then `gab.enclose` and `ctx.encloseInConversation`) | highlighted |
+| `drag` | `target` (a palette entry), `to` (where it goes), `dx`/`dy` (pixels from its center): the Client Builder's and the Design Model's palettes; an entry of a tree moves with HTML5 drag events (an assembly's Visible Resources) | highlighted, "Drag it onto …" |
+| `upload` | `target` (a file chooser such as `dialog.import.file`); the step's own `file` unless `value` and `name` are given | not run |
+| `pause` | `seconds` (at most 120), `text`: waits with a message (a capture collecting events, a client running for a moment) | not run |
 | any | `optional: true`: skip it when its target is not on screen (Save when nothing changed) | |
 | any | `wait: <seconds>`: how long the target may take to appear (the next live event), at most 30 | |
 | `openResource` | `resource` (types, services, procedures, clients, sources, designmodels, collaborationtypes, eventgenerators, llms, semanticindexes, genaiflows, documents), `id` | not run |
@@ -259,11 +265,28 @@ demo:
 
 Aim for a `demo` that does the whole step, so that a learner can let the coach do an entire lab. `handOver: true` is for what Do it really cannot do (a drag onto a canvas, a file from the learner's computer). Typing code into an editor is fine: Do it waits a moment after typing and changes the text once more, because the IDE starts listening to a new editor only a moment after showing it (code set at once into a fresh *Add Public Procedure* editor was lost, and Save stored the template).
 
+Doing canvas steps:
+
+- **Event handlers and GenAI procedures**: no palette drag. Right-click a task (`{ type: click, target: "veh.task:EventStream", right: true }`), then `ctx.linkNewTask`, fill `dialog.newTask.pattern` (the pattern's name, e.g. `Filter`) and `dialog.newTask.name`, click `dialog.newTask.ok`. Settings: right-click the task, `ctx.configureTask`, click `task.setting:<setting>` (the value link of that row) and fill its editor (`dialog.union.value` for a condition), or fill `task.settingField:<setting>` when the row has a field of its own; then `task.settings.ok` and `pane.save`. A new handler: `svc.impl.eh.add`, `ctx.newVisualEventHandler`, `dialog.newHandler.event`, `dialog.newHandler.name`, `dialog.newHandler.ok`.
+- **Client Builder**: `{ type: drag, target: cb.palette.text, to: cb.canvas, dx: …, dy: … }` drops a widget at that point of the page. Client code: `cb.editTab`, `cb.events` (if the tree does not show the events), `cb.event:On Start`, fill `cb.code` with the function's **body** only (the IDE keeps `function …(client) {` and `}` read-only and takes the body back out on Save), `cb.code.save`, then `pane.save`.
+- **Design Model**: drag `dm.palette:External` (or `New Service`, `Service`, …) onto `dm.canvas`; *Service* and *Client* open the Add dialog, where `dialog.addResource.item:<full name>` places that resource. Lines: right-click `dm.output:<node label>` (`<node>/<CONNECTOR>` when a node has several output dots), `ctx.createConnection`, fill `dialog.connection.target` (and `dialog.connection.connector`), `dialog.connection.ok`.
+
+More patterns (the Foundations labs use all of them; scratchpad helpers of 2026-12-07 generated them):
+
+- **Tasks with several outputs** (LoopWhile, Notify, Dwell): fill `dialog.newTask.upstream` (`whileTrue`, `firstResponse`, `response`) in the Link New Task dialog. A Visual Filter: `dialog.union.kind` *Visual Filter*, then per row `dialog.union.addItem`, `dialog.union.itemName`, `dialog.union.itemOp`, `dialog.union.itemExpr`. Intervals (a Dwell's duration, CachedEnrich's refresh): `dialog.union.interval` or `task.interval:<setting>`, then `dialog.interval.value` and `dialog.interval.units` (plural above 1: *seconds*). A list of choices next to a setting (clientName ▸ *Create placeholder Client...*): `task.settingMenu:<setting>`, `task.menuChoice:<text>`. Tick boxes of a checklist (Analytics operations): `task.option:<label>`.
+- **GenAI Builder**: `link_new` works the same with `dialog.newAITask.*`; a Code Block setting opens `dialog.code.language` and `dialog.code.editor` (its OK compiles the code on the server, so Do it waits up to 12 s for the dialog to close). A new CodeBlock task opens its settings at once (the code is required). Enclosing tasks: click the first, `shift: true` on the others, `gab.enclose`, `ctx.encloseInConversation` (or Optional, Loop, Map, Repeat). A prompt's message list: `dialog.array.insertAt:<row from the end>` inserts above that row, then `dialog.array.msgType:<row>` (*placeholder*, *system*, *human*…) and `dialog.array.msgVariable:<row>`.
+- **Collaborations**: Implement ▸ `svc.impl.state`, `svc.impl.collabState`, `svc.impl.entityRoles` (dialog `dialog.entityRoles.*`), save; then `svc.impl.gsep` unfolds *Generate State/Entity Procedures* and `svc.impl.gsepRole:<role>` ticks a role, which writes its procedures at once.
+- **Handlers the Design Model made**: `openResource` of the handler opens its service and selects it on the Implement tab; a handler already on the canvas is left alone (unsaved tasks stay).
+- **Procedures declared first**: Interface tab `svc.iface.procedures.add`, `svc.iface.procName`, `svc.iface.newParam`, `svc.iface.paramName`/`paramType`/`paramRequired`, `svc.iface.procReturn` (and `procReturnMulti`); then Implement ▸ `svc.impl.unbound` ▸ `svc.impl.addProcDef:<name>` (a `rowAction`) and `proc.editor`.
+- **Client Builder**: `cb.palette.entry:<name>` (unfold its group first: `cb.palette.group`, `cb.palette.inputs`, `cb.palette.buttons`), then select the new widget with `cb.newest:<kind>` (`StaticText`, `Gauge`, `InputInteger`, `DynamicMapViewer`…) or a named one with `cb.widget:<name>`; properties `cb.prop:<label>` after unfolding `cb.propGroup:<group>` (Specific, Common, Label, Data, Event, Layout); editors behind a property `cb.propLink:<label>` (Columns, X-Axis Properties, On Click); page events `cb.event:<Page>/<Event>`. A renamed widget keeps its old element id for a while: it stays selected, so set the rest right away.
+
 `openResource` refuses a Design Model that is not in the open project: the IDE would show an empty canvas whose Save button can overwrite the real one.
 
 On a canvas and in a widget palette the spotlight is a ring only; elsewhere it dims the rest of the IDE. It hides while a dialog or right-click menu covers its target.
 
 Clicking `pane.save` waits until the save finishes. Acting on a pane while its save is in flight edits a stale copy.
+
+Unsaved work belongs to the learner. Do it never presses a button that throws it away: red buttons, and the IDE's *Leave without saving*, *Discard Changes*, *Close all panes without saving* and the like, which are not red; it knows them by the IDE's own labels (`LOSES_WORK` in `actuator.ts`, read from `localized.js`, so in any language; `node tools/drift.mjs` checks that the keys still exist). When one of its clicks makes the IDE ask about unsaved changes (*Leave Project* when a step leaves the project or the namespace), Do it says so and waits up to 5 minutes for the learner's answer, then goes on. One exception, the user's decision of 2026-12-07: when nothing but the view changed (the IDE fits a Design Model to the window when it reopens it after a reload, and counts that as an edit), Do it answers *Leave without saving* itself and says why.
 
 ## The UI map
 
@@ -297,14 +320,19 @@ Strategies (never visible text: the IDE is translated):
 | `within` | Search scope: a CSS selector, `@workspace` (the pane area in any layout) or `@activePane` |
 | `inModal` | Search only inside the dialog with this template |
 | `last` | Of several matches on screen, the last one: the row a **New …** button just added (`svc.tag`, `svc.example`) |
+| `fromEnd` | Of several matches on screen, the one this far from the end (2 = the one before the last): copies pasted one after another (`cb.newest2`…`cb.newest4`) |
+| `rowOf` | Keep matches in the table row (or any row around it) whose first cell starts with this name; `"$1"` makes it an argument anchor (`task.setting:condition`) |
+| `ofNode` | Design Model connector dots of the node with this label, `"Node/CONNECTOR"` for one dot (`dm.output:External1`) |
+
+`"$1"` also works as an `id` (the element whose id is the argument: `cb.widget:PumpTable`) and inside `css` (`[id^='$1']`). With `named`, an argument `"Parent/Child"` picks a tree entry under another one (`cb.event:Start/On Start`). `rowOf` prefers a row named exactly the argument over one whose name only starts with it, and also matches a cell "Name (Type)". A tick box is named by the label beside it.
 
 Items of the *Advanced* submenus open on hover only. Give them the menu button as `parent`: while the menu is open the coach points at the submenu's entry, and Show me opens it for the click.
 
 Argument anchors are used as `base:arg`, for example `dm.service:EngineMonitor`, `veh.task:SaveSpeed` or `dialog.namespace.pick:<ns>`. The build rejects an argument on an anchor that takes none, and a missing one on an anchor that needs it.
 
-Other fields: `optional: true` for controls the IDE renders only sometimes (a miss is not drift).
+Other fields: `optional: true` for controls the IDE renders only sometimes (a miss is not drift); `safe: true` for a danger-styled button that destroys nothing (Stop Capture), which Do it may click; `rowAction: true` for an action the IDE keeps in a hidden cell of a list row and offers in the row's right-click menu (Do it clicks it there).
 
-A button id that several kinds of pane share (`paneBtnAdd`) needs its pane in the selector, or `{{label:…}}` shows what that button says in another open pane: `[id^='DashboardPane']:has(#defaultMinSimilarity) [id='paneBtnAdd']`. The list panes have theirs: `nsList.add`, `catalogsList.add`, `nodesList.add` (Nodes and Node Configurations), `envList.add`, `deployList.add`, `graphList.add`, `tokensList.add`. Put the list button before the menu item in a step's `anchor` list, and the pane's own control (`envPane.byConstraint`, `partPane.new`, `asm.publish`) before both: the first one on screen is the one shown.
+A button id that several kinds of pane share (`paneBtnAdd`) needs its pane in the selector, or `{{label:…}}` shows what that button says in another open pane: `[id^='DashboardPane']:has(#defaultMinSimilarity) [id='paneBtnAdd']`. The list panes have theirs: `nsList.add`, `catalogsList.add`, `nodesList.add`, `nodeConfigList.add` (both lists are `#ShowNodesTable`: tell them apart by their select-all box), `envList.add`, `deployList.add`, `graphList.add`, `tokensList.add`. Put the list button before the menu item in a step's `anchor` list, and the pane's own control (`envPane.byConstraint`, `partPane.new`, `asm.publish`) before both: the first one on screen is the one shown.
 
 Finding a handle for a new control: open the IDE's public templates (`/ui/ide/templates/...`, readable without signing in) or inspect the live IDE. Prefer, in order: an id, a `vn-click` or `ng-model` expression, a dialog template plus a field, then a structural selector. Scope pane controls with `@workspace` (layouts differ per project) or `@activePane` (several panes of one kind can be open).
 

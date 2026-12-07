@@ -7,7 +7,7 @@ requires: { developer: true }
 coachNote: >
   The lab follows the portal's GenAI Builder lab 2.2 with a story of its own: the GenAI procedure advise of the service RepairDesk answers a trouble report (a String) from the pump handbook. Tasks: Input, Question (PromptFromTemplate),
   AsText (CodeBlock), Handbook (RAG), Answer (CodeBlock); then Urgency (Categorize) and Decide (Branch, case Stop) from Input, and Reply (CodeBlock) below Answer and Decide. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key, embedding model
-  ${learnerPkg}.Embedder without a key, semantic index ${learnerPkg}.HandbookSI. The coach cannot drag: the learner does.
+  ${learnerPkg}.Embedder without a key, semantic index ${learnerPkg}.HandbookSI. Do it adds tasks through a task's right-click menu (Link New Task).
 reset:
   - { kind: clients, id: "${learnerPkg}.DeskClient" }
   - { kind: genaiflows, id: "${learnerPkg}.RepairDesk:advise" }
@@ -20,10 +20,18 @@ steps:
     title: Open a project of yours
     anchor: nav.projects
     text: |
-      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `GenaiBuilder2Lab`).
     verify:
       - projectOpen: true
       - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "GenaiBuilder2Lab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: material
     title: "Get the starting material"
@@ -63,7 +71,13 @@ steps:
       - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.HandbookSI", "status": "loaded"}}}
     demo:
       - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.HandbookSI"}
-    handOver: true
+      - {"type": "click", "target": "si.add", "wait": 5}
+      - {"type": "fill", "target": "siEntry.type", "value": "Resource", "wait": 3}
+      - {"type": "click", "target": "siEntry.reference", "wait": 3}
+      - {"type": "fill", "target": "docPicker.filter", "value": "handbook", "wait": 3}
+      - {"type": "click", "target": "docPicker.item:${learnerPkg}/pump-handbook.txt", "wait": 5}
+      - {"type": "fill", "target": "siEntry.id", "value": "handbook", "wait": 3}
+      - {"type": "click", "target": "siEntry.create"}
 
   - id: why
     title: "Tasks instead of code"

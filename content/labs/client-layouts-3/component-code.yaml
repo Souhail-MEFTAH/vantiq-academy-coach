@@ -18,12 +18,19 @@ steps:
       The handler gets `extra`, with the clicked place in `floorPlanUnitsX` and `floorPlanUnitsY`. The value of a widget is its `boundValue`.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"controllers.page.Start.widgets.Plan.onClick": {"matches": ["floorPlanUnitsX", "boundValue", "Corner"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
-    handOver: true
     hints:
       - "client.getWidget(\"Corner1\") finds a widget of the component by its name. Go through the four and stop at the first one without a value."
       - "The whole handler:\n```javascript\n// On Click of Plan: put the clicked place into the next free corner.\nfor (let i = 1; i <= 4; i++) {\n    let corner = client.getWidget(\"Corner\" + i);\n    if (!corner.boundValue || corner.boundValue.x === undefined) {\n        corner.boundValue = { x: Math.round(extra.floorPlanUnitsX), y: Math.round(extra.floorPlanUnitsY) };\n        break;\n    }\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.widget:Plan", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.propLink:On Click"}}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 3}]}
+      - {"type": "click", "target": "cb.propLink:On Click", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "for (let i = 1; i <= 4; i++) {\n    let corner = client.getWidget(\"Corner\" + i);\n    if (!corner.boundValue || corner.boundValue.x === undefined) {\n        corner.boundValue = { x: Math.round(extra.floorPlanUnitsX), y: Math.round(extra.floorPlanUnitsY) };\n        break;\n    }\n}\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: again
     title: "Start over"
@@ -32,12 +39,19 @@ steps:
       Select **StartOver**. Under **Event**, click the link next to **On Click**. The code opens at the right: write yours between the line with *function* and the last `}`. Click **Save** below it, and save the component. It empties the name and the four corners.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"controllers.page.Start.widgets.StartOver.onClick": {"matches": ["boundValue", "AreaName", "Corner"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
-    handOver: true
     hints:
       - "An empty corner is null, an empty name is \"\"."
       - "The whole handler:\n```javascript\n// On Click of StartOver: empty the form.\nclient.getWidget(\"AreaName\").boundValue = \"\";\nfor (let i = 1; i <= 4; i++) {\n    client.getWidget(\"Corner\" + i).boundValue = null;\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.widget:StartOver", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.propLink:On Click"}}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 3}]}
+      - {"type": "click", "target": "cb.propLink:On Click", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "client.getWidget(\"AreaName\").boundValue = \"\";\nfor (let i = 1; i <= 4; i++) {\n    client.getWidget(\"Corner\" + i).boundValue = null;\n}\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: config
     title: "What each client decides"
@@ -53,7 +67,15 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"options.componentConfiguration.configurationProperties[propertyLabel=ServiceName]": "*", "options.componentConfiguration.configurationProperties[propertyLabel=EventName]": "*"}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.tree:Component", "right": true, "wait": 4}
+      - {"type": "click", "target": "ctx.editClientProps", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.configTab", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"options.componentConfiguration.configurationProperties[propertyLabel=ServiceName]": "*"}}}}, "do": [{"type": "click", "target": "dialog.clientProps.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.clientProps.propName", "value": "ServiceName", "wait": 3}, {"type": "fill", "target": "dialog.clientProps.propLabel", "value": "Service"}, {"type": "fill", "target": "dialog.clientProps.propType", "value": "String"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"options.componentConfiguration.configurationProperties[propertyLabel=EventName]": "*"}}}}, "do": [{"type": "click", "target": "dialog.clientProps.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.clientProps.propName", "value": "EventName", "wait": 3}, {"type": "fill", "target": "dialog.clientProps.propLabel", "value": "Event"}, {"type": "fill", "target": "dialog.clientProps.propType", "value": "String"}]}
+      - {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: submit
     title: "Send the area"
@@ -62,10 +84,16 @@ steps:
       Select **Submit**. Under **Event**, click the link next to **On Click**. The code opens at the right: write yours between the line with *function* and the last `}`. Click **Save** below it, and save the component. It builds `{ Name, Corners }` and sends it to the service event with `client.publishToServiceEvent`. Inside a component, `this.configuration` holds the properties you just added.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.AreaPicker", "expect": {"controllers.page.Start.widgets.Submit.onClick": {"matches": ["publishToServiceEvent", "configuration\\.ServiceName", "configuration\\.EventName", "Corners"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
-    handOver: true
     hints:
       - "publishToServiceEvent(data, serviceName, eventName, callback). Corners is an array with the four values."
       - "The whole handler:\n```javascript\n// On Click of Submit: send the area to the service the component is configured with.\nlet area = { Name: client.getWidget(\"AreaName\").boundValue, Corners: [] };\nfor (let i = 1; i <= 4; i++) {\n    let corner = client.getWidget(\"Corner\" + i).boundValue;\n    if (corner && corner.x !== undefined) {\n        area.Corners.push(corner);\n    }\n}\nif (!area.Name || area.Corners.length < 4) {\n    client.infoDialog(\"Give the area a name and click its four corners.\", \"Not yet\");\n} else {\n    client.publishToServiceEvent(area, this.configuration.ServiceName, this.configuration.EventName, function () {\n        client.infoDialog(\"The area is saved.\", \"Done\");\n    });\n}\n```"
-
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AreaPicker"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.widget:Submit", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.propLink:On Click"}}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 3}]}
+      - {"type": "click", "target": "cb.propLink:On Click", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "let area = { Name: client.getWidget(\"AreaName\").boundValue, Corners: [] };\nfor (let i = 1; i <= 4; i++) {\n    let corner = client.getWidget(\"Corner\" + i).boundValue;\n    if (corner && corner.x !== undefined) {\n        area.Corners.push(corner);\n    }\n}\nif (!area.Name || area.Corners.length < 4) {\n    client.infoDialog(\"Give the area a name and click its four corners.\", \"Not yet\");\n} else {\n    client.publishToServiceEvent(area, this.configuration.ServiceName, this.configuration.EventName, function () {\n        client.infoDialog(\"The area is saved.\", \"Done\");\n    });\n}\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

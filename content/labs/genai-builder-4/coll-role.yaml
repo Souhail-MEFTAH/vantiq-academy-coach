@@ -27,7 +27,11 @@ steps:
       - {"saved": "services/${learnerPkg}.HelpDesk"}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.HelpDesk"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.entityRoles"}}, "do": [{"type": "click", "target": "svc.impl.collabState", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.HelpDesk", "expect": {"collaborationStateConfig.entityRoles[name=Session]": "*"}}}}, "do": [{"type": "click", "target": "svc.impl.entityRoles", "wait": 3}, {"type": "click", "target": "dialog.entityRoles.add", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.name", "value": "Session", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.type", "value": "${learnerPkg}.HelpSession"}, {"type": "click", "target": "dialog.entityRoles.ok"}]}
+      - {"type": "click", "target": "pane.save"}
 
   - id: generate
     title: "Procedures for the role"
@@ -40,6 +44,12 @@ steps:
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HelpDesk.SessionActivate"}}
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HelpDesk.SessionClose"}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.HelpDesk"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.gsepRole:Session"}}, "do": [{"type": "click", "target": "svc.impl.gsep", "wait": 3}]}
+      - {"type": "click", "target": "svc.impl.gsepRole:Session", "wait": 5}
 
   - id: conversation
     title: "Start the conversation with it"
@@ -54,5 +64,5 @@ steps:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HelpDesk.SessionActivate", "expect": {"vailErrors": "!", "script": {"matches": "\\n\\s*EXECUTE[^\\n]*ActiveCollabsStartConversation"}}}}
     demo:
       - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HelpDesk.SessionActivate"}
-    handOver: true
-
+      - {"type": "fill", "target": "proc.editor", "value": "// Activate a collaboration for the specified instance of the \"Session\" entity role.  Returns the id of the\n// active collaboration.\nPACKAGE ${learnerPkg}\nimport type ${learnerPkg}.HelpSession\n\nSTATELESS PROCEDURE HelpDesk.SessionActivate(\n        entityId String REQUIRED DESCRIPTION \"The id of the Session to be activated.\",\n        entity ${learnerPkg}.HelpSession REQUIRED DESCRIPTION \"The Session instance to be stored in the active collaboration.\",\n        collaborationName String DESCRIPTION \"The (optional) name to assign to the collaboration when created\"\n    ): String\n\nvar initialCollab = null\nif (collaborationName) {\n    initialCollab = {name: collaborationName}\n}\nvar result = EXECUTE HelpDesk.ActiveCollabsGetOrCreateForEntity(entityId, \"Session\", entity, initialCollab)\n    WITH partitionKey = entityId\nvar collaborationId = result.collaboration.id\nEXECUTE HelpDesk.ActiveCollabsStartConversation(collaborationId) WITH partitionKey = collaborationId\n\nreturn collaborationId", "wait": 5}
+      - {"type": "click", "target": "pane.save"}

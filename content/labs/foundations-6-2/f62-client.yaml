@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: draw
     title: Create the client from the Design Model
@@ -21,10 +21,13 @@ steps:
       - **Client:** *Create New Client*. The IDE puts the package in front, as it did for the service.
 
       Click **OK** and save the model.
-    demo:
-      - { type: openResource, resource: designmodels, id: com.vantiq.pumps.PumpMonitorDM }
     verify:
       - resource: { kind: clients, id: com.vantiq.pumps.AnalyzeReportClient }
+    demo:
+      - {"type": "openResource", "resource": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM"}
+      - {"when": {"not": {"any": [{"anchorVisible": "dm.client:AnalyzeReportClient"}, {"anchorVisible": "dm.client:Client1"}]}}, "do": [{"type": "drag", "target": "dm.palette:New Client", "to": "dm.canvas", "dx": 350, "dy": 120, "wait": 8}]}
+      - {"when": {"anchorVisible": "dm.client:Client1"}, "do": [{"type": "click", "target": "dm.client:Client1", "right": true, "wait": 5}, {"type": "click", "target": "ctx.nodeProperties", "wait": 3}, {"type": "fill", "target": "dialog.dmNode.label", "value": "AnalyzeReportClient", "wait": 3}, {"type": "fill", "target": "dialog.dmNode.resource", "value": "Create New Client"}, {"type": "click", "target": "dialog.dmNode.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: streams
     title: Draw the two data streams
@@ -42,6 +45,11 @@ steps:
           expect:
             "models.dataStreams[name=PumpArrayStream].serviceEventName": PumpStateArray
             "models.dataStreams[name=PumpStatsStream].serviceEventName": PumpStats
+    demo:
+      - {"type": "openResource", "resource": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM"}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient", "expect": {"models.dataStreams[name=PumpArrayStream]": "*"}}}}, "do": [{"type": "click", "target": "dm.output:AnalyzeService/PumpStateArray", "right": true, "wait": 5}, {"type": "click", "target": "ctx.createConnection", "wait": 3}, {"type": "fill", "target": "dialog.connection.targetType", "value": "Client", "wait": 3}, {"type": "fill", "target": "dialog.connection.target", "value": "AnalyzeReportClient", "wait": 3}, {"type": "click", "target": "dialog.connection.ok"}, {"type": "fill", "target": "dialog.connection.streamName", "value": "PumpArrayStream", "wait": 4}, {"type": "click", "target": "dialog.connection.eventOk"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient", "expect": {"models.dataStreams[name=PumpStatsStream]": "*"}}}}, "do": [{"type": "click", "target": "dm.output:AnalyzeService/PumpStats", "right": true, "wait": 5}, {"type": "click", "target": "ctx.createConnection", "wait": 3}, {"type": "fill", "target": "dialog.connection.targetType", "value": "Client", "wait": 3}, {"type": "fill", "target": "dialog.connection.target", "value": "AnalyzeReportClient", "wait": 3}, {"type": "click", "target": "dialog.connection.ok"}, {"type": "fill", "target": "dialog.connection.streamName", "value": "PumpStatsStream", "wait": 4}, {"type": "click", "target": "dialog.connection.eventOk"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: launchable
     title: Make it launchable
@@ -50,6 +58,13 @@ steps:
       Open the client (right-click it on the Design Model ▸ **Edit in Client Builder**). On the **{{label:cb.editTab}}** tab, right-click *Client* ▸ **Edit Client Properties**, and on **Advanced** tick **Mark as Launchable** and **Create Topbar**. Click **OK** and save.
 
       A launchable client can run in a browser window of its own.
-
     demo:
-      - { type: openResource, resource: clients, id: com.vantiq.pumps.AnalyzeReportClient }
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 3}
+      - {"type": "click", "target": "ctx.editClientProps", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.advanced", "wait": 3}
+      - {"type": "fill", "target": "dialog.clientProps.launchable", "value": "true"}
+      - {"type": "fill", "target": "dialog.clientProps.topbar", "value": "true"}
+      - {"type": "click", "target": "dialog.clientProps.ok"}
+      - {"type": "click", "target": "pane.save"}

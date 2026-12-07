@@ -19,8 +19,9 @@ steps:
     verify:
       - {"handler": {"id": "${learnerPkg}.HelpDesk:chat", "expect": {"tasks.Conversation.pattern": "Conversation"}}}
     demo:
-      - {"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat"}
-    handOver: true
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.HelpDesk:chat"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Conversation"}}, "do": [{"type": "click", "target": "veh.task:Prompt", "wait": 5}, {"type": "click", "target": "veh.task:Model", "shift": true, "wait": 3}, {"type": "click", "target": "gab.enclose", "wait": 3}, {"type": "click", "target": "ctx.encloseInConversation", "wait": 3}]}
+      - {"type": "click", "target": "gab.selectDone", "optional": true, "wait": 2}
 
   - id: keys
     title: "Which part is the question?"
@@ -31,6 +32,14 @@ steps:
       - **historyMessagesKey:** `history`. Under this name, the tasks inside get what was said so far.
     verify:
       - {"handler": {"id": "${learnerPkg}.HelpDesk:chat", "expect": {"tasks.Conversation.configuration.inputMessagesKey": "question", "tasks.Conversation.configuration.historyMessagesKey": "history"}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.HelpDesk:chat"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat"}]}
+      - {"type": "click", "target": "gab.selectDone", "optional": true}
+      - {"type": "click", "target": "veh.task:Conversation", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:inputMessagesKey", "value": "question", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:historyMessagesKey", "value": "history"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: placeholder
     title: "Put the history into the prompt"
@@ -46,4 +55,14 @@ steps:
       - {"run": "${learnerPkg}.HelpDesk.SessionClose", "with": {"entityId": "coachtest-visit"}, "gives": "true"}
     verify:
       - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat", "expect": {"vailErrors": "!", "assembly.Wrap.children": {"contains": "Conversation"}, "assembly.Conversation.configuration.inputMessagesKey": "question", "assembly.Conversation.subassemblies": {"matches": ["\"system\".*\"placeholder\".*\"human\"", "\"variableName\":\"history\"", "\\.Gpt2?\""]}}}}
-
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.HelpDesk:chat"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat"}]}
+      - {"type": "click", "target": "veh.task:Prompt", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:messageTemplates", "wait": 3}
+      - {"type": "click", "target": "dialog.array.insertAt:1", "wait": 3}
+      - {"type": "fill", "target": "dialog.array.msgType:2", "value": "placeholder", "wait": 3}
+      - {"type": "fill", "target": "dialog.array.msgVariable:2", "value": "history", "wait": 3}
+      - {"type": "click", "target": "dialog.array.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

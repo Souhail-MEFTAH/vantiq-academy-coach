@@ -64,11 +64,10 @@ steps:
       Save.
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.OrchestratorAgent.requestHandler", "expect": {"vailErrors": "!", "script": {"matches": ["ars_properties\\.tags", "ReWOOPlan", "executePlan", "${learnerPkg}\\.Gpt"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
-    handOver: true
     hints:
       - "The whole procedure:\n```vail\n// Answers any question or request from the user, on any topic. Finds the expert agents, has the\n// planner choose which of them to ask, asks them and returns one answer. Use it for every request.\npackage ${learnerPkg}\n\nstateless PROCEDURE OrchestratorAgent.requestHandler(request String REQUIRED DESCRIPTION \"The user's question or request, as they wrote it.\"): String\n\n// The experts: agents tagged \"expert\" in your own package. Other people in this namespace may have experts too.\nvar qual = {isAgent: true, \"ars_properties.tags\": \"expert\"}\nvar experts = []\nfor (svc in SELECT name, description, interface FROM system.services WHERE qual) {\n    if (svc.name.indexOf(\"${learnerPkg}.\") == 0) {\n        var skills = \"\"\n        for (op in svc.interface) {\n            if (op.isAgentSkill == true) {\n                skills = skills + \" Skill \" + op.name + \": \" + op.description\n            }\n        }\n        experts = experts + [{name: svc.name, desc: svc.description + skills}]\n    }\n}\nvar list = io.vantiq.text.Template.format(\"@repeat(agents)* ${name} - ${desc}\\n@endrepeat\", {agents: experts})\n\n// The discussion this request belongs to. When you run the procedure yourself there is none, so it makes one up.\nvar discussion = \"tried-by-hand\"\ntry {\n    discussion = io.vantiq.ai.Agent.getCurrentTask().contextId\n} catch (notAnAgentTask) {\n    log.info(\"requestHandler was run by hand\")\n}\n\nvar plan = OrchestratorAgent.ReWOOPlan({task: request, availableAgents: list})\nvar answer = \"None of the experts knows about that.\"\nif (length(plan.nodes) > 0) {\n    var result = io.vantiq.ai.Agent.executePlan(plan, request, discussion, {\"system.llm\": {llm: \"${learnerPkg}.Gpt\"}})\n    answer = result.response\n}\nreturn answer\n```"
+    demo:
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.OrchestratorAgent.requestHandler"}}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}, {"type": "click", "target": "svc.tab.implement", "wait": 5}, {"type": "click", "target": "svc.impl.procedures.add"}, {"type": "click", "target": "ctx.addProcImpl", "wait": 3}, {"type": "fill", "target": "proc.editor", "value": "// Answers any question or request from the user, on any topic. Finds the expert agents, has the\n// planner choose which of them to ask, asks them and returns one answer. Use it for every request.\npackage ${learnerPkg}\n\nstateless PROCEDURE OrchestratorAgent.requestHandler(request String REQUIRED DESCRIPTION \"The user's question or request, as they wrote it.\"): String\n\n// The experts: agents tagged \"expert\" in your own package. Other people in this namespace may have experts too.\nvar qual = {isAgent: true, \"ars_properties.tags\": \"expert\"}\nvar experts = []\nfor (svc in SELECT name, description, interface FROM system.services WHERE qual) {\n    if (svc.name.indexOf(\"${learnerPkg}.\") == 0) {\n        var skills = \"\"\n        for (op in svc.interface) {\n            if (op.isAgentSkill == true) {\n                skills = skills + \" Skill \" + op.name + \": \" + op.description\n            }\n        }\n        experts = experts + [{name: svc.name, desc: svc.description + skills}]\n    }\n}\nvar list = io.vantiq.text.Template.format(\"@repeat(agents)* ${name} - ${desc}\\n@endrepeat\", {agents: experts})\n\n// The discussion this request belongs to. When you run the procedure yourself there is none, so it makes one up.\nvar discussion = \"tried-by-hand\"\ntry {\n    discussion = io.vantiq.ai.Agent.getCurrentTask().contextId\n} catch (notAnAgentTask) {\n    log.info(\"requestHandler was run by hand\")\n}\n\nvar plan = OrchestratorAgent.ReWOOPlan({task: request, availableAgents: list})\nvar answer = \"None of the experts knows about that.\"\nif (length(plan.nodes) > 0) {\n    var result = io.vantiq.ai.Agent.executePlan(plan, request, discussion, {\"system.llm\": {llm: \"${learnerPkg}.Gpt\"}})\n    answer = result.response\n}\nreturn answer\n", "wait": 4}, {"type": "click", "target": "pane.save"}]}
 
   - id: skill
     title: "Make it the skill"
@@ -83,8 +82,11 @@ steps:
     verify:
       - {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"interface[name=requestHandler].isAgentSkill": true}}}
     demo:
+      - {"when": {"not": {"anchorVisible": "pane.save"}}, "do": [{"type": "click", "target": "pane.close"}], "doOnly": true}
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"interface[name=requestHandler].isAgentSkill": true}}}}, "do": [{"when": {"not": {"anchorVisible": "svc.iface.proc:requestHandler"}}, "do": [{"type": "click", "target": "svc.iface.procedures"}]}, {"type": "click", "target": "svc.iface.proc:requestHandler", "wait": 3}, {"type": "click", "target": "svc.skill", "wait": 3}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.OrchestratorAgent", "expect": {"interface[name=requestHandler].isAgentSkill": true}}}}, "do": [{"type": "click", "target": "pane.close"}, {"type": "openResource", "resource": "services", "id": "${learnerPkg}.OrchestratorAgent"}, {"type": "click", "target": "svc.tab.interface", "wait": 5}, {"when": {"not": {"anchorVisible": "svc.iface.proc:requestHandler"}}, "do": [{"type": "click", "target": "svc.iface.procedures"}]}, {"type": "click", "target": "svc.iface.proc:requestHandler", "wait": 3}, {"type": "click", "target": "svc.skill", "wait": 3}, {"type": "click", "target": "pane.save"}], "doOnly": true}
 
   - id: try
     title: "Ask it something"
@@ -98,11 +100,12 @@ steps:
       - {"run": "${learnerPkg}.OrchestratorAgent.requestHandler", "with": {"request": "Is it dinnertime yet, and do I need a coat?"}, "real": "(?=.*(coat|rain))(?=.*(dinner|\\d{1,2}:\\d{2}))"}
     verify:
       - {"clicked": "dialog.execute.run"}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.OrchestratorAgent.requestHandler"}
-    handOver: true
     hints:
       - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do."
       - "A different answer each time is normal: the model writes it anew."
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `PlanMaker` of `ReWOOPlan`, and put it as the `llm` in the Advanced Agent Extension Options of `OrchestratorAgent`, `TimeExpert` and `WeatherExpert`."
-
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.OrchestratorAgent.requestHandler"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:request", "value": "Should I take an umbrella today?", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}

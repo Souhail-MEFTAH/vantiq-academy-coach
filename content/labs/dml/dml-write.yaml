@@ -35,6 +35,12 @@ steps:
         PROCEDURE addOrder()
         INSERT ${learnerPkg}.WorkOrders(OrderId: "WO-200", PumpId: "Pump5", Technician: "Ana", Status: "open", Cost: 500, Opened: now())
         ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE addOrder()\nINSERT ${learnerPkg}.WorkOrders(OrderId: \"WO-200\", PumpId: \"Pump5\", Technician: \"Ana\", Status: \"open\", Cost: 500, Opened: now())\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: insert-run
     title: Run it
@@ -72,6 +78,12 @@ steps:
         var order = SELECT ONE Cost FROM ${learnerPkg}.WorkOrders WHERE OrderId == "WO-200"
         UPDATE ${learnerPkg}.WorkOrders(Cost: toInteger(order.Cost * 1.1)) WHERE OrderId == "WO-200"
         ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE raiseCost()\nvar order = SELECT ONE Cost FROM ${learnerPkg}.WorkOrders WHERE OrderId == \"WO-200\"\nUPDATE ${learnerPkg}.WorkOrders(Cost: toInteger(order.Cost * 1.1)) WHERE OrderId == \"WO-200\"\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: update-run
     title: Run it
@@ -112,6 +124,12 @@ steps:
         PROCEDURE removeOrder()
         DELETE ${learnerPkg}.WorkOrders WHERE OrderId == "WO-200"
         ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE removeOrder()\nDELETE ${learnerPkg}.WorkOrders WHERE OrderId == \"WO-200\"\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: delete-run
     title: Run it

@@ -22,14 +22,23 @@ steps:
       3. Click **{{label:dialog.execute.makeTest}}**, name the test `checkCountsUnbalanced`, and keep the package that the IDE suggests.
 
       The IDE runs the procedure and writes down what comes back: from now on that is what the test expects.
-    demo:
-      - { type: openResource, resource: procedures, id: "${learnerPkg}.BalanceCheck.checkCounts" }
-      - { type: click, target: procPane.execute }
-    handOver: true
     verify:
       - resource: { kind: tests, id: "${learnerPkg}.BalanceCheck.checkCountsUnbalanced", expect: { inputs: { matches: ["checkCounts", "unbalanced"] } } }
     hints:
       - "The check wants the word unbalanced in the test's input: the return value the test expects. Open the test's Inputs tab to see it."
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.BalanceCheck.checkCounts"}
+      - {"when": {"not": {"anchorVisible": "procPane.execute"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.BalanceCheck.checkCounts"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "task.setting:counts", "wait": 3}
+      - {"type": "fill", "target": "dialog.object.editor", "value": "{\"Pump1\": 300, \"Pump2\": 6, \"Pump3\": 7}", "wait": 3}
+      - {"type": "click", "target": "dialog.object.ok", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:pumpId", "value": "Pump1", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.makeTest", "wait": 3}
+      - {"type": "fill", "target": "dialog.createTest.name", "value": "checkCountsUnbalanced", "wait": 4}
+      - {"type": "click", "target": "dialog.createTest.ok", "wait": 3}
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok", "wait": 3}]}
 
   - id: run
     title: Run the test
@@ -38,12 +47,15 @@ steps:
       The service's **{{label:svc.tab.test}}** tab shows your test under *Unit Tests*. Click **{{label:testPane.run}}** and confirm.
 
       After a few seconds, **{{label:testPane.history}}** lists the run. Open it: green is fine, red tells you what came back and what was expected. Change the test (or the procedure, if it is wrong) and run it again.
-    demo:
-      - { type: openResource, resource: services, id: "${learnerPkg}.BalanceCheck" }
-      - { type: click, target: svc.tab.test }
-    handOver: true
     verify:
       - records: { type: system.testreports, where: { name: "${learnerPkg}.BalanceCheck.checkCountsUnbalanced", failures: [] } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.BalanceCheck"}
+      - {"type": "click", "target": "svc.tab.test", "wait": 5}
+      - {"type": "click", "target": "svc.test:${learnerPkg}.BalanceCheck.checkCountsUnbalanced", "wait": 5}
+      - {"type": "click", "target": "testPane.run", "wait": 4}
+      - {"type": "click", "target": "dialog.confirm.accept", "wait": 3}
+      - {"type": "pause", "seconds": 8, "text": "The test runs…"}
 
   - id: suite
     title: Add it to the suite
@@ -52,12 +64,15 @@ steps:
       A suite runs tests together, for example before every delivery. On the **{{label:svc.tab.test}}** tab, unfold **Unit Tests** down to `checkCounts`, right-click your test ▸ **Add to Suite**, tick `checkCountsSuite` and confirm.
 
       (The IDE also keeps a suite of its own there, with all unit tests of the service.)
-    demo:
-      - { type: openResource, resource: services, id: "${learnerPkg}.BalanceCheck" }
-      - { type: click, target: svc.tab.test }
-    handOver: true
     verify:
       - resource: { kind: testsuites, id: "${learnerPkg}.BalanceCheck.checkCountsSuite", expect: { tests: { contains: "${learnerPkg}.BalanceCheck.checkCountsUnbalanced" } } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.BalanceCheck"}
+      - {"type": "click", "target": "svc.tab.test", "wait": 5}
+      - {"type": "click", "target": "svc.test:${learnerPkg}.BalanceCheck.checkCountsUnbalanced", "right": true, "wait": 5}
+      - {"type": "click", "target": "ctx.addToSuite", "wait": 3}
+      - {"type": "fill", "target": "dialog.addToSuite.suite:${learnerPkg}.BalanceCheck.checkCountsSuite", "value": "true", "wait": 3}
+      - {"type": "click", "target": "dialog.addToSuite.ok", "wait": 3}
 
   - id: run-suite
     title: Run the suite
@@ -66,3 +81,11 @@ steps:
       Unfold **Test Suites**, select `checkCountsSuite` and click **{{label:suitePane.run}}**. Both tests should pass.
     verify:
       - records: { type: system.testreports, where: { testSuiteName: "${learnerPkg}.BalanceCheck.checkCountsSuite", name: "${learnerPkg}.BalanceCheck.checkCountsUnbalanced", failures: [] } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.BalanceCheck"}
+      - {"type": "click", "target": "svc.tab.test", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.testSuite:${learnerPkg}.BalanceCheck.checkCountsSuite"}}, "do": [{"type": "click", "target": "svc.test.suites", "wait": 3}]}
+      - {"type": "click", "target": "svc.testSuite:${learnerPkg}.BalanceCheck.checkCountsSuite", "wait": 5}
+      - {"type": "click", "target": "suitePane.run", "wait": 4}
+      - {"type": "click", "target": "dialog.confirm.accept", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The suite runs…"}

@@ -12,7 +12,7 @@ writes: ["com.vantiq.engines.*"]
 coachNote: >
   Until every event handler is finished ({{section:t1-6c-ingest-handlers}}), the IDE shows red task outlines, "Generation Error" and compile
   errors for handlers that still use old event names or unconfigured tasks. That is expected; explain it, and only help
-  with the handler this section is about. Dragging tasks is done by the learner: the coach cannot drag.
+  with the handler this section is about. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream).
 steps:
   - id: open-handler
     title: Open the temperature handler
@@ -46,6 +46,24 @@ steps:
             tasks.NoAlert.configuration.condition: { matches: ["temperature", "<", "210"] }
     hints:
       - Both filters are children of SensorReading. If one ended up under the other, delete it and drop it on SensorReading again.
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading1"}
+      - {"when": {"not": {"anchorVisible": "veh.task:OverheatCheck"}}, "do": [{"type": "click", "target": "veh.task:SensorReading", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "OverheatCheck"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:OverheatCheck", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.temperature >= 210", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "veh.task:NoAlert"}}, "do": [{"type": "click", "target": "veh.task:SensorReading", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "NoAlert"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:NoAlert", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.temperature < 210", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: clear-alert
     title: No alert when it's normal
@@ -64,6 +82,23 @@ steps:
             tasks.ClearAlert.configuration.transformation: { matches: "alertMsg" }
             tasks.ClearAlert.configuration.transformInPlace: true
             tasks.ClearAlert.configuration.childStreams: { minItems: 1 }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading1"}
+      - {"when": {"not": {"anchorVisible": "veh.task:ClearAlert"}}, "do": [{"type": "click", "target": "veh.task:NoAlert", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "ClearAlert"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:ClearAlert", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:transformInPlace", "value": "true", "wait": 3}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "alertMsg", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "\"\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "veh.task:ClearAlert", "right": true, "wait": 5}
+      - {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}
+      - {"type": "fill", "target": "dialog.linkTask.name", "value": "React", "wait": 3}
+      - {"type": "click", "target": "dialog.linkTask.ok", "wait": 3}
 
   - id: cleanup
     title: Remove the analytics tasks
@@ -108,6 +143,13 @@ steps:
           expect:
             tasks.PublishStatus.configuration.eventTypeName: EngineStatus
             tasks.ClearAlert.configuration.childStreams: { contains: PublishStatus }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading1"}
+      - {"when": {"anchorVisible": "veh.task:React"}, "do": [{"type": "click", "target": "veh.task:React", "wait": 5}, {"type": "fill", "target": "task.name", "value": "PublishStatus", "wait": 4}]}
+      - {"type": "click", "target": "veh.task:PublishStatus", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:eventTypeName", "value": "EngineStatus", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: retrieve-speed
     title: Read the saved speed
@@ -123,6 +165,19 @@ steps:
             tasks.OverheatCheck.configuration.childStreams: { contains: RetrieveSpeed }
             tasks.RetrieveSpeed.configuration.transformation: { matches: "speedGet" }
             tasks.RetrieveSpeed.configuration.transformInPlace: true
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading1"}
+      - {"when": {"not": {"anchorVisible": "veh.task:RetrieveSpeed"}}, "do": [{"type": "click", "target": "veh.task:OverheatCheck", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "RetrieveSpeed"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:RetrieveSpeed", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:transformInPlace", "value": "true", "wait": 3}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "speed", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "com.vantiq.engines.EngineMonitor.speedGet()"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: speed-branches
     title: Two kinds of overheating
@@ -143,6 +198,24 @@ steps:
             tasks.SpeedOverheat.configuration.condition: { matches: ["speed", "null", ">=", "45"] }
             tasks.NonSpeedOverheat.pattern: Filter
             tasks.NonSpeedOverheat.configuration.condition: { matches: ["speed", "null", "<", "45"] }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading1"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SpeedOverheat"}}, "do": [{"type": "click", "target": "veh.task:RetrieveSpeed", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SpeedOverheat"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:SpeedOverheat", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.speed != null and event.speed >= 45", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "veh.task:NonSpeedOverheat"}}, "do": [{"type": "click", "target": "veh.task:RetrieveSpeed", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "NonSpeedOverheat"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:NonSpeedOverheat", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.speed != null and event.speed < 45", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: messages
     title: Write the alert messages
@@ -163,6 +236,38 @@ steps:
             tasks.AddNonSpeedOverheat.configuration.transformation: { matches: "alertMsg" }
             tasks.AddNonSpeedOverheat.configuration.transformInPlace: true
             tasks.AddNonSpeedOverheat.configuration.childStreams: { contains: PublishStatus }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitor.SensorReading1"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AddSpeedOverheat"}}, "do": [{"type": "click", "target": "veh.task:SpeedOverheat", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AddSpeedOverheat"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AddSpeedOverheat", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:transformInPlace", "value": "true", "wait": 3}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "alertMsg", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "\"Your engine is overheating: please reduce your speed.\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "veh.task:AddNonSpeedOverheat"}}, "do": [{"type": "click", "target": "veh.task:NonSpeedOverheat", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AddNonSpeedOverheat"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AddNonSpeedOverheat", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:transformInPlace", "value": "true", "wait": 3}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "alertMsg", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "\"Your engine is overheating: check for a malfunctioning fan or a coolant leak.\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "veh.task:AddSpeedOverheat", "right": true, "wait": 5}
+      - {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}
+      - {"type": "fill", "target": "dialog.linkTask.name", "value": "PublishStatus", "wait": 3}
+      - {"type": "click", "target": "dialog.linkTask.ok", "wait": 3}
+      - {"type": "click", "target": "veh.task:AddNonSpeedOverheat", "right": true, "wait": 5}
+      - {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}
+      - {"type": "fill", "target": "dialog.linkTask.name", "value": "PublishStatus", "wait": 3}
+      - {"type": "click", "target": "dialog.linkTask.ok", "wait": 3}
 
   - id: save
     title: Tidy up and save

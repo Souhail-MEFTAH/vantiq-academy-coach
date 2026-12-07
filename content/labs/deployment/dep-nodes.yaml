@@ -24,6 +24,8 @@ steps:
       - records: { type: system.nodes, where: { name: "${learnerTag}_DPNode1" }, ns: "${coachNs}" }
     hints:
       - "The namespace name must be new on the whole server: keep the ${learnerTag}_ in front."
+    demo:
+      - {"when": {"not": {"records": {"type": "system.nodes", "where": {"name": "${learnerTag}_DPNode1"}, "ns": "${coachNs}"}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_DPNode1", "wait": 4}, {"type": "fill", "target": "nsPane.createNode", "value": "true", "wait": 3}, {"type": "click", "target": "pane.save"}]}
 
   - id: node1
     title: A property for the node
@@ -36,6 +38,13 @@ steps:
       Save the node. Partitions and environments find nodes by such properties, never by name.
     verify:
       - records: { type: system.nodes, where: { name: "${learnerTag}_DPNode1", "ars_properties.spot": "caller" }, ns: "${coachNs}" }
+    demo:
+      - {"type": "click", "target": "nav.admin.nodes", "wait": 4}
+      - {"type": "click", "target": "nodeList.item:${learnerTag}_DPNode1", "wait": 5}
+      - {"type": "click", "target": "nodePane.addProperty", "wait": 3}
+      - {"type": "fill", "target": "nodePane.propName", "value": "spot", "wait": 3}
+      - {"type": "fill", "target": "nodePane.propValue", "value": "caller"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: switch1
     title: Go to the new namespace
@@ -46,6 +55,10 @@ steps:
       The IDE asks for a project, as in every new namespace: choose **Empty**.
     verify:
       - namespace: "${learnerTag}_DPNode1"
+    demo:
+      - {"type": "click", "target": "nav.namespace", "wait": 3}
+      - {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_DPNode1", "wait": 3}
+      - {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_DPNode1", "wait": 5}
 
   - id: ns2
     title: The second namespace, from the first
@@ -58,6 +71,8 @@ steps:
       Save. Now `${learnerTag}_DPNode1` has a node to it: nodes go one way, from where they were made.
     verify:
       - records: { type: system.nodes, where: { name: "${learnerTag}_DPNode2" }, ns: "${learnerTag}_DPNode1" }
+    demo:
+      - {"when": {"not": {"records": {"type": "system.nodes", "where": {"name": "${learnerTag}_DPNode2"}, "ns": "${learnerTag}_DPNode1"}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_DPNode2", "wait": 4}, {"type": "fill", "target": "nsPane.createNode", "value": "true", "wait": 3}, {"type": "click", "target": "pane.save"}]}
 
   - id: node2
     title: Its property
@@ -70,6 +85,13 @@ steps:
       Save the node.
     verify:
       - records: { type: system.nodes, where: { name: "${learnerTag}_DPNode2", "ars_properties.spot": "holder" }, ns: "${learnerTag}_DPNode1" }
+    demo:
+      - {"type": "click", "target": "nav.admin.nodes", "wait": 4}
+      - {"type": "click", "target": "nodeList.item:${learnerTag}_DPNode2", "wait": 5}
+      - {"type": "click", "target": "nodePane.addProperty", "wait": 3}
+      - {"type": "fill", "target": "nodePane.propName", "value": "spot", "wait": 3}
+      - {"type": "fill", "target": "nodePane.propValue", "value": "holder"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: back
     title: Back to your namespace
@@ -78,6 +100,10 @@ steps:
       Switch back to `${coachNs}`, and open the project `${learnerTag}Deploy` from **{{label:nav.projects}}** if the IDE does not.
     verify:
       - namespace: "${coachNs}"
+    demo:
+      - {"type": "click", "target": "nav.namespace", "wait": 3}
+      - {"type": "fill", "target": "dialog.namespace.filter", "value": "${coachNs}", "wait": 3}
+      - {"type": "click", "target": "dialog.namespace.pick:${coachNs}", "wait": 5}
 
   - id: graph
     title: The network graph
@@ -86,3 +112,5 @@ steps:
       Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.networkGraphs}}** and click **⊕ Graph**. It searches for everything this namespace can reach: *This System*, a line to the node of `${learnerTag}_DPNode1`, and from there one to `${learnerTag}_DPNode2`.
 
       This namespace has no node to DPNode2 itself. It can still deploy there, through DPNode1.
+    demo:
+      - {"type": "click", "target": "nav.admin.networkGraphs", "wait": 4}

@@ -39,7 +39,14 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.AskTheExperts", "expect": {"views.Start.bodyChildren[type=Discussion].agentServiceName": "${learnerPkg}.OrchestratorAgent"}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AskTheExperts"}
-    handOver: true
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "pause", "seconds": 1, "text": "Opening the palette…"}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}
+      - {"type": "drag", "target": "cb.palette.entry:Discussion", "to": "cb.canvas", "dy": 0, "wait": 5}
+      - {"type": "click", "target": "cb.newest:Discussion", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:GenAI Agent Service"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:GenAI Agent Service", "value": "${learnerPkg}.OrchestratorAgent", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: talk
     title: "Talk to the experts"
@@ -50,11 +57,12 @@ steps:
       The widget sends every message to the orchestrator as an A2A request and shows the answer when it comes, with no code of yours. When an agent asks something back, it shows the question and sends your answer to the same task. That is the difference to the **Conversation** widget, which calls a procedure.
 
       Stop the client afterwards.
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AskTheExperts"}
-    handOver: true
     hints:
       - "No answer after half a minute? Ask the coach to look at the errors: a mistake in an expert shows there."
       - "The answer comes with \"the expected Discussion … never appeared\"? Discussion Creation of the orchestrator is on: switch it off, save, and run the client again."
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `PlanMaker` of `ReWOOPlan`, and put it as the `llm` in the Advanced Agent Extension Options of `OrchestratorAgent`, `TimeExpert` and `WeatherExpert`."
-
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AskTheExperts"}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

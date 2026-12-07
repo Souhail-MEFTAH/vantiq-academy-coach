@@ -24,6 +24,8 @@ steps:
       Otherwise make it now: **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, **⊕ Namespace**, name `${learnerTag}_Catalog`, save, switch to it (project: **Empty**), and choose **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.catalog}}** ▸ **{{label:catalogPane.create}}**.
     verify:
       - records: { type: system.catalogs, where: { host: true }, ns: "${learnerTag}_Catalog" }
+    demo:
+      - {"when": {"not": {"records": {"type": "system.catalogs", "where": {"host": true}, "ns": "${learnerTag}_Catalog"}}}, "do": [{"when": {"not": {"namespace": "${learnerTag}_Catalog"}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_Catalog", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}, {"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Catalog", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Catalog", "wait": 5}]}, {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "CatalogHome", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}, {"type": "click", "target": "nav.admin.catalog", "wait": 5}, {"type": "click", "target": "catalogPane.create", "wait": 5}, {"type": "click", "target": "dialog.confirm.accept", "wait": 4}, {"type": "click", "target": "dialog.addCatalog.ok", "wait": 4}]}
 
   - id: connect
     title: Connect to it
@@ -45,6 +47,9 @@ steps:
       Make sure it is the assembly you publish, not the service.
     verify:
       - records: { type: system.catalogs, where: { "requestedEntries.name": "${learnerTag}Tips", name: { "$regex": "${learnerTag}_Catalog" } }, ns: "${coachNs}" }
+    demo:
+      - {"when": {"not": {"namespace": "${coachNs}"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${coachNs}", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${coachNs}", "wait": 5}]}
+      - {"when": {"not": {"records": {"type": "system.catalogs", "where": {"requestedEntries.name": "${learnerTag}Tips", "name": {"$regex": "${learnerTag}_Catalog"}}, "ns": "${coachNs}"}}}, "do": [{"when": {"not": {"anchorVisible": "asm.tab.general"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}, {"type": "click", "target": "asm.tab.general", "wait": 4}, {"type": "click", "target": "asm.publish", "wait": 4}, {"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}
 
   - id: ns
     title: The consumer's namespace
@@ -55,6 +60,9 @@ steps:
       - namespace: "${learnerTag}_Consumer"
     hints:
       - "No catalog in {{label:nav.show}} ▸ {{label:nav.show.catalogs}} here afterwards? Connect it by hand: in `${learnerTag}_Catalog`, **{{label:catalogPane.newToken}}** on the Manage Catalog pane, then here **⊕ Connect**, paste the token, keep `${server}`, **Connect**."
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Consumer"}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_Consumer", "wait": 4}, {"type": "fill", "target": "nsPane.catalog", "value": "${learnerTag}_Catalog", "wait": 3}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}, {"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Consumer", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Consumer", "wait": 5}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "ConsumerHome", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
 
   - id: install
     title: Install it
@@ -65,6 +73,8 @@ steps:
       The resources arrive in this namespace. Only `TipsClient` shows; the others are hidden, and none can be edited here.
     verify:
       - resource: { kind: clients, id: "${learnerPkg}.tips.TipsClient", ns: "${learnerTag}_Consumer" }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.tips.TipsClient"}}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.first", "wait": 4}, {"type": "click", "target": "catalogPane.section:Assemblies", "wait": 4}, {"type": "click", "target": "catalogPane.install:${learnerTag}Tips", "wait": 4}, {"type": "click", "target": "dialog.confirm.accept", "wait": 4}, {"type": "fill", "target": "dialog.asmConfig.override:tipPrompt", "value": "Answer as a safety officer would, in one sentence.", "wait": 6}, {"type": "fill", "target": "dialog.asmConfig.override:theme", "value": "Dark Theme", "wait": 3}, {"type": "click", "target": "dialog.asmConfig.ok", "wait": 4}, {"type": "pause", "seconds": 6, "text": "The assembly is being installed…"}]}
 
   - id: key
     title: Your key in this namespace too
@@ -91,7 +101,11 @@ steps:
     text: |
       Assemblies change. Switch back to `${coachNs}`, open `TipsClient` and change the title text at the top to *Pump tips for the field*. Save. On the Assembly pane's **{{label:asm.tab.general}}** tab, the **Update** icon next to the catalog turns blue: click it, and describe the change (*New title*).
 
-      Then switch to `${learnerTag}_Consumer` and reload the browser page. An icon in the navigation bar, *{{label:nav.catalogUpdates}}*, has a badge: click it. The Catalogs pane opens on **Updates**, with your description. **Update All**, and **OK** in the configuration dialog: your values are in it already. Open `TipsClient` again: the new title is there, and your configuration stayed.
+      Then switch to `${learnerTag}_Consumer`. An icon in the navigation bar, *{{label:nav.catalogUpdates}}*, has a badge: click it. The Catalogs pane opens: its **{{label:catalogPane.updatesTab}}** tab lists the assembly with your description. **{{label:catalogPane.updateAll}}**, and **OK** in the configuration dialog: your values are in it already. Open `TipsClient` again: the new title is there, and your configuration stayed.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.tips.TipsClient", ns: "${learnerTag}_Consumer", expect: { "": { matches: ["Pump tips for the field"] } } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.tips.TipsClient", "ns": "${learnerTag}_Consumer", "expect": {"": {"matches": ["Pump tips for the field"]}}}}}, "do": [{"when": {"not": {"namespace": "${coachNs}"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${coachNs}", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${coachNs}", "wait": 5}]}, {"when": {"not": {"projectOpen": "${learnerTag}Tips"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}Tips"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}Tips", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}Tips"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}Tips", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}Tips", "wait": 8}]}]}]}, {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.tips.TipsClient", "ns": "${coachNs}", "expect": {"": {"matches": ["Pump tips for the field"]}}}}}, "do": [{"type": "openResource", "resource": "clients", "id": "${learnerPkg}.tips.TipsClient"}, {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}, {"type": "click", "target": "cb.widget:Title", "wait": 6}, {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Text", "value": "Pump tips for the field", "wait": 3}, {"type": "click", "target": "pane.save"}]}, {"when": {"not": {"anchorVisible": "asm.tab.general"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}, {"type": "click", "target": "asm.tab.general", "wait": 4}, {"type": "click", "target": "asm.update", "wait": 4}, {"type": "fill", "target": "dialog.updateDescription.text", "value": "New title", "wait": 4}, {"type": "click", "target": "dialog.updateDescription.ok", "wait": 3}, {"type": "pause", "seconds": 3, "text": "Sending the update to the catalog…"}, {"when": {"not": {"namespace": "${learnerTag}_Consumer"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Consumer", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Consumer", "wait": 5}]}, {"type": "click", "target": "nav.catalogUpdates", "wait": 12}, {"type": "click", "target": "catalogPane.updatesTab", "wait": 4}, {"type": "click", "target": "catalogPane.updateAll", "wait": 4}, {"type": "click", "target": "dialog.asmConfig.ok", "wait": 6}]}
 
   - id: tidy
     title: Tidy up
