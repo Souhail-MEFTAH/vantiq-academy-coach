@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: data
     title: Start the training data
@@ -28,16 +28,31 @@ steps:
       In **IngestSensorEventsVEH**, click **TransformEvents**, open **{{label:veh.taskEvents}}**, click an event, then **{{label:dialog.taskEvent.createType}}**. Name it `PumpEvent`, package `com.vantiq.pumps`, role *schema*, and save.
     verify:
       - resource: { kind: types, id: com.vantiq.pumps.PumpEvent, expect: { role: schema, properties.PumpId: "*", properties.Temp: "*", properties.RPMS: "*" } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.SenseService.IngestSensorEventsVEH"}
+      - {"when": {"anchorVisible": "veh.unselected:TransformEvents"}, "do": [{"type": "click", "target": "veh.task:TransformEvents", "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "veh.taskEvents.open"}}, "do": [{"type": "click", "target": "veh.taskEvents"}]}
+      - {"type": "click", "target": "veh.taskEvent", "wait": 30}
+      - {"type": "click", "target": "dialog.taskEvent.createType"}
+      - {"type": "fill", "target": "dialog.typeFromEvent.name", "value": "PumpEvent"}
+      - {"type": "fill", "target": "dialog.typeFromEvent.package", "value": "com.vantiq.pumps"}
+      - {"type": "click", "target": "dialog.typeFromEvent.save"}
+      - {"type": "click", "target": "dialog.taskEvent.ok"}
 
   - id: time
     title: Make Time a DateTime
     anchor: [dialog.property.type, typePane.editProperty]
     text: |
       The IDE guesses the property types from one event: whole numbers become *Integer*, decimals *Real*, and the time is taken for text. Open **PumpEvent**, **{{label:typePane.propertiesTab}}** tab, edit `Time` with the pencil, set its type to *DateTime*, and save the type.
-    demo:
-      - { type: openResource, resource: types, id: com.vantiq.pumps.PumpEvent }
     verify:
       - resource: { kind: types, id: com.vantiq.pumps.PumpEvent, expect: { properties.Time.type: DateTime } }
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.pumps.PumpEvent"}
+      - {"type": "click", "target": "typePane.propertiesTab"}
+      - {"type": "click", "target": "typePane.editPropertyOf:Time", "wait": 4}
+      - {"type": "fill", "target": "dialog.property.type", "value": "DateTime"}
+      - {"type": "click", "target": "dialog.property.ok"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: outbound
     title: Declare the outbound event
@@ -49,8 +64,13 @@ steps:
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.SenseService, expect: { eventTypes.PumpEvent.direction: OUTBOUND, eventTypes.PumpEvent.eventSchema: com.vantiq.pumps.PumpEvent } }
     demo:
-      - { type: openResource, resource: services, id: com.vantiq.pumps.SenseService }
-      - { type: click, target: svc.tab.interface }
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.SenseService"}
+      - {"type": "click", "target": "svc.tab.interface"}
+      - {"when": {"not": {"anchorVisible": "svc.iface.event:PumpEvent"}}, "do": [{"when": {"resource": {"kind": "services", "id": "com.vantiq.pumps.SenseService", "expect": {"eventTypes.PumpEvent": "*"}}}, "do": [{"type": "click", "target": "svc.iface.outbound"}]}, {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.SenseService", "expect": {"eventTypes.PumpEvent": "*"}}}}, "do": [{"type": "click", "target": "svc.iface.outbound.add"}, {"type": "fill", "target": "svc.iface.eventName", "value": "PumpEvent", "wait": 3}]}]}
+      - {"type": "click", "target": "svc.iface.event:PumpEvent", "wait": 3}
+      - {"type": "fill", "target": "svc.iface.eventSchema", "value": "com.vantiq.pumps.PumpEvent"}
+      - {"type": "fill", "target": "svc.iface.eventDelivery", "value": "At Most Once"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: publish
     title: Publish to it
@@ -59,6 +79,15 @@ steps:
       Back on the **{{label:svc.tab.implement}}** tab, drag **PublishToService** (from **Actions**) onto **TransformEvents**. Name it `PublishPumpEvent`, set the service to `com.vantiq.pumps.SenseService` and the event type to `PumpEvent`.
     verify:
       - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.TransformEvents.configuration.childStreams: { contains: PublishPumpEvent }, tasks.PublishPumpEvent.pattern: PublishToService, tasks.PublishPumpEvent.configuration.eventTypeName: PumpEvent } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.SenseService.IngestSensorEventsVEH"}
+      - {"when": {"not": {"anchorVisible": "veh.task:PublishPumpEvent"}}, "do": [{"type": "click", "target": "veh.task:TransformEvents", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "PublishToService", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "PublishPumpEvent"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:PublishPumpEvent", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:service", "value": "com.vantiq.pumps.SenseService", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:eventTypeName", "value": "PumpEvent", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: save
     title: Save the service

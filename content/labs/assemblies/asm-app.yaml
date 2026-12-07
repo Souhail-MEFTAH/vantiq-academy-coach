@@ -27,6 +27,14 @@ steps:
       An assembly is made from a **project**: everything in it travels together. Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, choose *Add Project*, choose **Empty**, and name it `${learnerTag}Tips`.
     verify:
       - projectOpen: "${learnerTag}Tips"
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "${learnerTag}Tips", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: data
     title: Get the application

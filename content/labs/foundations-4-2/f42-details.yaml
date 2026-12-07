@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: type
     title: Create the PumpDetails type
@@ -53,10 +53,15 @@ steps:
       3. Save the type.
 
       The index makes lookups fast and refuses doubles; the natural key says which property identifies a record.
-    demo:
-      - { type: openResource, resource: types, id: com.vantiq.pumps.PumpDetails }
     verify:
       - resource: { kind: types, id: com.vantiq.pumps.PumpDetails, expect: { naturalKey: { contains: PumpId }, indexes: { matches: "PumpId" } } }
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.pumps.PumpDetails"}
+      - {"type": "click", "target": "typePane.indexesTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "com.vantiq.pumps.PumpDetails", "expect": {"indexes": {"matches": "PumpId"}}}}}, "do": [{"type": "click", "target": "typePane.addIndex", "wait": 3}, {"type": "fill", "target": "dialog.index.unique", "value": "true", "wait": 3}, {"type": "fill", "target": "dialog.index.property", "value": "PumpId"}, {"type": "click", "target": "dialog.index.ok"}]}
+      - {"type": "click", "target": "typePane.naturalKeysTab", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "com.vantiq.pumps.PumpDetails", "expect": {"naturalKey": {"contains": "PumpId"}}}}}, "do": [{"type": "click", "target": "typePane.editKeys", "wait": 3}, {"when": {"not": {"anchorVisible": "dialog.naturalKey.item"}}, "do": [{"type": "click", "target": "dialog.naturalKey.add", "wait": 3}]}, {"type": "fill", "target": "dialog.naturalKey.item", "value": "PumpId", "wait": 3}, {"type": "click", "target": "dialog.naturalKey.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: pump1
     title: Enter Pump1 by hand
@@ -70,6 +75,21 @@ steps:
       Save the record.
     verify:
       - records: { type: com.vantiq.pumps.PumpDetails, min: 1 }
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.pumps.PumpDetails"}
+      - {"type": "click", "target": "typePane.addRecord", "wait": 3}
+      - {"type": "fill", "target": "record.field:PumpId", "value": "Pump1", "wait": 5}
+      - {"type": "click", "target": "record.geo:IndoorLocation", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.type", "value": "Point", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.longitude", "value": "10", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.latitude", "value": "20"}
+      - {"type": "click", "target": "dialog.geo.ok"}
+      - {"type": "click", "target": "record.geo:OutdoorLocation", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.type", "value": "Point", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.longitude", "value": "-119.572033", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.latitude", "value": "37.737636"}
+      - {"type": "click", "target": "dialog.geo.ok"}
+      - {"type": "click", "target": "record.insert"}
 
   - id: import
     title: Import the other four
@@ -86,4 +106,7 @@ steps:
     verify:
       - records: { type: com.vantiq.pumps.PumpDetails, min: 5 }
     demo:
-      - { type: click, target: nav.projects.import }
+      - {"type": "click", "target": "nav.projects.import"}
+      - {"type": "fill", "target": "dialog.import.type", "value": "Data", "wait": 4}
+      - {"type": "upload", "target": "dialog.import.file"}
+      - {"type": "click", "target": "dialog.import.ok", "wait": 6}

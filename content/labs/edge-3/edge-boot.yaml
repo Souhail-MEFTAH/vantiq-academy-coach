@@ -30,6 +30,18 @@ steps:
           expect:
             'partitions[constraint={"ars_properties.Type":"cloud"}].constraint': "*"
             'partitions[constraint={"ars_properties.Type":"edge"}].members': { matches: ["SenseService", "TempMQTT", "Sensors"] }
+    demo:
+      - {"when": {"not": {"projectOpen": "${learnerTag}Edge"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}Edge"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}Edge", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}Edge"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}Edge", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}Edge", "wait": 8}]}]}]}
+      - {"type": "click", "target": "nav.projects.partitions", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "${learnerTag}Edge", "expect": {"partitions[constraint={\"ars_properties.Type\":\"cloud\"}]": "*"}}}}, "do": [{"type": "click", "target": "partPane.new", "wait": 3}, {"type": "fill", "target": "dialog.partition.constraint", "value": "{ \"ars_properties.Type\": \"cloud\" }", "wait": 3}, {"type": "click", "target": "dialog.partition.ok", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "${learnerTag}Edge", "expect": {"partitions[constraint={\"ars_properties.Type\":\"edge\"}]": "*"}}}}, "do": [{"type": "click", "target": "partPane.new", "wait": 3}, {"type": "fill", "target": "dialog.partition.constraint", "value": "{ \"ars_properties.Type\": \"edge\" }", "wait": 3}, {"type": "fill", "target": "dialog.partition.parent", "value": "{\"ars_properties.Type\":\"cloud\"}", "wait": 3}, {"type": "click", "target": "dialog.partition.ok", "wait": 3}]}
+      - {"type": "click", "target": "partPane.tick:${learnerPkg}.edge.SenseService", "wait": 2}
+      - {"type": "click", "target": "partPane.tick:${learnerPkg}.edge.TempMQTT", "wait": 2}
+      - {"type": "click", "target": "partPane.tick:${learnerPkg}.edge.Sensors", "wait": 2}
+      - {"type": "click", "target": "partPane.tick:${learnerPkg}.edge.TempReading", "wait": 2, "optional": true}
+      - {"type": "click", "target": "partPane.move", "wait": 3}
+      - {"type": "fill", "target": "dialog.moveTo.partition", "value": "{\"ars_properties.Type\":\"edge\"}", "wait": 3}
+      - {"type": "click", "target": "dialog.moveTo.ok", "wait": 4}
 
   - id: env
     title: An environment
@@ -40,6 +52,18 @@ steps:
       Both say *(empty)*: no node matches yet, the Edge server is not connected. Save anyway.
     verify:
       - resource: { kind: environments, id: "${learnerTag}EdgeDeployment", expect: { "": { matches: ["Type.{0,20}cloud", "Type.{0,20}edge"] } } }
+    demo:
+      - {"type": "click", "target": "nav.admin.environments", "wait": 4}
+      - {"type": "click", "target": "envList.add", "wait": 4}
+      - {"type": "fill", "target": "dialog.newEnv.name", "value": "${learnerTag}EdgeDeployment", "wait": 4}
+      - {"type": "click", "target": "dialog.newEnv.ok", "wait": 4}
+      - {"type": "click", "target": "envPane.byConstraint", "wait": 3}
+      - {"type": "fill", "target": "dialog.nodesByConstraint.editor", "value": "{ \"ars_properties.Type\": \"cloud\" }", "wait": 3}
+      - {"type": "click", "target": "dialog.nodesByConstraint.ok", "wait": 3}
+      - {"type": "click", "target": "envPane.byConstraint", "wait": 3}
+      - {"type": "fill", "target": "dialog.nodesByConstraint.editor", "value": "{ \"ars_properties.Type\": \"edge\" }", "wait": 3}
+      - {"type": "click", "target": "dialog.nodesByConstraint.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: deployment
     title: A deployment with the sensors
@@ -51,6 +75,16 @@ steps:
       3. On its **Settings** tab, in the row of the *edge* partition, click **⊕ New Parameter**: *Type* as the resource, then `${learnerPkg}.edge.Sensors` as its id (it starts on another type), and paste the records over the `[]`. OK, and save.
     verify:
       - resource: { kind: deployconfigs, id: "${learnerTag}EdgeDeploy", expect: { "": { matches: ["${learnerTag}EdgeDeployment", "Sensors"] } } }
+    demo:
+      - {"when": {"not": {"projectOpen": "${learnerTag}Edge"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}Edge"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}Edge", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}Edge"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}Edge", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}Edge", "wait": 8}]}]}]}
+      - {"when": {"not": {"resource": {"kind": "deployconfigs", "id": "${learnerTag}EdgeDeploy"}}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.add", "wait": 4}, {"type": "fill", "target": "dialog.newDeployment.name", "value": "${learnerTag}EdgeDeploy", "wait": 3}, {"type": "fill", "target": "dialog.newDeployment.env", "value": "${learnerTag}EdgeDeployment", "wait": 3}, {"type": "click", "target": "dialog.newDeployment.ok", "wait": 4}]}
+      - {"when": {"resource": {"kind": "deployconfigs", "id": "${learnerTag}EdgeDeploy"}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.item:${learnerTag}EdgeDeploy", "wait": 4}]}
+      - {"type": "click", "target": "deployPane.newParam:Partition: {\"ars_properties.Type\":\"edge\"}", "wait": 4}
+      - {"type": "fill", "target": "dialog.param.resource", "value": "Type", "wait": 3}
+      - {"type": "fill", "target": "dialog.param.type", "value": "${learnerPkg}.edge.Sensors", "wait": 3}
+      - {"type": "fill", "target": "dialog.param.records", "value": "[\n  {\n    \"SensorId\": \"tempSensor1\",\n    \"PumpId\": \"Pump1\"\n  },\n  {\n    \"SensorId\": \"rpmsSensor1\",\n    \"PumpId\": \"Pump1\"\n  },\n  {\n    \"SensorId\": \"tempSensor2\",\n    \"PumpId\": \"Pump2\"\n  },\n  {\n    \"SensorId\": \"rpmsSensor2\",\n    \"PumpId\": \"Pump2\"\n  },\n  {\n    \"SensorId\": \"tempSensor3\",\n    \"PumpId\": \"Pump3\"\n  },\n  {\n    \"SensorId\": \"rpmsSensor3\",\n    \"PumpId\": \"Pump3\"\n  },\n  {\n    \"SensorId\": \"tempSensor4\",\n    \"PumpId\": \"Pump4\"\n  },\n  {\n    \"SensorId\": \"rpmsSensor4\",\n    \"PumpId\": \"Pump4\"\n  },\n  {\n    \"SensorId\": \"tempSensor5\",\n    \"PumpId\": \"Pump5\"\n  },\n  {\n    \"SensorId\": \"rpmsSensor5\",\n    \"PumpId\": \"Pump5\"\n  }\n]", "wait": 3}
+      - {"type": "click", "target": "dialog.param.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: token
     title: A token for the Edge
@@ -60,7 +94,8 @@ steps:
 
   - id: template
     title: A node template
-    anchor: [nodesList.add, nav.admin.nodes]
+    anchor: [nodePane.accessToken, nodesList.add, nav.admin.nodes]
+    handOver: true
     text: |
       Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.nodes}}**, **⊕ Node**, and set **Type** to *Template* first: the form changes. Then:
       - **Name:** `${learnerTag}_Bootstrap_Template`; **Name of 'parent' Node:** `${learnerTag}Cloud`; **URI of 'parent' Node:** `${wsServer}`
@@ -73,14 +108,42 @@ steps:
       Save.
     verify:
       - resource: { kind: nodes, id: "${learnerTag}_Bootstrap_Template", expect: { type: template, "": { matches: ["BOTH", "${learnerTag}EdgeLab"] } } }
+    demo:
+      - {"type": "click", "target": "nav.admin.nodes", "wait": 4}
+      - {"type": "click", "target": "nodesList.add", "wait": 4}
+      - {"type": "fill", "target": "nodePane.type", "value": "Template", "wait": 3}
+      - {"type": "fill", "target": "nodePane.name", "value": "${learnerTag}_Bootstrap_Template", "wait": 2}
+      - {"type": "fill", "target": "nodePane.parentName", "value": "${learnerTag}Cloud"}
+      - {"type": "fill", "target": "nodePane.uri", "value": "${wsServer}"}
+      - {"type": "fill", "target": "nodePane.credentialType", "value": "Access Token", "wait": 2}
+      - {"type": "fill", "target": "nodePane.reconnect", "value": "true"}
+      - {"type": "click", "target": "nodePane.addPartition", "wait": 2}
+      - {"type": "fill", "target": "nodePane.partition", "value": "${learnerTag}EdgeDeploy - {\"ars_properties.Type\":\"edge\"}", "wait": 2}
+      - {"type": "click", "target": "nodePane.addTemplateProp", "wait": 2}
+      - {"type": "fill", "target": "nodePane.templatePropName", "value": "ID"}
+      - {"type": "fill", "target": "nodePane.templatePropValue", "value": "0"}
+      - {"type": "click", "target": "nodePane.addProperty", "wait": 2}
+      - {"type": "fill", "target": "nodePane.propName", "value": "Type"}
+      - {"type": "fill", "target": "nodePane.propValue", "value": "edge"}
+      - {"type": "fill", "target": "nodePane.namespace", "value": "${learnerTag}EdgeLab"}
+      - {"type": "fill", "target": "nodePane.direction", "value": "BOTH", "wait": 2}
+      - {"type": "callout", "target": "nodePane.accessToken", "text": "Paste your token here, then Save. The token is yours: the coach never types it."}
 
   - id: config
     title: A node configuration
-    anchor: [nodesList.add, nav.admin.nodeConfigurations]
+    anchor: [nodeConfigList.add, nav.admin.nodeConfigurations]
     text: |
       Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.nodeConfigurations}}**, **⊕ Configuration**: the name `${learnerTag}EdgeLabEdge1`, the template `${learnerTag}_Bootstrap_Template`, and the URI `vqs://Edge1`. The template's property `ID` now wants a value: `1`. **Create**.
     verify:
       - resource: { kind: nodeconfigs, id: "${learnerTag}EdgeLabEdge1" }
+    demo:
+      - {"type": "click", "target": "nav.admin.nodeConfigurations", "wait": 4}
+      - {"type": "click", "target": "nodeConfigList.add", "wait": 4}
+      - {"type": "fill", "target": "dialog.nodeConfig.name", "value": "${learnerTag}EdgeLabEdge1", "wait": 3}
+      - {"type": "fill", "target": "dialog.nodeConfig.template", "value": "${learnerTag}_Bootstrap_Template", "wait": 3}
+      - {"type": "fill", "target": "dialog.nodeConfig.uri", "value": "vqs://Edge1", "wait": 2}
+      - {"type": "fill", "target": "dialog.nodeConfig.prop:ID", "value": "1", "wait": 2}
+      - {"type": "click", "target": "dialog.nodeConfig.create", "wait": 4}
 
   - id: json
     title: The bootstrap file
@@ -88,3 +151,6 @@ steps:
       Right-click `${learnerTag}EdgeLabEdge1` ▸ **Show Configuration JSON**. Copy all of it into a new file `bootstrap.json` in the `config` folder of your Edge server (lab 1 of this course).
 
       The file holds a token that works once: the Edge server uses it to connect and then gets a lasting one.
+    demo:
+      - {"when": {"not": {"anchorVisible": "nodeConfigList.show:${learnerTag}EdgeLabEdge1"}}, "do": [{"type": "click", "target": "nav.admin.nodeConfigurations", "wait": 4}]}
+      - {"type": "click", "target": "nodeConfigList.show:${learnerTag}EdgeLabEdge1", "wait": 4}

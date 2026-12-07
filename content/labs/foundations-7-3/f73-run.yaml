@@ -11,8 +11,7 @@ coachNote: >
   com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
   through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
   collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
-  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
-  widgets is done by the learner: the coach cannot drag.
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: phone
     title: Your phone, if you like
@@ -48,12 +47,14 @@ steps:
       }
       return said
       ```
-    demo:
-      - { type: click, target: nav.add.procedure }
-      - { type: click, target: dialog.addResource.new }
-    handOver: true
     verify:
       - resource: { kind: procedures, id: com.vantiq.pumps.answerAsMe, expect: { vailErrors: "!" } }
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "// Answers the open repair requests as the user who runs it, like a tap on the button in the mobile app.\npackage com.vantiq.pumps\nPROCEDURE answerAsMe(): String\n\nvar said = \"Nobody is waiting for an answer.\"\nfor (open in RepairService.ActiveCollabsGetActive()) {\n    if (open.entities.Pump != null) {\n        // Without a technician it is the request that waits, afterwards the details.\n        var task = \"BroadcastRepairRequest\"\n        if (open.collaborators.tech != null) {\n            task = \"SendPumpDetails\"\n        }\n        var topic = \"/com.vantiq.pumps.RepairService.PumpFailure/tasks/\" + task + \"/response/trigger\"\n        var answer = {username: Context.username(), values: {}, submitValue: 100, state: {collaborationId: open.id, rootEventId: open.id}}\n        PUBLISH answer TO TOPIC @topic\n        said = \"Answered \" + task + \" for \" + open.entities.Pump.PumpId\n    }\n}\nreturn said\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: fresh
     title: Start with a clean slate
@@ -61,8 +62,11 @@ steps:
     text: |
       Cases from earlier tests may still be open. **RepairService** ▸ **{{label:svc.tab.implement}}** ▸ **State** ▸ **Collaboration State Properties** ▸ **Close all active collaborations**.
     demo:
-      - { type: openResource, resource: services, id: com.vantiq.pumps.RepairService }
-      - { type: click, target: svc.tab.implement }
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.closeAll"}}, "do": [{"type": "click", "target": "svc.impl.collabState", "wait": 3}]}
+      - {"type": "click", "target": "svc.impl.closeAll", "wait": 3}
 
   - id: failure
     title: Wait for a failure
@@ -92,10 +96,15 @@ steps:
 
       Without it, run `answerAsMe` twice, a few seconds apart. The first answer accepts the job; the second one says the pump is repaired, and the case is closed.
     outcome: false # an event of the running system, not something that the solution could write
-    demo:
-      - { type: openResource, resource: procedures, id: com.vantiq.pumps.answerAsMe }
-    handOver: true
     verify:
       - records: { type: system.collaborations, where: { owner: "/services/com.vantiq.pumps.RepairService", status: completed, "collaborators.tech.username": "${userId}" }, min: 1 }
     hints:
       - "Nobody is waiting for an answer? Then no pump has failed since you closed the old cases. Wait a little, and look at the badges of the PumpFailure handler."
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "com.vantiq.pumps.answerAsMe"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 6, "text": "The technician accepted; now the repair is done…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}

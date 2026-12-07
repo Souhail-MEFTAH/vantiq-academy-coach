@@ -23,10 +23,18 @@ steps:
     title: Open a project of yours
     anchor: nav.projects
     text: |
-      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `GenaiBuilder4Lab`).
     verify:
       - projectOpen: true
       - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "GenaiBuilder4Lab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: material
     title: "Get the starting material"
@@ -57,16 +65,16 @@ steps:
       - {"anchorVisible": "veh.task:Wrap"}
     demo:
       - {"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.HelpDesk:chat"}
-    handOver: true
 
   - id: forget
     title: "It forgets"
     anchor: ["pane.run"]
     text: |
       Open `HelpClient`, click **{{label:pane.run}}**, and ask *What does a seal cost?* and *And three of them?* The second question arrives without the first. Stop the client.
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
-    handOver: true
     hints:
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `Model`."
-
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.HelpClient"}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

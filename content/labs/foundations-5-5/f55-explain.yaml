@@ -8,7 +8,7 @@ requires:
 # The co-pilot may change the project's resources during this section (and always the learner's own package).
 writes: ["com.vantiq.pumps.*"]
 coachNote: >
-  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: prompt
     title: "The prompt in a document"
@@ -31,8 +31,8 @@ steps:
     verify:
       - {"anchorVisible": "veh.task:Input"}
     demo:
-      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
-    handOver: true
+      - {"when": {"not": {"resource": {"kind": "genaiflows", "id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition"}}}, "do": [{"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}, {"type": "click", "target": "svc.tab.implement", "wait": 5}, {"type": "click", "target": "svc.impl.gab.add"}, {"type": "click", "target": "ctx.newAIProc", "wait": 3}, {"type": "fill", "target": "dialog.newGenAI.name", "value": "explainPumpCondition", "wait": 3}, {"type": "click", "target": "dialog.newGenAI.create", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Input"}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition"}]}
 
   - id: trend
     title: "The numbers"
@@ -45,6 +45,18 @@ steps:
       The parameters must be an object with the names of the procedure's parameters. `input` is the pump id the flow was given.
     verify:
       - {"handler": {"id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition", "expect": {"tasks.PumpTrend.pattern": "Procedure", "tasks.PumpTrend.configuration": {"matches": ["getPumpTrend", "pumpId"]}, "tasks.Input.configuration.children": {"contains": "PumpTrend"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:PumpTrend"}}, "do": [{"type": "click", "target": "veh.task:Input", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "Procedure", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "PumpTrend"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:PumpTrend", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:procedure", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "com.vantiq.pumps.AnalyzeService.getPumpTrend", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.setting:parameters", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.editor", "value": "return {pumpId: input}", "wait": 4}
+      - {"type": "click", "target": "dialog.code.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: instructions
     title: "The instructions"
@@ -54,6 +66,16 @@ steps:
       - **promptTemplate:** *Template Document*, `com.vantiq.pumps/prompts/explainPumpCondition.txt`
     verify:
       - {"handler": {"id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition", "expect": {"tasks.ExplainPrompt.pattern": "PromptFromTemplate", "tasks.ExplainPrompt.configuration.promptTemplate": {"matches": "explainPumpCondition"}, "tasks.PumpTrend.configuration.children": {"contains": "ExplainPrompt"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:ExplainPrompt"}}, "do": [{"type": "click", "target": "veh.task:PumpTrend", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "PromptFromTemplate", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "ExplainPrompt"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:ExplainPrompt", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:promptTemplate", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Template Document", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "com.vantiq.pumps/prompts/explainPumpCondition.txt", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: assess
     title: "The assessment"
@@ -67,8 +89,14 @@ steps:
     verify:
       - {"resource": {"kind": "genaiflows", "id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition", "expect": {"vailErrors": "!", "assembly.PumpTrend.configuration": {"matches": "getPumpTrend"}, "assembly.ExplainPrompt.configuration.promptTemplate": {"matches": "explainPumpCondition"}, "assembly.Assessment.configuration.llm": {"matches": "^${learnerPkg}\\.Gpt2?$"}, "assembly.ExplainPrompt.children": {"contains": "Assessment"}}}}
     demo:
-      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
-    handOver: true
+      - {"when": {"not": {"handler": {"id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "com.vantiq.pumps.AnalyzeService:explainPumpCondition"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Assessment"}}, "do": [{"type": "click", "target": "veh.task:ExplainPrompt", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "LLM", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "Assessment"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:Assessment", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:llm", "value": "${learnerPkg}.Gpt", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:outputType", "value": "String"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: try
     title: "Try it"
@@ -79,9 +107,13 @@ steps:
       Two or three sentences come back: whether the pump looks normal, borderline or in trouble, and why. Without readings in the last hour, it says so.
     verify:
       - {"clicked": "dialog.execute.run"}
-    demo:
-      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
-    handOver: true
     hints:
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in `Assessment` of `explainPumpCondition`."
-
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.iface.proc:explainPumpCondition"}}, "do": [{"type": "click", "target": "svc.iface.procedures"}]}
+      - {"type": "click", "target": "svc.iface.proc:explainPumpCondition", "wait": 3}
+      - {"type": "click", "target": "svc.iface.execute", "wait": 3}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Pump1", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run"}

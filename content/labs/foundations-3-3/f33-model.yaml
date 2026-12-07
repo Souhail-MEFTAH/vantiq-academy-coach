@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
   Known IDE behavior (1.44): the first save of a Design Model after an existing service was placed on it resets the event
   schema of that service's outbound events to empty. Setting the schema again on the Interface tab repairs it.
 steps:
@@ -39,6 +39,10 @@ steps:
       Drag **External** onto the canvas, double-click it, and change its label to `Sources`. It stands for the two sensors outside the application.
     verify:
       - anchorVisible: "dm.external:Sources"
+    demo:
+      - {"type": "openResource", "resource": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM"}
+      - {"when": {"not": {"any": [{"anchorVisible": "dm.external:External1"}, {"anchorVisible": "dm.external:Sources"}]}}, "do": [{"type": "drag", "target": "dm.palette:External", "to": "dm.canvas", "dx": -150, "dy": -60, "wait": 8}]}
+      - {"when": {"anchorVisible": "dm.external:External1"}, "do": [{"type": "click", "target": "dm.external:External1", "right": true, "wait": 5}, {"type": "click", "target": "ctx.nodeProperties", "wait": 3}, {"type": "fill", "target": "dialog.dmNode.label", "value": "Sources", "wait": 3}, {"type": "click", "target": "dialog.dmNode.ok"}]}
 
   - id: sense
     title: Put SenseService next to it
@@ -49,6 +53,10 @@ steps:
       - anchorVisible: "dm.service:SenseService"
       - saved: designmodels/com.vantiq.pumps.PumpMonitorDM
       - resource: { kind: designmodels, id: com.vantiq.pumps.PumpMonitorDM, expect: { "contents.objects[resourceName=com.vantiq.pumps.SenseService].label": SenseService } }
+    demo:
+      - {"type": "openResource", "resource": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM"}
+      - {"when": {"not": {"anchorVisible": "dm.service:SenseService"}}, "do": [{"type": "drag", "target": "dm.palette:Service", "to": "dm.canvas", "dx": 150, "dy": -60, "wait": 8}, {"type": "click", "target": "dialog.addResource.item:com.vantiq.pumps.SenseService", "wait": 5}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: lines
     title: Draw the two lines
@@ -60,6 +68,11 @@ steps:
     verify:
       - saved: designmodels/com.vantiq.pumps.PumpMonitorDM
       - resource: { kind: designmodels, id: com.vantiq.pumps.PumpMonitorDM, expect: { contents.links: { minItems: 2 } } }
+    demo:
+      - {"type": "openResource", "resource": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM"}
+      - {"when": {"not": {"resource": {"kind": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM", "expect": {"contents.links": {"minItems": 1}}}}}, "do": [{"type": "click", "target": "dm.output:Sources", "right": true, "wait": 5}, {"type": "click", "target": "ctx.createConnection", "wait": 3}, {"type": "fill", "target": "dialog.connection.target", "value": "SenseService", "wait": 3}, {"type": "click", "target": "dialog.connection.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM", "expect": {"contents.links": {"minItems": 2}}}}}, "do": [{"type": "click", "target": "dm.output:Sources", "right": true, "wait": 5}, {"type": "click", "target": "ctx.createConnection", "wait": 3}, {"type": "fill", "target": "dialog.connection.target", "value": "SenseService", "wait": 3}, {"type": "click", "target": "dialog.connection.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: repair
     title: Give PumpEvent its schema back
@@ -90,6 +103,11 @@ steps:
       Click **OK** and save the model: the service now exists.
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService }
+    demo:
+      - {"type": "openResource", "resource": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM"}
+      - {"when": {"not": {"any": [{"anchorVisible": "dm.service:AnalyzeService"}, {"anchorVisible": "dm.service:Service1"}]}}, "do": [{"type": "drag", "target": "dm.palette:New Service", "to": "dm.canvas", "dx": 150, "dy": 120, "wait": 8}]}
+      - {"when": {"anchorVisible": "dm.service:Service1"}, "do": [{"type": "click", "target": "dm.service:Service1", "right": true, "wait": 5}, {"type": "click", "target": "ctx.nodeProperties", "wait": 3}, {"type": "fill", "target": "dialog.dmNode.label", "value": "AnalyzeService", "wait": 3}, {"type": "fill", "target": "dialog.dmNode.resource", "value": "Create New Service"}, {"type": "click", "target": "dialog.dmNode.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: connect
     title: Send it the pump events
@@ -99,6 +117,10 @@ steps:
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.AnalyzeService, expect: { eventTypes.PumpEvent.direction: INBOUND } }
       - resource: { kind: designmodels, id: com.vantiq.pumps.PumpMonitorDM, expect: { "serviceEventRoutes[eventTarget.eventTypeName=PumpEvent].eventSource.eventTypeName": PumpEvent } }
+    demo:
+      - {"type": "openResource", "resource": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM"}
+      - {"when": {"not": {"resource": {"kind": "designmodels", "id": "com.vantiq.pumps.PumpMonitorDM", "expect": {"serviceEventRoutes[eventTarget.eventTypeName=PumpEvent].eventSource.eventTypeName": "PumpEvent"}}}}, "do": [{"type": "click", "target": "dm.output:SenseService/PumpEvent", "right": true, "wait": 5}, {"type": "click", "target": "ctx.createConnection", "wait": 3}, {"type": "fill", "target": "dialog.connection.target", "value": "AnalyzeService", "wait": 3}, {"type": "click", "target": "dialog.connection.ok"}, {"type": "fill", "target": "dialog.connection.eventName", "value": "PumpEvent", "wait": 4}, {"type": "click", "target": "dialog.connection.eventOk"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: schema
     title: Check its schema

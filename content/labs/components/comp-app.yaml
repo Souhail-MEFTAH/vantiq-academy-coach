@@ -7,7 +7,7 @@ requires: { developer: true }
 coachNote: >
   The lab follows the portal's App Components lab, with resources of its own in the learner's package: event generators for car speeds and
   car lengths, and two services, SpeedStats and LengthStats, whose event handlers start with one event stream each. The learner turns three
-  tasks of SpeedStats into an App Component and uses it in LengthStats. Dragging tasks is done by the learner: the coach cannot drag.
+  tasks of SpeedStats into an App Component and uses it in LengthStats. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream).
 steps:
   - id: open
     title: Open the handler
@@ -28,6 +28,18 @@ steps:
       - **reservoirType:** *Sliding Time Window*, **windowLength:** `5 minutes`
     verify:
       - handler: { id: "${learnerPkg}.SpeedStats.Speeds", expect: { tasks.SpeedStream.configuration.childStreams: { contains: AllSpeeds }, tasks.AllSpeeds.pattern: Analytics, tasks.AllSpeeds.configuration.inboundProperties: { matches: "Speed" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.SpeedStats.Speeds"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AllSpeeds"}}, "do": [{"type": "click", "target": "veh.task:SpeedStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Analytics", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AllSpeeds"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AllSpeeds", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:inboundProperties", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add", "wait": 3}
+      - {"type": "fill", "target": "dialog.array.item", "value": "Speed", "wait": 3}
+      - {"type": "click", "target": "dialog.array.ok"}
+      - {"type": "fill", "target": "task.settingField:reservoirType", "value": "Sliding Time Window", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:windowLength", "value": "5 minutes"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: filter
     title: Only the fast ones
@@ -36,6 +48,19 @@ steps:
       From **Filters**, drag **Filter** onto **AllSpeeds** (downstream event: *event*) and name it `Fast`. Its **condition** is a *Visual Filter* with `Speed > 130`.
     verify:
       - handler: { id: "${learnerPkg}.SpeedStats.Speeds", expect: { tasks.AllSpeeds.configuration.childStreams: { contains: Fast }, tasks.Fast.pattern: Filter, tasks.Fast.configuration.condition: { matches: ["Speed", "130"] } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.SpeedStats.Speeds"}
+      - {"when": {"not": {"anchorVisible": "veh.task:Fast"}}, "do": [{"type": "click", "target": "veh.task:AllSpeeds", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Fast"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:Fast", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Filter", "wait": 3}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "Speed", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": ">"}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "130"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: fast
     title: Statistics on the fast ones
@@ -44,6 +69,18 @@ steps:
       Drag another **Analytics** onto **Fast** and name it `FastSpeeds`, with the same settings as `AllSpeeds`.
     verify:
       - handler: { id: "${learnerPkg}.SpeedStats.Speeds", expect: { tasks.Fast.configuration.childStreams: { contains: FastSpeeds }, tasks.FastSpeeds.pattern: Analytics, tasks.FastSpeeds.configuration.inboundProperties: { matches: "Speed" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.SpeedStats.Speeds"}
+      - {"when": {"not": {"anchorVisible": "veh.task:FastSpeeds"}}, "do": [{"type": "click", "target": "veh.task:Fast", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Analytics", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "FastSpeeds"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:FastSpeeds", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:inboundProperties", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add", "wait": 3}
+      - {"type": "fill", "target": "dialog.array.item", "value": "Speed", "wait": 3}
+      - {"type": "click", "target": "dialog.array.ok"}
+      - {"type": "fill", "target": "task.settingField:reservoirType", "value": "Sliding Time Window", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:windowLength", "value": "5 minutes"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: save
     title: Save
@@ -62,4 +99,6 @@ steps:
     text: |
       Open **{{label:nav.test}} ▸ {{label:nav.test.generators}}**, then `${learnerPkg}.SpeedGen`, and start it. Back on the handler, the badges count: not every speed gets past `Fast`.
     demo:
-      - { type: openResource, resource: eventgenerators, id: "${learnerPkg}.SpeedGen" }
+      - {"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.SpeedGen"}
+      - {"type": "click", "target": "genPane.start", "wait": 5}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.SpeedStats.Speeds"}

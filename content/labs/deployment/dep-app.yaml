@@ -27,6 +27,14 @@ steps:
       A deployment copies a **project**, so this lab needs one of its own. Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, choose *Add Project*, choose **Empty**, and name it `${learnerTag}Deploy`.
     verify:
       - projectOpen: "${learnerTag}Deploy"
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "${learnerTag}Deploy", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: data
     title: Get the application
@@ -61,6 +69,10 @@ steps:
     proof:
       - { generator: "${learnerPkg}.caller.askGen", op: run, wait: 4000 }
       - { generator: "${learnerPkg}.caller.askGen", op: stop }
+    demo:
+      - {"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.caller.askGen"}
+      - {"type": "click", "target": "genPane.start", "wait": 5}
+      - {"type": "pause", "seconds": 8, "text": "The generator asks every 3 seconds…"}
 
   - id: read
     title: Where the limits are read
@@ -70,3 +82,6 @@ steps:
       `// PROCESSED BY ars_properties.spot == "holder"`
 
       Without it, the `SELECT` reads the type in the namespace the procedure runs in. With it, Vantiq sends the `SELECT` to the node whose property `spot` is `holder`, and the type can live in another namespace. In this lab the caller and the holder end up in two namespaces of their own, and you take the comment away at the end.
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.caller.LimitService.limitsOf"}
+      - {"when": {"not": {"anchorVisible": "proc.editor"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.caller.LimitService.limitsOf"}]}

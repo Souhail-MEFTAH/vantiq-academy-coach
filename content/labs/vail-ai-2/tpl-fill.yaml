@@ -17,11 +17,13 @@ steps:
       - {"kind": "documents", "id": "${learnerPkg}/handover.txt", "set": {"fileType": "text/plain", "content": "Write a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift: ${shift}\nShift lead: ${lead}\nIssues:\n"}}
     verify:
       - {"resource": {"kind": "documents", "id": "${learnerPkg}/handover.txt", "expect": {"contentSize": {"matches": "^(?!118$)"}}}}
-    demo:
-      - {"type": "openResource", "resource": "documents", "id": "${learnerPkg}/handover.txt"}
-    handOver: true
     hints:
       - "The document should read:\n```text\nWrite a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift: ${shift}\nShift lead: ${lead}\nIssues:\n```"
+    demo:
+      - {"type": "openResource", "resource": "documents", "id": "${learnerPkg}/handover.txt"}
+      - {"type": "click", "target": "docs.name:${learnerPkg}/handover.txt", "wait": 5}
+      - {"type": "fill", "target": "docEdit.editor", "value": "Write a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift: ${shift}\nShift lead: ${lead}\nIssues:", "wait": 5}
+      - {"type": "click", "target": "docEdit.save", "wait": 3}
 
   - id: format
     title: "Fill them in"
@@ -36,12 +38,12 @@ steps:
       - {"run": "${learnerPkg}.HandoverWriter.prompt", "with": {}, "gives": "Shift: early.*Shift lead: Anna"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt", "expect": {"vailErrors": "!", "script": {"matches": ["documentReference", "${learnerPkg}/handover.txt", "format\\s*\\(", "facts\\s*\\("]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}
-    handOver: true
     hints:
       - "import service io.vantiq.text.Template, after the package line."
       - "The whole procedure:\n```vail\n// The filled-in prompt: the template, with the facts of the shift.\npackage ${learnerPkg}\nimport service io.vantiq.text.Template\n\nstateless PROCEDURE HandoverWriter.prompt(): String\n\nvar template = Template.documentReference(\"${learnerPkg}/handover.txt\")\nreturn Template.format(template, HandoverWriter.facts())\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}, {"type": "fill", "target": "proc.editor", "value": "// The filled-in prompt: the template, with the facts of the shift.\npackage ${learnerPkg}\nimport service io.vantiq.text.Template\n\nstateless PROCEDURE HandoverWriter.prompt(): String\n\nvar template = Template.documentReference(\"${learnerPkg}/handover.txt\")\nreturn Template.format(template, HandoverWriter.facts())\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// The filled-in prompt: the template, with the facts of the shift.\npackage ${learnerPkg}\nimport service io.vantiq.text.Template\n\nstateless PROCEDURE HandoverWriter.prompt(): String\n\nvar template = Template.documentReference(\"${learnerPkg}/handover.txt\")\nreturn Template.format(template, HandoverWriter.facts())\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: look
     title: "Look at the result"
@@ -52,7 +54,9 @@ steps:
       - {"clicked": "dialog.execute.ok"}
     demo:
       - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}
-    handOver: true
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 10}
 
   - id: repeat
     title: "One line per issue"
@@ -69,11 +73,13 @@ steps:
       - {"run": "${learnerPkg}.HandoverWriter.prompt", "with": {}, "gives": "Anna.*- P3: the seal.*\\\\n- P7: ran hot"}
     verify:
       - {"resource": {"kind": "documents", "id": "${learnerPkg}/handover.txt", "expect": {"contentSize": {"matches": "^(?!(118|135|134)$)"}}}}
-    demo:
-      - {"type": "openResource", "resource": "documents", "id": "${learnerPkg}/handover.txt"}
-    handOver: true
     hints:
       - "The whole document:\n```text\nWrite a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift: ${shift}\nShift lead: ${lead}\nIssues:\n@repeat(issues)- ${pump}: ${text}\n@endrepeat\n```"
+    demo:
+      - {"type": "openResource", "resource": "documents", "id": "${learnerPkg}/handover.txt"}
+      - {"type": "click", "target": "docs.name:${learnerPkg}/handover.txt", "wait": 5}
+      - {"type": "fill", "target": "docEdit.editor", "value": "Write a handover note for the next shift, in at most five sentences. Mention every issue.\n\nShift: ${shift}\nShift lead: ${lead}\nIssues:\n@repeat(issues)- ${pump}: ${text}\n@endrepeat", "wait": 5}
+      - {"type": "click", "target": "docEdit.save", "wait": 3}
 
   - id: look-again
     title: "Look again"
@@ -84,5 +90,6 @@ steps:
       - {"clicked": "dialog.execute.ok"}
     demo:
       - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.prompt"}
-    handOver: true
-
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 10}

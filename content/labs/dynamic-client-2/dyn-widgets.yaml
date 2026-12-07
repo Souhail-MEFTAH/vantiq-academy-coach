@@ -17,7 +17,12 @@ steps:
 
       Keep the reference open next to it: **Help ▸ Developer Guides ▸ Client Builder Reference**. It lists the properties of every widget, and those of the widgets it is based on.
     demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
 
   - id: title
     title: A heading
@@ -28,9 +33,6 @@ steps:
       Write it into *On Client Start* of the page *Start*, between the line with *function* and the last `}`. Click **Save** below the code, and save the client.
     verify:
       - resource: { kind: clients, id: "${learnerPkg}.VisitorClient", expect: { controllers.page.Start.onClientStart: { matches: ["new\\s+StaticText", "titleText", "Visitor Log", "FormVert"] } } }
-    demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
-    handOver: true
     hints:
       - "client.getWidget(\"FormVert\") gives you the layout, and addChild(...) puts a widget into it."
       - |
@@ -45,6 +47,16 @@ steps:
         titleText.foregroundColor = "#0b6e4f";
         client.getWidget("FormVert").addChild(titleText);
         ```
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "// the heading\nlet titleText = new StaticText();\ntitleText.name = \"titleText\";\ntitleText.text = \"Visitor Log\";\ntitleText.fontSize = 24;\ntitleText.fontWeight = \"bold\";\ntitleText.foregroundColor = \"#0b6e4f\";\nclient.getWidget(\"FormVert\").addChild(titleText);\n", "append": true, "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: table
     title: A table below it
@@ -55,9 +67,6 @@ steps:
       Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
     verify:
       - resource: { kind: clients, id: "${learnerPkg}.VisitorClient", expect: { controllers.page.Start.onClientStart: { matches: ["new\\s+DataTable", "visitorTable"] } } }
-    demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
-    handOver: true
     hints:
       - "addChild(...) without a position puts a widget at the end."
       - |
@@ -68,6 +77,16 @@ steps:
         visitorTable.name = "visitorTable";
         client.getWidget("FormVert").addChild(visitorTable);
         ```
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "// the table, below the heading\nlet visitorTable = new DataTable();\nvisitorTable.name = \"visitorTable\";\nclient.getWidget(\"FormVert\").addChild(visitorTable);\n", "append": true, "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: buttons
     title: Two buttons in a row
@@ -80,9 +99,6 @@ steps:
       Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
     verify:
       - resource: { kind: clients, id: "${learnerPkg}.VisitorClient", expect: { controllers.page.Start.onClientStart: { matches: ["new\\s+HorizontalLayout", "new\\s+Button", "client\\.clone", "closeBtn", "SizePolicy_SizeToParent"] } } }
-    demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
-    handOver: true
     hints:
       - "heightPolicy and widthPolicy take Widget.SizePolicy_SizeToParent."
       - "A button's text is its buttonLabel. Colors are foregroundColor and backgroundColor."
@@ -112,6 +128,16 @@ steps:
         buttonRow.addChild(refreshBtn);
         buttonRow.addChild(closeBtn);
         ```
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "// a row of buttons, below the table\nlet buttonRow = new HorizontalLayout();\nbuttonRow.name = \"buttonRow\";\nbuttonRow.heightPolicy = Widget.SizePolicy_SizeToParent;\nbuttonRow.widthPolicy = Widget.SizePolicy_SizeToParent;\nclient.getWidget(\"FormVert\").addChild(buttonRow);\n\nlet refreshBtn = new Button();\nrefreshBtn.name = \"refreshBtn\";\nrefreshBtn.buttonLabel = \"Refresh Table\";\nrefreshBtn.heightPolicy = Widget.SizePolicy_SizeToParent;\nrefreshBtn.widthPolicy = Widget.SizePolicy_SizeToParent;\n\n// the second button starts as a copy of the first\nlet closeBtn = client.clone(refreshBtn);\ncloseBtn.name = \"closeBtn\";\ncloseBtn.buttonLabel = \"Close\";\ncloseBtn.foregroundColor = \"#0b6e4f\";\ncloseBtn.backgroundColor = \"#fff3cd\";\n\nbuttonRow.addChild(refreshBtn);\nbuttonRow.addChild(closeBtn);\n", "append": true, "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: place
     title: Top left, please
@@ -122,9 +148,6 @@ steps:
       Add it at the end of the code in *On Client Start*, before the last `}`. Click **Save** below the code, and save the client.
     verify:
       - resource: { kind: clients, id: "${learnerPkg}.VisitorClient", expect: { controllers.page.Start.onClientStart: { matches: ["\\.x\\s*=\\s*10", "\\.y\\s*=\\s*20"] } } }
-    demo:
-      - { type: openResource, resource: clients, id: "${learnerPkg}.VisitorClient" }
-    handOver: true
     hints:
       - "Every widget has an x and a y."
       - |
@@ -134,6 +157,16 @@ steps:
         client.getWidget("FormVert").x = 10;
         client.getWidget("FormVert").y = 20;
         ```
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.VisitorClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "// the whole form at the top left\nclient.getWidget(\"FormVert\").x = 10;\nclient.getWidget(\"FormVert\").y = 20;\n", "append": true, "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: run
     title: Run it

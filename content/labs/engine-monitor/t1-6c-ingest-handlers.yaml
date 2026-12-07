@@ -11,7 +11,7 @@ writes: ["com.vantiq.engines.*"]
 coachNote: >
   Until every event handler is finished (end of this section), the IDE shows red task outlines, "Generation Error" and compile
   errors for handlers that still use old event names or unconfigured tasks. That is expected; explain it, and only help
-  with the handler this section is about. Dragging tasks is done by the learner: the coach cannot drag.
+  with the handler this section is about. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream).
 steps:
   - id: open-speed
     title: Open the speed ingest handler
@@ -34,6 +34,14 @@ steps:
           expect:
             tasks.IngestSpeed.configuration.inboundResource: sources
             tasks.IngestSpeed.configuration.inboundResourceId: com.vantiq.engines.SpeedSensor
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitorSensors.IngestSensor0"}
+      - {"when": {"anchorVisible": "veh.task:Ingest"}, "do": [{"type": "click", "target": "veh.task:Ingest", "wait": 5}, {"type": "fill", "target": "task.name", "value": "IngestSpeed", "wait": 4}]}
+      - {"type": "click", "target": "veh.task:IngestSpeed", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:inboundResource", "value": "sources", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:inboundResourceId", "value": "com.vantiq.engines.SpeedSensor", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: drop-transform
     title: Skip the Transform step
@@ -48,6 +56,9 @@ steps:
             tasks.Transform: "!"
     hints:
       - "No line from IngestSpeed to PublishEvent? Right-click IngestSpeed ▸ Link Existing Task ▸ PublishEvent."
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitorSensors.IngestSensor0"}
+      - {"when": {"anchorVisible": "veh.task:Transform"}, "do": [{"type": "click", "target": "veh.task:Transform", "right": true, "wait": 5}, {"type": "click", "target": "ctx.deleteTaskAndReconnect", "wait": 3}]}
 
   - id: publish-speed
     title: Publish SpeedEvent and save
@@ -64,6 +75,14 @@ steps:
             assembly.IngestSpeed.configuration.childStreams: { contains: PublishSpeed }
             assembly.PublishSpeed.configuration.eventTypeName: SpeedEvent
             assembly.Transform: "!"
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitorSensors.IngestSensor0"}
+      - {"when": {"anchorVisible": "veh.task:PublishEvent"}, "do": [{"type": "click", "target": "veh.task:PublishEvent", "wait": 5}, {"type": "fill", "target": "task.name", "value": "PublishSpeed", "wait": 4}]}
+      - {"type": "click", "target": "veh.task:PublishSpeed", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:eventTypeName", "value": "SpeedEvent", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: badges
     title: Watch events flow
@@ -96,6 +115,15 @@ steps:
             tasks.IngestTemperature.configuration.inboundResourceId: com.vantiq.engines.TemperatureSensor
             tasks.IngestTemperature.configuration.childStreams: { minItems: 1 }
             tasks.Transform: "!"
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitorSensors.IngestSensor1"}
+      - {"when": {"anchorVisible": "veh.task:Ingest"}, "do": [{"type": "click", "target": "veh.task:Ingest", "wait": 5}, {"type": "fill", "target": "task.name", "value": "IngestTemperature", "wait": 4}]}
+      - {"type": "click", "target": "veh.task:IngestTemperature", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:inboundResource", "value": "sources", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:inboundResourceId", "value": "com.vantiq.engines.TemperatureSensor", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"anchorVisible": "veh.task:Transform"}, "do": [{"type": "click", "target": "veh.task:Transform", "right": true, "wait": 5}, {"type": "click", "target": "ctx.deleteTaskAndReconnect", "wait": 3}]}
 
   - id: publish-temperature
     title: Publish TemperatureEvent and save
@@ -112,6 +140,14 @@ steps:
             assembly.IngestTemperature.configuration.childStreams: { contains: PublishTemperature }
             assembly.PublishTemperature.configuration.eventTypeName: TemperatureEvent
             assembly.Transform: "!"
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.engines.EngineMonitorSensors.IngestSensor1"}
+      - {"when": {"anchorVisible": "veh.task:PublishEvent"}, "do": [{"type": "click", "target": "veh.task:PublishEvent", "wait": 5}, {"type": "fill", "target": "task.name", "value": "PublishTemperature", "wait": 4}]}
+      - {"type": "click", "target": "veh.task:PublishTemperature", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:eventTypeName", "value": "TemperatureEvent", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: todo-empty
     title: The To Do List is gone

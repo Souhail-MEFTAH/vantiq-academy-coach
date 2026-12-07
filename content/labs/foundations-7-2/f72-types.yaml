@@ -11,8 +11,7 @@ coachNote: >
   com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
   through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
   collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
-  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
-  widgets is done by the learner: the coach cannot drag.
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: type
     title: Create the PumpFailureInstance type
@@ -75,23 +74,26 @@ steps:
       1. **{{label:typePane.indexesTab}}** tab ▸ **Add Index**: tick *Is Index unique?* and choose `PumpId`.
       2. **{{label:typePane.naturalKeysTab}}** tab ▸ **Edit Keys** ▸ **+ Keys**: choose `PumpId`.
       3. Save the type.
-    demo:
-      - { type: openResource, resource: types, id: com.vantiq.pumps.PumpFailureInstance }
-    handOver: true
     verify:
       - resource: { kind: types, id: com.vantiq.pumps.PumpFailureInstance, expect: { naturalKey: { contains: PumpId }, indexes: { matches: "PumpId" } } }
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.pumps.PumpFailureInstance"}
+      - {"type": "click", "target": "typePane.indexesTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "com.vantiq.pumps.PumpFailureInstance", "expect": {"indexes": {"matches": "PumpId"}}}}}, "do": [{"type": "click", "target": "typePane.addIndex", "wait": 3}, {"type": "fill", "target": "dialog.index.unique", "value": "true", "wait": 3}, {"type": "fill", "target": "dialog.index.property", "value": "PumpId"}, {"type": "click", "target": "dialog.index.ok"}]}
+      - {"type": "click", "target": "typePane.naturalKeysTab", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "com.vantiq.pumps.PumpFailureInstance", "expect": {"naturalKey": {"contains": "PumpId"}}}}}, "do": [{"type": "click", "target": "typePane.editKeys", "wait": 3}, {"when": {"not": {"anchorVisible": "dialog.naturalKey.item"}}, "do": [{"type": "click", "target": "dialog.naturalKey.add", "wait": 3}]}, {"type": "fill", "target": "dialog.naturalKey.item", "value": "PumpId", "wait": 3}, {"type": "click", "target": "dialog.naturalKey.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: open
     title: Open the PumpFailure handler
     anchor: ["veh.task:PumpFailureStream", "veh.task:EventStream", svc.impl.public, svc.tab.implement]
     text: |
       Open **RepairService**, **{{label:svc.tab.implement}}** tab, and the handler **PumpFailure** under **{{label:svc.impl.public}}**. Click its first task, **EventStream**, and rename it `PumpFailureStream`.
-    demo:
-      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure }
-      - { type: click, target: svc.tab.implement, optional: true }
-    handOver: true
     verify:
       - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.PumpFailureStream: "*" } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.RepairService.PumpFailure"}
+      - {"when": {"anchorVisible": "veh.task:EventStream"}, "do": [{"type": "click", "target": "veh.task:EventStream", "wait": 5}, {"type": "fill", "target": "task.name", "value": "PumpFailureStream", "wait": 4}]}
 
   - id: store
     title: Save every failure
@@ -104,6 +106,14 @@ steps:
       With upsert, a second failure of the same pump replaces the first one. The natural key says what "the same pump" means.
     verify:
       - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.PumpFailureStream.configuration.childStreams: { contains: SaveToPumpFailureInstance }, tasks.SaveToPumpFailureInstance.pattern: SaveToType, tasks.SaveToPumpFailureInstance.configuration.type: com.vantiq.pumps.PumpFailureInstance, tasks.SaveToPumpFailureInstance.configuration.upsert: true } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.RepairService.PumpFailure"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SaveToPumpFailureInstance"}}, "do": [{"type": "click", "target": "veh.task:PumpFailureStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "SaveToType", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SaveToPumpFailureInstance"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:SaveToPumpFailureInstance", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:type", "value": "com.vantiq.pumps.PumpFailureInstance", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:upsert", "value": "true"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: save
     title: Save the service

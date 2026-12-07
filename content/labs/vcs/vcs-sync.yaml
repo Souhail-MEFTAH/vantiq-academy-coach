@@ -11,7 +11,8 @@ coachNote: >
   merges a project from the folder into the open one (an optional view name lists what came in; resources with the same name are
   overwritten; records do not travel). The CLI needs Java; its reference is public at ${server}/docs/system/cli/index.html. The coach cannot
   see the learner's computer: steps there are the learner's to confirm. The lab's project is ${learnerTag}Versioned, package
-  ${learnerPkg}.vcs; the second namespace is ${learnerTag}_Branch.
+  ${learnerPkg}.vcs; the second namespace is ${learnerTag}_Branch. Since 1.45 the VCS server only reads and writes folders under the
+  folder it was started in, and the IDE's folder field takes a path relative to it (`pump-vcs`); a full path gets "not underneath the root directory".
 reset:
   - { kind: procedures, id: "${learnerPkg}.vcs.closeOrder" }
   - { kind: procedures, id: "${learnerPkg}.vcs.openOrders" }
@@ -24,6 +25,8 @@ steps:
       Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, choose *Add Project*, choose **Empty**, and name it `${learnerTag}Versioned`.
     verify:
       - projectOpen: "${learnerTag}Versioned"
+    demo:
+      - {"when": {"not": {"projectOpen": "${learnerTag}Versioned"}}, "do": [{"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}, {"type": "click", "target": "dialog.newProject.add", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "click", "target": "dialog.newProject.empty", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "fill", "target": "dialog.newProject.name", "value": "${learnerTag}Versioned", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}]}
 
   - id: data
     title: Something in it
@@ -39,13 +42,20 @@ steps:
     title: The first version
     anchor: nav.projects.syncToVcs
     text: |
-      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncToVcs}}**. The dialog asks for the folder: give the full path of your Git folder and click **Sync Project to Directory**. Next time it is filled in.
+      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncToVcs}}**. The dialog asks for the folder: give your Git folder's path relative to the folder the VCS server runs in, `pump-vcs`, and click **Sync Project to Directory**. Next time it is filled in.
 
       In the folder there is now a folder named after the project, `${learnerTag}Versioned`, with a directory per kind of resource (`types`, `procedures`, `projects`) and the package as subfolders: `procedures/…/vcs/openOrders.vail`. Commit:
 
       `git add .`
 
       `git commit -m "First version"`
+    hints:
+      - "The VCS server answers *not underneath the root directory*: give the folder relative to where the VCS server runs (`pump-vcs`), not its full path, or start the server in the folder that holds it."
+    demo:
+      - {"when": {"not": {"projectOpen": "${learnerTag}Versioned"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}Versioned"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}Versioned", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}Versioned"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}Versioned", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}Versioned", "wait": 8}]}]}]}
+      - {"type": "click", "target": "nav.projects.syncToVcs", "wait": 4}
+      - {"when": {"not": {"filled": "dialog.vcsSync.folder"}}, "do": [{"type": "callout", "target": "dialog.vcsSync.folder", "text": "Type your Git folder here, relative to the folder the VCS server runs in (pump-vcs), then click Sync Project to Directory. The coach cannot see your computer; next time the IDE remembers the folder."}]}
+      - {"when": {"filled": "dialog.vcsSync.folder"}, "do": [{"type": "click", "target": "dialog.vcsSync.ok", "wait": 4}, {"type": "pause", "seconds": 4, "text": "Writing the project into your folder…"}]}
 
   - id: change
     title: A change
@@ -55,6 +65,10 @@ steps:
       - resource: { kind: procedures, id: "${learnerPkg}.vcs.openOrders", expect: { script: { matches: "ORDER BY Opened DESC" } } }
     proof:
       - {"kind": "procedures", "id": "${learnerPkg}.vcs.openOrders", "set": {"script": "// The work orders that are still open, oldest first.\npackage ${learnerPkg}.vcs\nPROCEDURE openOrders()\n\nvar orders = SELECT OrderId, PumpId, Opened FROM ${learnerPkg}.vcs.WorkOrder WHERE Status == \"open\" ORDER BY Opened DESC\nreturn orders\n"}}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.vcs.openOrders"}
+      - {"type": "fill", "target": "proc.editor", "value": "// The work orders that are still open, oldest first.\npackage ${learnerPkg}.vcs\nPROCEDURE openOrders()\n\nvar orders = SELECT OrderId, PumpId, Opened FROM ${learnerPkg}.vcs.WorkOrder WHERE Status == \"open\" ORDER BY Opened DESC\nreturn orders\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: change-commit
     title: The change in Git
@@ -71,3 +85,8 @@ steps:
       `git commit -m "Newest first"`
 
       From now on, Git holds every version of the project.
+    demo:
+      - {"when": {"not": {"projectOpen": "${learnerTag}Versioned"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}Versioned"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}Versioned", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}Versioned"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}Versioned", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}Versioned", "wait": 8}]}]}]}
+      - {"type": "click", "target": "nav.projects.syncToVcs", "wait": 4}
+      - {"when": {"not": {"filled": "dialog.vcsSync.folder"}}, "do": [{"type": "callout", "target": "dialog.vcsSync.folder", "text": "Type your Git folder here, relative to the folder the VCS server runs in (pump-vcs), then click Sync Project to Directory. The coach cannot see your computer; next time the IDE remembers the folder."}]}
+      - {"when": {"filled": "dialog.vcsSync.folder"}, "do": [{"type": "click", "target": "dialog.vcsSync.ok", "wait": 4}, {"type": "pause", "seconds": 4, "text": "Writing the project into your folder…"}]}

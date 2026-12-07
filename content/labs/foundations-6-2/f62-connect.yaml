@@ -10,22 +10,37 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: stream
     title: A stream the client feeds itself
     anchor: cb.dataStreams
     text: |
       On the **{{label:cb.editTab}}** tab, right-click **{{label:cb.dataStreams}}** ▸ **Add 'On Client Event'** and call the data stream `CurrentPumpStatusStream`. Let it take its schema from the type `com.vantiq.pumps.PumpStats`, group by `PumpId`, and save.
-
     demo:
-      - { type: openResource, resource: clients, id: com.vantiq.pumps.AnalyzeReportClient }
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient", "expect": {"models.dataStreams[name=CurrentPumpStatusStream]": "*"}}}}, "do": [{"type": "click", "target": "cb.tree:Data Streams", "right": true, "wait": 3}, {"type": "click", "target": "ctx.addClientEventStream", "wait": 3}, {"type": "fill", "target": "dialog.stream.name", "value": "CurrentPumpStatusStream", "wait": 3}, {"type": "click", "target": "dialog.stream.schemaFromType"}, {"type": "fill", "target": "dialog.stream.type", "value": "com.vantiq.pumps.PumpStats", "wait": 3}, {"type": "fill", "target": "dialog.stream.groupBy", "value": "PumpId", "wait": 3}, {"type": "click", "target": "dialog.stream.save"}]}
 
   - id: data
     title: Remember the chosen pump
     anchor: cb.editTab
     text: |
       Under **Data Objects**, open the data object of **PumpDetailsPage** and add a *String* property `CurrentId`. Then bind the input to it: select `CurrentPumpInput` and set **Data** to `page.data.CurrentId`.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.tree:Page 'PumpDetailsPage' Data Object (page.data.*)"}}, "do": [{"type": "click", "target": "cb.dataObjects", "wait": 3}]}
+      - {"type": "click", "target": "cb.tree:Page 'PumpDetailsPage' Data Object (page.data.*)", "wait": 3}
+      - {"type": "click", "target": "dialog.dataObject.add", "wait": 3}
+      - {"type": "fill", "target": "dialog.dataObject.name", "value": "CurrentId", "wait": 3}
+      - {"type": "fill", "target": "dialog.dataObject.type", "value": "String"}
+      - {"type": "click", "target": "dialog.dataObject.ok", "wait": 3}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"type": "click", "target": "cb.tree:PumpDetailsPage", "wait": 3}
+      - {"type": "click", "target": "cb.widget:CurrentPumpInput", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Data Binding"}}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Data Binding", "value": "page.data.CurrentId", "wait": 3}
 
   - id: start
     title: Follow the pump while the page is open
@@ -51,6 +66,20 @@ steps:
       ```javascript
       client.clearInterval(client.data.refresh);
       ```
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:PumpDetailsPage/On Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:PumpDetailsPage"}, "do": [{"type": "click", "target": "cb.treeExpand:PumpDetailsPage", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:PumpDetailsPage/On Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "this.data.CurrentId = parameters.PumpId;\nvar show = function () {\n    client.execute({ partitionKey: parameters.PumpId }, \"com.vantiq.pumps.AnalyzeService.AccumulatorStateGet_PumpEvent\", function (latest) {\n        client.sendClientEvent(\"CurrentPumpStatusStream\", latest);\n    }, function (errors) {\n        client.showHttpErrors(errors, \"Reading the pump\");\n    });\n};\nshow();\nclient.data.refresh = client.setInterval(show, 5000);\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:PumpDetailsPage/On End"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:PumpDetailsPage"}, "do": [{"type": "click", "target": "cb.treeExpand:PumpDetailsPage", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:PumpDetailsPage/On End", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "client.clearInterval(client.data.refresh);\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
 
   - id: bind
     title: Connect the gauges and the table
@@ -64,6 +93,25 @@ steps:
       ```
 
       `extra` is the row that was clicked.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"type": "click", "target": "cb.tree:PumpDetailsPage", "wait": 3}
+      - {"type": "click", "target": "cb.widget:PumpTempGauge", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Data Stream"}}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "CurrentPumpStatusStream", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream Property", "value": "Temp", "wait": 3}
+      - {"type": "click", "target": "cb.widget:PumpRPMSGauge", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Data Stream"}}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "CurrentPumpStatusStream", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream Property", "value": "RPMS", "wait": 3}
+      - {"type": "click", "target": "cb.editTab", "wait": 3}
+      - {"type": "click", "target": "cb.tree:Start", "wait": 3}
+      - {"type": "click", "target": "cb.widget:PumpTable", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.propLink:On Select"}}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 3}]}
+      - {"type": "click", "target": "cb.propLink:On Select", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "client.popupPage(\"PumpDetailsPage\", \"\", extra);\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
 
   - id: run
     title: Save and try it
@@ -72,3 +120,9 @@ steps:
       Save, run the client, refresh the table and click a row. The page opens and its gauges move every five seconds. Try another pump.
     verify:
       - resource: { kind: clients, id: com.vantiq.pumps.AnalyzeReportClient, expect: { controllers: { matches: ["AccumulatorStateGet_PumpEvent", "popupPage"] }, "models.dataStreams[name=CurrentPumpStatusStream]": "*" } }
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 8, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

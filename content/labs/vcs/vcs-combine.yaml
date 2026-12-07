@@ -11,7 +11,8 @@ coachNote: >
   merges a project from the folder into the open one (an optional view name lists what came in; resources with the same name are
   overwritten; records do not travel). The CLI needs Java; its reference is public at ${server}/docs/system/cli/index.html. The coach cannot
   see the learner's computer: steps there are the learner's to confirm. The lab's project is ${learnerTag}Versioned, package
-  ${learnerPkg}.vcs; the second namespace is ${learnerTag}_Branch.
+  ${learnerPkg}.vcs; the second namespace is ${learnerTag}_Branch. Since 1.45 the VCS server only reads and writes folders under the
+  folder it was started in, and the IDE's folder field takes a path relative to it (`pump-vcs`); a full path gets "not underneath the root directory".
 steps:
   - id: ns
     title: A second namespace
@@ -22,6 +23,10 @@ steps:
       When the IDE asks for a project there, choose **Empty** and name it `${learnerTag}Versioned`, like the project in your folder: *Sync Project from VCS* loads the folder's project with the name of the open one.
     verify:
       - namespace: "${learnerTag}_Branch"
+      - projectOpen: "${learnerTag}Versioned"
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Branch"}}, "do": [{"when": {"not": {"records": {"type": "system.namespaces", "where": {"namespace": "${learnerTag}_Branch"}}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_Branch", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}]}, {"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Branch", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Branch", "wait": 5}]}
+      - {"when": {"not": {"projectOpen": "${learnerTag}Versioned"}}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 12}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "${learnerTag}Versioned", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
 
   - id: load
     title: Load the project there
@@ -31,9 +36,15 @@ steps:
 
       `git switch -c field-work`
 
-      In the IDE, with `${learnerTag}Versioned` open, choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncFromVcs}}**, confirm, and give your folder. The project arrives in `${learnerTag}_Branch` as it was committed, and the IDE reloads.
+      In the IDE, with `${learnerTag}Versioned` open, choose **{{label:nav.projects}} ▸ {{label:nav.projects.sync}} ▸ {{label:nav.projects.syncFromVcs}}**, confirm, and give your folder (`pump-vcs`, or pick it from the list). The project arrives in `${learnerTag}_Branch` as it was committed, and the IDE reloads.
     verify:
       - resource: { kind: procedures, id: "${learnerPkg}.vcs.openOrders", ns: "${learnerTag}_Branch" }
+    demo:
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "${learnerTag}Versioned", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+      - {"type": "click", "target": "nav.projects.syncFromVcs", "wait": 4}
+      - {"when": {"anchorVisible": "dialog.vcsConfirm.ok"}, "do": [{"type": "click", "target": "dialog.vcsConfirm.ok", "wait": 4}]}
+      - {"when": {"not": {"filled": "dialog.vcsLoad.folder"}}, "do": [{"type": "callout", "target": "dialog.vcsLoad.folder", "text": "Type your Git folder here, relative to the folder the VCS server runs in (pump-vcs), then click Sync Project from Directory. The coach cannot see your computer; next time the IDE remembers the folder."}]}
+      - {"when": {"filled": "dialog.vcsLoad.folder"}, "do": [{"type": "click", "target": "dialog.vcsLoad.ok", "wait": 4}, {"type": "pause", "seconds": 8, "text": "Loading the project from your folder…"}]}
 
   - id: work
     title: Add to it there
@@ -51,6 +62,12 @@ steps:
 
     verify:
       - resource: { kind: procedures, id: "${learnerPkg}.vcs.closeOrder", ns: "${learnerTag}_Branch", expect: { vailErrors: "!" } }
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "// Close one work order.\npackage ${learnerPkg}.vcs\nPROCEDURE closeOrder(orderId String REQUIRED)\n\nUPDATE ${learnerPkg}.vcs.WorkOrder(Status: \"closed\") WHERE OrderId == orderId\nreturn orderId + \" closed\"\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: work-commit
     title: Commit it on the branch
@@ -61,6 +78,10 @@ steps:
       `git add .`
 
       `git commit -m "Close a work order"`
+    demo:
+      - {"type": "click", "target": "nav.projects.syncToVcs", "wait": 4}
+      - {"when": {"not": {"filled": "dialog.vcsSync.folder"}}, "do": [{"type": "callout", "target": "dialog.vcsSync.folder", "text": "Type your Git folder here, relative to the folder the VCS server runs in (pump-vcs), then click Sync Project to Directory. The coach cannot see your computer; next time the IDE remembers the folder."}]}
+      - {"when": {"filled": "dialog.vcsSync.folder"}, "do": [{"type": "click", "target": "dialog.vcsSync.ok", "wait": 4}, {"type": "pause", "seconds": 4, "text": "Writing the project into your folder…"}]}
 
   - id: combine
     title: Combine it into your project
@@ -76,6 +97,12 @@ steps:
       - resource: { kind: procedures, id: "${learnerPkg}.vcs.closeOrder", expect: { vailErrors: "!" } }
     proof:
       - {"kind": "procedures", "id": "${learnerPkg}.vcs.closeOrder", "set": {"script": "// Close one work order.\npackage ${learnerPkg}.vcs\nPROCEDURE closeOrder(orderId String REQUIRED)\n\nUPDATE ${learnerPkg}.vcs.WorkOrder(Status: \"closed\") WHERE OrderId == orderId\nreturn orderId + \" closed\"\n"}}
+    demo:
+      - {"when": {"not": {"namespace": "${coachNs}"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${coachNs}", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${coachNs}", "wait": 5}]}
+      - {"when": {"not": {"projectOpen": "${learnerTag}Versioned"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}Versioned"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}Versioned", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}Versioned"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}Versioned", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}Versioned", "wait": 8}]}]}]}
+      - {"type": "click", "target": "nav.projects.combineFromVcs", "wait": 4}
+      - {"when": {"not": {"filled": "dialog.vcsMerge.folder"}}, "do": [{"type": "callout", "target": "dialog.vcsMerge.folder", "text": "Type your Git folder here, relative to the folder the VCS server runs in (pump-vcs), then click OK. The coach cannot see your computer; next time the IDE remembers the folder."}]}
+      - {"when": {"filled": "dialog.vcsMerge.folder"}, "do": [{"type": "fill", "target": "dialog.vcsMerge.project", "value": "${learnerTag}Versioned", "wait": 8}, {"type": "fill", "target": "dialog.vcsMerge.view", "value": "Field work", "wait": 2}, {"type": "click", "target": "dialog.vcsMerge.ok", "wait": 4}, {"type": "pause", "seconds": 8, "text": "Combining the folder's project into yours…"}]}
 
   - id: tidy
     title: Tidy up

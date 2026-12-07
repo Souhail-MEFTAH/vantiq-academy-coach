@@ -8,7 +8,7 @@ requires:
 # The co-pilot may change the project's resources during this section (and always the learner's own package).
 writes: ["com.vantiq.pumps.*"]
 coachNote: >
-  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: embedding
     title: "An embedding model"
@@ -79,11 +79,17 @@ steps:
       Click **{{label:siEntry.create}}**. The entry is *loading* at first, and a few seconds later *loaded*: cut into passages, turned into numbers, stored.
     verify:
       - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "com.vantiq.pumps.RepairManualSI", "status": "loaded"}}}
-    demo:
-      - {"type": "openResource", "resource": "semanticindexes", "id": "com.vantiq.pumps.RepairManualSI"}
-    handOver: true
     hints:
       - "The list does not refresh by itself: click Refresh above it."
+    demo:
+      - {"type": "openResource", "resource": "semanticindexes", "id": "com.vantiq.pumps.RepairManualSI"}
+      - {"type": "click", "target": "si.add", "wait": 5}
+      - {"type": "fill", "target": "siEntry.type", "value": "Resource", "wait": 3}
+      - {"type": "click", "target": "siEntry.reference", "wait": 3}
+      - {"type": "fill", "target": "docPicker.filter", "value": "manual", "wait": 3}
+      - {"type": "click", "target": "docPicker.item:com.vantiq.pumps/manuals/PumpMaintenanceManual.md", "wait": 5}
+      - {"type": "fill", "target": "siEntry.id", "value": "manual", "wait": 3}
+      - {"type": "click", "target": "siEntry.create"}
 
   - id: playground
     title: "Ask the index"
@@ -92,5 +98,10 @@ steps:
       Before building anything around it, ask the index directly: **{{label:nav.test}} ▸ {{label:nav.test.llmPlayground}}**. At the top, choose your `${learnerPkg}.Gpt` as the **LLM**. On the right, switch on **RAG** and choose `com.vantiq.pumps.RepairManualSI` as the **Semantic Index**. Then ask *What causes a pump to overheat?*
 
       The answer is written from the passages of the manual that the index found: lubrication first, then alignment, the suction side, cooling. Then ask something the manual does not cover. If an answer is wrong here, the index or the manual is at fault, not the code you build next.
-    handOver: true
-
+    demo:
+      - {"type": "click", "target": "nav.test.llmPlayground", "wait": 3}
+      - {"type": "fill", "target": "playground.llm", "value": "${learnerPkg}.Gpt", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "playground.index"}}, "do": [{"type": "click", "target": "playground.rag", "wait": 3}]}
+      - {"type": "fill", "target": "playground.index", "value": "com.vantiq.pumps.RepairManualSI", "wait": 3}
+      - {"type": "fill", "target": "playground.input", "value": "What causes a pump to overheat?", "wait": 3}
+      - {"type": "click", "target": "playground.submit"}

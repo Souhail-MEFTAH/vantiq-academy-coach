@@ -24,7 +24,11 @@ steps:
       - {"saved": "services/${learnerPkg}.Advisor"}
     demo:
       - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.Advisor"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.entityRoles"}}, "do": [{"type": "click", "target": "svc.impl.collabState", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.Advisor", "expect": {"collaborationStateConfig.entityRoles[name=Visitor]": "*"}}}}, "do": [{"type": "click", "target": "svc.impl.entityRoles", "wait": 3}, {"type": "click", "target": "dialog.entityRoles.add", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.name", "value": "Visitor", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.type", "value": "${learnerPkg}.AdviceEvent"}, {"type": "click", "target": "dialog.entityRoles.ok"}]}
+      - {"type": "click", "target": "pane.save"}
 
   - id: more
     title: "Is there more to talk about?"
@@ -35,7 +39,17 @@ steps:
       - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.More.pattern": "Filter", "tasks.More.configuration.condition": {"matches": ["prompt", "!=", "Thank you"]}, "tasks.Questions.configuration.childStreams": {"contains": "More"}}}}
     demo:
       - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
-    handOver: true
+      - {"when": {"not": {"anchorVisible": "veh.task:More"}}, "do": [{"type": "click", "target": "veh.link:Questions/Ask", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "More"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:More", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Filter", "wait": 3}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "prompt", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": "!="}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "\"Thank you\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: visit
     title: "Find the case, or open one"
@@ -49,6 +63,15 @@ steps:
       The first question of a visitor opens a case, all others find it.
     verify:
       - {"handler": {"id": "${learnerPkg}.Advisor.Question", "expect": {"tasks.Visit.pattern": "EstablishCollaboration", "tasks.Visit.configuration.roleName": "Visitor", "tasks.Visit.configuration.entityId": {"matches": "event\\.visitor"}, "tasks.Visit.configuration.behavior": {"matches": "create new"}, "tasks.Visit.configuration.childStreams": {"contains": "Ask"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+      - {"when": {"not": {"anchorVisible": "veh.task:Visit"}}, "do": [{"type": "click", "target": "veh.link:More/Ask", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "EstablishCollaboration", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Visit"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:Visit", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:behavior", "value": "Establish existing collaboration or create new collaboration", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:roleName", "value": "Visitor", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:entityId", "value": "event.visitor", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: conversation
     title: "Take part in its conversation"
@@ -65,6 +88,13 @@ steps:
     verify:
       - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question", "expect": {"vailErrors": "!", "assembly.Ask.configuration.useConversation": true, "assembly.Visit.configuration.childStreams": {"contains": "Ask"}, "assembly.More.configuration.childStreams": {"contains": "Visit"}, "assembly.Questions.configuration.childStreams": {"matches": "^\\[\"More\"\\]$"}}}}
       - {"saved": "services/${learnerPkg}.Advisor"}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
+      - {"type": "click", "target": "veh.task:Ask", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:useConversation", "value": "true", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: talk
     title: "It remembers"
@@ -75,5 +105,6 @@ steps:
       No answer at all? Right after the service was saved, the client may have missed it. Stop it and run it once more.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.AdvisorClient"}
-    handOver: true
-
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

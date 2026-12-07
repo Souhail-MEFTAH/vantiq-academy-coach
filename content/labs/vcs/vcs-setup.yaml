@@ -11,7 +11,8 @@ coachNote: >
   merges a project from the folder into the open one (an optional view name lists what came in; resources with the same name are
   overwritten; records do not travel). The CLI needs Java; its reference is public at ${server}/docs/system/cli/index.html. The coach cannot
   see the learner's computer: steps there are the learner's to confirm. The lab's project is ${learnerTag}Versioned, package
-  ${learnerPkg}.vcs; the second namespace is ${learnerTag}_Branch.
+  ${learnerPkg}.vcs; the second namespace is ${learnerTag}_Branch. Since 1.45 the VCS server only reads and writes folders under the
+  folder it was started in, and the IDE's folder field takes a path relative to it (`pump-vcs`); a full path gets "not underneath the root directory".
 steps:
   - id: cli
     title: The Vantiq CLI
@@ -23,11 +24,11 @@ steps:
   - id: server
     title: Start the VCS server
     text: |
-      In a terminal, in the CLI's `bin` folder, start it as the IDE's VCS server and leave it running:
+      The VCS server only reads and writes folders under the folder it is started in. So in a terminal, go to the folder that will hold your Git folder (your home folder, for example) and start the CLI from there, with the path of its `bin` folder, and leave it running:
 
-      `vantiq VCSSERVER`
+      `C:\vantiq\vantiq-1.45.0\bin\vantiq.bat VCSSERVER`
 
-      On Windows: `vantiq.bat VCSSERVER`. It answers *Server active* and listens on `localhost:4347`, where the IDE in this browser finds it.
+      On macOS and Linux: `~/vantiq/vantiq-1.45.0/bin/vantiq VCSSERVER`. It answers *Server active* and listens on `localhost:4347`, where the IDE in this browser finds it.
 
       The IDE's **New Project** dialog may still say *No VCS server is running*: it asks before it knows your folder. The {{label:nav.projects}} ▸ {{label:nav.projects.sync}} menu works all the same.
     hints:
@@ -36,7 +37,7 @@ steps:
   - id: repo
     title: A folder under Git
     text: |
-      Make a folder for the project and put it under Git, for example:
+      In the folder where the VCS server runs, make a folder for the project and put it under Git, for example:
 
       `mkdir pump-vcs`
 
@@ -44,6 +45,6 @@ steps:
 
       `git init -b main`
 
-      Remember the folder's full path: the IDE asks for it.
+      Remember the folder's name, `pump-vcs`: the IDE asks for it, as a path relative to the folder the VCS server runs in.
     hints:
       - "Git asks who you are when you first commit: in the folder, `git config user.name \"Your Name\"` and `git config user.email you@example.com`."

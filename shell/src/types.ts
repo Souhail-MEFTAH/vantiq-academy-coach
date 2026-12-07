@@ -2,7 +2,7 @@
 
 /** One way of finding a control. Strategies never use visible label text: the IDE is localized. */
 export interface Strategy {
-  id?: string;
+  id?: string; // "$1": the anchor's argument is the id (a Client Builder widget)
   vnClick?: string; // exact value of the IDE's vn-click attribute
   ngClick?: string;
   ngModel?: string;
@@ -13,6 +13,10 @@ export interface Strategy {
   within?: string; // CSS scope for the search; "@workspace" = the pane area in any layout
   inModal?: string; // restrict the search to the dialog with this template
   last?: boolean; // of several matches on screen, the last one: the row just added to a list (a tag, an example)
+  fromEnd?: number; // of several matches on screen, this one counted from the end (1 = the last, 2 = the one before)
+  rowOf?: string; // keep matches in the table row whose first cell starts with this name ("$1" = anchor argument)
+  ofNode?: string; // Design Model connector dots of the node with this label ("$1"); "Node/CONNECTOR" picks one dot
+  linkOf?: string; // canvas lines between two tasks, "From/To" ("$1"), by the d3 data of the line
 }
 
 export interface Anchor {
@@ -23,6 +27,8 @@ export interface Anchor {
   menu?: string; // element id of the dropdown this button opens
   parent?: string; // anchor that must be open (a menu) before this one is visible
   optional?: boolean; // conditionally rendered by the IDE; a miss is not drift
+  safe?: boolean; // styled as a danger button by the IDE, but destroys nothing (Stop Capture): Do it may click it
+  rowAction?: boolean; // an action the IDE keeps in a hidden cell of a list row and offers in the row's right-click menu: Do it clicks it there
 }
 
 export type UiMap = Record<string, Anchor>;
@@ -33,6 +39,7 @@ export interface Condition {
   modalOpen?: string; // dialog template
   modalClosed?: string;
   anchorVisible?: string;
+  filled?: string; // the field this anchor finds is on screen and not empty (a folder the IDE remembered)
   projectOpen?: boolean | string; // any project, or this one by name
   active?: string; // the pane in front shows this resource, "kind/id" (REST kinds: services, clients, designmodels...)
   saved?: string; // no open pane has unsaved changes to this resource, "kind/id"
@@ -69,7 +76,7 @@ export interface ResourceCheck {
   expect?: Record<string, unknown>;
 }
 
-export type ActionType = 'highlight' | 'callout' | 'click' | 'fill' | 'openResource' | 'proposeChange';
+export type ActionType = 'highlight' | 'callout' | 'click' | 'fill' | 'openResource' | 'proposeChange' | 'drag' | 'upload' | 'pause';
 
 export interface UiAction {
   type: ActionType;
@@ -84,6 +91,14 @@ export interface UiAction {
   definition?: unknown;
   optional?: boolean; // Show me: skip this action when its target is not on screen (e.g. Save when nothing changed)
   wait?: number; // Show me: seconds to wait for the target to appear (e.g. the next live event), at most 30
+  right?: boolean; // click: with the right button, to open a right-click menu (canvas tasks and nodes)
+  shift?: boolean; // click: with Shift held, to add a canvas task to the selection (GenAI Builder: Enclose In…)
+  append?: boolean; // fill: a code editor keeps its code and gets the value added at the end (unless it has it already)
+  to?: string; // drag: the anchor to drop on (a palette entry is dragged there with the mouse)
+  dx?: number; // drag: drop this many pixels right of the destination's center; click: click this far right of the target's center
+  dy?: number; // drag: and this many pixels below it
+  name?: string; // upload: the file's name (by default the step's own data file, name and rows)
+  seconds?: number; // pause: how long Do it waits (a capture collecting events), at most 120
 }
 
 /** A group of demo actions that runs only while its condition holds, so Show me can continue half-done work. */

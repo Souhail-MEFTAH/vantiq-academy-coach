@@ -8,7 +8,7 @@ requires:
 # The co-pilot may change the project's resources during this section (and always the learner's own package).
 writes: ["com.vantiq.pumps.*"]
 coachNote: >
-  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: widget
     title: "A Conversation widget"
@@ -24,7 +24,16 @@ steps:
       - {"resource": {"kind": "clients", "id": "com.vantiq.pumps.PumpRepairDetailsClient", "expect": {"views.Start.bodyChildren[type=Conversation].serviceGenAIProcName": {"matches": "answerRepairQuestion"}}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.PumpRepairDetailsClient"}
-    handOver: true
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "pause", "seconds": 1, "text": "Opening the palette…"}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}
+      - {"type": "drag", "target": "cb.palette.entry:Conversation", "to": "cb.canvas", "dy": 220, "wait": 5}
+      - {"type": "click", "target": "cb.newest:Conversation", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Title"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Title", "value": "Ask about this repair", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Service", "value": "com.vantiq.pumps.RepairService", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Procedure", "value": "answerRepairQuestion", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
 
   - id: why
     title: "Conversation, not Discussion"
@@ -43,4 +52,8 @@ steps:
       Without a phone, click **Run** at the top of the client's pane: the page plays inside the pane, without a repair behind it, and the widget answers all the same. Ask the same questions there, then stop the client with the same button.
     hints:
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it as the `qaLLM` of `Manual` in `answerRepairQuestion`."
-
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.PumpRepairDetailsClient"}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 12, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

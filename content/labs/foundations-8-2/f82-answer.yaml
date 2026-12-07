@@ -8,7 +8,7 @@ requires:
 # The co-pilot may change the project's resources during this section (and always the learner's own package).
 writes: ["com.vantiq.pumps.*"]
 coachNote: >
-  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: new
     title: "A new GenAI procedure"
@@ -18,8 +18,8 @@ steps:
     verify:
       - {"anchorVisible": "veh.task:Input"}
     demo:
-      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}
-    handOver: true
+      - {"when": {"not": {"resource": {"kind": "genaiflows", "id": "com.vantiq.pumps.RepairService:answerRepairQuestion"}}}, "do": [{"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}, {"type": "click", "target": "svc.tab.implement", "wait": 5}, {"type": "click", "target": "svc.impl.gab.add"}, {"type": "click", "target": "ctx.newAIProc", "wait": 3}, {"type": "fill", "target": "dialog.newGenAI.name", "value": "answerRepairQuestion", "wait": 3}, {"type": "click", "target": "dialog.newGenAI.create", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Input"}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "com.vantiq.pumps.RepairService:answerRepairQuestion"}]}
 
   - id: rag
     title: "Search and answer"
@@ -32,6 +32,14 @@ steps:
       RAG does three things in one task: it finds the passages that fit the question, puts them into the prompt, and has the model answer from them.
     verify:
       - {"handler": {"id": "com.vantiq.pumps.RepairService:answerRepairQuestion", "expect": {"tasks.Manual.pattern": "RAG", "tasks.Manual.configuration.semanticIndex": "com.vantiq.pumps.RepairManualSI", "tasks.Input.configuration.children": {"contains": "Manual"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "com.vantiq.pumps.RepairService:answerRepairQuestion"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "com.vantiq.pumps.RepairService:answerRepairQuestion"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Manual"}}, "do": [{"type": "click", "target": "veh.task:Input", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "RAG", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "Manual"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:Manual", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:semanticIndex", "value": "com.vantiq.pumps.RepairManualSI", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:qaLLM", "value": "${learnerPkg}.Gpt", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: answer
     title: "Only the answer"
@@ -41,8 +49,16 @@ steps:
     verify:
       - {"resource": {"kind": "genaiflows", "id": "com.vantiq.pumps.RepairService:answerRepairQuestion", "expect": {"vailErrors": "!", "assembly.Manual.configuration.semanticIndex": "com.vantiq.pumps.RepairManualSI", "assembly.Manual.configuration.qaLLM": {"matches": "^${learnerPkg}\\.Gpt2?$"}, "assembly.Manual.children": {"contains": "Answer"}, "assembly.Answer.configuration": {"matches": "answer"}}}}
     demo:
-      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}
-    handOver: true
+      - {"when": {"not": {"handler": {"id": "com.vantiq.pumps.RepairService:answerRepairQuestion"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "com.vantiq.pumps.RepairService:answerRepairQuestion"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Answer"}}, "do": [{"type": "click", "target": "veh.task:Manual", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "CodeBlock", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "Answer"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:Answer", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:codeBlock", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.language", "value": "VAIL", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.editor", "value": "return input.answer", "wait": 4}
+      - {"type": "click", "target": "dialog.code.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: try
     title: "Ask it"
@@ -53,10 +69,14 @@ steps:
       The answer comes from the manual: lubrication first.
     verify:
       - {"clicked": "dialog.execute.run"}
-    demo:
-      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}
-    handOver: true
     hints:
       - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do."
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it as the `qaLLM` of `Manual` in `answerRepairQuestion`."
-
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.RepairService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.iface.proc:answerRepairQuestion"}}, "do": [{"type": "click", "target": "svc.iface.procedures"}]}
+      - {"type": "click", "target": "svc.iface.proc:answerRepairQuestion", "wait": 3}
+      - {"type": "click", "target": "svc.iface.execute", "wait": 3}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "The pump is overheating, what should I check first?", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run"}

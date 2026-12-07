@@ -28,6 +28,8 @@ steps:
       Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, choose *Add Project*, choose **Empty**, and name it `${learnerTag}Edge`. Everything in this project goes to the Edge.
     verify:
       - projectOpen: "${learnerTag}Edge"
+    demo:
+      - {"when": {"not": {"projectOpen": "${learnerTag}Edge"}}, "do": [{"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}, {"type": "click", "target": "dialog.newProject.add", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "click", "target": "dialog.newProject.empty", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "fill", "target": "dialog.newProject.name", "value": "${learnerTag}Edge", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}]}
 
   - id: data
     title: Get the application

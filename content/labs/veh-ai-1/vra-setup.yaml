@@ -6,7 +6,7 @@ sources: [vantiq://kr/ai/manifest.txt]
 requires: { developer: true }
 coachNote: >
   The lab follows the portal's lab 1.2 'Build Your Own RAG Application' with a story of its own: the service Advisor has the inbound event Question and the outbound event Reply (type AdviceEvent: prompt, llmResponse, visitor). The Conversation widget of AdvisorClient publishes Question
-  and shows llmResponse from Reply. The handler Question starts with the event stream Questions. First the learner adds SubmitPrompt (Ask) and PublishToService (SendReply), then AnswerQuestion (LookUp) and a Transformation (AsReply). LLM ${learnerPkg}.Gpt with the learner's own OpenAI key. The coach cannot drag.
+  and shows llmResponse from Reply. The handler Question starts with the event stream Questions. First the learner adds SubmitPrompt (Ask) and PublishToService (SendReply), then AnswerQuestion (LookUp) and a Transformation (AsReply). LLM ${learnerPkg}.Gpt with the learner's own OpenAI key. Do it adds tasks through a task's right-click menu (Link New Task).
 reset:
   - { kind: clients, id: "${learnerPkg}.AdvisorClient" }
   - { kind: collaborationtypes, id: "${learnerPkg}.Advisor.Question" }
@@ -20,10 +20,18 @@ steps:
     title: Open a project of yours
     anchor: nav.projects
     text: |
-      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `VehAi1Lab`).
     verify:
       - projectOpen: true
       - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "VehAi1Lab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: material
     title: "Get the starting material"
@@ -64,7 +72,13 @@ steps:
       - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.HandbookSI", "status": "loaded"}}}
     demo:
       - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.HandbookSI"}
-    handOver: true
+      - {"type": "click", "target": "si.add", "wait": 5}
+      - {"type": "fill", "target": "siEntry.type", "value": "Resource", "wait": 3}
+      - {"type": "click", "target": "siEntry.reference", "wait": 3}
+      - {"type": "fill", "target": "docPicker.filter", "value": "handbook", "wait": 3}
+      - {"type": "click", "target": "docPicker.item:${learnerPkg}/pump-handbook.txt", "wait": 5}
+      - {"type": "fill", "target": "siEntry.id", "value": "handbook", "wait": 3}
+      - {"type": "click", "target": "siEntry.create"}
 
   - id: look
     title: "Where the questions arrive"
@@ -75,5 +89,3 @@ steps:
       - {"handler": {"id": "${learnerPkg}.Advisor.Question"}}
     demo:
       - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.Advisor.Question"}
-    handOver: true
-

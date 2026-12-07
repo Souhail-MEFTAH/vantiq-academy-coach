@@ -22,6 +22,8 @@ steps:
       With `${learnerTag}Tips` open, choose **{{label:nav.projects}} ▸ {{label:nav.projects.toAssembly}}** and confirm. The **Assembly** pane opens, with the tabs *General*, *Interface*, *Configuration* and *Visible Resources*.
     verify:
       - resource: { kind: projects, id: "${learnerTag}Tips", expect: { isAssembly: true } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "${learnerTag}Tips", "expect": {"isAssembly": true}}}}, "do": [{"type": "click", "target": "nav.projects.toAssembly", "wait": 3}, {"type": "click", "target": "dialog.confirm.accept", "wait": 5}]}
 
   - id: visible
     title: What the consumer sees
@@ -32,6 +34,9 @@ steps:
       The rest of the assembly is installed too, but hidden: a consumer runs the client and does not see the service or the model behind it. This assembly has no *Interface*: nothing outside it sends it events or calls it.
     verify:
       - resource: { kind: projects, id: "${learnerTag}Tips", expect: { visibleResources: { matches: "TipsClient" } } }
+    demo:
+      - {"type": "click", "target": "asm.tab.visible", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "${learnerTag}Tips", "expect": {"visibleResources": {"matches": "TipsClient"}}}}}, "do": [{"type": "drag", "target": "asm.resource:TipsClient", "to": "asm.visibleRoot", "wait": 4}]}
 
   - id: config
     title: Two things to configure
@@ -44,6 +49,10 @@ steps:
       Each **Add** saves the assembly. If **Save** afterwards asks whether to overwrite your own changes, choose **Leave … unchanged**: they are saved already.
     verify:
       - resource: { kind: projects, id: "${learnerTag}Tips", expect: { configurationProperties.tipPrompt: "*", configurationMappings.theme: { matches: "themeName" } } }
+    demo:
+      - {"type": "click", "target": "asm.tab.configuration", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "${learnerTag}Tips", "expect": {"configurationProperties.tipPrompt": "*"}}}}, "do": [{"type": "click", "target": "asm.newProperty", "wait": 3}, {"type": "fill", "target": "asm.prop.name", "value": "tipPrompt", "wait": 3}, {"type": "fill", "target": "asm.prop.type", "value": "String"}, {"type": "fill", "target": "asm.prop.default", "value": "You are the maintenance engineer of a pump station. Answer in two sentences, as practical advice for a technician."}, {"type": "click", "target": "asm.prop.addReference", "wait": 3}, {"type": "fill", "target": "asm.prop.refResource", "value": "Procedure", "wait": 3}, {"type": "fill", "target": "asm.prop.refId", "value": "${learnerPkg}.tips.TipService.ask", "wait": 3}, {"type": "fill", "target": "asm.prop.refProperty", "value": "tipPrompt", "wait": 3}, {"type": "click", "target": "asm.prop.add", "wait": 5}]}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "${learnerTag}Tips", "expect": {"configurationMappings.theme": "*"}}}}, "do": [{"type": "click", "target": "asm.newProperty", "wait": 3}, {"type": "fill", "target": "asm.prop.name", "value": "theme", "wait": 3}, {"type": "fill", "target": "asm.prop.type", "value": "Client Theme"}, {"type": "click", "target": "asm.prop.addReference", "wait": 3}, {"type": "fill", "target": "asm.prop.refResource", "value": "Client", "wait": 3}, {"type": "fill", "target": "asm.prop.refId", "value": "${learnerPkg}.tips.TipsClient", "wait": 3}, {"type": "fill", "target": "asm.prop.refProperty", "value": "options.themeName", "wait": 3}, {"type": "click", "target": "asm.prop.add", "wait": 5}]}
 
   - id: consumer
     title: Configure it as a consumer would
@@ -52,3 +61,11 @@ steps:
       Click **{{label:asm.consumer}}** on the Assembly pane. The {{label:asm.tab.configuration}} tab gets an **Override** column: set `tipPrompt` to something else, such as *Answer as a safety officer would, in one sentence.*, pick *Dark Theme*, and save. The values now apply to `TipService.ask` and `TipsClient`, as they will for each consumer that installs the assembly.
 
       In this mode the IDE does not save the project, and running a client saves it first, so **Run** only answers *You cannot save the Project…*: you run the configured client in a namespace of its own in the next section. Click **Edit As Author** to go back. The overrides come off the resources again.
+    demo:
+      - {"type": "click", "target": "asm.tab.configuration", "wait": 4}
+      - {"when": {"not": {"anchorVisible": "asm.override:tipPrompt"}}, "do": [{"type": "click", "target": "asm.consumer", "wait": 4}]}
+      - {"type": "fill", "target": "asm.override:tipPrompt", "value": "Answer as a safety officer would, in one sentence.", "wait": 4}
+      - {"type": "fill", "target": "asm.override:theme", "value": "Dark Theme", "wait": 3}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"type": "pause", "seconds": 3, "text": "The overrides apply to the resources…"}
+      - {"type": "click", "target": "asm.consumer", "wait": 4}

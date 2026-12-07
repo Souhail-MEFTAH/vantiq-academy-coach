@@ -38,7 +38,13 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.SiteClient", "expect": {"views": {"matches": ["\"componentName\":\"${learnerPkg}.AreaPicker\"", "${learnerPkg}.Areas", "AreaPicked"]}}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SiteClient"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.SiteClient", "expect": {"views": {"matches": "\"componentName\":\"${learnerPkg}.AreaPicker\""}}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.component"}, "do": [{"type": "click", "target": "cb.palette.component", "wait": 2}]}, {"type": "drag", "target": "cb.palette.own:AreaPicker", "to": "cb.canvas", "dx": 0, "dy": 0, "wait": 5}]}
+      - {"type": "click", "target": "cb.placedComponent:AreaPicker", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Service"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Service", "value": "${learnerPkg}.Areas", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Event", "value": "AreaPicked", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: area
     title: "Store an area"
@@ -49,7 +55,14 @@ steps:
       - {"records": {"type": "${learnerPkg}.Area", "min": 1}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SiteClient"}
-    handOver: true
+      - {"when": {"not": {"anchorVisible": "pane.stop"}}, "do": [{"type": "click", "target": "pane.run", "wait": 3}, {"type": "pause", "seconds": 3, "text": "The client starts…"}]}
+      - {"type": "fill", "target": "run.input:AreaName", "value": "Loading bay", "wait": 15}
+      - {"type": "click", "target": "run.widget:Plan", "dx": -150, "dy": -100, "wait": 3}
+      - {"type": "click", "target": "run.widget:Plan", "dx": 150, "dy": -100, "wait": 3}
+      - {"type": "click", "target": "run.widget:Plan", "dx": 150, "dy": 100, "wait": 3}
+      - {"type": "click", "target": "run.widget:Plan", "dx": -150, "dy": 100, "wait": 3}
+      - {"type": "click", "target": "run.button:Submit", "wait": 3}
+      - {"type": "pause", "seconds": 4, "text": "The area goes to the service…"}
 
   - id: more
     title: "Where to go from here"

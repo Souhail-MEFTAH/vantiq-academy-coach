@@ -31,12 +31,19 @@ steps:
       It is the longest piece of code in this lab, so do not hesitate to take it from the second hint and read it. Save the code and the client.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.PartsClient", "expect": {"controllers.page.Start.onClientStart": {"matches": ["conversationId\\s*=", "Callback\\.register", "createResourceEventDataStream", "Callback\\.sendResponse"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
-    handOver: true
     hints:
       - "The question is in data, and sendResponse wants the callbackId and the invocationId that came with it."
       - "Add this below your line:\n```javascript\nvar callbackId = \"ask-\" + client.getWidget(\"Chat\").conversationId;\nclient.execute({callbackId: callbackId}, \"io.vantiq.Callback.register\", function (path) {\n    var p = new ResourceEventParameters();\n    p.eventPath = path;\n    client.createResourceEventDataStream(p).addEventHandler(\"onDataArrived\", function (client, call) {\n        var answer = {callbackId: call.callbackId, invocationId: call.invocationId, response: prompt(call.data)};\n        client.execute(answer, \"io.vantiq.Callback.sendResponse\", function () {});\n    });\n});\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "client.getWidget(\"Chat\").conversationId = crypto.randomUUID();\nvar callbackId = \"ask-\" + client.getWidget(\"Chat\").conversationId;\nclient.execute({callbackId: callbackId}, \"io.vantiq.Callback.register\", function (path) {\n    var p = new ResourceEventParameters();\n    p.eventPath = path;\n    client.createResourceEventDataStream(p).addEventHandler(\"onDataArrived\", function (client, call) {\n        var answer = {callbackId: call.callbackId, invocationId: call.invocationId, response: prompt(call.data)};\n        client.execute(answer, \"io.vantiq.Callback.sendResponse\", function () {});\n    });\n});\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: callback
     title: "The procedure asks"
@@ -52,12 +59,12 @@ steps:
       - {"run": "io.vantiq.ai.ConversationMemory.endConversation", "with": {"conversationId": "coachtest-parts2"}, "gives": ".*"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask", "expect": {"vailErrors": "!", "script": {"matches": ["Callback\\.invoke", "\"ask-\"", "catch", "[oO]rder", "submitPrompt"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}
-    handOver: true
     hints:
       - "match(input.toLowerCase(), regExp(\"order\")) is true when the word is in there."
       - "The whole procedure:\n```vail\n// Answers a question about spare parts. The Conversation widget of PartsClient calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\nimport service io.vantiq.ai.ConversationMemory\nimport service io.vantiq.Callback\n\nstateless PROCEDURE PartsDesk.ask(input String Required, config Object): String\n\nvar id = config.conversationId\nvar known = true\ntry {\n    ConversationMemory.getConversation(id)\n} catch (error) {\n    known = false\n}\nif (!known) {\n    ConversationMemory.startConversation([ChatMessage.buildSystemMessage(PartsDesk.role())], id)\n}\nvar question = input\nif (match(input.toLowerCase(), regExp(\"order\"))) {\n    var count = \"1\"\n    try {\n        count = toString(Callback.invoke(\"ask-\" + id, \"How many do you need?\", 60000))\n    } catch (error) {\n        log.info(\"No answer within a minute, so one it is\")\n    }\n    question = input + \" (\" + count + \" pieces)\"\n}\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: question, conversationId: id)\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}, {"type": "fill", "target": "proc.editor", "value": "// Answers a question about spare parts. The Conversation widget of PartsClient calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\nimport service io.vantiq.ai.ConversationMemory\nimport service io.vantiq.Callback\n\nstateless PROCEDURE PartsDesk.ask(input String Required, config Object): String\n\nvar id = config.conversationId\nvar known = true\ntry {\n    ConversationMemory.getConversation(id)\n} catch (error) {\n    known = false\n}\nif (!known) {\n    ConversationMemory.startConversation([ChatMessage.buildSystemMessage(PartsDesk.role())], id)\n}\nvar question = input\nif (match(input.toLowerCase(), regExp(\"order\"))) {\n    var count = \"1\"\n    try {\n        count = toString(Callback.invoke(\"ask-\" + id, \"How many do you need?\", 60000))\n    } catch (error) {\n        log.info(\"No answer within a minute, so one it is\")\n    }\n    question = input + \" (\" + count + \" pieces)\"\n}\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: question, conversationId: id)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// Answers a question about spare parts. The Conversation widget of PartsClient calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\nimport service io.vantiq.ai.ConversationMemory\nimport service io.vantiq.Callback\n\nstateless PROCEDURE PartsDesk.ask(input String Required, config Object): String\n\nvar id = config.conversationId\nvar known = true\ntry {\n    ConversationMemory.getConversation(id)\n} catch (error) {\n    known = false\n}\nif (!known) {\n    ConversationMemory.startConversation([ChatMessage.buildSystemMessage(PartsDesk.role())], id)\n}\nvar question = input\nif (match(input.toLowerCase(), regExp(\"order\"))) {\n    var count = \"1\"\n    try {\n        count = toString(Callback.invoke(\"ask-\" + id, \"How many do you need?\", 60000))\n    } catch (error) {\n        log.info(\"No answer within a minute, so one it is\")\n    }\n    question = input + \" (\" + count + \" pieces)\"\n}\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: question, conversationId: id)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: order
     title: "Order something"
@@ -68,5 +75,6 @@ steps:
       When a conversation belongs to a **collaboration**, the chat window registers a callback by itself, under the conversation's id. *Visual Event Handler AI Features* has such conversations.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
-    handOver: true
-
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

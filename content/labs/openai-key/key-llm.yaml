@@ -13,10 +13,18 @@ steps:
     title: Open a project of yours
     anchor: nav.projects
     text: |
-      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**.
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `OpenaiKeyLab`).
     verify:
       - projectOpen: true
       - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "OpenaiKeyLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
 
   - id: new-llm
     title: "A new LLM"
@@ -67,8 +75,9 @@ steps:
       - {"clicked": "playground.submit"}
     demo:
       - {"type": "openResource", "resource": "llms", "id": "${learnerPkg}.Gpt"}
-      - {"type": "click", "target": "llm.playground"}
-    handOver: true
+      - {"type": "click", "target": "llm.playground", "wait": 4}
+      - {"type": "fill", "target": "playground.input", "value": "Why is the sky blue?", "wait": 5}
+      - {"type": "click", "target": "playground.submit", "wait": 3}
 
   - id: answer
     title: "Did it answer?"

@@ -8,7 +8,7 @@ requires:
 # The co-pilot may change the project's resources during this section (and always the learner's own package).
 writes: ["com.vantiq.pumps.*"]
 coachNote: >
-  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: widget
     title: "A Discussion widget"
@@ -21,11 +21,21 @@ steps:
       Save the client.
     verify:
       - {"resource": {"kind": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient", "expect": {"views.Start.bodyChildren[type=Discussion].agentServiceName": "com.vantiq.pumps.AnalyzeService"}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
-    handOver: true
     hints:
       - "The answer comes with \"the expected Discussion … never appeared\"? Discussion Creation of AnalyzeService is on: switch it off (lab 5.5, *Your own model*), save, and run the client again."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.tree:Start", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "pause", "seconds": 1, "text": "Opening the palette…"}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}
+      - {"type": "drag", "target": "cb.palette.entry:Discussion", "to": "cb.canvas", "dy": 300, "wait": 5}
+      - {"type": "click", "target": "cb.newest:Discussion", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Title"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Title", "value": "Ask about the pumps", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:GenAI Agent Service", "value": "com.vantiq.pumps.AnalyzeService", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: talk
     title: "Ask the agent"
@@ -34,9 +44,10 @@ steps:
       Click **{{label:pane.run}}** and ask *Which pumps are in trouble right now?*, then *Is Pump2 worse than the others?* The widget sends every message to the agent in A2A and shows the answer when it comes.
 
       Trace the whole path once: a reading arrived over MQTT in lab 2.1, was enriched and joined in 3.2, checked for failures in 4.2, summed up in 5.1, and is now explained by an agent in plain words. Stop the client afterwards.
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
-    handOver: true
     hints:
       - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure (an agent uses them too) keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and put it as the `llm` in the Advanced Agent Extension Options of `com.vantiq.pumps.AnalyzeService`."
-
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 12, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

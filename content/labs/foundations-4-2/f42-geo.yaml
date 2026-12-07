@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: source
     title: Connect OpenStreetMap
@@ -54,11 +54,14 @@ steps:
       - `lookupAddress`: **New Parameter** `evt` of type *Object*, return type *Object*
 
       Save the service.
-    demo:
-      - { type: openResource, resource: services, id: com.vantiq.pumps.GeoService }
-      - { type: click, target: svc.tab.interface }
     verify:
       - resource: { kind: services, id: com.vantiq.pumps.GeoService, expect: { "interface[name=OpenStreetMapsReverseGeoCode].returnType.type": String, "interface[name=lookupAddress].returnType.type": Object } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.GeoService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.GeoService", "expect": {"interface[name=OpenStreetMapsReverseGeoCode]": "*"}}}}, "do": [{"type": "click", "target": "svc.iface.procedures.add", "wait": 3}, {"type": "fill", "target": "svc.iface.procName", "value": "OpenStreetMapsReverseGeoCode", "wait": 3}, {"type": "click", "target": "svc.iface.newParam", "wait": 3}, {"type": "fill", "target": "svc.iface.paramName", "value": "location", "wait": 3}, {"type": "fill", "target": "svc.iface.paramType", "value": "GeoJSON"}, {"type": "fill", "target": "svc.iface.procReturn", "value": "String"}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.GeoService", "expect": {"interface[name=lookupAddress]": "*"}}}}, "do": [{"type": "click", "target": "svc.iface.procedures.add", "wait": 3}, {"type": "fill", "target": "svc.iface.procName", "value": "lookupAddress", "wait": 3}, {"type": "click", "target": "svc.iface.newParam", "wait": 3}, {"type": "fill", "target": "svc.iface.paramName", "value": "evt", "wait": 3}, {"type": "fill", "target": "svc.iface.paramType", "value": "Object"}, {"type": "fill", "target": "svc.iface.procReturn", "value": "Object"}]}
+      - {"type": "click", "target": "pane.save"}
 
   - id: geocode
     title: From a point to an address
@@ -84,6 +87,13 @@ steps:
       - resource: { kind: procedures, id: com.vantiq.pumps.GeoService.OpenStreetMapsReverseGeoCode }
     hints:
       - "Not listed as unbound? Save the service first, or go back: it has to be declared in the Interface tab."
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.GeoService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.impl.unboundProc:OpenStreetMapsReverseGeoCode"}}, "do": [{"type": "click", "target": "svc.impl.unbound", "wait": 3}]}
+      - {"type": "click", "target": "svc.impl.addProcDef:OpenStreetMapsReverseGeoCode", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "// Returns the street address of a GeoJSON point, from OpenStreetMap.\npackage com.vantiq.pumps\n\nPROCEDURE GeoService.OpenStreetMapsReverseGeoCode(location GeoJSON): String\n\nvar longitude = location.coordinates[0]\nvar latitude = location.coordinates[1]\nvar query = format(\"/reverse?format=geojson&lat={0}&lon={1}\", latitude, longitude)\nvar found = SELECT FROM SOURCE com.vantiq.pumps.OpenStreetMapSource WITH path = query\nreturn found[0].features[0].properties.display_name\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: lookup
     title: Add the address to an event
@@ -108,6 +118,13 @@ steps:
       Save the service.
     verify:
       - resource: { kind: procedures, id: com.vantiq.pumps.GeoService.lookupAddress }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.GeoService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.impl.unboundProc:lookupAddress"}}, "do": [{"type": "click", "target": "svc.impl.unbound", "wait": 3}]}
+      - {"type": "click", "target": "svc.impl.addProcDef:lookupAddress", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "// Adds the pump's street address to an event that already carries its PumpDetails.\npackage com.vantiq.pumps\n\nPROCEDURE GeoService.lookupAddress(evt Object): Object\n\nvar address = GeoService.OpenStreetMapsReverseGeoCode(evt.PumpDetails.OutdoorLocation)\nif (address == null) {\n    address = \"Unknown address\"\n}\nevt.Address = address\nreturn evt\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: try
     title: Try it

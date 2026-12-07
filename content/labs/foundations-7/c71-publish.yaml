@@ -18,6 +18,9 @@ steps:
     verify:
       - namespace: "${coachNs}"
       - projectOpen: PumpMonitorProject
+    demo:
+      - {"when": {"not": {"namespace": "${coachNs}"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${coachNs}", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${coachNs}", "wait": 5}]}
+      - {"when": {"not": {"projectOpen": "PumpMonitorProject"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:PumpMonitorProject"}, "do": [{"type": "click", "target": "nav.projects.item:PumpMonitorProject", "wait": 8}]}, {"when": {"not": {"projectOpen": "PumpMonitorProject"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "PumpMonitorProject", "wait": 3}, {"type": "click", "target": "dialog.projects.open:PumpMonitorProject", "wait": 8}]}]}]}
 
   - id: connect
     title: Connect to the catalog
@@ -43,6 +46,7 @@ steps:
     verify:
       - records: { type: system.catalogs, where: { "requestedEntries.name": "com.vantiq.pumps.AnalyzeService", name: { "$regex": "${learnerTag}_Catalog" } }, ns: "${coachNs}" }
     demo:
-      - { type: openResource, resource: services, id: com.vantiq.pumps.AnalyzeService }
-      - { type: click, target: svc.tab.interface }
-    handOver: true
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.iface.general", "wait": 3}
+      - {"when": {"not": {"records": {"type": "system.catalogs", "where": {"requestedEntries.name": "com.vantiq.pumps.AnalyzeService", "name": {"$regex": "${learnerTag}_Catalog"}}, "ns": "${coachNs}"}}}, "do": [{"type": "click", "target": "svc.iface.publish", "wait": 4}, {"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}

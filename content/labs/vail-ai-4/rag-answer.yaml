@@ -19,12 +19,12 @@ steps:
       - {"run": "${learnerPkg}.HandbookExpert.find", "with": {"question": "My pump is too hot, what now?"}, "gives": "90 degrees.*score.*score"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.find", "expect": {"vailErrors": "!", "script": {"matches": ["similaritySearch", "${learnerPkg}.HandbookSI"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.find"}
-    handOver: true
     hints:
       - "import service io.vantiq.ai.SemanticSearch. The parameters are indexName, query and limit."
       - "The whole procedure:\n```vail\n// Finds the passages of the KX200 pump handbook that fit a question. Use it for everything about maintenance,\n// fault codes, intervals, limits and repairs.\npackage ${learnerPkg}\nimport service io.vantiq.ai.SemanticSearch\n\nstateless PROCEDURE HandbookExpert.find(question String Required Description \"What to look up, as a whole question\"): Object Array\n\nreturn SemanticSearch.similaritySearch(indexName: \"${learnerPkg}.HandbookSI\", query: question, limit: 2)\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.find"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.find"}, {"type": "fill", "target": "proc.editor", "value": "// Finds the passages of the KX200 pump handbook that fit a question. Use it for everything about maintenance,\n// fault codes, intervals, limits and repairs.\npackage ${learnerPkg}\nimport service io.vantiq.ai.SemanticSearch\n\nstateless PROCEDURE HandbookExpert.find(question String Required Description \"What to look up, as a whole question\"): Object Array\n\nreturn SemanticSearch.similaritySearch(indexName: \"${learnerPkg}.HandbookSI\", query: question, limit: 2)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.find"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// Finds the passages of the KX200 pump handbook that fit a question. Use it for everything about maintenance,\n// fault codes, intervals, limits and repairs.\npackage ${learnerPkg}\nimport service io.vantiq.ai.SemanticSearch\n\nstateless PROCEDURE HandbookExpert.find(question String Required Description \"What to look up, as a whole question\"): Object Array\n\nreturn SemanticSearch.similaritySearch(indexName: \"${learnerPkg}.HandbookSI\", query: question, limit: 2)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: find-try
     title: "Ask in your own words"
@@ -37,7 +37,10 @@ steps:
       - {"clicked": "dialog.execute.ok"}
     demo:
       - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.find"}
-    handOver: true
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:question", "value": "My pump is too hot, what now?", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 10}
 
   - id: ask
     title: "An answer instead of passages"
@@ -49,12 +52,12 @@ steps:
       - {"run": "${learnerPkg}.HandbookExpert.ask", "with": {"question": "How much grease does a bearing get?"}, "real": "15"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.ask", "expect": {"vailErrors": "!", "script": {"matches": ["answerQuestion", "${learnerPkg}.HandbookSI", "\\.answer\\b"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.ask"}
-    handOver: true
     hints:
       - "answerQuestion returns an object with answer and metadata, which says where it comes from."
       - "The whole procedure:\n```vail\n// An answer from the handbook.\npackage ${learnerPkg}\nimport service io.vantiq.ai.SemanticSearch\n\nstateless PROCEDURE HandbookExpert.ask(question String Required): String\n\nvar found = SemanticSearch.answerQuestion(indexName: \"${learnerPkg}.HandbookSI\", question: question)\nreturn found.answer\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.ask"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.ask"}, {"type": "fill", "target": "proc.editor", "value": "// An answer from the handbook.\npackage ${learnerPkg}\nimport service io.vantiq.ai.SemanticSearch\n\nstateless PROCEDURE HandbookExpert.ask(question String Required): String\n\nvar found = SemanticSearch.answerQuestion(indexName: \"${learnerPkg}.HandbookSI\", question: question)\nreturn found.answer\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.ask"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// An answer from the handbook.\npackage ${learnerPkg}\nimport service io.vantiq.ai.SemanticSearch\n\nstateless PROCEDURE HandbookExpert.ask(question String Required): String\n\nvar found = SemanticSearch.answerQuestion(indexName: \"${learnerPkg}.HandbookSI\", question: question)\nreturn found.answer\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: ask-try
     title: "Ask the handbook"
@@ -63,7 +66,9 @@ steps:
       Execute `ask`: *How much grease does a bearing get?* Then something that is not in the handbook: *What does the pump weigh?* A good answer is that it does not know.
     demo:
       - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.ask"}
-    handOver: true
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:question", "value": "How much grease does a bearing get?", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
 
   - id: advise
     title: "Let the model decide"
@@ -76,12 +81,12 @@ steps:
       - {"run": "${learnerPkg}.HandbookExpert.advise", "with": {"question": "The display of my KX200 pump says E03. What do I check first?"}, "real": "plug|terminal"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.advise", "expect": {"vailErrors": "!", "script": {"matches": ["submitPrompt", "tools", "procedures/${learnerPkg}.HandbookExpert.find"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.advise"}
-    handOver: true
     hints:
       - "tools: [\"procedures/${learnerPkg}.HandbookExpert.find\"]"
       - "The whole procedure:\n```vail\n// An answer from a model that can look things up.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE HandbookExpert.advise(question String Required): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You help technicians. Look up everything about the pump, and say so when the handbook has no answer.\"),\n    ChatMessage.buildHumanMessage(question)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages, tools: [\"procedures/${learnerPkg}.HandbookExpert.find\"])\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.advise"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.advise"}, {"type": "fill", "target": "proc.editor", "value": "// An answer from a model that can look things up.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE HandbookExpert.advise(question String Required): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You help technicians. Look up everything about the pump, and say so when the handbook has no answer.\"),\n    ChatMessage.buildHumanMessage(question)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages, tools: [\"procedures/${learnerPkg}.HandbookExpert.find\"])\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandbookExpert.advise"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// An answer from a model that can look things up.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE HandbookExpert.advise(question String Required): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You help technicians. Look up everything about the pump, and say so when the handbook has no answer.\"),\n    ChatMessage.buildHumanMessage(question)\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages, tools: [\"procedures/${learnerPkg}.HandbookExpert.find\"])\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: advise-try
     title: "Compare"
@@ -92,5 +97,7 @@ steps:
       - {"clicked": "dialog.execute.ok"}
     demo:
       - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandbookExpert.advise"}
-    handOver: true
-
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:question", "value": "The display says E03 and the pump vibrates. What do I check first?", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 10}

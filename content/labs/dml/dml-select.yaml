@@ -36,6 +36,12 @@ steps:
         PROCEDURE countByStatus()
         return SELECT Status, Orders = count(OrderId) FROM ${learnerPkg}.WorkOrders GROUP BY Status
         ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE countByStatus()\nreturn SELECT Status, Orders = count(OrderId) FROM ${learnerPkg}.WorkOrders GROUP BY Status\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: group-run
     title: Run it
@@ -48,6 +54,7 @@ steps:
       - { type: openResource, resource: procedures, id: "${learnerPkg}.countByStatus" }
       - { type: click, target: procPane.execute }
       - { type: click, target: dialog.execute.run }
+      - { type: click, target: dialog.execute.ok, wait: 10 }
 
   - id: limit
     title: The ten oldest
@@ -74,6 +81,12 @@ steps:
         log.info("Got {} orders", [orders.length()])
         return orders
         ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE firstTen()\nvar orders = SELECT * FROM ${learnerPkg}.WorkOrders WITH LIMIT = 10 ORDER BY Opened\nlog.info(\"Got {} orders\", [orders.length()])\nreturn orders\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: limit-run
     title: Run it
@@ -86,6 +99,7 @@ steps:
       - { type: openResource, resource: procedures, id: "${learnerPkg}.firstTen" }
       - { type: click, target: procPane.execute }
       - { type: click, target: dialog.execute.run }
+      - { type: click, target: dialog.execute.ok, wait: 10 }
 
   - id: range
     title: Done, and not cheap
@@ -110,6 +124,12 @@ steps:
         PROCEDURE costlyOrders()
         return SELECT OrderId, PumpId, Cost FROM ${learnerPkg}.WorkOrders WHERE Status == "done" && Cost >= 300 && Cost <= 400 ORDER BY Cost DESC
         ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "click", "target": "nav.add.procedure"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE costlyOrders()\nreturn SELECT OrderId, PumpId, Cost FROM ${learnerPkg}.WorkOrders WHERE Status == \"done\" && Cost >= 300 && Cost <= 400 ORDER BY Cost DESC\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
 
   - id: range-run
     title: Run it
@@ -122,4 +142,5 @@ steps:
       - { type: openResource, resource: procedures, id: "${learnerPkg}.costlyOrders" }
       - { type: click, target: procPane.execute }
       - { type: click, target: dialog.execute.run }
+      - { type: click, target: dialog.execute.ok, wait: 10 }
 

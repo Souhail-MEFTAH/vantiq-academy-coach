@@ -18,12 +18,12 @@ steps:
       - {"run": "${learnerPkg}.HandoverWriter.write", "with": {}, "real": "P3.*P7|P7.*P3"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.write", "expect": {"vailErrors": "!", "script": {"matches": ["buildSystemMessage", "buildHumanMessage", "prompt\\s*\\(\\s*\\)", "submitPrompt"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.write"}
-    handOver: true
     hints:
       - "ChatMessage.buildSystemMessage and ChatMessage.buildHumanMessage, both in one array."
       - "The whole procedure:\n```vail\n// The handover note, written by the model.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE HandoverWriter.write(): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You write for technicians: short sentences, no greeting, nothing that is not in the facts.\"),\n    ChatMessage.buildHumanMessage(HandoverWriter.prompt())\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages)\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.write"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.write"}, {"type": "fill", "target": "proc.editor", "value": "// The handover note, written by the model.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE HandoverWriter.write(): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You write for technicians: short sentences, no greeting, nothing that is not in the facts.\"),\n    ChatMessage.buildHumanMessage(HandoverWriter.prompt())\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HandoverWriter.write"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// The handover note, written by the model.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\n\nstateless PROCEDURE HandoverWriter.write(): String\n\nvar messages = [\n    ChatMessage.buildSystemMessage(\"You write for technicians: short sentences, no greeting, nothing that is not in the facts.\"),\n    ChatMessage.buildHumanMessage(HandoverWriter.prompt())\n]\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: messages)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: run
     title: "Read the note"
@@ -34,7 +34,8 @@ steps:
       If you do not like the style, change the document or the system message, and execute it again. Every run is a call that your key pays for.
     demo:
       - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HandoverWriter.write"}
-    handOver: true
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
 
   - id: playground
     title: "In the playground"

@@ -70,9 +70,14 @@ steps:
       - {"entries": "${learnerPkg}.HandbookSI", "data": [{"id": "handbook", "resource": "/documents/${learnerPkg}/pump-handbook.txt"}]}
     verify:
       - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.HandbookSI", "status": "loaded"}}}
-    demo:
-      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.HandbookSI"}
-    handOver: true
     hints:
       - "The list does not refresh by itself: click Refresh above it."
-
+    demo:
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.HandbookSI"}
+      - {"type": "click", "target": "si.add", "wait": 5}
+      - {"type": "fill", "target": "siEntry.type", "value": "Resource", "wait": 3}
+      - {"type": "click", "target": "siEntry.reference", "wait": 3}
+      - {"type": "fill", "target": "docPicker.filter", "value": "handbook", "wait": 3}
+      - {"type": "click", "target": "docPicker.item:${learnerPkg}/pump-handbook.txt", "wait": 5}
+      - {"type": "fill", "target": "siEntry.id", "value": "handbook", "wait": 3}
+      - {"type": "click", "target": "siEntry.create"}

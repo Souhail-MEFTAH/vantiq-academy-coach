@@ -19,7 +19,14 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.TeamClient", "expect": {"ars_public": true}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.TeamClient"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}
+      - {"type": "click", "target": "ctx.editClientProps", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.advanced", "wait": 3}
+      - {"type": "fill", "target": "dialog.clientProps.public", "value": "true", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: private
     title: "Look at it from outside"
@@ -38,12 +45,12 @@ steps:
       Anonymous visitors may only run procedures that say so themselves. Open `TeamInfo.getTeam` and add `WITH ars_public = true` to the line with `PROCEDURE`, after the return type. Save it.
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.TeamInfo.getTeam", "expect": {"ars_public": true}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.TeamInfo.getTeam"}
-    handOver: true
     hints:
       - "The line becomes: stateless PROCEDURE TeamInfo.getTeam(): Object Array WITH ars_public = true"
       - "The whole procedure:\n```vail\npackage ${learnerPkg}\nstateless PROCEDURE TeamInfo.getTeam(): Object Array WITH ars_public = true\n\nreturn SELECT Name, City, Role FROM ${learnerPkg}.Team ORDER BY Name\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.TeamInfo.getTeam"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.TeamInfo.getTeam"}, {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nstateless PROCEDURE TeamInfo.getTeam(): Object Array WITH ars_public = true\n\nreturn SELECT Name, City, Role FROM ${learnerPkg}.Team ORDER BY Name\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.TeamInfo.getTeam"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nstateless PROCEDURE TeamInfo.getTeam(): Object Array WITH ars_public = true\n\nreturn SELECT Name, City, Role FROM ${learnerPkg}.Team ORDER BY Name\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: again
     title: "Look again"
@@ -59,7 +66,12 @@ steps:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.TeamClient", "expect": {"views": {"matches": "docs/public/"}}}}
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.TeamClient"}
-    handOver: true
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.widget:BannerImage", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Image"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Image", "value": "../../docs/public/${learnerPkg}/banner.svg", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: done
     title: "See it all, and close it again"

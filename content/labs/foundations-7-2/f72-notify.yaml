@@ -11,8 +11,7 @@ coachNote: >
   com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
   through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
   collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
-  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
-  widgets is done by the learner: the coach cannot drag.
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: loop
     title: One technician after the other
@@ -23,11 +22,16 @@ steps:
       - **counterProperty:** `counter`
 
       It sends the event again and again, with `event.counter` 0, 1, 2… as long as the condition holds.
-    demo:
-      - { type: openResource, resource: collaborationtypes, id: com.vantiq.pumps.RepairService.PumpFailure }
-    handOver: true
     verify:
       - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.FindTechnicians.configuration.childStreams: { contains: WhileTechs }, tasks.WhileTechs.pattern: LoopWhile, tasks.WhileTechs.configuration.condition: { matches: ["counter", "techs"] }, tasks.WhileTechs.configuration.counterProperty: counter } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.RepairService.PumpFailure"}
+      - {"when": {"not": {"anchorVisible": "veh.task:WhileTechs"}}, "do": [{"type": "click", "target": "veh.task:FindTechnicians", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "LoopWhile", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "WhileTechs"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:WhileTechs", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:condition", "value": "counter < length(event.techs)", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:counterProperty", "value": "counter", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: request
     title: Send the request
@@ -43,6 +47,20 @@ steps:
     verify:
       - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.WhileTechs.configuration.whileTrueStreams: { contains: BroadcastRepairRequest }, tasks.BroadcastRepairRequest.pattern: Notify, tasks.BroadcastRepairRequest.configuration.clientName: com.vantiq.pumps.PumpRepairRequestClient, tasks.BroadcastRepairRequest.configuration.users: { matches: "UserId" }, tasks.BroadcastRepairRequest.configuration.title: "*" } }
       - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairRequestClient }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.RepairService.PumpFailure"}
+      - {"when": {"not": {"anchorVisible": "veh.task:BroadcastRepairRequest"}}, "do": [{"type": "click", "target": "veh.task:WhileTechs", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Notify", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "BroadcastRepairRequest"}, {"type": "fill", "target": "dialog.newTask.upstream", "value": "whileTrue", "wait": 3}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:BroadcastRepairRequest", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:title", "value": "\"Pump Repair Request\"", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:body", "value": "\"Hello \" + event.techs[event.counter].Name + \", \" + event.PumpId + \" is failing\"", "wait": 3}
+      - {"type": "click", "target": "task.setting:users", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "[event.techs[event.counter].UserId]", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "com.vantiq.pumps.PumpRepairRequestClient"}}}, "do": [{"type": "click", "target": "task.settingMenu:clientName", "wait": 3}, {"type": "click", "target": "task.menuChoice:Create placeholder Client...", "wait": 3}, {"type": "fill", "target": "dialog.placeholderClient.name", "value": "PumpRepairRequestClient", "wait": 3}, {"type": "fill", "target": "dialog.placeholderClient.package", "value": "com.vantiq.pumps"}, {"type": "click", "target": "dialog.placeholderClient.mobile"}, {"type": "click", "target": "dialog.placeholderClient.ok", "wait": 3}]}
+      - {"when": {"resource": {"kind": "clients", "id": "com.vantiq.pumps.PumpRepairRequestClient"}}, "do": [{"type": "fill", "target": "task.settingField:clientName", "value": "com.vantiq.pumps.PumpRepairRequestClient", "wait": 3}]}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: tech
     title: The first one gets the job
@@ -55,6 +73,14 @@ steps:
       What is stored is the whole answer. The person who gave it is in its `username`.
     verify:
       - handler: { id: com.vantiq.pumps.RepairService.PumpFailure, expect: { tasks.BroadcastRepairRequest.configuration.firstResponseStreams: { contains: AssignTech }, tasks.AssignTech.pattern: Assign, tasks.AssignTech.configuration.roleType: collaborator, tasks.AssignTech.configuration.roleName: tech } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.RepairService.PumpFailure"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AssignTech"}}, "do": [{"type": "click", "target": "veh.task:BroadcastRepairRequest", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Assign", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AssignTech"}, {"type": "fill", "target": "dialog.newTask.upstream", "value": "firstResponse", "wait": 3}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AssignTech", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:roleType", "value": "collaborator", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:roleName", "value": "tech", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
 
   - id: save
     title: Save the service

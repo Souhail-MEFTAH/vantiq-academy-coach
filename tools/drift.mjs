@@ -177,6 +177,12 @@ const INTERNALS = [
   ['context-menu-list', 'right-click menus', libs],
   ['fancytree-title', 'named tree anchors', libs],
 ];
+// The labels of the buttons that throw unsaved work away come from the IDE's message table (actuator.ts LOSES_WORK).
+const localized = await text(`${base}/ui/ide/localized.js`).then((r) => r.body, () => '');
+const losesWork = (fs.readFileSync(new URL('../shell/src/bridge/actuator.ts', import.meta.url), 'utf8').match(/const LOSES_WORK = \[([^\]]*)\]/)?.[1] || '')
+  .match(/'[^']+'/g)?.map((k) => k.slice(1, -1)) || [];
+INTERNALS.push(['LOCALE_MSG_HASH', 'labels of the buttons that lose unsaved work', localized]);
+for (const k of losesWork) INTERNALS.push([`"${k}"`, 'a button that loses unsaved work, which the coach never clicks', localized]);
 let missingInternals = 0;
 for (const [token, use, where = `${corpus}\n${libs}`] of INTERNALS) {
   if (token instanceof RegExp ? token.test(where) : where.includes(token)) continue;

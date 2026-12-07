@@ -18,12 +18,19 @@ steps:
       Stop the client if it is running. On the **{{label:cb.editTab}}** tab, click the **</>** icon to see the events in the tree, unfold the page **Start**, and click its **On Client Start**. Write one line that gives the widget `Chat` a `conversationId`, for example `crypto.randomUUID()`: between the line with *function* and the last `}`. Click **Save** below the code, then save the client.
     verify:
       - {"resource": {"kind": "clients", "id": "${learnerPkg}.PartsClient", "expect": {"controllers.page.Start.onClientStart": {"matches": "conversationId\\s*="}}}}
-    demo:
-      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
-    handOver: true
     hints:
       - "client.getWidget(\"Chat\") is the widget."
       - "The line:\n```javascript\nclient.getWidget(\"Chat\").conversationId = crypto.randomUUID();\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Client Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Client Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "client.getWidget(\"Chat\").conversationId = crypto.randomUUID();\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: memory
     title: "Start it once, use it always"
@@ -44,12 +51,12 @@ steps:
       - {"run": "${learnerPkg}.PartsDesk.ask", "with": {"input": "And three of them?", "config": {"conversationId": "coachtest-real"}}, "real": "27|twenty-seven"}
     verify:
       - {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask", "expect": {"vailErrors": "!", "script": {"matches": ["getConversation|addChatMessages", "startConversation", "conversationId:", "submitPrompt"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}
-    handOver: true
     hints:
       - "A variable known = true, set to false in the catch."
       - "The whole procedure:\n```vail\n// Answers a question about spare parts. The Conversation widget of PartsClient calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\nimport service io.vantiq.ai.ConversationMemory\n\nstateless PROCEDURE PartsDesk.ask(input String Required, config Object): String\n\nvar id = config.conversationId\nvar known = true\ntry {\n    ConversationMemory.getConversation(id)\n} catch (error) {\n    known = false\n}\nif (!known) {\n    ConversationMemory.startConversation([ChatMessage.buildSystemMessage(PartsDesk.role())], id)\n}\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: input, conversationId: id)\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}, {"type": "fill", "target": "proc.editor", "value": "// Answers a question about spare parts. The Conversation widget of PartsClient calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\nimport service io.vantiq.ai.ConversationMemory\n\nstateless PROCEDURE PartsDesk.ask(input String Required, config Object): String\n\nvar id = config.conversationId\nvar known = true\ntry {\n    ConversationMemory.getConversation(id)\n} catch (error) {\n    known = false\n}\nif (!known) {\n    ConversationMemory.startConversation([ChatMessage.buildSystemMessage(PartsDesk.role())], id)\n}\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: input, conversationId: id)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.PartsDesk.ask"}}}, "do": [{"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}, {"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// Answers a question about spare parts. The Conversation widget of PartsClient calls it.\npackage ${learnerPkg}\nimport service io.vantiq.ai.LLM\nimport service io.vantiq.ai.ChatMessage\nimport service io.vantiq.ai.ConversationMemory\n\nstateless PROCEDURE PartsDesk.ask(input String Required, config Object): String\n\nvar id = config.conversationId\nvar known = true\ntry {\n    ConversationMemory.getConversation(id)\n} catch (error) {\n    known = false\n}\nif (!known) {\n    ConversationMemory.startConversation([ChatMessage.buildSystemMessage(PartsDesk.role())], id)\n}\nreturn LLM.submitPrompt(llmName: \"${learnerPkg}.Gpt\", prompt: input, conversationId: id)\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
 
   - id: talk
     title: "Ask again"
@@ -60,5 +67,6 @@ steps:
       A conversation ends by itself after 30 minutes without a message. `endConversation(id)` ends it at once, which is good manners when you know that the user is done.
     demo:
       - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.PartsClient"}
-    handOver: true
-
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

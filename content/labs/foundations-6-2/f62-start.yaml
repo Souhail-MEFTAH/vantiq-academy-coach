@@ -10,22 +10,44 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: widgets
     title: Place the widgets
     anchor: [cb.palette.column, cb.palette.group, cb.addTab]
     text: |
       On the **{{label:cb.addTab}}** tab, from **Data Display**, drag a **Table** to the top of the canvas and two **Bar** charts below it. Add an **Inline** button.
-
     demo:
-      - { type: openResource, resource: clients, id: com.vantiq.pumps.AnalyzeReportClient }
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.addTab", "wait": 5}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group"}]}
+      - {"when": {"not": {"any": [{"anchorVisible": "cb.widget:DataTable1"}, {"anchorVisible": "cb.widget:PumpTable"}]}}, "do": [{"type": "drag", "target": "cb.palette.entry:Table", "to": "cb.canvas", "dy": -200, "wait": 5}]}
+      - {"when": {"not": {"any": [{"anchorVisible": "cb.widget:BarChart1"}]}}, "do": [{"type": "drag", "target": "cb.palette.entry:Bar", "to": "cb.canvas", "dy": -40, "wait": 5}]}
+      - {"when": {"not": {"any": [{"anchorVisible": "cb.widget:BarChart2"}]}}, "do": [{"type": "drag", "target": "cb.palette.entry:Bar", "to": "cb.canvas", "dy": 100, "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.palette.buttons"}, "do": [{"type": "click", "target": "cb.palette.buttons"}]}
+      - {"when": {"not": {"any": [{"anchorVisible": "cb.widget:Button1"}]}}, "do": [{"type": "drag", "target": "cb.palette.entry:Inline", "to": "cb.canvas", "dy": 220, "wait": 5}]}
 
   - id: table
     title: Set up the table
     anchor: cb.editTab
     text: |
       Select the table. Under **Common** name it `PumpTable`. Under **Data** choose the data stream `PumpArrayStream`, and pick the columns: the pump, its readings and the statistics.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"when": {"anchorVisible": "cb.widget:PumpTable"}, "do": [{"type": "click", "target": "cb.widget:PumpTable", "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.widget:DataTable1"}, "do": [{"type": "click", "target": "cb.widget:DataTable1", "wait": 5}, {"when": {"not": {"anchorVisible": "cb.prop:Name"}}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "PumpTable", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Data Stream"}}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "PumpArrayStream", "wait": 3}
+      - {"type": "click", "target": "cb.propLink:Columns", "wait": 4}
+      - {"type": "click", "target": "dialog.columns.use:PumpId", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.use:RPMS", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.use:Temp", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.use:Time", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.use:RPMSMean", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.use:RPMSStdDeviation", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.use:TempMean", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.use:TempStdDeviation", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.ok"}
 
   - id: charts
     title: Set up the charts
@@ -38,6 +60,28 @@ steps:
       Thresholds are under **Specific**; set **Display Threshold** to *Yes*, or the line stays invisible. Those are the limits you used for the failing pumps.
     hints:
       - "The IDE says there are no numerical values? Then RPMS or Temp is a String in the type PumpStats: correct it there."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.widget:BarChart1", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Data Stream"}}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "PumpStatsStream", "wait": 3}
+      - {"type": "click", "target": "cb.propLink:X-Axis Properties", "wait": 4}
+      - {"type": "click", "target": "dialog.columns.use:Temp", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.ok"}
+      - {"type": "fill", "target": "cb.prop:Y-Axis Property", "value": "PumpId", "wait": 4}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Display Threshold"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Display Threshold", "value": "Yes", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Threshold Value", "value": "199", "wait": 3}
+      - {"type": "click", "target": "cb.widget:BarChart2", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Data Stream"}}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "PumpStatsStream", "wait": 3}
+      - {"type": "click", "target": "cb.propLink:X-Axis Properties", "wait": 4}
+      - {"type": "click", "target": "dialog.columns.use:RPMS", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.ok"}
+      - {"type": "fill", "target": "cb.prop:Y-Axis Property", "value": "PumpId", "wait": 4}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Display Threshold"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Display Threshold", "value": "Yes", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Threshold Value", "value": "4250", "wait": 3}
 
   - id: refresh
     title: Make the button fetch the fleet
@@ -55,6 +99,21 @@ steps:
       ```
 
       Enter the same code for the Start page itself, so the table is filled from the beginning: **{{label:cb.editTab}}** tab ▸ the **</>** icon ▸ *Start* ▸ *On Start*.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "cb.widget:Button1", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Button Label"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Button Label", "value": "Refresh Table", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "cb.propLink:On Click"}}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 3}]}
+      - {"type": "click", "target": "cb.propLink:On Click", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "client.execute({}, \"com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent\", function (fleet) {\n    // the state holds the whole list that makePumpArray returned\n    client.getWidget(\"PumpTable\").dataArray = fleet;\n}, function (errors) {\n    client.showHttpErrors(errors, \"Reading the fleet\");\n});\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.event:Start/On Start"}}, "do": [{"type": "click", "target": "cb.events", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.treeExpand:Start"}, "do": [{"type": "click", "target": "cb.treeExpand:Start", "wait": 2}]}
+      - {"type": "click", "target": "cb.event:Start/On Start", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "client.execute({}, \"com.vantiq.pumps.AnalyzeService.HoldStateStateGet_PumpEvent\", function (fleet) {\n    // the state holds the whole list that makePumpArray returned\n    client.getWidget(\"PumpTable\").dataArray = fleet;\n}, function (errors) {\n    client.showHttpErrors(errors, \"Reading the fleet\");\n});\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
 
   - id: save
     title: Save and run
@@ -63,3 +122,9 @@ steps:
       Save the client and click the **Play** icon at the top right of its pane. The charts follow the events; the button fills the table. **Stop** ends the run.
     verify:
       - resource: { kind: clients, id: com.vantiq.pumps.AnalyzeReportClient, expect: { views.Start: { matches: ["PumpTable", "DataTable", "dataStreamUUID"] }, controllers: { matches: "HoldStateStateGet_PumpEvent" } } }
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.AnalyzeReportClient"}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 8, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

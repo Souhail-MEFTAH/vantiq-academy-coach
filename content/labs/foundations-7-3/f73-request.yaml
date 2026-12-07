@@ -11,8 +11,7 @@ coachNote: >
   com.vantiq.pumps. On the course portal RepairService is in a namespace of its own (package pump.repair) and gets PumpFailure
   through the Vantiq catalog; here it gets the event from AnalyzeService on the Design Model. A collaboration starts at the first
   collaboration task (AssignPump). A technician without the Vantiq mobile app can answer with the procedure answerAsMe of lab 7.3:
-  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Dragging tasks and
-  widgets is done by the learner: the coach cannot drag.
+  an answer to a notification is an event on the topic /com.vantiq.pumps.RepairService.PumpFailure/tasks/<task>/response/trigger. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: texts
     title: What the technician sees
@@ -26,19 +25,56 @@ steps:
       Set the image's height: **Layout ▸ Height Policy** *Explicit*, 25. Save.
 
       When the notification is sent, `${Pump…}` is replaced with the entity *Pump* of the collaboration.
-    demo:
-      - { type: openResource, resource: clients, id: com.vantiq.pumps.PumpRepairRequestClient }
-    handOver: true
     verify:
       - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairRequestClient, expect: { views: { matches: ["[$][{]Pump[.]PumpId[}]", "[$][{]Pump[.]Temp[}]", "[$][{]Pump[.]RPMS[}]"] } } }
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.PumpRepairRequestClient"}
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group"}]}
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "pause", "seconds": 1, "text": "Opening the palette…"}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}
+      - {"type": "drag", "target": "cb.palette.entry:Image", "to": "cb.canvas", "dy": -180, "wait": 5}
+      - {"type": "click", "target": "cb.newest:StaticImage", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Height Policy"}}, "do": [{"type": "click", "target": "cb.propGroup:Layout", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Height Policy", "value": "Explicit", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Height", "value": "25", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "pause", "seconds": 1, "text": "Opening the palette…"}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}
+      - {"type": "drag", "target": "cb.palette.entry:Text", "to": "cb.canvas", "dy": -100, "wait": 5}
+      - {"type": "click", "target": "cb.newest:StaticText", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Text", "value": "Pump ${Pump.PumpId} is failing", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "pause", "seconds": 1, "text": "Opening the palette…"}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}
+      - {"type": "drag", "target": "cb.palette.entry:Text", "to": "cb.canvas", "dy": -40, "wait": 5}
+      - {"type": "click", "target": "cb.newest:StaticText", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Text", "value": "Temperature: ${Pump.Temp}", "wait": 3}
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "click", "target": "cb.addTab", "wait": 4}
+      - {"type": "pause", "seconds": 1, "text": "Opening the palette…"}
+      - {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}
+      - {"type": "drag", "target": "cb.palette.entry:Text", "to": "cb.canvas", "dy": 20, "wait": 5}
+      - {"type": "click", "target": "cb.newest:StaticText", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Text"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Text", "value": "RPMS: ${Pump.RPMS}", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: button
     title: The button that accepts
     anchor: [pane.save, cb.editTab]
     text: |
       The **Submit** button in the footer came with the placeholder: a click on it is the answer that **firstResponse** waits for. Select it, change its **Button Label** to `Accept Job`, and save.
-    demo:
-      - { type: openResource, resource: clients, id: com.vantiq.pumps.PumpRepairRequestClient }
-    handOver: true
     verify:
       - resource: { kind: clients, id: com.vantiq.pumps.PumpRepairRequestClient, expect: { views: { matches: "Accept Job" } } }
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.pumps.PumpRepairRequestClient"}
+      - {"type": "click", "target": "cb.newest:ActionButton", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Button Label"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Button Label", "value": "Accept Job", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

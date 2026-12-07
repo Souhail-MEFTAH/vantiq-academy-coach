@@ -24,8 +24,9 @@ steps:
     text: |
       Open the service **BalanceCheck**, its **{{label:svc.tab.test}}** tab, and click the **+** next to **Integration Tests**. Name the test `readingTest` and enter the package `${learnerPkg}.BalanceCheck`. The timeout of one minute is fine.
     demo:
-      - { type: openResource, resource: services, id: "${learnerPkg}.BalanceCheck" }
-      - { type: click, target: svc.tab.test }
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.BalanceCheck"}
+      - {"type": "click", "target": "svc.tab.test", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "tests", "id": "${learnerPkg}.BalanceCheck.readingTest"}}}, "do": [{"when": {"not": {"anchorVisible": "svc.test.inputsTab"}}, "do": [{"type": "click", "target": "svc.test.addIntegration", "wait": 4}]}, {"type": "fill", "target": "svc.test.name", "value": "readingTest", "wait": 3}, {"type": "fill", "target": "svc.test.package", "value": "${learnerPkg}.BalanceCheck"}]}
 
   - id: input
     title: What goes in
@@ -36,6 +37,16 @@ steps:
       ```json
       {"PumpId": "Pump5", "Temp": 215}
       ```
+    demo:
+      - {"when": {"not": {"anchorVisible": "svc.test.inputsTab"}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.BalanceCheck"}, {"type": "click", "target": "svc.tab.test", "wait": 5}, {"when": {"not": {"anchorVisible": "svc.intTest:${learnerPkg}.BalanceCheck.readingTest"}}, "do": [{"type": "click", "target": "svc.test.integration", "wait": 3}]}, {"type": "click", "target": "svc.intTest:${learnerPkg}.BalanceCheck.readingTest", "wait": 5}]}
+      - {"type": "click", "target": "svc.test.inputsTab", "wait": 3}
+      - {"type": "click", "target": "svc.test.addInput", "wait": 3}
+      - {"type": "fill", "target": "dialog.testInput.resource", "value": "Service Events", "wait": 3}
+      - {"type": "fill", "target": "dialog.testInput.serviceEvent", "value": "${learnerPkg}.BalanceCheck/Reading", "wait": 3}
+      - {"type": "click", "target": "dialog.testInput.event", "wait": 3}
+      - {"type": "fill", "target": "dialog.object.editor", "value": "{\"PumpId\": \"Pump5\", \"Temp\": 215}", "wait": 3}
+      - {"type": "click", "target": "dialog.object.ok", "wait": 3}
+      - {"type": "click", "target": "dialog.testInput.ok", "wait": 3}
 
   - id: output
     title: What has to come out
@@ -50,6 +61,17 @@ steps:
       Only the properties you name are compared. Save the service.
     verify:
       - resource: { kind: tests, id: "${learnerPkg}.BalanceCheck.readingTest", expect: { inputs: { matches: ["Reading", "215"] }, outputs: { matches: ["TooHot", "Pump5"] } } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "svc.test.outputsTab"}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.BalanceCheck"}, {"type": "click", "target": "svc.tab.test", "wait": 5}, {"when": {"not": {"anchorVisible": "svc.intTest:${learnerPkg}.BalanceCheck.readingTest"}}, "do": [{"type": "click", "target": "svc.test.integration", "wait": 3}]}, {"type": "click", "target": "svc.intTest:${learnerPkg}.BalanceCheck.readingTest", "wait": 5}]}
+      - {"type": "click", "target": "svc.test.outputsTab", "wait": 3}
+      - {"type": "click", "target": "svc.test.addOutput", "wait": 3}
+      - {"type": "fill", "target": "dialog.testOutput.resource", "value": "Service Events", "wait": 3}
+      - {"type": "fill", "target": "dialog.testOutput.serviceEvent", "value": "${learnerPkg}.BalanceCheck/TooHot", "wait": 3}
+      - {"type": "click", "target": "dialog.testOutput.event", "wait": 3}
+      - {"type": "fill", "target": "dialog.object.editor", "value": "{\"PumpId\": \"Pump5\"}", "wait": 3}
+      - {"type": "click", "target": "dialog.object.ok", "wait": 3}
+      - {"type": "click", "target": "dialog.testOutput.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: run
     title: Run it, if you may
@@ -57,3 +79,10 @@ steps:
       Running it makes Vantiq create a testing namespace, and delete it again when the test has passed. Ask your administrator first if you are not sure that you may create namespaces.
 
       Then click **Run Test**. It takes a minute or two. A failed test keeps its namespace, so that you can look for the cause there.
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.BalanceCheck"}
+      - {"type": "click", "target": "svc.tab.test", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.intTest:${learnerPkg}.BalanceCheck.readingTest"}}, "do": [{"type": "click", "target": "svc.test.integration", "wait": 3}]}
+      - {"type": "click", "target": "svc.intTest:${learnerPkg}.BalanceCheck.readingTest", "wait": 5}
+      - {"type": "click", "target": "testPane.run", "wait": 4}
+      - {"type": "click", "target": "dialog.confirm.accept", "wait": 3}

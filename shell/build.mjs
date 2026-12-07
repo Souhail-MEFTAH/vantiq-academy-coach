@@ -35,7 +35,7 @@ const uiMap = {};
 for (const [id, a] of Object.entries(uiDoc.anchors || {})) {
   if (!Array.isArray(a.find) || !a.find.length) err(`ui-map ${id}`, 'needs at least one find strategy');
   for (const s of a.find || []) {
-    const keys = Object.keys(s).filter((k) => !['within', 'inModal', 'named', 'last'].includes(k));
+    const keys = Object.keys(s).filter((k) => !['within', 'inModal', 'named', 'last', 'fromEnd', 'rowOf', 'ofNode', 'linkOf'].includes(k));
     if (keys.length !== 1) err(`ui-map ${id}`, `each strategy needs exactly one of id/vnClick/ngClick/ngModel/css/modal/ctxKey, got ${JSON.stringify(s)}`);
     if (s.css && /:contains|text\(/.test(s.css)) err(`ui-map ${id}`, 'css strategies may not match on text');
     if (s.named && !s.css) err(`ui-map ${id}`, '"named" only works together with "css"');
@@ -44,12 +44,12 @@ for (const [id, a] of Object.entries(uiDoc.anchors || {})) {
   uiMap[id] = { id, ...a };
 }
 for (const [id, a] of Object.entries(uiMap)) if (a.parent && !uiMap[a.parent]) err(`ui-map ${id}`, `unknown parent ${a.parent}`);
-const takesArg = (base) => !!uiMap[base]?.find.some((s) => s.named === '$1');
+const takesArg = (base) => !!uiMap[base]?.find.some((s) => s.named === '$1' || s.rowOf === '$1' || s.ofNode === '$1' || s.linkOf === '$1' || s.id === '$1' || (s.css || '').includes('$1'));
 
 const { courses, labs, lessons, solutions, videoCodes } = loadContent(err);
 
-const CONDITION_KEYS = new Set(['menuOpen', 'modalOpen', 'modalClosed', 'anchorVisible', 'projectOpen', 'paneOpen', 'treeHas', 'namespace', 'clicked', 'resource', 'handler', 'active', 'saved', 'watched', 'records', 'not', 'any']);
-const ACTION_TYPES = new Set(['highlight', 'callout', 'click', 'fill', 'openResource', 'proposeChange']);
+const CONDITION_KEYS = new Set(['menuOpen', 'modalOpen', 'modalClosed', 'anchorVisible', 'filled', 'projectOpen', 'paneOpen', 'treeHas', 'namespace', 'clicked', 'resource', 'handler', 'active', 'saved', 'watched', 'records', 'not', 'any']);
+const ACTION_TYPES = new Set(['highlight', 'callout', 'click', 'fill', 'openResource', 'proposeChange', 'drag', 'upload', 'pause']);
 const anchorRef = (where, id) => {
   if (id === undefined) return;
   const i = id.indexOf(':');
@@ -62,6 +62,7 @@ function checkCondition(where, c) {
   for (const k of Object.keys(c)) if (!CONDITION_KEYS.has(k)) err(where, `unknown condition "${k}"`);
   anchorRef(where, c.menuOpen);
   anchorRef(where, c.anchorVisible);
+  anchorRef(where, c.filled);
   anchorRef(where, c.clicked);
   if (c.menuOpen && !uiMap[c.menuOpen]?.menu) err(where, `menuOpen target ${c.menuOpen} has no menu`);
   if (c.resource && (!c.resource.kind || !c.resource.id)) err(where, 'resource needs kind and id');
@@ -84,7 +85,12 @@ function checkDemo(where, list) {
     }
     if (!ACTION_TYPES.has(a.type)) err(where, `unknown demo action ${a.type}`);
     if (a.type === 'openResource' && (!a.resource || !a.id)) err(where, 'openResource needs resource and id');
+    if (a.type === 'drag' && (!a.target || !a.to)) err(where, 'drag needs target and to');
+    if (a.right && a.type !== 'click') err(where, 'right is for click');
+    if (a.shift && a.type !== 'click') err(where, 'shift is for click');
+    if (a.append && a.type !== 'fill') err(where, 'append is for fill');
     anchorRef(where, a.target);
+    anchorRef(where, a.to);
   }
 }
 

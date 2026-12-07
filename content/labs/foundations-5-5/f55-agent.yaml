@@ -8,7 +8,7 @@ requires:
 # The co-pilot may change the project's resources during this section (and always the learner's own package).
 writes: ["com.vantiq.pumps.*"]
 coachNote: >
-  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package com.vantiq.pumps. Lab 5.5 makes AnalyzeService an agent: its model is the learner's own ${learnerPkg}.Gpt (Advanced Agent Extension Options, requestDispatch llm), Discussion Creation is off (with it on, the Discussion widget of 1.44.8 shows every answer as an error), and it keeps the default planning dispatch, which picked the right skill for all three kinds of question in a test. Its skills are getPumpTrend, listAbnormalPumps and comparePumpToFleet; explainPumpCondition is a GenAI procedure (PumpTrend, ExplainPrompt, Assessment) with the prompt document com.vantiq.pumps/prompts/explainPumpCondition.txt. Lab 8.2 adds EmbeddingLLM (huggingface/all-MiniLM-L6-v2, no key), the manual com.vantiq.pumps/manuals/PumpMaintenanceManual.md (written for the coach), RepairManualSI, the GenAI procedure answerRepairQuestion of RepairService (Manual = RAG, Answer = CodeBlock return input.answer), a Conversation widget on PumpRepairDetailsClient and the Discussion widget that lab 6.2 left out, on AnalyzeReportClient. The agent's answers depend on live readings: the pumps report while Vantiq's training data generator sends, an hour after the learner submits their user id. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: agent
     title: "Switch it on"
@@ -21,8 +21,10 @@ steps:
       - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"isAgent": true}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
-      - {"type": "click", "target": "svc.tab.interface"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.iface.general", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"isAgent": true}}}}, "do": [{"type": "click", "target": "svc.agent", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
 
   - id: describe
     title: "Say what it knows"
@@ -37,7 +39,12 @@ steps:
       - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"description": {"matches": "pumps"}}}}
     demo:
       - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
-    handOver: true
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.iface.general", "wait": 3}
+      - {"type": "click", "target": "svc.description", "wait": 3}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "Knows how the pumps of the station are doing: their latest readings, how they behaved over the last hour, and which ones are in trouble.", "wait": 4}
+      - {"type": "click", "target": "dialog.markdown.ok"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: model
     title: "Your own model"
@@ -57,12 +64,17 @@ steps:
       `llm` is the model the agent uses. `creationDisabled: true` switches **Discussion Creation** off: the agent keeps no discussion record of its own for each conversation. The Discussion widget you add to the dashboard in lab 8.2 waits for such a record, and in this version of the IDE it never sees it arrive, so every answer would come with an error. Save the service.
     verify:
       - {"resource": {"kind": "services", "id": "com.vantiq.pumps.AnalyzeService", "expect": {"agentExtensionConfig": {"matches": ["\"llm\":\"${learnerPkg}\\.Gpt2?\"", "\"creationDisabled\":true"]}}}}
-    demo:
-      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
-    handOver: true
     hints:
       - "The part after \"requestDispatch\" is new, and false became true. Keep the quotes: it is JSON."
       - "The OK button stays grey while the text is not valid JSON, or when nothing has changed."
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.pumps.AnalyzeService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.iface.general", "wait": 3}
+      - {"type": "click", "target": "svc.agentOptions", "wait": 3}
+      - {"type": "fill", "target": "dialog.object.editor", "value": "{\n    \"https://vantiq.com/agents/discussion\": {\"creationDisabled\": true},\n    \"https://vantiq.com/agents/requestDispatch\": {\"llm\": \"${learnerPkg}.Gpt\"}\n}", "wait": 4}
+      - {"type": "click", "target": "dialog.object.ok"}
+      - {"type": "click", "target": "pane.save"}
 
   - id: made
     title: "What came with it"

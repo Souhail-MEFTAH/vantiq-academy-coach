@@ -27,6 +27,8 @@ steps:
       This lab's resources go into a project of their own. Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, choose *Add Project*, choose **Empty**, and name it `${learnerTag}Grafana`.
     verify:
       - projectOpen: "${learnerTag}Grafana"
+    demo:
+      - {"when": {"not": {"projectOpen": "${learnerTag}Grafana"}}, "do": [{"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}, {"type": "click", "target": "dialog.newProject.add", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "click", "target": "dialog.newProject.empty", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "fill", "target": "dialog.newProject.name", "value": "${learnerTag}Grafana", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}]}
 
   - id: data
     title: Get the application
@@ -59,6 +61,9 @@ steps:
       - records: { type: "${learnerPkg}.PumpLoad", min: 5 }
     proof:
       - { generator: "${learnerPkg}.LoadGen", op: run, wait: 9000 }
+    demo:
+      - {"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.LoadGen"}
+      - {"type": "click", "target": "genPane.start", "wait": 5}
     hints:
       - "Nothing arrives? Open LoadService: its event handler must be active (the switch at the top of the handler)."
 

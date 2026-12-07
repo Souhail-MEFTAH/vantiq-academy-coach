@@ -29,6 +29,15 @@ steps:
       Clicking a widget switches to the **{{label:cb.editTab}}** tab; go back to **{{label:cb.addTab}}** for the next one.
     hints:
       - "No Add tab, and the gauges are moving? The client is running: click the stop button at the top right of its pane."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.engines.EngineMonitor"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"anchorVisible": "cb.newest:StaticText"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Text", "to": "cb.canvas", "dx": -300, "dy": -220, "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.newest:LineChart"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Line", "to": "cb.canvas", "dx": -300, "dy": -60, "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.newest:ColumnChart"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Column", "to": "cb.canvas", "dx": 150, "dy": -60, "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.newest:Gauge"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Gauge", "to": "cb.canvas", "dx": -300, "dy": 160, "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.newest2:Gauge"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Gauge", "to": "cb.canvas", "dx": -60, "dy": 160, "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.newest:PieChart"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Pie", "to": "cb.canvas", "dx": 200, "dy": 160, "wait": 5}]}
 
   - id: configure
     title: Configure each widget
@@ -44,6 +53,58 @@ steps:
       For a Y-Axis, click *No properties selected*, then the **›** next to the property, then **OK**.
     hints:
       - Charts only offer numeric properties on the Y axis; that's why the schema types from {{section:t1-7-schema-types}} matter.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.engines.EngineMonitor"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.newest:StaticText", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Text", "value": "Engine Simulation", "wait": 3}
+      - {"type": "click", "target": "cb.newest:LineChart", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Title", "value": "Temperature", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Data"}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "EngineStatus", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:X-Axis Property", "value": "Timestamp", "wait": 3}
+      - {"type": "click", "target": "cb.propLink:Y-Axis Properties", "wait": 4}
+      - {"type": "click", "target": "dialog.columns.use:temperature", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.ok"}
+      - {"type": "click", "target": "cb.newest:ColumnChart", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Title", "value": "Speed", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Data"}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "EngineSpeed", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:X-Axis Property", "value": "Timestamp", "wait": 3}
+      - {"type": "click", "target": "cb.propLink:Y-Axis Properties", "wait": 4}
+      - {"type": "click", "target": "dialog.columns.use:speed", "wait": 3}
+      - {"type": "click", "target": "dialog.columns.ok"}
+      - {"type": "click", "target": "cb.first:Gauge", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Title", "value": "Speed", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Minimum", "value": "0"}
+      - {"type": "fill", "target": "cb.prop:Low Range Zones", "value": "0:45"}
+      - {"type": "fill", "target": "cb.prop:Medium Range Zones", "value": "45:55"}
+      - {"type": "fill", "target": "cb.prop:High Range Zones", "value": "55:65"}
+      - {"type": "fill", "target": "cb.prop:Maximum", "value": "65"}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Data"}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "EngineSpeed", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream Property", "value": "speed", "wait": 3}
+      - {"type": "click", "target": "cb.newest:Gauge", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Title", "value": "Temperature", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Minimum", "value": "180"}
+      - {"type": "fill", "target": "cb.prop:Low Range Zones", "value": "180:200"}
+      - {"type": "fill", "target": "cb.prop:Medium Range Zones", "value": "200:210"}
+      - {"type": "fill", "target": "cb.prop:High Range Zones", "value": "210:220"}
+      - {"type": "fill", "target": "cb.prop:Maximum", "value": "220"}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Data"}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "EngineStatus", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream Property", "value": "temperature", "wait": 3}
+      - {"type": "click", "target": "cb.newest:PieChart", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Title", "value": "Alert Status", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Data"}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "EngineStatus", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream Property", "value": "alertMsg", "wait": 3}
 
   - id: save
     title: Save the client
@@ -59,9 +120,19 @@ steps:
             views: { matches: ["Gauge", "PieChart", "LineChart", "ColumnChart", "\"speed\"", "\"temperature\"", "\"alertMsg\""] }
     hints:
       - "If it doesn't pass, a widget is missing or has no data yet. Click each one and check its Data Stream and property."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.engines.EngineMonitor"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "pane.save"}
 
   - id: run
     title: Run it
     anchor: pane.run
     text: |
       Click the **Run** button (a triangle in a square) at the top right of the client pane. The dashboard runs inside the pane: the gauges and charts move with the live sensor data, about once a second. When temperature reaches 210, the alert pie shows which message fired. Click the same button again to stop.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.engines.EngineMonitor"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

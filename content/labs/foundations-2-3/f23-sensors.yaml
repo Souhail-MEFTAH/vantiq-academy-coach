@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag.
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself.
 steps:
   - id: type
     title: Create the Sensors type
@@ -75,5 +75,9 @@ steps:
       - records: { type: com.vantiq.pumps.Sensors, min: 10 }
     demo:
       - { type: click, target: nav.projects.import }
+      - { type: fill, target: dialog.import.type, value: Data, wait: 4 }
+      # The step's own data file (the one the card offers to save), into the drop zone's file chooser.
+      - { type: upload, target: dialog.import.file }
+      - { type: click, target: dialog.import.ok, wait: 6 }
     hints:
       - "If your browser saved the file as \"… (1).json\", rename it first."

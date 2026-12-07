@@ -10,7 +10,7 @@ coachNote: >
   The labs of the Foundations course build one application in the project PumpMonitorProject, all of it in the package
   com.vantiq.pumps. On the course portal the same resources are in several packages (pkg.sensors, pump.monitor,
   world.maps); the names are the same. Sensor data comes from Vantiq's training data generator, which sends for one hour
-  after the learner submits their user ID. Dragging tasks and widgets is done by the learner: the coach cannot drag. A
+  after the learner submits their user ID. Do it adds tasks through a task's right-click menu (Link New Task, Add EventStream) and drags widgets and Design Model parts itself. A
   saved Enrich whose foreignKeys have several rows usually finds nothing: only SensorId = event.SensorId should be left.
 steps:
   - id: data
@@ -41,6 +41,19 @@ steps:
       - **foreignKeys:** the dialog suggests a row for every property of the event. Keep only `SensorId` with `event.SensorId` and delete the others with their trash icons
     verify:
       - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.TempSensor.configuration.childStreams: { contains: EnrichTemp }, tasks.EnrichTemp.pattern: Enrich, tasks.EnrichTemp.configuration.associatedType: com.vantiq.pumps.Sensors, tasks.EnrichTemp.configuration.foreignKeys: { matches: "SensorId" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.SenseService.IngestSensorEventsVEH"}
+      - {"when": {"not": {"anchorVisible": "veh.task:EnrichTemp"}}, "do": [{"type": "click", "target": "veh.task:TempSensor", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Enrich", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "EnrichTemp"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:EnrichTemp", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:associatedType", "value": "com.vantiq.pumps.Sensors", "wait": 4}
+      - {"type": "click", "target": "task.setting:foreignKeys", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "SensorId", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.SensorId"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: rpms
     title: Enrich the speeds
@@ -49,6 +62,19 @@ steps:
       Do the same under **RPMSSensor** with a second **Enrich** called `EnrichRPMS`. The type and the key are the same.
     verify:
       - handler: { id: com.vantiq.pumps.SenseService.IngestSensorEventsVEH, expect: { tasks.RPMSSensor.configuration.childStreams: { contains: EnrichRPMS }, tasks.EnrichRPMS.pattern: Enrich, tasks.EnrichRPMS.configuration.associatedType: com.vantiq.pumps.Sensors, tasks.EnrichRPMS.configuration.foreignKeys: { matches: "SensorId" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.pumps.SenseService.IngestSensorEventsVEH"}
+      - {"when": {"not": {"anchorVisible": "veh.task:EnrichRPMS"}}, "do": [{"type": "click", "target": "veh.task:RPMSSensor", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Enrich", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "EnrichRPMS"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:EnrichRPMS", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:associatedType", "value": "com.vantiq.pumps.Sensors", "wait": 4}
+      - {"type": "click", "target": "task.setting:foreignKeys", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "SensorId", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.SensorId"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
 
   - id: save
     title: Save, and look at an event

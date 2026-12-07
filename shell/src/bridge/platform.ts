@@ -79,9 +79,11 @@ export class Platform {
 
   /** Up to `limit` records of a type the learners' own code can read, those that match `where` (REST query syntax). `system.testreports`
    *  and the like are Vantiq's own. */
-  async records(type: string, limit: number, namespace?: string, where?: unknown): Promise<any[]> {
+  /** Records of a type (`system.<name>` for Vantiq's own). `props` limits what comes back (a check only counts rows, and
+   * some system records carry keys: namespaces have their encryption key). */
+  async records(type: string, limit: number, namespace?: string, where?: unknown, props?: string[]): Promise<any[]> {
     const path = type.startsWith('system.') ? encodeURIComponent(type.slice(7)) : `custom/${encodeURIComponent(type)}`;
-    const rows = await this.req('GET', `resources/${path}`, undefined, { limit: String(limit), ...(where ? { where: JSON.stringify(where) } : {}) }, namespace);
+    const rows = await this.req('GET', `resources/${path}`, undefined, { limit: String(limit), ...(where ? { where: JSON.stringify(where) } : {}), ...(props ? { props: JSON.stringify(props) } : {}) }, namespace);
     return Array.isArray(rows) ? rows : [];
   }
 
