@@ -48,7 +48,7 @@ const takesArg = (base) => !!uiMap[base]?.find.some((s) => s.named === '$1' || s
 
 const { courses, labs, lessons, solutions, videoCodes } = loadContent(err);
 
-const CONDITION_KEYS = new Set(['menuOpen', 'modalOpen', 'modalClosed', 'anchorVisible', 'projectOpen', 'paneOpen', 'treeHas', 'namespace', 'clicked', 'resource', 'handler', 'active', 'saved', 'watched', 'records', 'not', 'any']);
+const CONDITION_KEYS = new Set(['menuOpen', 'modalOpen', 'modalClosed', 'anchorVisible', 'filled', 'projectOpen', 'paneOpen', 'treeHas', 'namespace', 'clicked', 'resource', 'handler', 'active', 'saved', 'watched', 'records', 'not', 'any']);
 const ACTION_TYPES = new Set(['highlight', 'callout', 'click', 'fill', 'openResource', 'proposeChange', 'drag', 'upload', 'pause']);
 const anchorRef = (where, id) => {
   if (id === undefined) return;
@@ -62,6 +62,7 @@ function checkCondition(where, c) {
   for (const k of Object.keys(c)) if (!CONDITION_KEYS.has(k)) err(where, `unknown condition "${k}"`);
   anchorRef(where, c.menuOpen);
   anchorRef(where, c.anchorVisible);
+  anchorRef(where, c.filled);
   anchorRef(where, c.clicked);
   if (c.menuOpen && !uiMap[c.menuOpen]?.menu) err(where, `menuOpen target ${c.menuOpen} has no menu`);
   if (c.resource && (!c.resource.kind || !c.resource.id)) err(where, 'resource needs kind and id');

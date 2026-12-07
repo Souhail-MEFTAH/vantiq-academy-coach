@@ -134,6 +134,10 @@ export async function holds(c: Condition, ctx: EvalContext, fresh = false): Prom
   if (c.modalOpen !== undefined && !s.modals.includes(c.modalOpen)) return false;
   if (c.modalClosed !== undefined && s.modals.includes(c.modalClosed)) return false;
   if (c.anchorVisible !== undefined && !ctx.locator.visible(expand(c.anchorVisible, ctx.vars))) return false;
+  if (c.filled !== undefined) {
+    const el = ctx.locator.resolve(expand(c.filled, ctx.vars)) as HTMLInputElement | null;
+    if (!el || !ctx.locator.visible(expand(c.filled, ctx.vars)) || !String(el.value ?? '').trim()) return false;
+  }
   if (c.projectOpen !== undefined && (typeof c.projectOpen === 'string' ? s.project !== expand(c.projectOpen, ctx.vars) : !!s.project !== c.projectOpen)) return false;
   if (c.active !== undefined && s.active !== expand(c.active, ctx.vars)) return false;
   if (c.saved !== undefined && s.unsaved.includes(expand(c.saved, ctx.vars))) return false;

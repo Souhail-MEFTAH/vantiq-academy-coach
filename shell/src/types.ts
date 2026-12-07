@@ -39,6 +39,7 @@ export interface Condition {
   modalOpen?: string; // dialog template
   modalClosed?: string;
   anchorVisible?: string;
+  filled?: string; // the field this anchor finds is on screen and not empty (a folder the IDE remembered)
   projectOpen?: boolean | string; // any project, or this one by name
   active?: string; // the pane in front shows this resource, "kind/id" (REST kinds: services, clients, designmodels...)
   saved?: string; // no open pane has unsaved changes to this resource, "kind/id"

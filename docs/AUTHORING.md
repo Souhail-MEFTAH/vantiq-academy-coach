@@ -175,6 +175,7 @@ Conditions describe a state, not an event. They are re-checked every 400 ms.
 | `menuOpen: <anchor>` | That navbar menu is open |
 | `modalOpen: <template>` / `modalClosed: <template>` | A dialog whose template comment is this (e.g. `AddTypePopupController.js`) is open / not open |
 | `anchorVisible: <anchor>` | The control is on screen |
+| `filled: <anchor>` | The field is on screen and not empty (a folder the IDE remembered: the VCS dialogs' `demo` syncs when it is filled and hands over with a `callout` on the field when it is not) |
 | `projectOpen: true\|false\|<name>` | A project is open / none is / this one is |
 | `active: <kind>/<id>` | The pane in front shows this resource (`services/com.acme.Orders`, `clients/…`, `designmodels/…`) |
 | `saved: <kind>/<id>` | No open pane has unsaved changes to this resource |

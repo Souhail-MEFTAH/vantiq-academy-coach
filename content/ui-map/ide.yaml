@@ -330,6 +330,37 @@ anchors:
     find: [{ vnClick: "MODELOSCOPE.onMergeProjectFromVCSClicked()", within: "#projectsBtnBtnList" }]
     parent: nav.projects
     label: Combine Project from VCS…
+  dialog.vcsSync.folder:
+    find: [{ ngModel: model.vcsDirectory, inModal: ExportProjectPopupController.js }]
+    label: Directory Name
+    about: Sync Project to VCS, the full path of the learner's Git folder (the IDE remembers it per namespace)
+  dialog.vcsSync.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: ExportProjectPopupController.js }]
+    label: Sync Project to Directory
+  dialog.vcsConfirm.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: ConfirmSyncFromVCSController.js }]
+    label: OK
+    about: Confirms that Sync Project from VCS replaces the open project's resources with the folder's
+  dialog.vcsLoad.folder:
+    find: [{ ngModel: model.vcsDirectory, inModal: ImportProjectPopupController.js }]
+    label: VCS
+    about: Sync Project from VCS, the full path of the learner's Git folder
+  dialog.vcsLoad.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: ImportProjectPopupController.js }]
+    label: Sync Project from Directory
+  dialog.vcsMerge.folder:
+    find: [{ ngModel: model.vcsDirectory, inModal: MergeProjectController.js }]
+    label: VCS
+  dialog.vcsMerge.project:
+    find: [{ ngModel: model.config.project, inModal: MergeProjectController.js }]
+    label: Project
+    about: Combine Project from VCS, the project in the folder to combine (a list the CLI fills)
+  dialog.vcsMerge.view:
+    find: [{ ngModel: model.viewName, inModal: MergeProjectController.js }]
+    label: View Name
+  dialog.vcsMerge.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: MergeProjectController.js }]
+    label: OK
   nav.projects.toAssembly:
     find: [{ vnClick: "MODELOSCOPE.onConvertToAssembly()", within: "#projectsBtnBtnList" }]
     parent: nav.projects
