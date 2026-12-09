@@ -12,7 +12,8 @@ coachNote: >
   opens a query; with Name Containing ${learnerPkg}.TutorialExampleRule, Run Query lists only the learner's runs. Under Triggered? the
   run of age 4 has a red sign (its WHERE stopped it before the WHEN: "The WHERE clause prevented the WHEN from triggering the rule"),
   the run of age 35 a green check. In the Autopsy Debugger the four images at the top are Reset to Start, Go Backward, Go Forward and
-  Reset to End; the star left of a statement sets a breakpoint, at which Start and End stop; the tree on the right shows t, ageStatus,
+  Reset to End. Each statement that ran has a star and a small round arrow; on 1.45 a click on the arrow sets or clears a breakpoint
+  (the star turns red), and a click on the star itself does nothing. Reset to Start and Reset to End stop at breakpoints; the tree on the right shows t, ageStatus,
   allPeople, person, total, averageWeight. With only the two records the average is (40 + 175) / 2 = 107.5. The step count and line
   numbers in the tutorial differ from this rule (it has a package line). The rule's own pane shows its autopsies and errors in the
   debugging toolbar; Test > Errors lists errors whether tracing is on or not. Keep the autopsies: the lab Testing the Debugging lab
@@ -99,14 +100,15 @@ steps:
     title: Stop at the loop
     anchor: ["autopsy.breakpoint:for", autopsy.end]
     text: |
-      Each statement that ran has a grey star in front of it: a **breakpoint**. Click the star of the line `for (person IN allPeople) {`, then **{{label:autopsy.end}}**. Instead of running to the end, the debugger stops at the `for`.
+      Each statement that ran has a grey star and a small round arrow in front of it. Click the **arrow** on the line `for (person IN allPeople) {`: its star turns red, a **breakpoint**. (Clicking the star itself does nothing.) Then click **{{label:autopsy.end}}**. Instead of running to the end, the debugger stops at the `for`.
 
       The `SELECT` before it has filled `allPeople`: open it on the right. It is a list of your two records.
     demo:
-      - { type: click, target: "autopsy.breakpoint:for", optional: true, wait: 3 }
+      - { type: click, target: "autopsy.breakpoint:for", wait: 3 }
       - { type: click, target: autopsy.end }
     hints:
       - "Single steps go past breakpoints; Reset to Start and Reset to End stop at them."
+      - "The star stays grey? Click the small round arrow right of it, not the star: on this version of the IDE the arrow sets the breakpoint. Clicking the arrow again clears it."
 
   - id: loop
     title: Through the loop, to the end

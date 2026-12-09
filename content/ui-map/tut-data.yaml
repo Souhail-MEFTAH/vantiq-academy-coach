@@ -118,8 +118,13 @@ anchors:
     label: Reset to End
     about: Autopsy Debugger; to Execution Completed, or to the next breakpoint
   autopsy.breakpoint:
-    find: [{ css: "td.asStmtIcon[vn-click='onStatementClicked($index)']", rowOf: "$1", within: "@activePane" }]
-    about: Autopsy Debugger; the star left of a statement, by the statement's first word ("for" finds "for (person IN allPeople)"); a click sets or clears a breakpoint
+    find:
+      - { css: "td.asStmtIcon[vn-click='onLineClicked($index+1)']", rowOf: "$1", within: "@activePane" }
+      - { css: "td.asStmtIcon[vn-click='onStatementClicked($index)']", rowOf: "$1", within: "@activePane" }
+    about: >-
+      Autopsy Debugger; by the statement's first word ("for" finds "for (person IN allPeople)"). On 1.45 the small round
+      arrow right of the star sets or clears the breakpoint and the star turns red; a click on the star itself does nothing
+      (its handler, onStatementClicked, is the old debugger's). Older servers: the star.
   autopsy.createTest:
     find: [{ vnClick: "onCreateTestFromAutopsyClicked()", within: "@activePane" }]
     label: Create Test
