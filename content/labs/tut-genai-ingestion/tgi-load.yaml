@@ -1,0 +1,68 @@
+id: tgi-load
+title: Load a document from a URL
+minutes: 12
+summary: An UnstructuredURL task reads the handbook and makes a Document of it, with metadata.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Part 5 (Content Ingestion) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. In this section the learner adds the public GenAI procedure loadFromUrl to
+  ${learnerPkg}.TutorialIngestion, with Input and UnstructuredURL (palette group Document Loaders), and executes it with the String ${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt: the result is a list of
+  Documents, each with page_content and metadata (source, filename, filetype, languages…). UnstructuredURL keeps its default strategy fast; auto, hi_res and ocr_only (images, scanned PDFs) need OCR and much more memory in
+  the organization's GenAI Flow service connector. A strategy can be set on the task or per call in the config parameter ({"strategy": …}). The tutorial's own sample, an image that needs auto, is left out for that reason.
+steps:
+  - id: new
+    title: "A GenAI procedure for loading"
+    anchor: ["dialog.newGenAI.create", "svc.gab.public", "svc.tab.implement"]
+    text: |
+      Open the service `TutorialIngestion`, **{{label:svc.tab.implement}}** tab. Under **GenAI Procedures**, click the **+** next to *Public*, then *Add Public GenAI Procedure*. Name it `loadFromUrl`.
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}}
+      - {"anchorVisible": "veh.task:Input"}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.TutorialIngestion"}, {"type": "click", "target": "svc.tab.implement", "wait": 5}, {"type": "click", "target": "svc.impl.gab.add"}, {"type": "click", "target": "ctx.newAIProc", "wait": 3}, {"type": "fill", "target": "dialog.newGenAI.name", "value": "loadFromUrl", "wait": 3}, {"type": "click", "target": "dialog.newGenAI.create", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Input"}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}]}
+
+  - id: loader
+    title: "A loader"
+    anchor: ["pane.save", "veh.task:UnstructuredURL", "veh.palette:UnstructuredURL", "veh.task:Input"]
+    text: |
+      Unfold **Document Loaders** in the palette and drag **UnstructuredURL** onto *Input* (or right-click *Input* ▸ **Link New Task**, and keep its name `UnstructuredURL`). Leave its configuration as it is, and save the service.
+
+      It reads whatever is at the address it gets (or at each one of a list of addresses) and hands it to *Unstructured*, a library that knows many formats: text, HTML, e-mail, Word, PDF, images.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["UnstructuredURL"], "enableAuditing": false}, "UnstructuredURL": {"component": "io.vantiq.ai.components.loaders.UnstructuredURL", "configuration": {}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl", "expect": {"vailErrors": "!", "assembly.UnstructuredURL.component": {"matches": "UnstructuredURL$"}, "assembly.Input.children": {"contains": "UnstructuredURL"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:UnstructuredURL"}}, "do": [{"type": "click", "target": "veh.task:Input", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "UnstructuredURL", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "UnstructuredURL"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: "Load the handbook"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Click **{{label:procPane.execute}}**. For **input**, set *Value Type* to *String* and paste the address of the handbook:
+
+      `${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt`
+
+      The result is a list with one **Document**: the text in `page_content`, and `metadata` that Unstructured found out by itself, such as the `source`, the `filename`, the `filetype` (*text/plain*) and the `languages`. What the metadata holds depends on the format: for an e-mail it has the subject, the sender and the recipients; for a table in a PDF, the table as HTML.
+    proof:
+      - {"run": "${learnerPkg}.TutorialIngestion.loadFromUrl", "with": {"input": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt"}, "gives": "page_content.*KX200 pump handbook"}
+    hints:
+      - "An error that the address cannot be reached? Check that the document `public/${learnerPkg}/pump-handbook.txt` exists (the step *Get the starting material*), and paste the address into a browser: it shows the handbook without signing in."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+
+  - id: strategy
+    title: "Fast, or thorough"
+    text: |
+      Click `UnstructuredURL` and look at its configuration. **strategy** is *fast*: it reads text, HTML, e-mail and PDFs that have a text layer, and it is cheap.
+
+      Images and scanned PDFs need *auto*, *hi_res* or *ocr_only*: character recognition and layout models. The tutorial shows that with a picture of a table. Those strategies need much more memory in the GenAI service of your organization (several gigabytes), so this lab stays with *fast*. Where you need them, set **strategy** on the task, or for one call in the **config** parameter of Execute: `{"strategy": "auto"}`. Settings in **config** override the task's for that call.

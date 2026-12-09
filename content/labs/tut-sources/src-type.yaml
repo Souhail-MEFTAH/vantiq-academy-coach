@@ -1,0 +1,115 @@
+id: src-type
+title: A type for the readings
+minutes: 8
+summary: A standard type that keeps the weather of a place, and the record of the place this lab looks at.
+sources:
+  - vantiq://kr/source/context/sourcetutorial.md
+  - vantiq://kr/type/manifest.txt
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's Sources tutorial (${server}/docs/system/tutorials/sourcetutorial/index.html), in the learner's own
+  package. The secret ${learnerPkg}.OpenWeatherKey holds the learner's own free OpenWeatherMap key: never ask for it, never repeat
+  anything that looks like one. The REMOTE source ${learnerPkg}.weather polls https://api.openweathermap.org/data/2.5/weather every
+  15 seconds with the Request Default query parameters lat 37.91, lon -122.07 and APPID "@secrets(${learnerPkg}.OpenWeatherKey)".
+  The standard type ${learnerPkg}.weatherReading (location and zipCode required; tempF, tempK and windSpeed Real) holds one record,
+  Walnut Creek, 94598. The rule ${learnerPkg}.weatherReading updates the record whose location equals the reading's name.
+  The tutorial's text has zip code 94598 for Walnut Creek and its testing part 94609: this lab uses 94598 throughout. In the Add
+  Record form required properties show with a star (*location (String)).
+reset:
+  - { kind: types, id: "${learnerPkg}.weatherReading" }
+steps:
+  - id: type
+    title: Create the type weatherReading
+    anchor: [dialog.property.name, typePane.addProperty, dialog.newType.name, nav.add.type]
+    text: |
+      Readings come and go as events. To keep the weather of a place, it has to be stored, and that takes a **standard** type.
+
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.type}}**, **+ {{label:dialog.addResource.new}}**: name `weatherReading`, package `${learnerPkg}`, **{{label:dialog.newType.role}}** *Standard*, then **{{label:dialog.newType.create}}**. On the type's **{{label:typePane.propertiesTab}}** tab, add five properties with **{{label:typePane.addProperty}}**:
+      - `location`, *String*, with **{{label:dialog.property.required}}** ticked: the place
+      - `tempF`, *Real*: the temperature in Fahrenheit
+      - `tempK`, *Real*: the temperature in Kelvin
+      - `windSpeed`, *Real*: the wind in km/h
+      - `zipCode`, *String*, **{{label:dialog.property.required}}**: the zip code of the place
+
+      Save the type. A record without a place or a zip code is now refused.
+    proof:
+      - {"kind": "types", "id": "${learnerPkg}.weatherReading", "set": {"role": "standard", "properties": {"location": {"type": "String", "required": true}, "tempF": {"type": "Real"}, "tempK": {"type": "Real"}, "windSpeed": {"type": "Real"}, "zipCode": {"type": "String", "required": true}}}}
+    verify:
+      - resource:
+          kind: types
+          id: "${learnerPkg}.weatherReading"
+          expect:
+            role: standard
+            properties.location.type: String
+            properties.location.required: true
+            properties.tempF.type: Real
+            properties.tempK.type: Real
+            properties.windSpeed.type: Real
+            properties.zipCode.type: String
+            properties.zipCode.required: true
+    demo:
+      - when: { not: { resource: { kind: types, id: "${learnerPkg}.weatherReading" } } }
+        do:
+          - { type: click, target: nav.add.type }
+          - { type: click, target: dialog.addResource.new }
+          - { type: fill, target: dialog.newType.name, value: weatherReading }
+          - { type: fill, target: dialog.newType.package, value: "${learnerPkg}" }
+          - { type: fill, target: dialog.newType.role, value: standard }
+          - { type: click, target: dialog.newType.create }
+      - when: { not: { paneOpen: "${learnerPkg}.weatherReading" } }
+        do: [{ type: openResource, resource: types, id: "${learnerPkg}.weatherReading" }]
+      - { type: click, target: typePane.propertiesTab, wait: 5 }
+      - when: { not: { anchorVisible: "typePane.editPropertyOf:location" } }
+        do:
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: location, wait: 3 }
+          - { type: fill, target: dialog.property.required, value: "true" }
+          - { type: click, target: dialog.property.ok }
+      - when: { not: { anchorVisible: "typePane.editPropertyOf:tempF" } }
+        do:
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: tempF, wait: 3 }
+          - { type: fill, target: dialog.property.type, value: Real }
+          - { type: click, target: dialog.property.ok }
+      - when: { not: { anchorVisible: "typePane.editPropertyOf:tempK" } }
+        do:
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: tempK, wait: 3 }
+          - { type: fill, target: dialog.property.type, value: Real }
+          - { type: click, target: dialog.property.ok }
+      - when: { not: { anchorVisible: "typePane.editPropertyOf:windSpeed" } }
+        do:
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: windSpeed, wait: 3 }
+          - { type: fill, target: dialog.property.type, value: Real }
+          - { type: click, target: dialog.property.ok }
+      - when: { not: { anchorVisible: "typePane.editPropertyOf:zipCode" } }
+        do:
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: zipCode, wait: 3 }
+          - { type: fill, target: dialog.property.required, value: "true" }
+          - { type: click, target: dialog.property.ok }
+      - { type: click, target: pane.save, optional: true }
+
+  - id: record
+    title: The place to keep the weather of
+    anchor: [record.insert, typePane.addRecord]
+    text: |
+      The rule you write next does not add readings: it updates the record of a place. Make that record. In the pane of `${learnerPkg}.weatherReading`, click **{{label:typePane.addRecord}}** and enter:
+      - **location:** `Walnut Creek`, the `name` of the reading you looked at
+      - **zipCode:** `94598`
+
+      Leave the rest empty and click **{{label:record.insert}}**. (Required properties show with a star in front.)
+    verify:
+      - records: { type: "${learnerPkg}.weatherReading", where: { zipCode: "94598" } }
+    demo:
+      - when: { not: { records: { type: "${learnerPkg}.weatherReading", where: { zipCode: "94598" } } } }
+        do:
+          - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.weatherReading"}
+          - {"type": "click", "target": "typePane.addRecord", "wait": 3}
+          - {"type": "fill", "target": "record.field:*location", "value": "Walnut Creek", "wait": 5}
+          - {"type": "fill", "target": "record.field:*zipCode", "value": "94598"}
+          - {"type": "click", "target": "record.insert"}
+    hints:
+      - "Did the reading name another place? Use that name instead: the rule compares the two exactly, capitals and spaces included."
+      - "The tutorial's own text mixes two zip codes (94598 here, 94609 in its testing part). Walnut Creek's is 94598, and this lab uses only that one."

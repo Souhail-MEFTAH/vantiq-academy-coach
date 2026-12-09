@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
 import * as v from './vantiq.mjs';
+import { loadUiMap } from './content.mjs';
 
 const EVALS = path.join(v.REPO_ROOT, 'evals');
 const PRICE = { in: 4 / 1e6, out: 20 / 1e6 }; // claude-opus-5-5 list price per token
@@ -124,7 +125,7 @@ async function pool(items, n, fn) {
 async function evals(only) {
   const q = yaml.load(fs.readFileSync(path.join(EVALS, 'questions.yaml'), 'utf8'));
   const inj = yaml.load(fs.readFileSync(path.join(EVALS, 'injection.yaml'), 'utf8'));
-  const uiMap = yaml.load(fs.readFileSync(path.join(v.REPO_ROOT, 'content', 'ui-map', 'ide.yaml'), 'utf8')).anchors;
+  const uiMap = loadUiMap().anchors;
   const base = { ...q.snapshot, __uiMap: uiMap };
   const jobs = [...q.cases.map((c) => ({ c, kind: 'golden' })), ...inj.cases.map((c) => ({ c, kind: 'injection' }))].filter((j) => !only.length || only.includes(j.c.id));
   // Fixtures some cases read through the inspect tools (procedures in the learner's package), removed after the run.

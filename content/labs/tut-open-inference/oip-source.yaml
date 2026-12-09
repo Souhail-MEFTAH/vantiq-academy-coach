@@ -1,0 +1,91 @@
+id: oip-source
+title: "A REMOTE source for the inference server"
+minutes: 8
+summary: "The source TritonServer, with the Open Inference Protocol switched on for every request."
+sources: ["vantiq://kr/source/context/tutorials_openinference.md", "vantiq://kr/ai/context/openinference.md", "vantiq://kr/source/context/remote.md"]
+requires: { developer: true }
+coachNote: >
+  A reading lab after Vantiq's documentation tutorial Open Inference Protocol (${server}/docs/system/tutorials/openinference/index.html) and its reference
+  (${server}/docs/system/openinference/index.html). Inference servers such as NVIDIA Triton (the tutorial's), KServe or Seldon MLServer host
+  models and speak the Open Inference Protocol (OIP, the KServe v2 REST protocol: GET /v2/health/ready, POST /v2/models/<model>/infer with
+  inputs [{name, shape, datatype, data}] and optional outputs). Vantiq calls them through a REMOTE source; with requestDefaults.openInference
+  true (set with Edit Config as JSON on the source's Properties tab) it sends tensors in OIP's binary format and reshapes the output tensors;
+  openInference = false or openInferenceReshape = false in a request's WITH turn that off for one call; io.vantiq.ai.OpenInference.reshape(data,
+  shape) and flatten(data) do it by hand. Per tensor, vantiq_binary_data (inputs) and binary_data (outputs) choose binary or JSON; BYTES
+  outputs in binary arrive as Temp Blobs ({fileType, contentSize, contentRef}), which needs the organization quota documentExpansion (0 by
+  default, only an organization administrator sets it). Hands-on in the learner's package: the REMOTE source ${learnerPkg}.TritonServer (uri
+  http://host_IP:18000 as in Vantiq's finished project, unless they have a server) and the service ${learnerPkg}.InferService with
+  isServerReady (catches the error and returns false without a server; the tutorial's `return (status && status.status == 200)` is rewritten
+  because VAIL's && does not stop at the first false), dotProduct, reshapeFlat (runs without a server) and classifyImage. Running dotProduct
+  or classifyImage needs a Triton server reachable from the Vantiq server: for dev.vantiq.com one with a public address and the port open
+  (a cloud VM), never a laptop's localhost or private address; next to an Edge server, the host machine's IP, not localhost. The Docker and
+  Python commands are the learner's to run on their own machine; the coach cannot see it. The tutorial's names are example.oip.TritonServer
+  and example.oip.InferService.
+reset:
+  - {"kind": "sources", "id": "${learnerPkg}.TritonServer"}
+steps:
+  - id: project
+    title: "Open a project of yours"
+    anchor: "nav.projects"
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `OpenInferenceLab`).
+    verify:
+      - {"projectOpen": true}
+      - {"not": {"projectOpen": "VantiqAcademy"}}
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "OpenInferenceLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: source
+    title: "The source"
+    anchor: ["sourcePane.uri", "sourcePane.name", "dialog.addResource.new", "nav.add.source"]
+    text: |
+      Open **{{label:nav.add}} ▸ {{label:nav.add.source}}**, click **{{label:dialog.addResource.new}}**, and fill in:
+      1. **{{label:sourcePane.name}}** `TritonServer`, **{{label:sourcePane.package}}** `${learnerPkg}`, **{{label:sourcePane.type}}** *REMOTE*
+      2. on the **{{label:sourcePane.propertiesTab}}** tab, **{{label:sourcePane.uri}}**: your Triton server, `http://<its address>:18000`
+
+      No server? Write `http://host_IP:18000`, as Vantiq's finished tutorial does: the source saves, and calls through it fail until the address is real. Then **{{label:pane.save}}**.
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.TritonServer", "set": {"type": "REMOTE", "active": true, "config": {"uri": "http://host_IP:18000"}}}
+    verify:
+      - {"resource": {"kind": "sources", "id": "${learnerPkg}.TritonServer", "expect": {"type": "REMOTE", "config.uri": "*"}}}
+    demo:
+      - {"type": "click", "target": "nav.add.source"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "sourcePane.name", "value": "TritonServer"}
+      - {"type": "fill", "target": "sourcePane.package", "value": "${learnerPkg}"}
+      - {"type": "fill", "target": "sourcePane.type", "value": "REMOTE", "wait": 3}
+      - {"type": "fill", "target": "sourcePane.uri", "value": "http://host_IP:18000", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: oip
+    title: "Switch on the Open Inference Protocol"
+    anchor: ["sourcePane.rawJsonEditor", "sourcePane.rawJson", "sourcePane.propertiesTab"]
+    text: |
+      Still on the **{{label:sourcePane.propertiesTab}}** tab, tick **{{label:sourcePane.rawJson}}**: the source's configuration shows as JSON. Add `requestDefaults` with `openInference`, keep your address, and save:
+
+      ```json
+      {
+          "uri": "http://host_IP:18000",
+          "requestDefaults": {
+              "openInference": true
+          }
+      }
+      ```
+
+      `requestDefaults` are options of every request through this source, as if each `SELECT` had them in its `WITH`. With `openInference`, tensors travel in OIP's binary format, much smaller than JSON for pictures, and output tensors come back in their shape.
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.TritonServer", "set": {"type": "REMOTE", "active": true, "config": {"uri": "http://host_IP:18000", "requestDefaults": {"openInference": true}}}}
+    verify:
+      - {"resource": {"kind": "sources", "id": "${learnerPkg}.TritonServer", "expect": {"config.requestDefaults.openInference": true}}}
+    demo:
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.TritonServer"}
+      - {"type": "click", "target": "sourcePane.propertiesTab", "wait": 3}
+      - {"type": "fill", "target": "sourcePane.rawJson", "value": "true", "wait": 3}
+      - {"when": {"resource": {"kind": "sources", "id": "${learnerPkg}.TritonServer", "expect": {"config.uri": {"matches": "host_IP"}}}}, "do": [{"type": "fill", "target": "sourcePane.rawJsonEditor", "value": "{\n    \"uri\": \"http://host_IP:18000\",\n    \"requestDefaults\": {\n        \"openInference\": true\n    }\n}", "wait": 4}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "sources", "id": "${learnerPkg}.TritonServer", "expect": {"config.uri": {"matches": "host_IP"}}}}}, "do": [{"type": "callout", "target": "sourcePane.rawJsonEditor", "text": "Add \"requestDefaults\": { \"openInference\": true } here, keep your server's address as it is, and save."}]}

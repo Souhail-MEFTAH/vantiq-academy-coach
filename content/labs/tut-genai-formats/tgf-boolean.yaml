@@ -1,0 +1,113 @@
+id: tgf-boolean
+title: A Boolean answer
+minutes: 12
+summary: Declare the return type, see the conversion fail, and make the prompt ask for true or false.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Parts 2 (Formatting Output) and 4 (Streaming Results) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. In this section the GenAI procedure
+  workedAtForte of ${learnerPkg}.TutorialFormats gets the Return Type Boolean (GenAI Builder toolbar ▸ Properties). The String the model writes is then converted by VAIL's rules: only "true", in any case, becomes true,
+  so "Yes." becomes false. The fix: the prompt task uses ${learnerPkg}/ragPromptBoolean.txt, which asks for "true" or "false" ("false" when the context does not say). Alternative: the LLM task's outputType Boolean, which
+  also reads yes and no. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key.
+steps:
+  - id: return-type
+    title: "Return a Boolean"
+    anchor: ["pane.save", "gab.returnType", "gab.properties"]
+    text: |
+      In `workedAtForte`, click **{{label:gab.properties}}** at the right end of the GenAI Builder's toolbar: the sheet at the right shows the procedure itself, not a task. Set **{{label:gab.returnType}}** to *Boolean*, and save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "set": {"returnType": {"type": "Boolean", "multi": false}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "expect": {"vailErrors": "!", "returnType.type": "Boolean"}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"type": "click", "target": "gab.properties", "wait": 5}
+      - {"type": "fill", "target": "gab.returnType", "value": "Boolean", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run-false
+    title: "Yes is not true"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute it with *Marty*. The answer is `false`, though Marty did work at Forte.
+
+      The model still writes *Yes.*, and VAIL turns a String into a Boolean by a strict rule: only `true`, in any case, is true. Everything else is false.
+    proof:
+      - {"run": "${learnerPkg}.TutorialFormats.workedAtForte", "with": {"input": "Marty"}, "answers": ["Yes."], "gives": "^false$"}
+    hints:
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in the task `LLM`."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Marty", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}
+
+  - id: prompt-doc
+    title: "Ask for true or false"
+    anchor: ["docEdit.save", "docs.name:${learnerPkg}/ragPromptBoolean.txt", "nav.show"]
+    text: |
+      Open `${learnerPkg}/ragPromptBoolean.txt` from **{{label:nav.show}} ▸ Documents** and add a last line:
+
+      `Format the response as either "true" or "false". If you do not know the answer, the response must be "false".`
+
+      **{{label:docEdit.save}}**. The second sentence matters: without it, a model that knows nothing may say so in words, and that is false again, for the wrong reason.
+    proof:
+      - {"kind": "documents", "id": "${learnerPkg}/ragPromptBoolean.txt", "set": {"fileType": "text/plain", "content": "Answer the question based only on the following context:\n{context}\nQuestion: {question}\nFormat the response as either \"true\" or \"false\". If you do not know the answer, the response must be \"false\".\n"}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/ragPromptBoolean.txt", "expect": {"contentSize": {"matches": "^(1[3-9][0-9]|[2-9][0-9]{2}|[0-9]{4,})$"}}}}
+    hints:
+      - "The document should read:\n```text\nAnswer the question based only on the following context:\n{context}\nQuestion: {question}\nFormat the response as either \"true\" or \"false\". If you do not know the answer, the response must be \"false\".\n```"
+    demo:
+      - {"type": "openResource", "resource": "documents", "id": "${learnerPkg}/ragPromptBoolean.txt"}
+      - {"type": "click", "target": "docs.name:${learnerPkg}/ragPromptBoolean.txt", "wait": 5}
+      - {"type": "fill", "target": "docEdit.editor", "value": "Answer the question based only on the following context:\n{context}\nQuestion: {question}\nFormat the response as either \"true\" or \"false\". If you do not know the answer, the response must be \"false\".\n", "wait": 5}
+      - {"type": "click", "target": "docEdit.save", "wait": 3}
+
+  - id: prompt-task
+    title: "Use that prompt"
+    anchor: ["pane.save", "veh.task:prompt"]
+    text: |
+      Back in `workedAtForte`, edit the configuration of `prompt`: **promptTemplate**, *Template Document*, `${learnerPkg}/ragPromptBoolean.txt`. Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "set": {"returnType": {"type": "Boolean", "multi": false}, "isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["questionTemplate"], "enableAuditing": false}, "questionTemplate": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "String", "value": "Did ${subject} work at Forte?"}}, "children": ["question"], "enableAuditing": false}, "question": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return input.toString()"}}, "children": ["context", "prompt"], "enableAuditing": false}, "context": {"component": "io.vantiq.ai.components.SemanticIndex", "configuration": {"semanticIndex": {"type": "semanticindexes", "value": "${learnerPkg}.TutorialIndex"}, "contentOnly": true}, "children": ["prompt"], "enableAuditing": false}, "prompt": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "documents", "value": "${learnerPkg}/ragPromptBoolean.txt"}}, "children": ["LLM"], "enableAuditing": false}, "LLM": {"component": "io.vantiq.ai.components.LLM", "configuration": {"llm": "${learnerPkg}.Gpt", "outputType": "String"}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "expect": {"vailErrors": "!", "returnType.type": "Boolean", "assembly.prompt.configuration.promptTemplate": {"matches": "ragPromptBoolean\\.txt"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"type": "click", "target": "veh.task:prompt", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:promptTemplate", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Template Document", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "${learnerPkg}/ragPromptBoolean.txt", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run-true
+    title: "Now it is true"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute it with *Marty*: `true`. Try *Bears* as well: nothing in the index says that bears worked at Forte, so it is `false`, and this time for the right reason.
+
+      A caller can write `if (TutorialFormats.workedAtForte("Marty")) { … }` now.
+    proof:
+      - {"run": "${learnerPkg}.TutorialFormats.workedAtForte", "with": {"input": "Marty"}, "answers": ["true"], "gives": "^true$"}
+      - {"run": "${learnerPkg}.TutorialFormats.workedAtForte", "with": {"input": "Marty"}, "real": "^true$"}
+      - {"run": "${learnerPkg}.TutorialFormats.workedAtForte", "with": {"input": "Bears"}, "real": "^false$"}
+    hints:
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in the task `LLM`."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Marty", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}
+
+  - id: other-way
+    title: "Another way"
+    text: |
+      Instead of relying on VAIL's conversion, the task `LLM` could do it: **outputType** *Boolean* reads *yes* and *no* as well as *true* and *false*. Asking for exactly what you need in the prompt is still good practice: the less a model has to guess, the less it does.

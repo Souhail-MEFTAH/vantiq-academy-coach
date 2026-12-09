@@ -1,0 +1,203 @@
+id: oip-tensors
+title: "Call a model from VAIL"
+minutes: 15
+summary: "A service with procedures that ask whether the server is ready, send tensors to dot_product, and reshape a flat answer."
+sources: ["vantiq://kr/source/context/tutorials_openinference.md", "vantiq://kr/ai/context/openinference.md", "vantiq://kr/source/context/remote.md"]
+requires: { developer: true }
+coachNote: >
+  A reading lab after Vantiq's documentation tutorial Open Inference Protocol (${server}/docs/system/tutorials/openinference/index.html) and its reference
+  (${server}/docs/system/openinference/index.html). Inference servers such as NVIDIA Triton (the tutorial's), KServe or Seldon MLServer host
+  models and speak the Open Inference Protocol (OIP, the KServe v2 REST protocol: GET /v2/health/ready, POST /v2/models/<model>/infer with
+  inputs [{name, shape, datatype, data}] and optional outputs). Vantiq calls them through a REMOTE source; with requestDefaults.openInference
+  true (set with Edit Config as JSON on the source's Properties tab) it sends tensors in OIP's binary format and reshapes the output tensors;
+  openInference = false or openInferenceReshape = false in a request's WITH turn that off for one call; io.vantiq.ai.OpenInference.reshape(data,
+  shape) and flatten(data) do it by hand. Per tensor, vantiq_binary_data (inputs) and binary_data (outputs) choose binary or JSON; BYTES
+  outputs in binary arrive as Temp Blobs ({fileType, contentSize, contentRef}), which needs the organization quota documentExpansion (0 by
+  default, only an organization administrator sets it). Hands-on in the learner's package: the REMOTE source ${learnerPkg}.TritonServer (uri
+  http://host_IP:18000 as in Vantiq's finished project, unless they have a server) and the service ${learnerPkg}.InferService with
+  isServerReady (catches the error and returns false without a server; the tutorial's `return (status && status.status == 200)` is rewritten
+  because VAIL's && does not stop at the first false), dotProduct, reshapeFlat (runs without a server) and classifyImage. Running dotProduct
+  or classifyImage needs a Triton server reachable from the Vantiq server: for dev.vantiq.com one with a public address and the port open
+  (a cloud VM), never a laptop's localhost or private address; next to an Edge server, the host machine's IP, not localhost. The Docker and
+  Python commands are the learner's to run on their own machine; the coach cannot see it. The tutorial's names are example.oip.TritonServer
+  and example.oip.InferService.
+reset:
+  - {"kind": "procedures", "id": "${learnerPkg}.InferService.isServerReady"}
+  - {"kind": "procedures", "id": "${learnerPkg}.InferService.dotProduct"}
+  - {"kind": "procedures", "id": "${learnerPkg}.InferService.reshapeFlat"}
+  - {"kind": "services", "id": "${learnerPkg}.InferService"}
+steps:
+  - id: service
+    title: "A service for the calls"
+    anchor: ["dialog.newService.create", "dialog.addResource.new", "nav.add.service", "nav.add"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.service}}**, click **{{label:dialog.addResource.new}}**, and create `InferService` in `${learnerPkg}`. Its procedures will call the inference server.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.InferService", "set": {"active": true, "replicationFactor": 1, "eventTypes": {}, "interface": []}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.InferService"}}
+    demo:
+      - {"type": "click", "target": "nav.add.service"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newService.name", "value": "InferService"}
+      - {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newService.create"}
+
+  - id: ready
+    title: "Is the server ready?"
+    anchor: ["proc.editor", "ctx.addProcImpl", "svc.impl.procedures.add", "svc.tab.implement"]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab of `InferService`, click the **+** next to **{{label:svc.impl.procedures}}** under *Procedures*, then **{{label:ctx.addProcImpl}}**. Replace the text in the editor with this procedure and save it:
+
+      ```vail
+      // Whether the inference server answers that it is ready.
+      package ${learnerPkg}
+
+      stateless PROCEDURE InferService.isServerReady(): Boolean
+
+      var ready = false
+      try {
+          var status = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = "/v2/health/ready", method = "GET", asFullResponse = true
+          if (status) {
+              ready = status.status == 200
+          }
+      } catch (error) {
+          log.info("The inference server did not answer: {}", [error.message])
+      }
+      return ready
+      ```
+
+      `asFullResponse = true` gives the whole HTTP answer, with its `status`. Vantiq's tutorial ends with `return (status && status.status == 200)`; in VAIL `&&` does not stop at the first false, and without a server the `SELECT` fails before that anyway. This version catches the error and answers `false`.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.InferService.isServerReady", "expect": {"vailErrors": "!", "script": {"matches": "health/ready"}}}}
+    hints:
+      - "The source is used by its full name, ${learnerPkg}.TritonServer."
+      - "The whole procedure:\n```vail\n// Whether the inference server answers that it is ready.\npackage ${learnerPkg}\n\nstateless PROCEDURE InferService.isServerReady(): Boolean\n\nvar ready = false\ntry {\n    var status = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = \"/v2/health/ready\", method = \"GET\", asFullResponse = true\n    if (status) {\n        ready = status.status == 200\n    }\n} catch (error) {\n    log.info(\"The inference server did not answer: {}\", [error.message])\n}\nreturn ready\n```"
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.InferService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.procedures.add"}
+      - {"type": "click", "target": "ctx.addProcImpl", "wait": 3}
+      - {"type": "fill", "target": "proc.editor", "value": "// Whether the inference server answers that it is ready.\npackage ${learnerPkg}\n\nstateless PROCEDURE InferService.isServerReady(): Boolean\n\nvar ready = false\ntry {\n    var status = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = \"/v2/health/ready\", method = \"GET\", asFullResponse = true\n    if (status) {\n        ready = status.status == 200\n    }\n} catch (error) {\n    log.info(\"The inference server did not answer: {}\", [error.message])\n}\nreturn ready\n", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: ready-run
+    title: "Ask it"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Click the round arrow at the top left of the editor (**{{label:procPane.execute}}**), then **{{label:dialog.execute.run}}**. Without a Triton server it answers `false` after a moment, and the log messages at the bottom say why; with yours, `true`. Close the result with **{{label:dialog.execute.ok}}**.
+    verify:
+      - {"clicked": "dialog.execute.ok"}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.InferService.isServerReady"}
+      - {"type": "click", "target": "procPane.execute", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}
+
+  - id: dot
+    title: "Send two tensors"
+    anchor: ["proc.editor", "ctx.addProcImpl", "svc.impl.procedures.add", "svc.tab.implement"]
+    text: |
+      Add a second public procedure the same way:
+
+      ```vail
+      // Multiplies two vectors with the dot_product model of the inference server.
+      package ${learnerPkg}
+
+      stateless PROCEDURE InferService.dotProduct()
+
+      var payload = {
+          inputs: [
+              { name: "first_input", shape: [3, 1], datatype: "FP64", data: [[1.5], [0.2], [3.0]] },
+              { name: "second_input", shape: [1, 3], datatype: "FP64", data: [[4.0, 2.5, 5.0]] }
+          ]
+      }
+      var response = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = "/v2/models/dot_product/infer", method = "POST", body = payload
+      return response
+      ```
+
+      Each input tensor matches one in the model's `config.pbtxt`: its name, shape, data type and data. With a server, running it returns the model's answer, the product as a 3×3 tensor:
+
+      ```json
+      {
+        "model_name": "dot_product",
+        "model_version": "1",
+        "outputs": [
+          {
+            "name": "result",
+            "datatype": "FP64",
+            "shape": [3, 3],
+            "data": [[6, 3.75, 7.5], [0.8, 0.5, 1], [12, 7.5, 15]]
+          }
+        ]
+      }
+      ```
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.InferService.dotProduct", "expect": {"vailErrors": "!", "script": {"matches": "dot_product/infer"}}}}
+    hints:
+      - "The tensors' names must be the model's: first_input and second_input."
+      - "The whole procedure:\n```vail\n// Multiplies two vectors with the dot_product model of the inference server.\npackage ${learnerPkg}\n\nstateless PROCEDURE InferService.dotProduct()\n\nvar payload = {\n    inputs: [\n        { name: \"first_input\", shape: [3, 1], datatype: \"FP64\", data: [[1.5], [0.2], [3.0]] },\n        { name: \"second_input\", shape: [1, 3], datatype: \"FP64\", data: [[4.0, 2.5, 5.0]] }\n    ]\n}\nvar response = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = \"/v2/models/dot_product/infer\", method = \"POST\", body = payload\nreturn response\n```"
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.InferService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.procedures.add"}
+      - {"type": "click", "target": "ctx.addProcImpl", "wait": 3}
+      - {"type": "fill", "target": "proc.editor", "value": "// Multiplies two vectors with the dot_product model of the inference server.\npackage ${learnerPkg}\n\nstateless PROCEDURE InferService.dotProduct()\n\nvar payload = {\n    inputs: [\n        { name: \"first_input\", shape: [3, 1], datatype: \"FP64\", data: [[1.5], [0.2], [3.0]] },\n        { name: \"second_input\", shape: [1, 3], datatype: \"FP64\", data: [[4.0, 2.5, 5.0]] }\n    ]\n}\nvar response = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = \"/v2/models/dot_product/infer\", method = \"POST\", body = payload\nreturn response\n", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: shapes
+    title: "Shaped or flat"
+    text: |
+      The `data` of `result` came back as a 3×3 array because the source has `openInference` on: it reshapes every output tensor. A request can change that in its `WITH`:
+      - `openInference = false`: the request travels as JSON instead of binary, and nothing is reshaped: `data` is flat, `[6, 3.75, 7.5, 0.8, 0.5, 1, 12, 7.5, 15]`, next to `shape: [3, 3]`
+      - `openInferenceReshape = false`: binary as before, but the data stays flat
+
+      ```vail
+      var response = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = "/v2/models/dot_product/infer",
+                      method = "POST", body = payload, openInferenceReshape = false
+      ```
+
+      A flat tensor can be shaped afterwards with the built-in service `io.vantiq.ai.OpenInference`: `reshape(data, shape)`, and `flatten(data)` the other way. Usually you set `openInference` in the source, as you did, and let it reshape.
+
+  - id: reshape
+    title: "Reshape a flat tensor"
+    anchor: ["proc.editor", "ctx.addProcImpl", "svc.impl.procedures.add", "svc.tab.implement"]
+    text: |
+      This one needs no server: it takes the flat answer of `dot_product` and gives it its shape. Add it the same way and save it:
+
+      ```vail
+      // The flat answer of dot_product, as a request without the source's reshaping gets it, in its 3 x 3 shape.
+      package ${learnerPkg}
+
+      stateless PROCEDURE InferService.reshapeFlat()
+
+      var output = { name: "result", datatype: "FP64", shape: [3, 3], data: [6, 3.75, 7.5, 0.8, 0.5, 1, 12, 7.5, 15] }
+      return io.vantiq.ai.OpenInference.reshape(output.data, output.shape)
+      ```
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.InferService.reshapeFlat", "expect": {"vailErrors": "!", "script": {"matches": "OpenInference\\.reshape"}}}}
+    hints:
+      - "reshape takes the flat data and the shape, here [3, 3]."
+      - "The whole procedure:\n```vail\n// The flat answer of dot_product, as a request without the source's reshaping gets it, in its 3 x 3 shape.\npackage ${learnerPkg}\n\nstateless PROCEDURE InferService.reshapeFlat()\n\nvar output = { name: \"result\", datatype: \"FP64\", shape: [3, 3], data: [6, 3.75, 7.5, 0.8, 0.5, 1, 12, 7.5, 15] }\nreturn io.vantiq.ai.OpenInference.reshape(output.data, output.shape)\n```"
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.InferService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.procedures.add"}
+      - {"type": "click", "target": "ctx.addProcImpl", "wait": 3}
+      - {"type": "fill", "target": "proc.editor", "value": "// The flat answer of dot_product, as a request without the source's reshaping gets it, in its 3 x 3 shape.\npackage ${learnerPkg}\n\nstateless PROCEDURE InferService.reshapeFlat()\n\nvar output = { name: \"result\", datatype: \"FP64\", shape: [3, 3], data: [6, 3.75, 7.5, 0.8, 0.5, 1, 12, 7.5, 15] }\nreturn io.vantiq.ai.OpenInference.reshape(output.data, output.shape)\n", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: reshape-run
+    title: "Run it"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Run `reshapeFlat` with **{{label:procPane.execute}}** and **{{label:dialog.execute.run}}**. It returns the 3×3 array `[[6, 3.75, 7.5], [0.8, 0.5, 1], [12, 7.5, 15]]`, the same as the source gives back by itself. Close the result with **{{label:dialog.execute.ok}}**.
+    proof:
+      - {"run": "${learnerPkg}.InferService.reshapeFlat", "with": {}, "gives": "^\\[\\[6(\\.0)?,3\\.75,7\\.5\\],\\[0\\.8,0\\.5,1(\\.0)?\\],\\[12(\\.0)?,7\\.5,15(\\.0)?\\]\\]$"}
+    verify:
+      - {"clicked": "dialog.execute.ok"}
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.InferService.reshapeFlat"}
+      - {"type": "click", "target": "procPane.execute", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}

@@ -1,0 +1,89 @@
+id: tca-responders
+title: "First responders, nearest first"
+minutes: 15
+summary: "A type with three first responders, and a Recommend task that lists them by how near they are to the patient."
+sources: ["vantiq://kr/service/context/advancedcollaborations.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's tutorial Advanced Collaborations (https://dev.vantiq.com/docs/system/tutorials/advancedcollaborations/index.html, KB vantiq://kr/service/context/advancedcollaborations.md) on the service of the lab 'Collaboration: a heart-rate monitor that asks for help' (tut-collaboration), all in the learner's package ${learnerPkg}: service HeartRate, handler ${learnerPkg}.HeartRate.MonitorReading, procedures HeartRate.generateHeartRate and answerAsMe(value). It adds the standard type ${learnerPkg}.FirstResponder (name, username, location) with three records whose username is the learner's own user id ${userId}, so every notification reaches the learner; FindResponders (Recommend, candidateType FirstResponder, returnProperty recommendedResponders, default recommender) between GetPatient and NotifyFirstResponder; LoopWhile (whileTrue to NotifyFirstResponder, counterProperty counter); NotifyFirstResponder to recommendedResponders[counter].username; AwaitResponse (Delay 1 minute, on NotifyFirstResponder's event); GetPayloadId (GetCollaboration taskName NotifyFirstResponder: payloadId and responses); NoResponse (Filter !event.responses); RetractMsg (Procedure system.Notification.retractPayload, payloadId event.payloadId: after NoResponse, as in Vantiq's finished project; the tutorial's text drops it onto GetPayloadId). The loop's path runs from whileTrue to its leaf (RetractMsg); a filter in it that drops the event also checks the loop again. Collaborator role firstResponder; AssignCollaborator (Assign collaborator firstResponder) on NotifyFirstResponder's response; the loop condition adds ${learnerPkg}.HeartRate.ActiveCollabsGetById(collaborationId, \"firstResponder\") == null (collaborationId is a variable of the generated rule; the full service name is safest); GetFirstResponder (onceFalse, taskName firstResponder, returnProperty firstResponder), NoResponder (event.firstResponder == null), CollabFailed (CollaborationStatus failed); TrackResponder (Track, users [event.username], update event) to GetPatientLocation (GetCollaboration taskName patient, returnProperty patient), ResponderArrived (Filter geoDistance(event.location, event.patient.location) < 50) and CollabComplete. VAIL in 1.45 stops at the first true part of || (tested), but the lab's conditions do not depend on it. Without a phone: answerAsMe(1) answers the patient with help, answerAsMe(0) accepts as the first responder, and ${learnerPkg}.arriveAsMe() publishes the update event that TrackResponder would send on, {username, collaborationId, location: the patient's}, to /${learnerPkg}.HeartRate.MonitorReading/tasks/TrackResponder/update USING {rootEventId: the collaboration's id}. (The phone's positions arrive on .../TrackResponder/update/trigger as {username: [user], collaborationId, location}; the generated rule passes them on only for a user in ArsActiveTrack, and system.LocationTracking.setLocationTracking deletes that record again when the push to the user's devices fails with io.vantiq.streams.push.bad.usernames, so the procedure goes past the trigger.) The failure run takes about 4.5 minutes (90 s for the patient, then 1 minute per responder). If the collaboration completes before AwaitResponse's minute is over, GetPayloadId logs an error that the collaboration is not active: expected. Do it adds tasks through a task's right-click menu (Link New Task, Link Existing Task, Insert Task on a line, Delete Link)."
+reset:
+  - {"kind": "types", "id": "${learnerPkg}.FirstResponder"}
+steps:
+  - id: type
+    title: "A type for first responders"
+    anchor: ["dialog.property.name", "typePane.addProperty", "dialog.newType.name", "nav.add.type"]
+    text: |
+      Until now the patient was their own first responder. Real ones are people with a place. **{{label:nav.add}} ▸ {{label:nav.add.type}}** ▸ **{{label:dialog.addResource.new}}**: `FirstResponder`, package `${learnerPkg}`, **{{label:dialog.newType.role}}** *standard* (it stores records). On its **{{label:typePane.propertiesTab}}** tab add:
+      - `name` and `username`: *String*
+      - `location`: *GeoJSON*
+
+      Save the type.
+    proof:
+      - {"kind": "types", "id": "${learnerPkg}.FirstResponder", "set": {"role": "standard", "properties": {"name": {"type": "String"}, "username": {"type": "String"}, "location": {"type": "GeoJSON"}}}}
+    verify:
+      - {"resource": {"kind": "types", "id": "${learnerPkg}.FirstResponder", "expect": {"role": "standard", "properties.name.type": "String", "properties.username.type": "String", "properties.location.type": "GeoJSON"}}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.FirstResponder"}}}, "do": [{"type": "click", "target": "nav.add.type"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newType.name", "value": "FirstResponder"}, {"type": "fill", "target": "dialog.newType.package", "value": "${learnerPkg}"}, {"type": "fill", "target": "dialog.newType.role", "value": "standard"}, {"type": "click", "target": "dialog.newType.create"}]}
+      - {"when": {"not": {"paneOpen": "${learnerPkg}.FirstResponder"}}, "do": [{"type": "openResource", "resource": "types", "id": "${learnerPkg}.FirstResponder"}]}
+      - {"type": "click", "target": "typePane.propertiesTab"}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.FirstResponder", "expect": {"properties.name": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "name"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.FirstResponder", "expect": {"properties.username": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "username"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.FirstResponder", "expect": {"properties.location": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "location"}, {"type": "fill", "target": "dialog.property.type", "value": "GeoJSON"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: people
+    title: "Three first responders, all of them you"
+    anchor: ["record.insert", "typePane.addRecord"]
+    text: |
+      A notification goes to a user, so every first responder needs a real one. Give all three yours, `${userId}`, so that every message reaches you; the names tell them apart. (The tutorial copies the user name from the user menu: in Vantiq that is this id.)
+
+      Click **{{label:typePane.addRecord}}** at the top of the type's pane, enter the name and `${userId}` as username, click the link next to **location**, choose *Point* and enter the longitude and latitude, **OK**, and **{{label:record.insert}}**:
+      - `John Smith`: longitude `-122.4194`, latitude `37.7749` (San Francisco)
+      - `Sarah Brown`: `-122.27304`, `37.8715` (Berkeley)
+      - `Robert Johnson`: `-122.2892`, `37.8395` (Emeryville)
+
+      Or let the coach add all three: **Set it up for me** (only while the type has no records).
+    provide:
+      - {"kind": "records", "id": "${learnerPkg}.FirstResponder", "rows": [{"name": "John Smith", "username": "${userId}", "location": {"type": "Point", "coordinates": [-122.4194, 37.7749]}}, {"name": "Sarah Brown", "username": "${userId}", "location": {"type": "Point", "coordinates": [-122.27304, 37.8715]}}, {"name": "Robert Johnson", "username": "${userId}", "location": {"type": "Point", "coordinates": [-122.2892, 37.8395]}}]}
+    verify:
+      - {"records": {"type": "${learnerPkg}.FirstResponder", "where": {"username": "${userId}"}, "min": 3}}
+    demo:
+      - {"when": {"not": {"records": {"type": "${learnerPkg}.FirstResponder", "where": {"name": "John Smith"}, "min": 1}}}, "do": [{"type": "openResource", "resource": "types", "id": "${learnerPkg}.FirstResponder"}, {"type": "click", "target": "typePane.addRecord", "wait": 3}, {"type": "fill", "target": "record.field:name", "value": "John Smith", "wait": 5}, {"type": "fill", "target": "record.field:username", "value": "${userId}"}, {"type": "click", "target": "record.geo:location", "wait": 3}, {"type": "fill", "target": "dialog.geo.type", "value": "Point", "wait": 3}, {"type": "fill", "target": "dialog.geo.longitude", "value": "-122.4194", "wait": 3}, {"type": "fill", "target": "dialog.geo.latitude", "value": "37.7749"}, {"type": "click", "target": "dialog.geo.ok"}, {"type": "click", "target": "record.insert", "wait": 3}]}
+      - {"when": {"not": {"records": {"type": "${learnerPkg}.FirstResponder", "where": {"name": "Sarah Brown"}, "min": 1}}}, "do": [{"type": "openResource", "resource": "types", "id": "${learnerPkg}.FirstResponder"}, {"type": "click", "target": "typePane.addRecord", "wait": 3}, {"type": "fill", "target": "record.field:name", "value": "Sarah Brown", "wait": 5}, {"type": "fill", "target": "record.field:username", "value": "${userId}"}, {"type": "click", "target": "record.geo:location", "wait": 3}, {"type": "fill", "target": "dialog.geo.type", "value": "Point", "wait": 3}, {"type": "fill", "target": "dialog.geo.longitude", "value": "-122.27304", "wait": 3}, {"type": "fill", "target": "dialog.geo.latitude", "value": "37.8715"}, {"type": "click", "target": "dialog.geo.ok"}, {"type": "click", "target": "record.insert", "wait": 3}]}
+      - {"when": {"not": {"records": {"type": "${learnerPkg}.FirstResponder", "where": {"name": "Robert Johnson"}, "min": 1}}}, "do": [{"type": "openResource", "resource": "types", "id": "${learnerPkg}.FirstResponder"}, {"type": "click", "target": "typePane.addRecord", "wait": 3}, {"type": "fill", "target": "record.field:name", "value": "Robert Johnson", "wait": 5}, {"type": "fill", "target": "record.field:username", "value": "${userId}"}, {"type": "click", "target": "record.geo:location", "wait": 3}, {"type": "fill", "target": "dialog.geo.type", "value": "Point", "wait": 3}, {"type": "fill", "target": "dialog.geo.longitude", "value": "-122.2892", "wait": 3}, {"type": "fill", "target": "dialog.geo.latitude", "value": "37.8395"}, {"type": "click", "target": "dialog.geo.ok"}, {"type": "click", "target": "record.insert", "wait": 3}]}
+
+  - id: recommend
+    title: "Find the nearest ones"
+    anchor: ["veh.task:FindResponders", "veh.task:Recommend", "veh.palette:Recommend", "veh.task:GetPatient"]
+    text: |
+      Open the handler if it is not in front: **{{label:svc.tab.implement}}** tab of `HeartRate`, **Event Handlers ▸ {{label:svc.impl.publicEH}}** ▸ **MonitorReading**.
+
+      From **Collaboration**, drag a **Recommend** onto the **line** between **GetPatient** and **NotifyFirstResponder**, and let go when the line turns green. Name it `FindResponders`; in its configuration (double-click the task):
+      - **candidateType:** `${learnerPkg}.FirstResponder`
+      - **returnBehavior:** *Attach Return Value to returnProperty*
+      - **returnProperty:** `recommendedResponders`
+
+      Recommend compares the event, the patient, with the records of a type and returns the best candidates, sorted by how near they are: both have a `location`. The event goes on with the list in `event.recommendedResponders`.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.FindResponders.pattern": "Recommend", "tasks.FindResponders.configuration.candidateType": "${learnerPkg}.FirstResponder", "tasks.FindResponders.configuration.returnProperty": "recommendedResponders", "tasks.GetPatient.configuration.childStreams": {"contains": "FindResponders"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:FindResponders"}}, "do": [{"type": "click", "target": "veh.link:GetPatient/NotifyFirstResponder", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Recommend", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "FindResponders"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:FindResponders", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:candidateType", "value": "${learnerPkg}.FirstResponder", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:returnBehavior", "value": "Attach Return Value to returnProperty", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:returnProperty", "value": "recommendedResponders", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: "Save the service"
+    anchor: "pane.save"
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.HeartRate", "eventTypeName": "MonitorReading", "parentStreams": [], "childStreams": ["isUnusualHeartRate"]}}, "isUnusualHeartRate": {"name": "isUnusualHeartRate", "pattern": "Filter", "configuration": {"condition": "event.heartRate < 40 OR event.heartRate > 200", "parentStreams": ["EventStream"], "childStreams": ["AssignPatient"]}}, "AssignPatient": {"name": "AssignPatient", "pattern": "Assign", "configuration": {"roleType": "entity", "roleName": "patient", "parentStreams": ["isUnusualHeartRate"], "childStreams": ["NotifyPatient"]}}, "NotifyPatient": {"name": "NotifyPatient", "pattern": "Notify", "configuration": {"title": "\"Heart Rate Alert\"", "body": "\"An unusual heart rate (\" + event.heartRate + \") has been detected\"", "users": "[event.patientId]", "clientName": "${learnerPkg}.PatientResponse", "maxResponseTime": "90 seconds", "parentStreams": ["AssignPatient"], "responseStreams": ["OK", "HelpNeeded"], "responseTimeoutStreams": ["GetPatient"]}}, "OK": {"name": "OK", "pattern": "Filter", "configuration": {"condition": "event.submitValue == 0", "parentStreams": ["NotifyPatient:response"], "childStreams": ["PatientOK"]}}, "PatientOK": {"name": "PatientOK", "pattern": "CloseCollaboration", "configuration": {"status": "completed", "parentStreams": ["OK"]}}, "HelpNeeded": {"name": "HelpNeeded", "pattern": "Filter", "configuration": {"condition": "event.submitValue == 1", "parentStreams": ["NotifyPatient:response"], "childStreams": ["GetPatient"]}}, "GetPatient": {"name": "GetPatient", "pattern": "GetCollaboration", "configuration": {"taskName": "patient", "returnBehavior": "Use Return Value as Outbound event", "parentStreams": ["HelpNeeded", "NotifyPatient:responseTimeout"], "childStreams": ["FindResponders"]}}, "NotifyFirstResponder": {"name": "NotifyFirstResponder", "pattern": "Notify", "configuration": {"title": "event.name + \" Heart Rate Alert (\" + event.heartRate + \")\"", "body": "\"Are you available to assist \" + event.name + \"?\"", "users": "[event.patientId]", "clientName": "${learnerPkg}.FirstResponderResponse", "parentStreams": ["FindResponders"], "responseStreams": ["CollabComplete"]}}, "CollabComplete": {"name": "CollabComplete", "pattern": "CloseCollaboration", "configuration": {"status": "completed", "parentStreams": ["NotifyFirstResponder:response"]}}, "FindResponders": {"name": "FindResponders", "pattern": "Recommend", "configuration": {"candidateType": "${learnerPkg}.FirstResponder", "returnBehavior": "Attach Return Value to returnProperty", "returnProperty": "recommendedResponders", "matchDirectives": {"excludeProperties": [], "maxDistance": 20040000, "maxRecommendations": 10}, "parentStreams": ["GetPatient"], "childStreams": ["NotifyFirstResponder"]}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"vailErrors": "!", "assembly.FindResponders.configuration.candidateType": {"matches": "FirstResponder$"}, "assembly.GetPatient.configuration.childStreams": {"contains": "FindResponders"}}}}
+    demo:
+      - {"type": "click", "target": "pane.save", "optional": true}

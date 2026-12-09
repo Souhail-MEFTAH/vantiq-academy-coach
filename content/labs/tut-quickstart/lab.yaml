@@ -1,0 +1,13 @@
+title: "Quickstart: build an app with Claude Code"
+summary: Describe a temperature alert app to Claude Code, let it build the app in this namespace through Vantiq's MCP server, then review and fix it in the IDE until it runs on live readings.
+videos:
+  - vimeo: "1226084915/e9cd182b01"
+    title: "The VIA and KB MCP Servers"
+    seconds: 212
+    text: |
+      Look out for the VIA MCP server: it is what Claude Code talks to in this lab, with the access token the New Project wizard makes for you.
+sections:
+  - qs-access
+  - qs-claude
+  - qs-review
+  - qs-run

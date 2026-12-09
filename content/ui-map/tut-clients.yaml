@@ -1,0 +1,142 @@
+# UI map: anchors for the tutorial labs "Client Builder" (tut-client-builder) and "Floor Plan" (tut-floor-plan).
+# Derived from the 1.45 IDE's templates and main-min.js (dev.vantiq.com, 2026-12-05 build); never from visible text.
+anchors:
+  # ----- Type ▸ property dialog: tick boxes (typeTemplates/editProperty.html) -----
+  dialog.property.required:
+    find: [{ id: editProperty_PROPcb1, inModal: EditPropertyController.js }]
+    label: Required
+    about: Tick box in a type's property dialog; the value must be given on every insert
+
+  # ----- Client Builder: toolbar and page -----
+  cb.editMenu:
+    find: [{ id: editBtn, within: "@activePane" }]
+    label: Edit
+    about: Client Builder toolbar menu with Undo, Redo and Delete, only on a narrow pane (a wide one shows the buttons)
+    optional: true
+  cb.delete:
+    find:
+      - { id: delBtn, within: "@activePane" }
+      - { css: "[id^='editMenu'] #delMenu", within: "@activePane" }
+    parent: cb.editMenu
+    label: Delete
+    about: Client Builder toolbar, Delete (removes the selected widget from the page; Undo brings it back); inside the Edit menu on a narrow pane
+  cb.textWidget:
+    find: [{ css: "#ClientEditCanvas .geObject[id^='StaticText']", named: "$1", within: "@activePane" }]
+    about: A Text widget on the Client Builder's page, by the text it shows (Generate Widgets labels each input with its property's name); a click selects it
+
+  # ----- Client Builder: Editing Data Object dialog (clientTemplates/editDataObjects.html) -----
+  # Also used by tut-client-components (its author moved its copies here: one definition each).
+  dialog.dataObject.editTyped:
+    find: [{ vnClick: "onEditItemClicked($index)", inModal: EditDataObjectsController.js, last: true }]
+    label: Edit Typed Object
+    about: The pencil in the row of a Typed Object; the same dialog then edits the properties inside it (OK goes back)
+  dialog.dataObject.label:
+    find: [{ ngModel: p.defaultLabel, inModal: EditDataObjectsController.js, last: true }]
+    label: Default Label
+  dialog.dataObject.generate:
+    find: [{ vnClick: "onGenerateItemClicked($index)", inModal: EditDataObjectsController.js, last: true }]
+    label: Generate Widgets
+    about: The lightning bolt in the row of a data object property; puts a grid of a label and a bound input per property on the page
+
+  # ----- Client Builder: data streams (right-click Data Streams; clientTemplates/editDataStreamPopup.html) -----
+  ctx.addTimedQueryStream:
+    find: [{ ctxKey: addOnTQ }]
+    label: Add 'Timed Query'
+    about: Right-click Data Streams ▸ a data stream that reads records of a type every few seconds
+  ctx.addDataChangedStream:
+    find: [{ ctxKey: addOnDC }]
+    label: Add 'On Data Changed'
+    about: Right-click Data Streams ▸ a data stream fed by the inserts, updates or deletes of a type
+  dialog.stream.interval:
+    find: [{ ngModel: model.editedDataStream.updateInterval, inModal: EditDataStreamPopupController.js }]
+    label: Update Interval (seconds)
+  dialog.stream.limit:
+    find: [{ id: dataStream_setMax, inModal: EditDataStreamPopupController.js }]
+    label: Limit maximum number of records to return
+  dialog.stream.maxRecords:
+    find: [{ ngModel: model.editedDataStream.maxRecords, inModal: EditDataStreamPopupController.js }]
+    label: Max Records
+    about: The number of records next to the Limit tick box of a Timed Query
+  dialog.stream.sortBy:
+    find: [{ ngModel: model.selectedDataStreamSortByProperty, inModal: EditDataStreamPopupController.js }]
+    label: Sort By
+    about: The property a Timed Query sorts by (shown once Limit is ticked)
+  dialog.stream.sortDescending:
+    find: [{ id: dataStream_sortD, inModal: EditDataStreamPopupController.js }]
+    label: Sort Descending
+  dialog.stream.insert:
+    find: [{ id: dataStream_isInsertOp, inModal: EditDataStreamPopupController.js }]
+    label: Insert
+    about: Tick box of an On Data Changed data stream; inserts of the type feed it
+  dialog.stream.groupByProperty:
+    find: [{ ngModel: model.selectedDataStreamProperty, inModal: EditDataStreamPopupController.js }]
+    label: Group By (Optional)
+    about: The Group By list of an On Data Changed or Timed Query data stream (a property of the type)
+  dialog.stream.schemaFromObject:
+    find: [{ css: "input[type=radio][ng-model='model.clientEventType'][value='2']", inModal: EditDataStreamPopupController.js }]
+    label: Get schema from client.data object
+    about: On Client Event data stream, the schema of a client data object (a Typed Object of client.data)
+  dialog.stream.dataObject:
+    find: [{ ngModel: model.selectedClientDataTypedObject, inModal: EditDataStreamPopupController.js }]
+    label: Data Object
+    about: The client data object whose properties an On Client Event data stream carries (client.data.<name>)
+
+  # ----- Running client: inputs by kind (their names are generated: InputReal1, InputString3...) -----
+  run.inputOfKind:
+    find: [{ css: "#ClientRunCanvas [id^='$1'] input" }]
+    about: The text field of the first input widget of a kind in the running client, by the start of its name (InputReal, InputString)
+    optional: true
+  run.lastInputOfKind:
+    find: [{ css: "#ClientRunCanvas [id^='$1'] input", last: true }]
+    about: The text field of the last input widget of a kind in the running client, by the start of its name
+    optional: true
+
+  # ----- Event generator pane and its New Event Descriptor dialog (eventGeneratorTemplates/*.html) -----
+  genPane.newDescriptor:
+    find: [{ css: "[id^='DashboardPane']:has(#ShowEventsTable) [id='paneBtnAdd']", within: "@activePane" }]
+    label: Generator
+    about: The + above the list of an event generator's event descriptors; opens the New Event Descriptor dialog
+  dialog.eventDesc.resource:
+    find: [{ id: evtDescResource, inModal: EditEventDescriptorPopupController.js }]
+    label: Resource
+    about: What the descriptor writes to (Types, Topics, Sources, Services)
+  dialog.eventDesc.type:
+    find: [{ id: typeResource, inModal: EditEventDescriptorPopupController.js }]
+    label: ResourceId
+    about: The standard type an event descriptor writes records into (with Resource Types)
+  dialog.eventDesc.op:
+    find: [{ id: operation, inModal: EditEventDescriptorPopupController.js }]
+    label: Operation
+  dialog.eventDesc.repeat:
+    find: [{ ngModel: model.repeatType, inModal: EditEventDescriptorPopupController.js }]
+    label: Repeat
+    about: Iterations (a number of events) or Duration (a time); its choices are the IDE's own words, so Do it picks them in English only
+  dialog.eventDesc.iterations:
+    find: [{ ngModel: eventDescriptor.iterations, inModal: EditEventDescriptorPopupController.js }]
+    label: Iterations
+  dialog.eventDesc.interval:
+    find: [{ css: "#periodInterval #durationInput", inModal: EditEventDescriptorPopupController.js }]
+    label: Interval
+    about: The number of the Interval (time between two events); its unit list stands next to it and starts at seconds
+  dialog.eventDesc.intervalUnits:
+    find: [{ css: "#periodInterval #durationUnits", inModal: EditEventDescriptorPopupController.js }]
+    label: Interval
+  dialog.eventDesc.variation:
+    find: [{ css: "select[ng-model='model.variationTypes[$index]']", rowOf: "$1", inModal: EditEventDescriptorPopupController.js }]
+    about: The Variation of a property in the descriptor's Properties table, by the property's name (values step = Set, range = Range, value = Constant)
+  dialog.eventDesc.random:
+    find: [{ css: "input[ng-model='model.randomList[$index]']", rowOf: "$1", inModal: EditEventDescriptorPopupController.js }]
+    about: The Random tick box of a property with the Variation Set or Range, by the property's name
+  dialog.eventDesc.set:
+    find: [{ vnClick: "onEditRuleValue($index)", rowOf: "$1", inModal: EditEventDescriptorPopupController.js }]
+    about: The Edit Set of ... link of a property with the Variation Set, by the property's name; opens a list editor (dialog.array.*)
+  dialog.eventDesc.origin:
+    find: [{ vnClick: "openGeoJSONEditor($index, 0)", rowOf: "$1", inModal: EditEventDescriptorPopupController.js }]
+    about: The Origin link of a GeoJSON property with the Variation Range, by the property's name; opens the GeoJSON editor (dialog.geo.*)
+  dialog.eventDesc.destination:
+    find: [{ vnClick: "openGeoJSONEditor($index, 1)", rowOf: "$1", inModal: EditEventDescriptorPopupController.js }]
+    about: The Destination link of a GeoJSON property with the Variation Range, by the property's name
+  dialog.eventDesc.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditEventDescriptorPopupController.js }]
+    label: Create
+    about: Adds the descriptor to the generator's list (OK when editing one); then save the generator

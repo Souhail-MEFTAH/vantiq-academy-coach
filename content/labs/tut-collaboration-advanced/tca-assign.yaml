@@ -1,0 +1,131 @@
+id: tca-assign
+title: "The first one who accepts"
+minutes: 15
+summary: "A collaborator role for the first responder who answers, a loop that stops then, and a failed case when nobody does."
+sources: ["vantiq://kr/service/context/advancedcollaborations.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's tutorial Advanced Collaborations (https://dev.vantiq.com/docs/system/tutorials/advancedcollaborations/index.html, KB vantiq://kr/service/context/advancedcollaborations.md) on the service of the lab 'Collaboration: a heart-rate monitor that asks for help' (tut-collaboration), all in the learner's package ${learnerPkg}: service HeartRate, handler ${learnerPkg}.HeartRate.MonitorReading, procedures HeartRate.generateHeartRate and answerAsMe(value). It adds the standard type ${learnerPkg}.FirstResponder (name, username, location) with three records whose username is the learner's own user id ${userId}, so every notification reaches the learner; FindResponders (Recommend, candidateType FirstResponder, returnProperty recommendedResponders, default recommender) between GetPatient and NotifyFirstResponder; LoopWhile (whileTrue to NotifyFirstResponder, counterProperty counter); NotifyFirstResponder to recommendedResponders[counter].username; AwaitResponse (Delay 1 minute, on NotifyFirstResponder's event); GetPayloadId (GetCollaboration taskName NotifyFirstResponder: payloadId and responses); NoResponse (Filter !event.responses); RetractMsg (Procedure system.Notification.retractPayload, payloadId event.payloadId: after NoResponse, as in Vantiq's finished project; the tutorial's text drops it onto GetPayloadId). The loop's path runs from whileTrue to its leaf (RetractMsg); a filter in it that drops the event also checks the loop again. Collaborator role firstResponder; AssignCollaborator (Assign collaborator firstResponder) on NotifyFirstResponder's response; the loop condition adds ${learnerPkg}.HeartRate.ActiveCollabsGetById(collaborationId, \"firstResponder\") == null (collaborationId is a variable of the generated rule; the full service name is safest); GetFirstResponder (onceFalse, taskName firstResponder, returnProperty firstResponder), NoResponder (event.firstResponder == null), CollabFailed (CollaborationStatus failed); TrackResponder (Track, users [event.username], update event) to GetPatientLocation (GetCollaboration taskName patient, returnProperty patient), ResponderArrived (Filter geoDistance(event.location, event.patient.location) < 50) and CollabComplete. VAIL in 1.45 stops at the first true part of || (tested), but the lab's conditions do not depend on it. Without a phone: answerAsMe(1) answers the patient with help, answerAsMe(0) accepts as the first responder, and ${learnerPkg}.arriveAsMe() publishes the update event that TrackResponder would send on, {username, collaborationId, location: the patient's}, to /${learnerPkg}.HeartRate.MonitorReading/tasks/TrackResponder/update USING {rootEventId: the collaboration's id}. (The phone's positions arrive on .../TrackResponder/update/trigger as {username: [user], collaborationId, location}; the generated rule passes them on only for a user in ArsActiveTrack, and system.LocationTracking.setLocationTracking deletes that record again when the push to the user's devices fails with io.vantiq.streams.push.bad.usernames, so the procedure goes past the trigger.) The failure run takes about 4.5 minutes (90 s for the patient, then 1 minute per responder). If the collaboration completes before AwaitResponse's minute is over, GetPayloadId logs an error that the collaboration is not active: expected. Do it adds tasks through a task's right-click menu (Link New Task, Link Existing Task, Insert Task on a line, Delete Link)."
+steps:
+  - id: role
+    title: "A role for the first responder"
+    anchor: ["pane.save", "svc.impl.collaboratorRoles", "svc.impl.collabState", "svc.impl.state", "svc.tab.implement"]
+    text: |
+      The first responder acts in the collaboration: a *collaborator role*. On the **{{label:svc.tab.implement}}** tab of `HeartRate`, **{{label:svc.impl.state}}** ▸ **{{label:svc.impl.collabState}}**, next to **Collaborator Roles** click **{{label:svc.impl.collaboratorRoles}}**, **{{label:dialog.strings.add}}**: `firstResponder`, **{{label:dialog.strings.ok}}**. Save the service.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.HeartRate", "set": {"collaborationStateConfig": {"entityRoles": [{"name": "patient", "type": "${learnerPkg}.MonitorReading"}], "collaboratorRoles": ["firstResponder"]}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate", "expect": {"collaborationStateConfig.collaboratorRoles": {"contains": "firstResponder"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.HeartRate"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.collaboratorRoles"}}, "do": [{"type": "click", "target": "svc.impl.collabState", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate", "expect": {"collaborationStateConfig.collaboratorRoles": {"contains": "firstResponder"}}}}}, "do": [{"type": "click", "target": "svc.impl.collaboratorRoles", "wait": 3}, {"type": "click", "target": "dialog.strings.add", "wait": 3}, {"type": "fill", "target": "dialog.strings.item", "value": "firstResponder", "wait": 3}, {"type": "click", "target": "dialog.strings.ok"}]}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: assign
+    title: "Assign the one who answers"
+    anchor: ["veh.task:AssignCollaborator", "veh.task:Assign", "veh.palette:Assign", "veh.task:NotifyFirstResponder"]
+    text: |
+      Open the handler if it is not in front: **{{label:svc.tab.implement}}** tab of `HeartRate`, **Event Handlers ▸ {{label:svc.impl.publicEH}}** ▸ **MonitorReading**.
+
+      Drag an **Assign** onto the line from the *response* triangle of **NotifyFirstResponder** to **CollabComplete**. Name it `AssignCollaborator`: **roleType** *collaborator*, **roleName** *firstResponder*.
+
+      What is assigned is the whole answer; the person who gave it is its `username`.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.AssignCollaborator.pattern": "Assign", "tasks.AssignCollaborator.configuration.roleType": "collaborator", "tasks.AssignCollaborator.configuration.roleName": "firstResponder", "tasks.NotifyFirstResponder.configuration.responseStreams": {"contains": "AssignCollaborator"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AssignCollaborator"}}, "do": [{"type": "click", "target": "veh.link:NotifyFirstResponder/CollabComplete", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Assign", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AssignCollaborator"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AssignCollaborator", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:roleType", "value": "collaborator", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:roleName", "value": "firstResponder", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: stop
+    title: "Stop asking once someone accepted"
+    anchor: ["veh.task:LoopWhile"]
+    text: |
+      Change the **condition** of **LoopWhile** to:
+
+      ```vail
+      counter < length(event.recommendedResponders) AND ${learnerPkg}.HeartRate.ActiveCollabsGetById(collaborationId, "firstResponder") == null
+      ```
+
+      The loop now also ends once a first responder is assigned. `collaborationId` is known in the condition: it is the collaboration this event belongs to. `ActiveCollabsGetById` is one of the procedures the service wrote; with a role's name it returns who or what has that role, or `null`. (The tutorial writes `HeartRate.ActiveCollabsGetById` and `.size()`; the full name and `length()` work everywhere.)
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.LoopWhile.configuration.condition": {"matches": ["ActiveCollabsGetById", "firstResponder", "null"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"type": "click", "target": "veh.task:LoopWhile", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:condition", "value": "counter < length(event.recommendedResponders) AND ${learnerPkg}.HeartRate.ActiveCollabsGetById(collaborationId, \"firstResponder\") == null", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: nobody
+    title: "Who was assigned?"
+    anchor: ["veh.task:GetFirstResponder", "veh.task:GetCollaboration", "veh.palette:GetCollaboration", "veh.task:LoopWhile"]
+    text: |
+      When the loop ends, either someone accepted or nobody did. Drag a **GetCollaboration** onto **LoopWhile**, downstream event **onceFalse**, and name it `GetFirstResponder`:
+      - **taskName:** `firstResponder`
+      - **returnBehavior:** *Attach Return Value to returnProperty*
+      - **returnProperty:** `firstResponder`
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.GetFirstResponder.pattern": "GetCollaboration", "tasks.GetFirstResponder.configuration.taskName": "firstResponder", "tasks.GetFirstResponder.configuration.returnProperty": "firstResponder", "tasks.LoopWhile.configuration.onceFalseStreams": {"contains": "GetFirstResponder"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:GetFirstResponder"}}, "do": [{"type": "click", "target": "veh.task:LoopWhile", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "GetCollaboration", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "GetFirstResponder"}, {"type": "fill", "target": "dialog.newTask.upstream", "value": "onceFalse", "wait": 3}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:GetFirstResponder", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:taskName", "value": "firstResponder", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:returnBehavior", "value": "Attach Return Value to returnProperty", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:returnProperty", "value": "firstResponder", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: noresponder
+    title: "Nobody"
+    anchor: ["veh.task:NoResponder", "veh.task:Filter", "veh.palette:Filter", "veh.task:GetFirstResponder"]
+    text: |
+      Drag a **Filter** onto **GetFirstResponder**, name it `NoResponder`, condition `event.firstResponder == null`.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.NoResponder.pattern": "Filter", "tasks.NoResponder.configuration.condition": {"matches": ["firstResponder", "null"]}, "tasks.GetFirstResponder.configuration.childStreams": {"contains": "NoResponder"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:NoResponder"}}, "do": [{"type": "click", "target": "veh.task:GetFirstResponder", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "NoResponder"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:NoResponder", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.firstResponder == null", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: failed
+    title: "Then the case failed"
+    anchor: ["veh.task:CollabFailed", "veh.task:CloseCollaboration", "veh.palette:CloseCollaboration", "veh.task:NoResponder"]
+    text: |
+      From **Collaboration**, drag a **CloseCollaboration** onto **NoResponder**, name it `CollabFailed`, and set **status** to *failed*. (The tutorial uses **CollaborationStatus**, which the 1.45 IDE no longer offers; CloseCollaboration takes the same *status*.) When someone accepted, the case is not over yet: the next section follows them to the patient.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.CollabFailed.pattern": {"matches": "CollaborationStatus|CloseCollaboration"}, "tasks.CollabFailed.configuration.status": "failed", "tasks.NoResponder.configuration.childStreams": {"contains": "CollabFailed"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:CollabFailed"}}, "do": [{"type": "click", "target": "veh.task:NoResponder", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "CloseCollaboration", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "CollabFailed"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:CollabFailed", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:status", "value": "failed", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: "Save the service"
+    anchor: "pane.save"
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.HeartRate", "eventTypeName": "MonitorReading", "parentStreams": [], "childStreams": ["isUnusualHeartRate"]}}, "isUnusualHeartRate": {"name": "isUnusualHeartRate", "pattern": "Filter", "configuration": {"condition": "event.heartRate < 40 OR event.heartRate > 200", "parentStreams": ["EventStream"], "childStreams": ["AssignPatient"]}}, "AssignPatient": {"name": "AssignPatient", "pattern": "Assign", "configuration": {"roleType": "entity", "roleName": "patient", "parentStreams": ["isUnusualHeartRate"], "childStreams": ["NotifyPatient"]}}, "NotifyPatient": {"name": "NotifyPatient", "pattern": "Notify", "configuration": {"title": "\"Heart Rate Alert\"", "body": "\"An unusual heart rate (\" + event.heartRate + \") has been detected\"", "users": "[event.patientId]", "clientName": "${learnerPkg}.PatientResponse", "maxResponseTime": "90 seconds", "parentStreams": ["AssignPatient"], "responseStreams": ["OK", "HelpNeeded"], "responseTimeoutStreams": ["GetPatient"]}}, "OK": {"name": "OK", "pattern": "Filter", "configuration": {"condition": "event.submitValue == 0", "parentStreams": ["NotifyPatient:response"], "childStreams": ["PatientOK"]}}, "PatientOK": {"name": "PatientOK", "pattern": "CloseCollaboration", "configuration": {"status": "completed", "parentStreams": ["OK"]}}, "HelpNeeded": {"name": "HelpNeeded", "pattern": "Filter", "configuration": {"condition": "event.submitValue == 1", "parentStreams": ["NotifyPatient:response"], "childStreams": ["GetPatient"]}}, "GetPatient": {"name": "GetPatient", "pattern": "GetCollaboration", "configuration": {"taskName": "patient", "returnBehavior": "Use Return Value as Outbound event", "parentStreams": ["HelpNeeded", "NotifyPatient:responseTimeout"], "childStreams": ["FindResponders"]}}, "NotifyFirstResponder": {"name": "NotifyFirstResponder", "pattern": "Notify", "configuration": {"title": "event.name + \" Heart Rate Alert (\" + event.heartRate + \")\"", "body": "event.recommendedResponders[event.counter].name + \": Are you available to assist \" + event.name + \"?\"", "users": "[event.recommendedResponders[event.counter].username]", "clientName": "${learnerPkg}.FirstResponderResponse", "parentStreams": ["LoopWhile:whileTrue"], "responseStreams": ["AssignCollaborator"], "childStreams": ["AwaitResponse"]}}, "CollabComplete": {"name": "CollabComplete", "pattern": "CloseCollaboration", "configuration": {"status": "completed", "parentStreams": ["AssignCollaborator"]}}, "FindResponders": {"name": "FindResponders", "pattern": "Recommend", "configuration": {"candidateType": "${learnerPkg}.FirstResponder", "returnBehavior": "Attach Return Value to returnProperty", "returnProperty": "recommendedResponders", "matchDirectives": {"excludeProperties": [], "maxDistance": 20040000, "maxRecommendations": 10}, "parentStreams": ["GetPatient"], "childStreams": ["LoopWhile"]}}, "LoopWhile": {"name": "LoopWhile", "pattern": "LoopWhile", "configuration": {"condition": "counter < length(event.recommendedResponders) AND ${learnerPkg}.HeartRate.ActiveCollabsGetById(collaborationId, \"firstResponder\") == null", "counterProperty": "counter", "parentStreams": ["FindResponders"], "whileTrueStreams": ["NotifyFirstResponder"], "onceFalseStreams": ["GetFirstResponder"]}}, "AwaitResponse": {"name": "AwaitResponse", "pattern": "Delay", "configuration": {"delay": "1 minute", "parentStreams": ["NotifyFirstResponder"], "childStreams": ["GetPayloadId"]}}, "GetPayloadId": {"name": "GetPayloadId", "pattern": "GetCollaboration", "configuration": {"taskName": "NotifyFirstResponder", "returnBehavior": "Use Return Value as Outbound event", "parentStreams": ["AwaitResponse"], "childStreams": ["NoResponse"]}}, "NoResponse": {"name": "NoResponse", "pattern": "Filter", "configuration": {"condition": "!event.responses", "parentStreams": ["GetPayloadId"], "childStreams": ["RetractMsg"]}}, "RetractMsg": {"name": "RetractMsg", "pattern": "Procedure", "configuration": {"procedure": "system.Notification.retractPayload", "parameters": {"payloadId": "event.payloadId"}, "returnBehavior": "Use Return Value as Outbound event", "parentStreams": ["NoResponse"]}}, "AssignCollaborator": {"name": "AssignCollaborator", "pattern": "Assign", "configuration": {"roleType": "collaborator", "roleName": "firstResponder", "parentStreams": ["NotifyFirstResponder:response"], "childStreams": ["CollabComplete"]}}, "GetFirstResponder": {"name": "GetFirstResponder", "pattern": "GetCollaboration", "configuration": {"taskName": "firstResponder", "returnBehavior": "Attach Return Value to returnProperty", "returnProperty": "firstResponder", "parentStreams": ["LoopWhile:onceFalse"], "childStreams": ["NoResponder"]}}, "NoResponder": {"name": "NoResponder", "pattern": "Filter", "configuration": {"condition": "event.firstResponder == null", "parentStreams": ["GetFirstResponder"], "childStreams": ["CollabFailed"]}}, "CollabFailed": {"name": "CollabFailed", "pattern": "CollaborationStatus", "configuration": {"status": "failed", "parentStreams": ["NoResponder"]}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"vailErrors": "!", "assembly.AssignCollaborator.configuration.roleName": "firstResponder", "assembly.NotifyFirstResponder.configuration.responseStreams": {"contains": "AssignCollaborator"}, "assembly.LoopWhile.configuration.condition": {"matches": "ActiveCollabsGetById"}, "assembly.LoopWhile.configuration.onceFalseStreams": {"contains": "GetFirstResponder"}, "assembly.GetFirstResponder.configuration.childStreams": {"contains": "NoResponder"}, "assembly.NoResponder.configuration.childStreams": {"contains": "CollabFailed"}, "assembly.CollabFailed.configuration.status": "failed"}}}
+    demo:
+      - {"type": "click", "target": "pane.save", "optional": true}

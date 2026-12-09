@@ -1,0 +1,8 @@
+title: "Client Builder: an invoice form with a live total"
+summary: "An invoice form generated from a type, buttons with code, a table of the last five invoices and a gauge of their sum, in your own package (Vantiq's Client Builder tutorial)."
+sections:
+  - tcb-type
+  - tcb-form
+  - tcb-buttons
+  - tcb-table
+  - tcb-gauge

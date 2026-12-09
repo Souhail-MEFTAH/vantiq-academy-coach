@@ -1,0 +1,81 @@
+id: tgi-entryid
+title: An entry with a name
+minutes: 10
+summary: Empty the index, and load again with default_entry_id, so that the next load replaces the entry instead of adding one.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Part 5 (Content Ingestion) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. In this section the learner empties ${learnerPkg}.LoadingIndex with
+  Delete All (above its list of entries; the IDE asks first; the index stays) and runs loadFromUrl of ${learnerPkg}.TutorialIngestion with the config {"default_entry_id": "pumpHandbook"}: a runtime setting of
+  SemanticIndexStore that names the entry of every document that has no id of its own. Running it again replaces the entry pumpHandbook instead of adding one. For an id per document, a CodeBlock before the store can set
+  each Document's metadata.id. The tutorial says Delete All removes the index; it removes the index's entries.
+steps:
+  - id: empty
+    title: "Empty the index"
+    anchor: ["dialog.confirmDelete.yes", "si.deleteAll"]
+    text: |
+      Open `${learnerPkg}.LoadingIndex` and click **{{label:si.deleteAll}}** above the list of entries, and **{{label:dialog.confirmDelete.yes}}** when the IDE asks. The entries are gone; the index stays.
+    verify:
+      - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.LoadingIndex"}, "max": 0}}
+    demo:
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.LoadingIndex"}
+      - {"type": "click", "target": "si.deleteAll", "wait": 5}
+      - {"type": "click", "target": "dialog.confirmDelete.yes", "optional": true, "wait": 3}
+      - {"type": "click", "target": "si.refresh", "wait": 5}
+
+  - id: named
+    title: "Load under a name"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "dialog.object.ok", "dialog.execute.paramObject:config", "procPane.execute"]
+    text: |
+      Open `loadFromUrl` and click **{{label:procPane.execute}}**. **input** as before (*String*, the address of the handbook). Then set the *Value Type* of **config** to *Object*, click its value, and write:
+
+      ```json
+      { "default_entry_id": "pumpHandbook" }
+      ```
+
+      **OK**, and execute. **config** carries settings for this one call; `default_entry_id` is one of SemanticIndexStore's: the id for every document that does not bring one. Refresh the index's list: one entry, `pumpHandbook`.
+    proof:
+      - {"run": "${learnerPkg}.TutorialIngestion.loadFromUrl", "with": {"input": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt", "config": {"default_entry_id": "pumpHandbook"}}, "gives": ".*"}
+    verify:
+      - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.LoadingIndex", "id": "pumpHandbook"}}}
+    outcome: false
+    demo:
+      - {"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt", "wait": 3}
+      - {"type": "fill", "target": "dialog.execute.paramType:config", "value": "Object", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.paramObject:config", "wait": 3}
+      - {"type": "fill", "target": "dialog.object.editor", "value": "{\"default_entry_id\": \"pumpHandbook\"}", "wait": 3}
+      - {"type": "click", "target": "dialog.object.ok", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.LoadingIndex"}
+      - {"type": "click", "target": "si.refresh", "wait": 5}
+
+  - id: again
+    title: "Load it again"
+    anchor: ["si.refresh", "procPane.execute"]
+    text: |
+      Execute it once more with the same **config**, and refresh the list: still one entry, `pumpHandbook`. The load replaced it. That is how an index stays right when a document changes: load the new version under the same name.
+    demo:
+      - {"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt", "wait": 3}
+      - {"type": "fill", "target": "dialog.execute.paramType:config", "value": "Object", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.paramObject:config", "wait": 3}
+      - {"type": "fill", "target": "dialog.object.editor", "value": "{\"default_entry_id\": \"pumpHandbook\"}", "wait": 3}
+      - {"type": "click", "target": "dialog.object.ok", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.LoadingIndex"}
+      - {"type": "click", "target": "si.refresh", "wait": 5}
+
+  - id: per-document
+    title: "A name for each document"
+    text: |
+      `default_entry_id` names everything one call stores. When a call loads several documents (UnstructuredURL also takes a list of addresses) and each should get its own entry, put a **CodeBlock** before `storeIndexEntry` that sets the `id` in each Document's `metadata`, for example from its `source`. A Document that brings an id keeps it; `default_entry_id` is only for those that do not.
+
+      One more setting worth knowing: a semantic index has an **Ingest GenAI Procedure**. Name a procedure like `loadFromUrl` there, and the index uses it for every entry, also for those added in the IDE, and lets it run for up to two hours instead of two minutes.

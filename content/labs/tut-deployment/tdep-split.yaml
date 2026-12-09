@@ -1,0 +1,139 @@
+id: tdep-split
+title: Split it across the nodes
+minutes: 20
+summary: "Undeploy, let the store and the factory call each other with PROCESSED BY, and let Vantiq partition the project by node."
+sources: [vantiq://kr/deployment/context/deploymentuser.md, vantiq://kr/deployment/context/config.md]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Deployment (Part 3). In ${coachNs}: Undeploy on ${learnerTag}TestDeploy1 removes what it put into both
+  namespaces. Then the comments come off the two PROCESSED BY clauses: StoreService.takeOrder publishes requestMoreProducts PROCESSED BY
+  {"ars_properties.type":"factory"} (to the node whose property type is factory), FactoryService.shipOrder publishes shipToStore PROCESSED
+  BY {"ars_properties.type":"store"}. The tutorial uncomments them in its VAIL event handlers (lines 16 and 5); here they are in the
+  procedures the handlers call. Projects ▸ Show Partitions, opened for the first time, makes partitions from those clauses: StoreService
+  and what it needs (Store, StoreClient) in {"ars_properties.type":"store"}, FactoryService in {"ars_properties.type":"factory"}; if the
+  pane was opened before, Update Partitions picks the changes up. Save the project (the disk icon next to its name). The store's record
+  now needs a parameter on the store partition (resources in the default partition are no longer deployed). Once uncommented, the
+  application only works across two nodes: do not run StoreClient in ${coachNs} any more (its PROCESSED BY would reach every node of the
+  namespace with type factory, other learners' too).
+steps:
+  - id: undeploy
+    title: Undeploy
+    anchor: [deployPane.undeploy, nav.admin.deployments]
+    text: |
+      Back in `${coachNs}`, open the deployment `${learnerTag}TestDeploy1` (**{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.deployments}}**) and click **{{label:deployPane.undeploy}}**, then confirm. Everything the deployment put into `${learnerTag}_Factory` and `${learnerTag}_Store` is removed again; the results tab lists what went.
+    verify:
+      - clicked: deployPane.undeploy
+      - not: { resource: { kind: services, id: "${learnerPkg}.StoreService", ns: "${learnerTag}_Factory" } }
+      - not: { resource: { kind: services, id: "${learnerPkg}.StoreService", ns: "${learnerTag}_Store" } }
+    demo:
+      - {"when": {"not": {"namespace": "${coachNs}"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${coachNs}", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${coachNs}", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"anchorVisible": "deployPane.undeploy"}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.item:${learnerTag}TestDeploy1", "wait": 4}]}
+      - {"type": "click", "target": "deployPane.undeploy", "wait": 4}
+      - {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 3}]}
+      - {"type": "pause", "seconds": 15, "text": "Undeploying…"}
+
+  - id: storeProcessed
+    title: The store asks the factory's node
+    anchor: [proc.editor]
+    text: |
+      Open `StoreService.takeOrder` and take away the `//` in front of `PROCESSED BY`, so that the line reads:
+
+      `PUBLISH msg TO SERVICE EVENT "${learnerPkg}.FactoryService/requestMoreProducts" PROCESSED BY {"ars_properties.type":"factory"}`
+
+      Save. The request now goes to the node whose property `type` is `factory`, whatever namespace that is. You set that property on your nodes; in your own applications you may select on any property of your nodes.
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.StoreService.takeOrder", ns: "${coachNs}", expect: { vailErrors: "!", script: { matches: "requestMoreProducts.{0,3}\\s+PROCESSED BY" } } }
+    hints:
+      - "Only the two slashes go: the PROCESSED BY clause stays on the PUBLISH line."
+      - |
+        The procedure:
+        ```vail
+        package ${learnerPkg}
+        // An order from the store's client: take the products from the stock, and ask the factory for more when fewer than 50 are left.
+        PROCEDURE StoreService.takeOrder(event Object)
+
+        var theStore = SELECT ONE storeId, productCount FROM ${learnerPkg}.Store WHERE storeId == event.storeId
+        theStore.productCount = theStore.productCount - event.orderAmount
+        UPSERT ${learnerPkg}.Store(storeId: theStore.storeId, productCount: theStore.productCount)
+
+        if (theStore.productCount < 50) {
+            // ask the factory to deliver more products
+            var msg = {storeId: event.storeId, orderAmount: 100 - theStore.productCount}
+            PUBLISH msg TO SERVICE EVENT "${learnerPkg}.FactoryService/requestMoreProducts" PROCESSED BY {"ars_properties.type":"factory"}
+        }
+        ```
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.StoreService.takeOrder"}
+      - {"when": {"not": {"anchorVisible": "proc.editor"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.StoreService.takeOrder"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\n// An order from the store's client: take the products from the stock, and ask the factory for more when fewer than 50 are left.\nPROCEDURE StoreService.takeOrder(event Object)\n\nvar theStore = SELECT ONE storeId, productCount FROM ${learnerPkg}.Store WHERE storeId == event.storeId\ntheStore.productCount = theStore.productCount - event.orderAmount\nUPSERT ${learnerPkg}.Store(storeId: theStore.storeId, productCount: theStore.productCount)\n\nif (theStore.productCount < 50) {\n    // ask the factory to deliver more products\n    var msg = {storeId: event.storeId, orderAmount: 100 - theStore.productCount}\n    PUBLISH msg TO SERVICE EVENT \"${learnerPkg}.FactoryService/requestMoreProducts\" PROCESSED BY {\"ars_properties.type\":\"factory\"}\n}\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: factoryProcessed
+    title: The factory answers the store's node
+    anchor: [proc.editor]
+    text: |
+      The same in `FactoryService.shipOrder`:
+
+      `PUBLISH event TO SERVICE EVENT "${learnerPkg}.StoreService/shipToStore" PROCESSED BY {"ars_properties.type":"store"}`
+
+      Save. From now on the application needs two nodes to work: one with `type` `store` and one with `type` `factory`. Do not run `StoreClient` here any more.
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.FactoryService.shipOrder", ns: "${coachNs}", expect: { vailErrors: "!", script: { matches: "shipToStore.{0,3}\\s+PROCESSED BY" } } }
+    hints:
+      - |
+        The procedure:
+        ```vail
+        package ${learnerPkg}
+        // The factory sends the products a store asked for.
+        PROCEDURE FactoryService.shipOrder(event Object)
+
+        PUBLISH event TO SERVICE EVENT "${learnerPkg}.StoreService/shipToStore" PROCESSED BY {"ars_properties.type":"store"}
+        ```
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.FactoryService.shipOrder"}
+      - {"when": {"not": {"anchorVisible": "proc.editor"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.FactoryService.shipOrder"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\n// The factory sends the products a store asked for.\nPROCEDURE FactoryService.shipOrder(event Object)\n\nPUBLISH event TO SERVICE EVENT \"${learnerPkg}.StoreService/shipToStore\" PROCESSED BY {\"ars_properties.type\":\"store\"}\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: partitions
+    title: Partitions, made for you
+    anchor: [nav.saveProject, partPane.update, nav.projects.partitions]
+    text: |
+      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.partitions}}**. The first time, Vantiq reads the `PROCESSED BY` clauses of the project's procedures and rules and makes two partitions for you: `{"ars_properties.type":"store"}` with `StoreService` and what it uses (`Store`, `StoreClient`), and `{"ars_properties.type":"factory"}` with `FactoryService`.
+
+      Save the project with **{{label:nav.saveProject}}** next to its name, so that the partitions are kept. (If you opened the partitions before changing the procedures, click **{{label:partPane.update}}** first.) In a larger application you move or copy resources between partitions yourself.
+    verify:
+      - resource: { kind: projects, id: "${learnerTag}DeploymentTutorial", ns: "${coachNs}", expect: { partitions: { matches: ["ars_properties.type.{1,6}store", "ars_properties.type.{1,6}factory", "StoreService", "FactoryService"] } } }
+    demo:
+      - {"type": "click", "target": "nav.projects.partitions", "wait": 5}
+      - {"type": "pause", "seconds": 4, "text": "Vantiq reads the PROCESSED BY clauses…"}
+      - {"when": {"not": {"anchorVisible": "partPane.tick:${learnerPkg}.FactoryService"}}, "do": [{"type": "click", "target": "partPane.update", "wait": 4}, {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}]}
+      - {"type": "click", "target": "nav.saveProject", "wait": 4, "optional": true}
+
+  - id: parameter
+    title: The store's record, on the store's partition
+    anchor: ["deployPane.newParam:Partition: {\"ars_properties.type\":\"store\"}", nav.admin.deployments]
+    text: |
+      `Store` now belongs to the store's partition, and resources in *default* are no longer deployed. Open `${learnerTag}TestDeploy1` again: its *Settings* tab has a row per partition. Add the same parameter as before to the row of `{"ars_properties.type":"store"}` (**⊕ New Parameter**, resource *Type*, `${learnerPkg}.Store`):
+
+      ```json
+      [
+          {
+              "storeId": "newStore",
+              "productCount": 101
+          }
+      ]
+      ```
+
+      OK, and save the deployment. On its *Environment* tab the two nodes are in different partitions now.
+    verify:
+      - resource: { kind: deployconfigs, id: "${learnerTag}TestDeploy1", ns: "${coachNs}", expect: { "": { matches: ["newStore", "ars_properties.type"] } } }
+    demo:
+      - {"type": "click", "target": "nav.admin.deployments", "wait": 4}
+      - {"type": "click", "target": "deployList.item:${learnerTag}TestDeploy1", "wait": 4}
+      - {"type": "click", "target": "deployPane.newParam:Partition: {\"ars_properties.type\":\"store\"}", "wait": 4}
+      - {"type": "fill", "target": "dialog.param.resource", "value": "Type", "wait": 3}
+      - {"type": "fill", "target": "dialog.param.type", "value": "${learnerPkg}.Store", "wait": 3}
+      - {"type": "fill", "target": "dialog.param.records", "value": "[\n    {\n        \"storeId\": \"newStore\",\n        \"productCount\": 101\n    }\n]", "wait": 3}
+      - {"type": "click", "target": "dialog.param.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

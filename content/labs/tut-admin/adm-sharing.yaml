@@ -1,0 +1,44 @@
+id: adm-sharing
+title: "Application namespaces and invitations"
+minutes: 8
+summary: "How an organization administrator makes an application namespace, and how a namespace's administrator invites users, takes their access away and sees open invitations. Read only."
+sources: ["vantiq://kr/administration/context/admin.md", "vantiq://kr/administration/context/namespaces.md", "vantiq://kr/administration/context/140_OrgAdmin_L1_1.2_NSAdmin.txt"]
+coachNote: >
+  A reading lab after Vantiq's documentation tutorial User and Namespace Administration (${server}/docs/system/tutorials/admin/index.html) and the administrators' guide
+  (vantiq://kr/administration/context/namespaces.md). Users, privileges, invitations and authorizations are explained, never done: adding a
+  user needs organization administrator rights, and every Save of a new user or Send Invite sends a real invitation by email; never suggest
+  trying it on someone. Privileges: Admin; Developer (granted in the organization namespace, shown there as User (Developer): may create
+  developer namespaces and authorize existing users to them, may not create users, and is read-only in the organization namespace); User (read
+  only); Namespace Admin and User Admin (application namespaces only); Custom (profiles). Namespaces: organization (root, users and
+  organization-wide resources, no development), developer (a developer's own; no new users), application (a deployed application, made by an
+  organization administrator; its namespace admin may add users homed there but cannot make namespaces). Hands-on only: the developer
+  namespace ${learnerTag}_SensorDevelopment (the tutorial's SensorDevelopment; namespace names are unique on the whole server, so the learner's tag is in front), a look
+  at its Manage Authorizations (the learner is its administrator; Authorize User is never clicked), a visit (the IDE asks for a project:
+  Empty, SensorDev) and the way back to ${coachNs}, where the coach lives. Deleting the namespace is the learner's own decision and cannot be
+  undone (Administer ▸ Namespaces, the trash icon in its row).
+steps:
+  - id: appns
+    title: "An application namespace"
+    text: |
+      An application namespace is made by an organization administrator, the same way as yours, with more choices in the new namespace's pane:
+      - **Make Me The Administrator**, to administer it themselves
+      - or, to make someone else its administrator, an invitation: **Invite Destination** (an email address) and **Invite Source** (`GenericEmailSender`)
+
+      The tutorial calls this one *SensorApp*. Its administrator can then add users who live in it, for example the operators of the application.
+
+  - id: invite
+    title: "Inviting users to a namespace"
+    anchor: ["dialog.authUsers.invite", "nsPane.manageAuth"]
+    text: |
+      A namespace's administrator lets others in from the list you opened: **{{label:nsPane.manageAuth}}** ▸ **{{label:dialog.authUsers.invite}}**. The *Send Invite* dialog asks for the **Invite Destination**, the **Invite Source** and the **Privileges** the person gets in this namespace; **Send Invite** sends it.
+
+      Into a developer namespace such as yours, only existing users of the server can be invited. Into the organization namespace and application namespaces, also new people, who become users when they accept.
+
+      **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.pendingInvites}}** lists the invitations nobody has accepted yet.
+
+  - id: revoke
+    title: "Taking access away"
+    text: |
+      In the same list, the icon *Revoke Access* in a user's row ends that user's access to the namespace. A user's privileges in their own home namespace cannot be taken away this way.
+
+      That is the whole cycle: namespaces separate the work, invitations let people in with a privilege, and an administrator can change or end it at any time.

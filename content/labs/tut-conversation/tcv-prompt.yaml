@@ -1,0 +1,141 @@
+id: tcv-prompt
+title: "Answer each question in the conversation"
+minutes: 18
+summary: "A Prompt event whose handler sends the question to your LLM in the collaboration's conversation, and publishes the answer."
+sources: ["vantiq://kr/ai/context/conversationtutorial.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's Conversation Widget tutorial (https://dev.vantiq.com/docs/system/tutorials/conversationtutorial/index.html, KB vantiq://kr/ai/context/conversationtutorial.md) in the learner's package ${learnerPkg} instead of com.vantiq, with the learner's own LLM ${learnerPkg}.Gpt (lab 'Your own OpenAI key') instead of MyLLM: schema type ${learnerPkg}.MyType (myEntityId String); service ${learnerPkg}.MyService with the entity role myEntityId of type MyType; inbound Launch (schema MyType) with a handler LogStream and EstablishCollaboration (Establish existing collaboration or create new collaboration, entityId event.myEntityId, roleName myEntityId) then Notify (title \"Test Conversation Widget\", users Expression [Context.username()], client ${learnerPkg}.MyClient); outbound Response; inbound Prompt with EstablishCollaboration (the same), SubmitPrompt (llm ${learnerPkg}.Gpt, prompt event.prompt, useConversation), Transformation (collaborationId = event.collaborationId, transformInPlace) and PublishToService (Response). Mobile client ${learnerPkg}.MyClient (template MobileEmpty): data stream AIResponse (On Service Event, MyService/Response), a Conversation widget (Title, Service MyService, Inbound Event Prompt, Data Stream AIResponse) and the Start page's Layout Type Single. How myEntityId reaches the Prompt event: a client opened from the notification runs inside that collaboration; the widget reads it with MyService.ActiveCollabsGetById, which puts each entity role at the top of the collaboration, and adds to every Prompt event the collaborationId and, for each entity role R, the entity's property R (role myEntityId, entity {myEntityId: \"AAA\"}: \"AAA\"). That is why the role and the property have the same name. Run in the IDE, the client is in no collaboration, so the widget's On Send Request sets extra.obj.myEntityId = \"AAA\" itself; on the phone the widget overwrites it with the collaboration's. SubmitPrompt keeps the event's properties and adds llmResponse, which the widget shows. On the phone the widget shows only Response events with its collaboration's collaborationId (the Prompt event already carries it; the Transformation keeps it explicit); in the IDE it shows all of them. The questions asked in the IDE and on the phone for AAA share one conversation, so the phone shows the earlier ones. The tutorial's other way, a public GenAI procedure the widget calls in one step, is in the lab 'A conversation in a collaboration' (genai-builder-4). Do it adds tasks through a task's right-click menu and drags the widget itself."
+steps:
+  - id: response
+    title: "An outbound event for the answers"
+    anchor: ["svc.iface.eventName", "svc.iface.outbound.add", "svc.tab.interface"]
+    text: |
+      On the **{{label:svc.tab.interface}}** tab of `MyService`, click the **+** next to **{{label:svc.iface.outbound}}**, name the new event `Response`, and save the service. The chat window will listen to it.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.MyService", "set": {"eventTypes": {"Launch": {"direction": "INBOUND", "eventSchema": "${learnerPkg}.MyType", "implementingResource": "/collaborationtypes/${learnerPkg}.MyService.Launch/EventStream"}, "Response": {"direction": "OUTBOUND"}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.MyService"}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.MyService", "expect": {"eventTypes.Response.direction": "OUTBOUND"}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.MyService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.MyService", "expect": {"eventTypes.Response": "*"}}}}, "do": [{"type": "click", "target": "svc.iface.outbound.add", "wait": 3}, {"type": "fill", "target": "svc.iface.eventName", "value": "Response", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: handler
+    title: "The event Prompt and its handler"
+    anchor: ["dialog.newHandler.event", "svc.impl.eh.add", "svc.tab.implement"]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab, **+** next to **Event Handlers ▸ {{label:svc.impl.publicEH}}** ▸ **{{label:ctx.newVisualEventHandler}}**: **{{label:dialog.newHandler.event}}** `Prompt`, **{{label:dialog.newHandler.ok}}**. Save the service. The chat window sends every question as a Prompt event, with the text in `prompt`.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.MyService", "set": {"eventTypes": {"Launch": {"direction": "INBOUND", "eventSchema": "${learnerPkg}.MyType", "implementingResource": "/collaborationtypes/${learnerPkg}.MyService.Launch/EventStream"}, "Response": {"direction": "OUTBOUND"}, "Prompt": {"direction": "INBOUND", "implementingResource": "/collaborationtypes/${learnerPkg}.MyService.Prompt/EventStream"}}}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.MyService", "eventTypeName": "Prompt", "parentStreams": [], "childStreams": []}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.MyService"}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.MyService", "expect": {"eventTypes.Prompt.direction": "INBOUND"}}}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt", "expect": {"assembly.EventStream.pattern": "EventStream"}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.MyService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt"}}}, "do": [{"type": "click", "target": "svc.impl.eh.add", "wait": 3}, {"type": "click", "target": "ctx.newVisualEventHandler", "wait": 3}, {"type": "fill", "target": "dialog.newHandler.event", "value": "Prompt", "wait": 3}, {"type": "click", "target": "dialog.newHandler.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: establish
+    title: "Find the collaboration, or start it"
+    anchor: ["veh.task:EstablishCollaboration", "veh.palette:EstablishCollaboration", "veh.task:EventStream"]
+    text: |
+      From **Collaboration**, drag an **EstablishCollaboration** onto **EventStream** and keep its name. In its configuration:
+      - **behavior:** *Establish existing collaboration or create new collaboration*
+      - **entityId:** `event.myEntityId`
+      - **roleName:** *myEntityId*
+
+      The first event with a new `myEntityId` starts a collaboration with that entity; every later one with the same id finds it.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.MyService.Prompt", "expect": {"tasks.EstablishCollaboration.pattern": "EstablishCollaboration", "tasks.EstablishCollaboration.configuration.behavior": {"matches": "create new"}, "tasks.EstablishCollaboration.configuration.entityId": {"matches": "event\\.myEntityId"}, "tasks.EstablishCollaboration.configuration.roleName": "myEntityId", "tasks.EventStream.configuration.childStreams": {"contains": "EstablishCollaboration"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt"}
+      - {"when": {"not": {"anchorVisible": "veh.task:EstablishCollaboration"}}, "do": [{"type": "click", "target": "veh.task:EventStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "EstablishCollaboration", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "EstablishCollaboration"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:EstablishCollaboration", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:behavior", "value": "Establish existing collaboration or create new collaboration", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:roleName", "value": "myEntityId", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:entityId", "value": "event.myEntityId", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: submit
+    title: "Ask your LLM, in the conversation"
+    anchor: ["veh.task:SubmitPrompt", "veh.palette:SubmitPrompt", "veh.task:EstablishCollaboration"]
+    text: |
+      From **GenAI**, drag a **SubmitPrompt** onto **EstablishCollaboration** and keep its name:
+      - **llm:** `${learnerPkg}.Gpt`
+      - **prompt:** `event.prompt`
+      - **useConversation:** ticked
+
+      With *useConversation*, the prompt goes into the conversation of the collaboration that **EstablishCollaboration** found, so the model sees the questions and answers before it. The task passes the event on with the answer in `llmResponse`, which is what the chat window shows.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.MyService.Prompt", "expect": {"tasks.SubmitPrompt.pattern": "SubmitPrompt", "tasks.SubmitPrompt.configuration.llm": {"matches": "^${learnerPkg}\\.Gpt2?$"}, "tasks.SubmitPrompt.configuration.prompt": {"matches": "event\\.prompt"}, "tasks.SubmitPrompt.configuration.useConversation": true, "tasks.EstablishCollaboration.configuration.childStreams": {"contains": "SubmitPrompt"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SubmitPrompt"}}, "do": [{"type": "click", "target": "veh.task:EstablishCollaboration", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "SubmitPrompt", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SubmitPrompt"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:SubmitPrompt", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:llm", "value": "${learnerPkg}.Gpt", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:prompt", "value": "event.prompt", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:useConversation", "value": "true", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+    hints:
+      - "Still the old answer or an error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers the GenAI service keeps the copy of an LLM it loaded first. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it here."
+
+  - id: transform
+    title: "Keep the collaboration on the answer"
+    anchor: ["veh.task:Transformation", "veh.palette:Transformation", "veh.task:SubmitPrompt"]
+    text: |
+      From **Modifiers**, drag a **Transformation** onto **SubmitPrompt** and keep its name:
+      - **transformation:** a *Visual Transformation* with one row: `collaborationId` = `event.collaborationId`
+      - **transformInPlace:** ticked, so that the event keeps everything else
+
+      On the phone, the chat window shows only answers that carry its collaboration's id. The question already brings it along; this makes sure the answer does too. (The tutorial shows the setting as JSON with curly quotes; typed, it is `{"collaborationId": {"type": "expression", "expression": "event.collaborationId"}}`.)
+    verify:
+      - {"handler": {"id": "${learnerPkg}.MyService.Prompt", "expect": {"tasks.Transformation.pattern": "Transformation", "tasks.Transformation.configuration.transformation": {"matches": ["collaborationId", "event\\.collaborationId"]}, "tasks.Transformation.configuration.transformInPlace": true, "tasks.SubmitPrompt.configuration.childStreams": {"contains": "Transformation"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt"}
+      - {"when": {"not": {"anchorVisible": "veh.task:Transformation"}}, "do": [{"type": "click", "target": "veh.task:SubmitPrompt", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Transformation"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:Transformation", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "collaborationId", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "event.collaborationId"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "fill", "target": "task.settingField:transformInPlace", "value": "true", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: publish
+    title: "Publish the answer"
+    anchor: ["veh.task:PublishToService", "veh.palette:PublishToService", "veh.task:Transformation"]
+    text: |
+      From **Actions**, drag a **PublishToService** onto **Transformation** and keep its name: **service** `${learnerPkg}.MyService`, **eventTypeName** `Response`.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.MyService.Prompt", "expect": {"tasks.PublishToService.pattern": "PublishToService", "tasks.PublishToService.configuration.service": "${learnerPkg}.MyService", "tasks.PublishToService.configuration.eventTypeName": "Response", "tasks.Transformation.configuration.childStreams": {"contains": "PublishToService"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt"}
+      - {"when": {"not": {"anchorVisible": "veh.task:PublishToService"}}, "do": [{"type": "click", "target": "veh.task:Transformation", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "PublishToService", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "PublishToService"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:PublishToService", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:service", "value": "${learnerPkg}.MyService", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:eventTypeName", "value": "Response", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: "Save the service"
+    anchor: "pane.save"
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.MyService", "eventTypeName": "Prompt", "parentStreams": [], "childStreams": ["EstablishCollaboration"]}}, "EstablishCollaboration": {"name": "EstablishCollaboration", "pattern": "EstablishCollaboration", "configuration": {"parentStreams": ["EventStream"], "childStreams": ["SubmitPrompt"], "behavior": "Establish existing collaboration or create new collaboration", "entityId": "event.myEntityId", "roleName": "myEntityId"}}, "SubmitPrompt": {"name": "SubmitPrompt", "pattern": "SubmitPrompt", "configuration": {"llm": "${learnerPkg}.Gpt", "prompt": "event.prompt", "useConversation": true, "parentStreams": ["EstablishCollaboration"], "childStreams": ["Transformation"]}}, "Transformation": {"name": "Transformation", "pattern": "Transformation", "configuration": {"transformation": {"collaborationId": {"type": "expression", "expression": "event.collaborationId"}}, "transformInPlace": true, "parentStreams": ["SubmitPrompt"], "childStreams": ["PublishToService"]}}, "PublishToService": {"name": "PublishToService", "pattern": "PublishToService", "configuration": {"service": "${learnerPkg}.MyService", "eventTypeName": "Response", "parentStreams": ["Transformation"]}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.MyService"}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt", "expect": {"vailErrors": "!", "assembly.SubmitPrompt.configuration.useConversation": true, "assembly.SubmitPrompt.configuration.llm": {"matches": "^${learnerPkg}\\.Gpt2?$"}, "assembly.EstablishCollaboration.configuration.childStreams": {"contains": "SubmitPrompt"}, "assembly.SubmitPrompt.configuration.childStreams": {"contains": "Transformation"}, "assembly.Transformation.configuration.childStreams": {"contains": "PublishToService"}, "assembly.PublishToService.configuration.eventTypeName": "Response"}}}
+    demo:
+      - {"type": "click", "target": "pane.save", "optional": true}

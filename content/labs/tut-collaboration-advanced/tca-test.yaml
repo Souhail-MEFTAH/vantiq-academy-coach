@@ -1,0 +1,139 @@
+id: tca-test
+title: "Nobody comes, then someone does"
+minutes: 20
+summary: "A failed case where no first responder answers, and a completed one where one accepts and arrives."
+sources: ["vantiq://kr/service/context/advancedcollaborations.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's tutorial Advanced Collaborations (https://dev.vantiq.com/docs/system/tutorials/advancedcollaborations/index.html, KB vantiq://kr/service/context/advancedcollaborations.md) on the service of the lab 'Collaboration: a heart-rate monitor that asks for help' (tut-collaboration), all in the learner's package ${learnerPkg}: service HeartRate, handler ${learnerPkg}.HeartRate.MonitorReading, procedures HeartRate.generateHeartRate and answerAsMe(value). It adds the standard type ${learnerPkg}.FirstResponder (name, username, location) with three records whose username is the learner's own user id ${userId}, so every notification reaches the learner; FindResponders (Recommend, candidateType FirstResponder, returnProperty recommendedResponders, default recommender) between GetPatient and NotifyFirstResponder; LoopWhile (whileTrue to NotifyFirstResponder, counterProperty counter); NotifyFirstResponder to recommendedResponders[counter].username; AwaitResponse (Delay 1 minute, on NotifyFirstResponder's event); GetPayloadId (GetCollaboration taskName NotifyFirstResponder: payloadId and responses); NoResponse (Filter !event.responses); RetractMsg (Procedure system.Notification.retractPayload, payloadId event.payloadId: after NoResponse, as in Vantiq's finished project; the tutorial's text drops it onto GetPayloadId). The loop's path runs from whileTrue to its leaf (RetractMsg); a filter in it that drops the event also checks the loop again. Collaborator role firstResponder; AssignCollaborator (Assign collaborator firstResponder) on NotifyFirstResponder's response; the loop condition adds ${learnerPkg}.HeartRate.ActiveCollabsGetById(collaborationId, \"firstResponder\") == null (collaborationId is a variable of the generated rule; the full service name is safest); GetFirstResponder (onceFalse, taskName firstResponder, returnProperty firstResponder), NoResponder (event.firstResponder == null), CollabFailed (CollaborationStatus failed); TrackResponder (Track, users [event.username], update event) to GetPatientLocation (GetCollaboration taskName patient, returnProperty patient), ResponderArrived (Filter geoDistance(event.location, event.patient.location) < 50) and CollabComplete. VAIL in 1.45 stops at the first true part of || (tested), but the lab's conditions do not depend on it. Without a phone: answerAsMe(1) answers the patient with help, answerAsMe(0) accepts as the first responder, and ${learnerPkg}.arriveAsMe() publishes the update event that TrackResponder would send on, {username, collaborationId, location: the patient's}, to /${learnerPkg}.HeartRate.MonitorReading/tasks/TrackResponder/update USING {rootEventId: the collaboration's id}. (The phone's positions arrive on .../TrackResponder/update/trigger as {username: [user], collaborationId, location}; the generated rule passes them on only for a user in ArsActiveTrack, and system.LocationTracking.setLocationTracking deletes that record again when the push to the user's devices fails with io.vantiq.streams.push.bad.usernames, so the procedure goes past the trigger.) The failure run takes about 4.5 minutes (90 s for the patient, then 1 minute per responder). If the collaboration completes before AwaitResponse's minute is over, GetPayloadId logs an error that the collaboration is not active: expected. Do it adds tasks through a task's right-click menu (Link New Task, Link Existing Task, Insert Task on a line, Delete Link)."
+reset:
+  - {"kind": "procedures", "id": "${learnerPkg}.arriveAsMe"}
+steps:
+  - id: phone
+    title: "Your phone, if you like"
+    text: |
+      Sign in to the **Vantiq** app on your phone with this server, account and namespace (the lab before this one says how). When a first responder accepts, the app asks to follow your location: allow it.
+
+      Without a phone you play everyone with procedures: `answerAsMe` answers, and the next step writes one that arrives.
+
+  - id: arrive
+    title: "A procedure that arrives for you"
+    anchor: ["proc.editor", "dialog.addResource.new", "nav.add.procedure"]
+    text: |
+      While **TrackResponder** follows someone, the mobile app sends where they are, and the task passes every position on as an *update* event. This procedure publishes such an update itself, at the patient's place. **{{label:nav.add}} ▸ {{label:nav.add.procedure}}** ▸ **{{label:dialog.addResource.new}}**, replace the text with this, and save it:
+
+      ```vail
+      // Plays the first responder's phone arriving at the patient. While TrackResponder follows someone, every position the
+      // Vantiq mobile app reports comes out of the task as an update event: this publishes one, right where the patient is.
+      package ${learnerPkg}
+      PROCEDURE arriveAsMe(): String
+
+      var said = "No first responder is on the way."
+      for (open in ${learnerPkg}.HeartRate.ActiveCollabsGetActive()) {
+          var responder = null
+          if (open.collaborators != null) {
+              responder = open.collaborators.firstResponder
+          }
+          if (responder != null) {
+              var position = {username: responder.username, collaborationId: open.id, location: open.entities.patient.location}
+              var topic = "/${learnerPkg}.HeartRate.MonitorReading/tasks/TrackResponder/update"
+              // rootEventId tells the next task which collaboration the event belongs to.
+              PUBLISH position TO TOPIC @topic USING {rootEventId: open.id}
+              said = "Arrived at " + open.entities.patient.name
+          }
+      }
+      return said
+      ```
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.arriveAsMe", "expect": {"vailErrors": "!"}}}
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.arriveAsMe"}}}, "do": [{"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// Plays the first responder's phone arriving at the patient. While TrackResponder follows someone, every position the\n// Vantiq mobile app reports comes out of the task as an update event: this publishes one, right where the patient is.\npackage ${learnerPkg}\nPROCEDURE arriveAsMe(): String\n\nvar said = \"No first responder is on the way.\"\nfor (open in ${learnerPkg}.HeartRate.ActiveCollabsGetActive()) {\n    var responder = null\n    if (open.collaborators != null) {\n        responder = open.collaborators.firstResponder\n    }\n    if (responder != null) {\n        var position = {username: responder.username, collaborationId: open.id, location: open.entities.patient.location}\n        var topic = \"/${learnerPkg}.HeartRate.MonitorReading/tasks/TrackResponder/update\"\n        // rootEventId tells the next task which collaboration the event belongs to.\n        PUBLISH position TO TOPIC @topic USING {rootEventId: open.id}\n        said = \"Arrived at \" + open.entities.patient.name\n    }\n}\nreturn said\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+    hints:
+      - "The update event carries `username`, `collaborationId` and `location`. `USING {rootEventId: …}` says which collaboration it belongs to: **GetPatientLocation** reads the patient of that one."
+      - "The whole procedure:\n```vail\n// Plays the first responder's phone arriving at the patient. While TrackResponder follows someone, every position the\n// Vantiq mobile app reports comes out of the task as an update event: this publishes one, right where the patient is.\npackage ${learnerPkg}\nPROCEDURE arriveAsMe(): String\n\nvar said = \"No first responder is on the way.\"\nfor (open in ${learnerPkg}.HeartRate.ActiveCollabsGetActive()) {\n    var responder = null\n    if (open.collaborators != null) {\n        responder = open.collaborators.firstResponder\n    }\n    if (responder != null) {\n        var position = {username: responder.username, collaborationId: open.id, location: open.entities.patient.location}\n        var topic = \"/${learnerPkg}.HeartRate.MonitorReading/tasks/TrackResponder/update\"\n        // rootEventId tells the next task which collaboration the event belongs to.\n        PUBLISH position TO TOPIC @topic USING {rootEventId: open.id}\n        said = \"Arrived at \" + open.entities.patient.name\n    }\n}\nreturn said\n```"
+
+  - id: nobody
+    title: "Nobody answers"
+    anchor: ["dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `generateHeartRate` with `30`, open the handler, and answer nothing. After 90 seconds the first responders are asked, nearest first, a minute each: with the phone you see each message come, and go again when the minute is over. When all three were asked, the loop ends and the collaboration is *failed*. That takes about four and a half minutes.
+
+      To wait less, set **maxResponseTime** of NotifyPatient and **delay** of AwaitResponse to `10 seconds` first, and back afterwards. Then click **Clear Badges** at the top of the service's pane.
+    verify:
+      - {"records": {"type": "system.collaborations", "where": {"owner": "/services/${learnerPkg}.HeartRate", "status": "failed"}, "min": 1}}
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:heartRate", "value": "30", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The patient is notified, and nobody will answer…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+    outcome: false # a run of the application, not something a definition holds
+
+  - id: help
+    title: "Someone accepts"
+    anchor: ["dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `generateHeartRate` with `240`. Ask for help at once:
+
+      - With the phone: tap **Please Send Help** (or let the 90 seconds pass). When the first first responder's message comes, open it and tap **On my way…**.
+      - Without: execute `answerAsMe` with `1`, and a few seconds later with `0`: you accept as the nearest first responder.
+
+      The badges show the answer on **NotifyFirstResponder**'s *response*, then **AssignCollaborator** and **TrackResponder**.
+    proof:
+      - {"publish": "${learnerPkg}.HeartRate/MonitorReading", "with": {"patientId": "coachtest", "name": "Test patient", "heartRate": 240, "location": {"type": "Point", "coordinates": [-122.0651683957521, 37.90793522730274]}}}
+      - {"run": "${learnerPkg}.answerAsMe", "with": {"value": 1}, "gives": "NotifyPatient with 1"}
+      - {"publish": "${learnerPkg}.HeartRate/MonitorReading", "with": {"patientId": "coachtest", "name": "Wait", "heartRate": 100, "location": {"type": "Point", "coordinates": [-122.0651683957521, 37.90793522730274]}}}
+      - {"run": "${learnerPkg}.answerAsMe", "with": {"value": 0}, "gives": "NotifyFirstResponder with 0"}
+      - {"publish": "${learnerPkg}.HeartRate/MonitorReading", "with": {"patientId": "coachtest", "name": "Wait", "heartRate": 100, "location": {"type": "Point", "coordinates": [-122.0651683957521, 37.90793522730274]}}}
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:heartRate", "value": "240", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The patient is notified…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.answerAsMe"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:value", "value": "1", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The patient asks for help…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "pause", "seconds": 5, "text": "The nearest first responder is asked…"}
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.answerAsMe"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:value", "value": "0", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "You accept…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+
+  - id: arrived
+    title: "At the patient"
+    anchor: ["dialog.execute.run", "procPane.execute"]
+    text: |
+      - With the phone: the app reports where you are. You arrive when you are within 50 m of the patient, so for this test put your own longitude and latitude into `generateHeartRate` (search the web for *latlong* to find them), save it, and run the test again from `240`.
+      - Without: execute `arriveAsMe`. It reports you right at the patient.
+
+      The update runs through **GetPatientLocation** and **ResponderArrived** to **CollabComplete**: the collaboration is completed, with you as its first responder.
+    proof:
+      - {"run": "${learnerPkg}.arriveAsMe", "with": {}, "gives": "Arrived at"}
+      - {"publish": "${learnerPkg}.HeartRate/MonitorReading", "with": {"patientId": "coachtest", "name": "Wait", "heartRate": 100, "location": {"type": "Point", "coordinates": [-122.0651683957521, 37.90793522730274]}}}
+    verify:
+      - {"records": {"type": "system.collaborations", "where": {"owner": "/services/${learnerPkg}.HeartRate", "status": "completed", "collaborators.firstResponder.username": "${userId}"}, "min": 1}}
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.arriveAsMe"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "You arrive at the patient…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+    hints:
+      - "\"No first responder is on the way\"? Then nobody accepted yet: run `answerAsMe` with `0` while a first responder's message waits (within its minute), then `arriveAsMe`."
+    outcome: false # a run of the application, not something a definition holds

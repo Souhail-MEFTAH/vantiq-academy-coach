@@ -1,0 +1,99 @@
+id: tcat-setup
+title: Three namespaces and a catalog
+minutes: 15
+summary: "A namespace that hosts the catalog, one that publishes events and one that subscribes to them, and the catalog's default permissions."
+sources: [vantiq://kr/catalog/context/eventbroker.md, vantiq://kr/catalog/context/142_Catalog_L1_1.1_Intro.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs (${server}/docs/system/tutorials/eventbroker/index.html; older IDEs called the catalog
+  Event Broker). Its three namespaces are the learner's own: ${learnerTag}_TCatalog hosts the catalog (the tutorial's "catalog"),
+  ${learnerTag}_Publisher and ${learnerTag}_Subscriber are the tutorial's "publisher" and "subscriber"; namespace names are unique on the whole
+  server, hence the prefix. Resources are in the learner's package ${learnerPkg} instead of the tutorial's machine.maint and
+  machine.overheat; event type names (/machine/temp, /machine/overheat) and the topics /random, /local/machine/overheat and
+  /start/maintenanceCollab are the tutorial's, as they live in the learner's own namespaces; the publisher's local topic is
+  /${learnerPkg}/machine/temp/event (the tutorial's /my/machine/temp/event), in the learner's package so that the coach may create it. Create Catalog is Administer ▸ Advanced ▸ Catalog. Edit Permissions on the catalog's own
+  row sets the defaults for every member: the tutorial switches off publish for Event Types, and later gives the publisher and the
+  subscriber an override. A new empty namespace opens the New Project wizard: choose Empty. The coach stays open in the three namespaces.
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      Start in `${coachNs}`. The IDE shows some menus only while a project is open: open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `CatalogsLab`). Nothing of this lab is stored in it.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "CatalogsLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: namespaces
+    title: Three namespaces
+    anchor: [nsPane.name, nsList.add, nav.admin.namespaces]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}** and make three namespaces with **⊕ Namespace** above the list, saving each one (at the top right of the pane):
+      1. `${learnerTag}_TCatalog`: it will hold the catalog and nothing else
+      2. `${learnerTag}_Publisher`: it will produce machine temperatures
+      3. `${learnerTag}_Subscriber`: it will watch them
+
+      Leave *Create Node* off. You are the administrator of all three. The tutorial calls them *catalog*, *publisher* and *subscriber*; namespace names must be new on the whole server, so yours start with `${learnerTag}_`.
+    verify:
+      - records: { type: system.namespaces, where: { namespace: "${learnerTag}_TCatalog" } }
+      - records: { type: system.namespaces, where: { namespace: "${learnerTag}_Publisher" } }
+      - records: { type: system.namespaces, where: { namespace: "${learnerTag}_Subscriber" } }
+    hints:
+      - "The name is taken? Someone else on the server has it: keep the ${learnerTag}_ in front, exactly as written."
+    demo:
+      - {"when": {"not": {"records": {"type": "system.namespaces", "where": {"namespace": "${learnerTag}_TCatalog"}}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_TCatalog", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}]}
+      - {"when": {"not": {"records": {"type": "system.namespaces", "where": {"namespace": "${learnerTag}_Publisher"}}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_Publisher", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}]}
+      - {"when": {"not": {"records": {"type": "system.namespaces", "where": {"namespace": "${learnerTag}_Subscriber"}}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_Subscriber", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}]}
+
+  - id: switch
+    title: Go to the catalog's namespace
+    anchor: nav.namespace
+    text: |
+      Click the namespace name at the top right of the IDE and switch to `${learnerTag}_TCatalog`. The coach stays with you.
+
+      The IDE asks for a project, as in every new namespace: choose **{{label:dialog.newProject.empty}}** and call it `CatalogHome`.
+    verify:
+      - namespace: "${learnerTag}_TCatalog"
+      - projectOpen: true
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_TCatalog"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_TCatalog", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_TCatalog", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "CatalogHome", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+
+  - id: create
+    title: Make it a catalog
+    anchor: [catalogPane.create, nav.admin.catalog]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.catalog}}**. The **Manage Catalog** pane opens: click **{{label:catalogPane.create}}** and confirm. Leave the optional catalog name empty: Vantiq makes one from the server and the namespace.
+
+      Other namespaces that connect to this one can now read its catalog of event types and services, publish to it and subscribe to it.
+    verify:
+      - records: { type: system.catalogs, where: { host: true }, ns: "${learnerTag}_TCatalog" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_TCatalog"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_TCatalog", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_TCatalog", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "CatalogHome", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+      - {"when": {"not": {"records": {"type": "system.catalogs", "where": {"host": true}, "ns": "${learnerTag}_TCatalog"}}}, "do": [{"type": "click", "target": "nav.admin.catalog", "wait": 5}, {"type": "click", "target": "catalogPane.create", "wait": 5}, {"type": "click", "target": "dialog.confirm.accept", "wait": 4}, {"type": "click", "target": "dialog.addCatalog.ok", "wait": 4}]}
+
+  - id: permissions
+    title: Nobody publishes events by default
+    anchor: [dialog.catalogPerms.eventPublish, "catalogPane.editPermissions:${learnerTag}_TCatalog", catalogPane.permissions, nav.admin.catalog]
+    text: |
+      Important information will go through this catalog, and not every namespace that connects should be able to send it. In the Manage Catalog pane, your catalog's own namespace is the only member so far. Its permissions are the defaults for every member that connects later.
+
+      Click **{{label:catalogPane.permissions}}** in the row of `${learnerTag}_TCatalog`, untick **{{label:dialog.catalogPerms.eventPublish}}** under *Event Types*, and **{{label:dialog.catalogPerms.save}}**. Members may still subscribe to event types; to publish, a member needs an override, which the publisher and the subscriber get in the next section.
+    verify:
+      - records: { type: system.catalogs, where: { host: true, "catalogPermissions.event.publish": false }, ns: "${learnerTag}_TCatalog" }
+    hints:
+      - "No Edit Permissions link? The pane is still showing Create Catalog: the catalog was not made yet. Or open the pane again: Administer ▸ Advanced ▸ Catalog."
+    demo:
+      - {"when": {"not": {"anchorVisible": "catalogPane.editPermissions:${learnerTag}_TCatalog"}}, "do": [{"type": "click", "target": "nav.admin.catalog", "wait": 5}]}
+      - {"type": "click", "target": "catalogPane.editPermissions:${learnerTag}_TCatalog", "wait": 5}
+      - {"type": "fill", "target": "dialog.catalogPerms.eventPublish", "value": "false", "wait": 3}
+      - {"type": "click", "target": "dialog.catalogPerms.save", "wait": 3}

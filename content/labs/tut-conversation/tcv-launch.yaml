@@ -1,0 +1,140 @@
+id: tcv-launch
+title: "Send the client to your phone"
+minutes: 16
+summary: "An entity role, and a Launch event whose handler starts a collaboration and notifies you with the client."
+sources: ["vantiq://kr/ai/context/conversationtutorial.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's Conversation Widget tutorial (https://dev.vantiq.com/docs/system/tutorials/conversationtutorial/index.html, KB vantiq://kr/ai/context/conversationtutorial.md) in the learner's package ${learnerPkg} instead of com.vantiq, with the learner's own LLM ${learnerPkg}.Gpt (lab 'Your own OpenAI key') instead of MyLLM: schema type ${learnerPkg}.MyType (myEntityId String); service ${learnerPkg}.MyService with the entity role myEntityId of type MyType; inbound Launch (schema MyType) with a handler LogStream and EstablishCollaboration (Establish existing collaboration or create new collaboration, entityId event.myEntityId, roleName myEntityId) then Notify (title \"Test Conversation Widget\", users Expression [Context.username()], client ${learnerPkg}.MyClient); outbound Response; inbound Prompt with EstablishCollaboration (the same), SubmitPrompt (llm ${learnerPkg}.Gpt, prompt event.prompt, useConversation), Transformation (collaborationId = event.collaborationId, transformInPlace) and PublishToService (Response). Mobile client ${learnerPkg}.MyClient (template MobileEmpty): data stream AIResponse (On Service Event, MyService/Response), a Conversation widget (Title, Service MyService, Inbound Event Prompt, Data Stream AIResponse) and the Start page's Layout Type Single. How myEntityId reaches the Prompt event: a client opened from the notification runs inside that collaboration; the widget reads it with MyService.ActiveCollabsGetById, which puts each entity role at the top of the collaboration, and adds to every Prompt event the collaborationId and, for each entity role R, the entity's property R (role myEntityId, entity {myEntityId: \"AAA\"}: \"AAA\"). That is why the role and the property have the same name. Run in the IDE, the client is in no collaboration, so the widget's On Send Request sets extra.obj.myEntityId = \"AAA\" itself; on the phone the widget overwrites it with the collaboration's. SubmitPrompt keeps the event's properties and adds llmResponse, which the widget shows. On the phone the widget shows only Response events with its collaboration's collaborationId (the Prompt event already carries it; the Transformation keeps it explicit); in the IDE it shows all of them. The questions asked in the IDE and on the phone for AAA share one conversation, so the phone shows the earlier ones. The tutorial's other way, a public GenAI procedure the widget calls in one step, is in the lab 'A conversation in a collaboration' (genai-builder-4). Do it adds tasks through a task's right-click menu and drags the widget itself."
+steps:
+  - id: role
+    title: "The entity role"
+    anchor: ["pane.save", "svc.impl.entityRoles", "svc.impl.collabState", "svc.impl.state", "svc.tab.implement"]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab of `MyService`, click **{{label:svc.impl.state}}** and unfold **{{label:svc.impl.collabState}}**. Next to **Entity Roles** click **{{label:svc.impl.entityRoles}}**, **{{label:dialog.entityRoles.add}}**:
+      - **{{label:dialog.entityRoles.name}}:** `myEntityId`
+      - **{{label:dialog.entityRoles.type}}:** `${learnerPkg}.MyType`
+
+      Click **{{label:dialog.entityRoles.ok}}** and save the service. The role has the name of the type's property on purpose: the chat window relies on it (you will see how).
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.MyService", "set": {"collaborationStateConfig": {"entityRoles": [{"name": "myEntityId", "type": "${learnerPkg}.MyType"}]}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.MyService"}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.MyService", "expect": {"collaborationStateConfig.entityRoles[name=myEntityId].type": "${learnerPkg}.MyType"}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.MyService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.entityRoles"}}, "do": [{"type": "click", "target": "svc.impl.collabState", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.MyService", "expect": {"collaborationStateConfig.entityRoles[name=myEntityId]": "*"}}}}, "do": [{"type": "click", "target": "svc.impl.entityRoles", "wait": 3}, {"type": "click", "target": "dialog.entityRoles.add", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.name", "value": "myEntityId", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.type", "value": "${learnerPkg}.MyType"}, {"type": "click", "target": "dialog.entityRoles.ok"}]}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: handler
+    title: "The event Launch and its handler"
+    anchor: ["dialog.newHandler.event", "svc.impl.eh.add", "svc.tab.implement"]
+    text: |
+      A client runs in the mobile app when a notification opens it, inside a collaboration. An event handler makes both.
+
+      On the **{{label:svc.tab.implement}}** tab, click the **+** next to **Event Handlers ▸ {{label:svc.impl.publicEH}}** ▸ **{{label:ctx.newVisualEventHandler}}**, **{{label:dialog.newHandler.event}}** `Launch`, **{{label:dialog.newHandler.ok}}**, and save the service. (The tutorial declares the inbound event on the **{{label:svc.tab.interface}}** tab first and then adds the handler under *Unbound Interfaces*; this way makes both at once.)
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.MyService", "set": {"eventTypes": {"Launch": {"direction": "INBOUND", "implementingResource": "/collaborationtypes/${learnerPkg}.MyService.Launch/EventStream"}}}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Launch", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.MyService", "eventTypeName": "Launch", "parentStreams": [], "childStreams": []}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.MyService"}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.MyService", "expect": {"eventTypes.Launch.direction": "INBOUND"}}}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Launch", "expect": {"assembly.EventStream.pattern": "EventStream"}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.MyService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Launch"}}}, "do": [{"type": "click", "target": "svc.impl.eh.add", "wait": 3}, {"type": "click", "target": "ctx.newVisualEventHandler", "wait": 3}, {"type": "fill", "target": "dialog.newHandler.event", "value": "Launch", "wait": 3}, {"type": "click", "target": "dialog.newHandler.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: schema
+    title: "What Launch carries"
+    anchor: ["svc.iface.eventSchema", "svc.iface.event:Launch", "svc.iface.inbound", "svc.tab.interface"]
+    text: |
+      On the **{{label:svc.tab.interface}}** tab, unfold **{{label:svc.iface.inbound}}**, select **Launch**, set **{{label:svc.iface.eventSchema}}** to `${learnerPkg}.MyType`, and save the service.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.MyService", "set": {"eventTypes": {"Launch": {"direction": "INBOUND", "eventSchema": "${learnerPkg}.MyType", "implementingResource": "/collaborationtypes/${learnerPkg}.MyService.Launch/EventStream"}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.MyService"}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.MyService", "expect": {"eventTypes.Launch.eventSchema": "${learnerPkg}.MyType"}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.MyService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.iface.event:Launch"}}, "do": [{"type": "click", "target": "svc.iface.inbound"}]}
+      - {"type": "click", "target": "svc.iface.event:Launch", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.MyService", "expect": {"eventTypes.Launch.eventSchema": "${learnerPkg}.MyType"}}}}, "do": [{"type": "fill", "target": "svc.iface.eventSchema", "value": "${learnerPkg}.MyType", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: log
+    title: "Log what arrives"
+    anchor: ["veh.task:LogStream", "veh.palette:LogStream", "veh.task:EventStream"]
+    text: |
+      Open the handler **Launch** (**{{label:svc.tab.implement}}** tab, **Event Handlers ▸ {{label:svc.impl.publicEH}}**). From **Actions**, drag a **LogStream** onto **EventStream** and keep its name. It writes every Launch event to the log, which helps when something does not arrive.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.MyService.Launch", "expect": {"tasks.LogStream.pattern": "LogStream", "tasks.EventStream.configuration.childStreams": {"contains": "LogStream"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.MyService.Launch"}
+      - {"when": {"not": {"anchorVisible": "veh.task:LogStream"}}, "do": [{"type": "click", "target": "veh.task:EventStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "LogStream", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "LogStream"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+
+  - id: establish
+    title: "Find the collaboration, or start it"
+    anchor: ["veh.task:EstablishCollaboration", "veh.palette:EstablishCollaboration", "veh.task:EventStream"]
+    text: |
+      From **Collaboration**, drag an **EstablishCollaboration** onto **EventStream** and keep its name. In its configuration:
+      - **behavior:** *Establish existing collaboration or create new collaboration*
+      - **entityId:** `event.myEntityId`
+      - **roleName:** *myEntityId*
+
+      The first event with a new `myEntityId` starts a collaboration with that entity; every later one with the same id finds it.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.MyService.Launch", "expect": {"tasks.EstablishCollaboration.pattern": "EstablishCollaboration", "tasks.EstablishCollaboration.configuration.behavior": {"matches": "create new"}, "tasks.EstablishCollaboration.configuration.entityId": {"matches": "event\\.myEntityId"}, "tasks.EstablishCollaboration.configuration.roleName": "myEntityId", "tasks.EventStream.configuration.childStreams": {"contains": "EstablishCollaboration"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.MyService.Launch"}
+      - {"when": {"not": {"anchorVisible": "veh.task:EstablishCollaboration"}}, "do": [{"type": "click", "target": "veh.task:EventStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "EstablishCollaboration", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "EstablishCollaboration"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:EstablishCollaboration", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:behavior", "value": "Establish existing collaboration or create new collaboration", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:roleName", "value": "myEntityId", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:entityId", "value": "event.myEntityId", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: notify
+    title: "Notify you, with the client"
+    anchor: ["veh.task:Notify", "veh.palette:Notify", "veh.task:EstablishCollaboration"]
+    text: |
+      From **Mobile**, drag a **Notify** onto **EstablishCollaboration**, keep its name, and configure:
+      - **title:** `"Test Conversation Widget"`
+      - **body:** `"Support sending questions to an LLM"`
+      - **users:** *Expression*, `[Context.username()]`: you, who publish the event
+      - **clientName:** `${learnerPkg}.MyClient`
+
+      The notification belongs to the collaboration, and so does the client it opens.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.MyService.Launch", "expect": {"tasks.Notify.pattern": "Notify", "tasks.Notify.configuration.clientName": "${learnerPkg}.MyClient", "tasks.Notify.configuration.users": {"matches": "Context\\.username"}, "tasks.Notify.configuration.title": "*", "tasks.EstablishCollaboration.configuration.childStreams": {"contains": "Notify"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.MyService.Launch"}
+      - {"when": {"not": {"anchorVisible": "veh.task:Notify"}}, "do": [{"type": "click", "target": "veh.task:EstablishCollaboration", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Notify", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Notify"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:Notify", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:title", "value": "\"Test Conversation Widget\"", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:body", "value": "\"Support sending questions to an LLM\"", "wait": 3}
+      - {"type": "click", "target": "task.setting:users", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "[Context.username()]", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "fill", "target": "task.settingField:clientName", "value": "${learnerPkg}.MyClient", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: "Save the service"
+    anchor: "pane.save"
+    text: |
+      Save the service with **{{label:pane.save}}**. The first save with collaboration tasks takes up to a minute.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Launch", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.MyService", "eventTypeName": "Launch", "parentStreams": [], "childStreams": ["LogStream", "EstablishCollaboration"]}}, "LogStream": {"name": "LogStream", "pattern": "LogStream", "configuration": {"parentStreams": ["EventStream"]}}, "EstablishCollaboration": {"name": "EstablishCollaboration", "pattern": "EstablishCollaboration", "configuration": {"parentStreams": ["EventStream"], "childStreams": ["Notify"], "behavior": "Establish existing collaboration or create new collaboration", "entityId": "event.myEntityId", "roleName": "myEntityId"}}, "Notify": {"name": "Notify", "pattern": "Notify", "configuration": {"title": "\"Test Conversation Widget\"", "body": "\"Support sending questions to an LLM\"", "users": "[Context.username()]", "clientName": "${learnerPkg}.MyClient", "parentStreams": ["EstablishCollaboration"]}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.MyService"}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Launch", "expect": {"vailErrors": "!", "assembly.EstablishCollaboration.configuration.roleName": "myEntityId", "assembly.EstablishCollaboration.configuration.entityId": {"matches": "myEntityId"}, "assembly.Notify.configuration.clientName": "${learnerPkg}.MyClient", "assembly.EstablishCollaboration.configuration.childStreams": {"contains": "Notify"}}}}
+    demo:
+      - {"type": "click", "target": "pane.save", "optional": true}

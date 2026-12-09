@@ -1,0 +1,196 @@
+id: t1-9-integration-test
+title: Test the engine monitor
+minutes: 20
+summary: An integration test that sends sensor events into EngineMonitor and checks the alerts that come out (Vantiq's tutorial Testing the Introductory Tutorial).
+sources:
+  - vantiq://kr/test/context/tests.md
+requires: { developer: true }
+coachNote: >
+  This section follows Vantiq's tutorial "Testing the Introductory Tutorial" (docs/system/tutorials/testIntroTutorial). The test is
+  com.vantiq.engines.EngineMonitorTest on the service com.vantiq.engines.EngineMonitor: five inputs (SpeedEvent 50; TemperatureEvent 220
+  after 3 s; TemperatureEvent 200 after 3 s; SpeedEvent 40; TemperatureEvent 230), three expected EngineStatus outputs. The 3-second
+  delays give the handlers time to compile in the testing namespace. Running it makes Vantiq create a temporary testing namespace
+  (deleted again when the test passes), for which the learner needs the right to create namespaces.
+# The co-pilot may change the tutorial project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.engines.*"]
+reset:
+  - { kind: tests, id: com.vantiq.engines.EngineMonitorTest }
+steps:
+  - id: idea
+    title: What this test does
+    text: |
+      Your engine monitor turns sensor readings into alerts. An **integration test** proves that it keeps doing so: Vantiq copies the service into a *testing namespace* of its own, sends it events you choose, and waits for the events that should come out.
+
+      You will send five readings into **EngineMonitor** and expect three **EngineStatus** alerts.
+
+  - id: create
+    title: Create the test
+    anchor: [svc.test.addIntegration, svc.tab.test]
+    text: |
+      Open the service **EngineMonitor**, its **{{label:svc.tab.test}}** tab, and click the **+** next to **Integration Tests**.
+
+      - Name: `EngineMonitorTest`
+      - Package: `com.vantiq.engines`
+      - Description: `Tests The Engine Monitor Tutorial`
+      - Timeout: `30` *Seconds*
+
+      Then save the service.
+    verify:
+      - resource: { kind: tests, id: com.vantiq.engines.EngineMonitorTest, expect: { timeout: "30 seconds" } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.engines.EngineMonitor"}
+      - {"type": "click", "target": "svc.tab.test", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.test.inputsTab"}}, "do": [{"type": "click", "target": "svc.test.addIntegration", "wait": 4}]}
+      - {"type": "fill", "target": "svc.test.name", "value": "EngineMonitorTest", "wait": 3}
+      - {"type": "fill", "target": "svc.test.package", "value": "com.vantiq.engines"}
+      - {"type": "click", "target": "svc.test.description", "optional": true}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "Tests The Engine Monitor Tutorial", "optional": true, "wait": 3}
+      - {"type": "click", "target": "dialog.markdown.ok", "optional": true}
+      - {"type": "fill", "target": "svc.test.timeoutUnits", "value": "Seconds"}
+      - {"type": "fill", "target": "svc.test.timeout", "value": "30"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: inputs-1
+    title: The first two readings
+    anchor: [svc.test.addInput, svc.test.inputsTab]
+    text: |
+      On the test's **Inputs** tab, click **{{label:svc.test.addInput}}** for each reading. Resource: *Service Events*; ResourceId as below; next to the event, *Click to Edit* and enter the JSON. Leave **{{label:dialog.testInput.delay}}** at 1 second unless the table says otherwise.
+
+      | # | ResourceId | Delay | Event |
+      |---|---|---|---|
+      | 1 | `com.vantiq.engines.EngineMonitor/SpeedEvent` | 1 second | `{"systemId": "123", "speed": 50}` |
+      | 2 | `com.vantiq.engines.EngineMonitor/TemperatureEvent` | **3** seconds | `{"systemId": "123", "temperature": 220}` |
+
+      Save the service.
+    hints:
+      - The 3-second delay gives the event handlers time to compile in the testing namespace before the first temperature arrives.
+    verify:
+      - resource: { kind: tests, id: com.vantiq.engines.EngineMonitorTest, expect: { "inputs.0.eventObj.speed": 50, "inputs.1.eventObj.temperature": 220, "inputs.1.delay": "3 seconds" } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "svc.test.inputsTab"}}, "do": [{"type": "openResource", "resource": "services", "id": "com.vantiq.engines.EngineMonitor"}, {"type": "click", "target": "svc.tab.test", "wait": 5}, {"when": {"not": {"anchorVisible": "svc.intTest:com.vantiq.engines.EngineMonitorTest"}}, "do": [{"type": "click", "target": "svc.test.integration", "wait": 3}]}, {"type": "click", "target": "svc.intTest:com.vantiq.engines.EngineMonitorTest", "wait": 5}]}
+      - {"type": "click", "target": "svc.test.inputsTab", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "tests", "id": "com.vantiq.engines.EngineMonitorTest", "expect": {"inputs.0.eventObj.speed": 50}}}}, "do": [
+          {"type": "click", "target": "svc.test.addInput", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.resource", "value": "Service Events", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.serviceEvent", "value": "com.vantiq.engines.EngineMonitor/SpeedEvent", "wait": 3},
+          {"type": "click", "target": "dialog.testInput.event", "wait": 3},
+          {"type": "fill", "target": "dialog.object.editor", "value": "{\"systemId\": \"123\", \"speed\": 50}", "wait": 3},
+          {"type": "click", "target": "dialog.object.ok", "wait": 3},
+          {"type": "click", "target": "dialog.testInput.ok", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "tests", "id": "com.vantiq.engines.EngineMonitorTest", "expect": {"inputs.1.eventObj.temperature": 220}}}}, "do": [
+          {"type": "click", "target": "svc.test.addInput", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.resource", "value": "Service Events", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.serviceEvent", "value": "com.vantiq.engines.EngineMonitor/TemperatureEvent", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.delay", "value": "3"},
+          {"type": "click", "target": "dialog.testInput.event", "wait": 3},
+          {"type": "fill", "target": "dialog.object.editor", "value": "{\"systemId\": \"123\", \"temperature\": 220}", "wait": 3},
+          {"type": "click", "target": "dialog.object.ok", "wait": 3},
+          {"type": "click", "target": "dialog.testInput.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: inputs-2
+    title: Three more readings
+    anchor: [svc.test.addInput, svc.test.inputsTab]
+    text: |
+      Add three more inputs the same way:
+
+      | # | ResourceId | Delay | Event |
+      |---|---|---|---|
+      | 3 | `com.vantiq.engines.EngineMonitor/TemperatureEvent` | **3** seconds | `{"systemId": "123", "temperature": 200}` |
+      | 4 | `com.vantiq.engines.EngineMonitor/SpeedEvent` | 1 second | `{"systemId": "123", "speed": 40}` |
+      | 5 | `com.vantiq.engines.EngineMonitor/TemperatureEvent` | 1 second | `{"systemId": "123", "temperature": 230}` |
+
+      Save the service.
+    verify:
+      - resource: { kind: tests, id: com.vantiq.engines.EngineMonitorTest, expect: { "inputs.2.eventObj.temperature": 200, "inputs.2.delay": "3 seconds", "inputs.3.eventObj.speed": 40, "inputs.4.eventObj.temperature": 230 } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "svc.test.inputsTab"}}, "do": [{"type": "openResource", "resource": "services", "id": "com.vantiq.engines.EngineMonitor"}, {"type": "click", "target": "svc.tab.test", "wait": 5}, {"when": {"not": {"anchorVisible": "svc.intTest:com.vantiq.engines.EngineMonitorTest"}}, "do": [{"type": "click", "target": "svc.test.integration", "wait": 3}]}, {"type": "click", "target": "svc.intTest:com.vantiq.engines.EngineMonitorTest", "wait": 5}]}
+      - {"type": "click", "target": "svc.test.inputsTab", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "tests", "id": "com.vantiq.engines.EngineMonitorTest", "expect": {"inputs.2.eventObj.temperature": 200}}}}, "do": [
+          {"type": "click", "target": "svc.test.addInput", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.resource", "value": "Service Events", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.serviceEvent", "value": "com.vantiq.engines.EngineMonitor/TemperatureEvent", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.delay", "value": "3"},
+          {"type": "click", "target": "dialog.testInput.event", "wait": 3},
+          {"type": "fill", "target": "dialog.object.editor", "value": "{\"systemId\": \"123\", \"temperature\": 200}", "wait": 3},
+          {"type": "click", "target": "dialog.object.ok", "wait": 3},
+          {"type": "click", "target": "dialog.testInput.ok", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "tests", "id": "com.vantiq.engines.EngineMonitorTest", "expect": {"inputs.3.eventObj.speed": 40}}}}, "do": [
+          {"type": "click", "target": "svc.test.addInput", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.resource", "value": "Service Events", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.serviceEvent", "value": "com.vantiq.engines.EngineMonitor/SpeedEvent", "wait": 3},
+          {"type": "click", "target": "dialog.testInput.event", "wait": 3},
+          {"type": "fill", "target": "dialog.object.editor", "value": "{\"systemId\": \"123\", \"speed\": 40}", "wait": 3},
+          {"type": "click", "target": "dialog.object.ok", "wait": 3},
+          {"type": "click", "target": "dialog.testInput.ok", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "tests", "id": "com.vantiq.engines.EngineMonitorTest", "expect": {"inputs.4.eventObj.temperature": 230}}}}, "do": [
+          {"type": "click", "target": "svc.test.addInput", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.resource", "value": "Service Events", "wait": 3},
+          {"type": "fill", "target": "dialog.testInput.serviceEvent", "value": "com.vantiq.engines.EngineMonitor/TemperatureEvent", "wait": 3},
+          {"type": "click", "target": "dialog.testInput.event", "wait": 3},
+          {"type": "fill", "target": "dialog.object.editor", "value": "{\"systemId\": \"123\", \"temperature\": 230}", "wait": 3},
+          {"type": "click", "target": "dialog.object.ok", "wait": 3},
+          {"type": "click", "target": "dialog.testInput.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: outputs
+    title: The alerts that must come out
+    anchor: [svc.test.addOutput, svc.test.outputsTab]
+    text: |
+      On the **Outputs** tab, click **{{label:svc.test.addOutput}}** three times. Resource: *Service Events*; ResourceId `com.vantiq.engines.EngineMonitor/EngineStatus`; *Click to Edit* next to *Expected Object*:
+
+      1. `{"systemId": "123", "temperature": 220, "speed": 50, "alertMsg": "Your engine is overheating: please reduce your speed."}`
+      2. `{"systemId": "123", "temperature": 200, "alertMsg": ""}`
+      3. `{"systemId": "123", "temperature": 230, "speed": 40, "alertMsg": "Your engine is overheating: check for a malfunctioning fan or a coolant leak."}`
+
+      Only the properties you name are compared. Save the service.
+    hints:
+      - The first alert carries the speed because RetrieveSpeed adds the engine's last known speed to every temperature reading.
+      - 200 degrees is normal, so its alert message is empty; ClearAlert sends it.
+    verify:
+      - resource: { kind: tests, id: com.vantiq.engines.EngineMonitorTest, expect: { "outputs.0.eventObj.temperature": 220, "outputs.1.eventObj.temperature": 200, "outputs.2.eventObj.temperature": 230, outputs: { matches: ["EngineStatus", "reduce your speed", "coolant leak"] } } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "svc.test.outputsTab"}}, "do": [{"type": "openResource", "resource": "services", "id": "com.vantiq.engines.EngineMonitor"}, {"type": "click", "target": "svc.tab.test", "wait": 5}, {"when": {"not": {"anchorVisible": "svc.intTest:com.vantiq.engines.EngineMonitorTest"}}, "do": [{"type": "click", "target": "svc.test.integration", "wait": 3}]}, {"type": "click", "target": "svc.intTest:com.vantiq.engines.EngineMonitorTest", "wait": 5}]}
+      - {"type": "click", "target": "svc.test.outputsTab", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "tests", "id": "com.vantiq.engines.EngineMonitorTest", "expect": {"outputs.0.eventObj.temperature": 220}}}}, "do": [
+          {"type": "click", "target": "svc.test.addOutput", "wait": 3},
+          {"type": "fill", "target": "dialog.testOutput.resource", "value": "Service Events", "wait": 3},
+          {"type": "fill", "target": "dialog.testOutput.serviceEvent", "value": "com.vantiq.engines.EngineMonitor/EngineStatus", "wait": 3},
+          {"type": "click", "target": "dialog.testOutput.event", "wait": 3},
+          {"type": "fill", "target": "dialog.object.editor", "value": "{\"systemId\": \"123\", \"temperature\": 220, \"speed\": 50, \"alertMsg\": \"Your engine is overheating: please reduce your speed.\"}", "wait": 3},
+          {"type": "click", "target": "dialog.object.ok", "wait": 3},
+          {"type": "click", "target": "dialog.testOutput.ok", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "tests", "id": "com.vantiq.engines.EngineMonitorTest", "expect": {"outputs.1.eventObj.temperature": 200}}}}, "do": [
+          {"type": "click", "target": "svc.test.addOutput", "wait": 3},
+          {"type": "fill", "target": "dialog.testOutput.resource", "value": "Service Events", "wait": 3},
+          {"type": "fill", "target": "dialog.testOutput.serviceEvent", "value": "com.vantiq.engines.EngineMonitor/EngineStatus", "wait": 3},
+          {"type": "click", "target": "dialog.testOutput.event", "wait": 3},
+          {"type": "fill", "target": "dialog.object.editor", "value": "{\"systemId\": \"123\", \"temperature\": 200, \"alertMsg\": \"\"}", "wait": 3},
+          {"type": "click", "target": "dialog.object.ok", "wait": 3},
+          {"type": "click", "target": "dialog.testOutput.ok", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "tests", "id": "com.vantiq.engines.EngineMonitorTest", "expect": {"outputs.2.eventObj.temperature": 230}}}}, "do": [
+          {"type": "click", "target": "svc.test.addOutput", "wait": 3},
+          {"type": "fill", "target": "dialog.testOutput.resource", "value": "Service Events", "wait": 3},
+          {"type": "fill", "target": "dialog.testOutput.serviceEvent", "value": "com.vantiq.engines.EngineMonitor/EngineStatus", "wait": 3},
+          {"type": "click", "target": "dialog.testOutput.event", "wait": 3},
+          {"type": "fill", "target": "dialog.object.editor", "value": "{\"systemId\": \"123\", \"temperature\": 230, \"speed\": 40, \"alertMsg\": \"Your engine is overheating: check for a malfunctioning fan or a coolant leak.\"}", "wait": 3},
+          {"type": "click", "target": "dialog.object.ok", "wait": 3},
+          {"type": "click", "target": "dialog.testOutput.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: Run it
+    anchor: [testPane.run]
+    # A passed run, not part of what Catch me up or Start over make: they only write the test.
+    outcome: false
+    text: |
+      Running it makes Vantiq create a testing namespace, and delete it again when the test has passed. Ask your administrator first if you are not sure that you may create namespaces.
+
+      Click **{{label:testPane.run}}** and confirm. It takes a minute or two; **{{label:testPane.history}}** shows the run, with a green tick when it has passed. Open the report to see its **Successes** and **Errors**. A failed test keeps its namespace, so that you can look for the cause there.
+    verify:
+      - records: { type: system.testreports, where: { name: com.vantiq.engines.EngineMonitorTest, failures: [] } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "testPane.run"}}, "do": [{"type": "openResource", "resource": "services", "id": "com.vantiq.engines.EngineMonitor"}, {"type": "click", "target": "svc.tab.test", "wait": 5}, {"when": {"not": {"anchorVisible": "svc.intTest:com.vantiq.engines.EngineMonitorTest"}}, "do": [{"type": "click", "target": "svc.test.integration", "wait": 3}]}, {"type": "click", "target": "svc.intTest:com.vantiq.engines.EngineMonitorTest", "wait": 5}]}
+      - {"type": "click", "target": "testPane.run", "wait": 4}
+      - {"type": "click", "target": "dialog.confirm.accept", "wait": 3}
+      - {"type": "click", "target": "testPane.history", "optional": true, "wait": 3}

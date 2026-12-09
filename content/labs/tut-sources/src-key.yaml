@@ -1,0 +1,87 @@
+id: src-key
+title: Get a key, and keep it in a secret
+minutes: 8
+summary: A free OpenWeatherMap key of your own, in a secret of the namespace, before any source uses it.
+sources:
+  - vantiq://kr/source/context/sourcetutorial.md
+  - vantiq://kr/source/context/source.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's Sources tutorial (${server}/docs/system/tutorials/sourcetutorial/index.html), in the learner's own
+  package. The secret ${learnerPkg}.OpenWeatherKey holds the learner's own free OpenWeatherMap key: never ask for it, never repeat
+  anything that looks like one. The REMOTE source ${learnerPkg}.weather polls https://api.openweathermap.org/data/2.5/weather every
+  15 seconds with the Request Default query parameters lat 37.91, lon -122.07 and APPID "@secrets(${learnerPkg}.OpenWeatherKey)".
+  The standard type ${learnerPkg}.weatherReading (location and zipCode required; tempF, tempK and windSpeed Real) holds one record,
+  Walnut Creek, 94598. The rule ${learnerPkg}.weatherReading updates the record whose location equals the reading's name.
+  OpenWeatherMap answers 401 to a key that is wrong or not active yet (a new key can take up to two hours). A source reads its
+  secrets when it starts: after the secret changes, switch the source off and on again (Keep Active, Save). Changes to the
+  tutorial: the key goes into the secret before the source exists, so it never appears in the source; one zip code (94598); the
+  source is switched on again before the rule should store data, and off at the end; the rule also fills tempF and windSpeed;
+  everything is in the learner's package.
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      This lab follows Vantiq's [Sources tutorial](${server}/docs/system/tutorials/sourcetutorial/index.html). Its resources are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `SourcesLab`).
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "SourcesLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: signup
+    title: Get a free OpenWeatherMap key
+    text: |
+      A **source** connects Vantiq to a system outside it. In this lab it asks **OpenWeatherMap** for the current weather of a place, every 15 seconds. The free plan is enough, but every caller needs a key of their own:
+
+      1. Sign up at [home.openweathermap.org/users/sign_up](https://home.openweathermap.org/users/sign_up), or sign in.
+      2. Open [home.openweathermap.org/api_keys](https://home.openweathermap.org/api_keys). A key called *Default* is there already; you may also create one just for this lab.
+
+      A new key can take up to two hours before OpenWeatherMap accepts it. Build everything meanwhile: only the readings wait for it.
+
+      This step is yours alone: the coach neither types nor reads your key.
+
+  - id: where
+    title: Where the key goes, and where not
+    text: |
+      Not into the source. Whoever can open a source can read its settings, and they travel with the project when it is exported. A **secret** keeps the value instead, and the source names it: `@secrets(<name>)`. Vantiq puts the value in when the source starts, and nobody can read it back, you included.
+
+      The tutorial first types the key into the source and moves it into a secret at the very end. Here it goes into the secret first, so it never appears anywhere else.
+
+  - id: open
+    title: Open the secrets
+    anchor: nav.admin.secrets
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.secrets}}**.
+    verify:
+      - anchorVisible: secrets.list
+    demo:
+      - {"type": "click", "target": "nav.admin.secrets"}
+
+  - id: new
+    title: Make the secret
+    anchor: [secret.value, secrets.new, nav.admin.secrets]
+    text: |
+      Click **+ {{label:secrets.new}}**. The field for the value shows what you paste, so stop sharing your screen first.
+      - **Name:** `${learnerPkg}.OpenWeatherKey` (package and name in one)
+      - **Secret:** your OpenWeatherMap key
+
+      Then **{{label:pane.save}}**.
+    proof:
+      - {"kind": "secrets", "id": "${learnerPkg}.OpenWeatherKey", "set": {"secret": "not a real key"}}
+    verify:
+      - resource: { kind: secrets, id: "${learnerPkg}.OpenWeatherKey" }
+    demo:
+      - {"type": "click", "target": "secrets.new"}
+      - {"type": "fill", "target": "secret.name", "value": "${learnerPkg}.OpenWeatherKey"}
+    handOver: true
+    hints:
+      - "Show me fills in the name. The key itself is yours to paste: the coach neither types nor reads it."
+      - "Already there? Click its name in the list and paste the key again to overwrite the value."

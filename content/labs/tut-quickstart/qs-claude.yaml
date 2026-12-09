@@ -1,0 +1,115 @@
+id: qs-claude
+title: Describe the app to Claude Code
+minutes: 15
+summary: Install Claude Code, start it in the folder with your .mcp.json, give it the app's description, and let it build the app in this namespace.
+sources:
+  - vantiq://kr/gettingstarted/context/quickstart.md
+requires:
+  project: true
+  developer: true
+# What Claude Code is asked to make. It may name some things otherwise; only these are removed by a reset.
+reset:
+  - { kind: collaborationtypes, id: "${learnerPkg}.tempalert.TemperatureMonitorService.TemperatureReceived" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.tempalert.TemperatureMonitorService.TempMQTT" }
+  - { kind: services, id: "${learnerPkg}.tempalert.TemperatureMonitorService" }
+  - { kind: designmodels, id: "${learnerPkg}.tempalert.TemperatureAlertApp" }
+  - { kind: clients, id: "${learnerPkg}.tempalert.Maintenance" }
+  - { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT" }
+  - { kind: types, id: "${learnerPkg}.tempalert.Temperature" }
+coachNote: >
+  The learner works outside the IDE here: Claude Code in a terminal on their own computer, in the folder that holds .mcp.json (server
+  "vantiq", type http, ${server}/mcp/io.vantiq.via.mcpServer, Authorization: Bearer <their token>). Install (Anthropic's documentation,
+  code.claude.com/docs/en/setup): macOS, Linux, WSL `curl -fsSL https://claude.ai/install.sh | bash`; Windows PowerShell
+  `irm https://claude.ai/install.ps1 | iex`; or `npm install -g @anthropic-ai/claude-code@latest` with Node.js 22 or later. It needs a
+  Claude Pro, Max, Team or Enterprise plan or an Anthropic Console account. On the first start in the folder Claude Code asks to trust
+  the folder and to approve the project's MCP server; `/mcp` lists the servers (`claude mcp list` from the shell). The prompt differs
+  from Vantiq's tutorial on purpose: package ${learnerPkg}.tempalert and project ${learnerTag}TemperatureAlert (learners share the
+  namespace), the learner's own user id ${userId} instead of a user 'maintenance' (which does not exist), a threshold of 210 instead of
+  200 (the simulated engine on public.vantiq.com, topic com.vantiq.mqtt.enginetemp, reads 200 to 215, one reading a second, climbing by
+  one and starting over every 16 seconds: 200 is passed by nearly every reading), and the names the tutorial's text uses for the service
+  and the Design Model. Claude may ask for the package, the MQTT broker (tcp://public.vantiq.com:1883) and the topic. A run takes
+  several minutes. The coach cannot see the terminal and must never ask for the token.
+steps:
+  - id: install
+    title: Install Claude Code
+    text: |
+      On your computer, open a terminal and install Claude Code (Anthropic's instructions: [Set up Claude Code](https://code.claude.com/docs/en/setup)):
+      - macOS, Linux or WSL: `curl -fsSL https://claude.ai/install.sh | bash`
+      - Windows PowerShell: `irm https://claude.ai/install.ps1 | iex`
+      - Or, with Node.js 22 or later: `npm install -g @anthropic-ai/claude-code@latest`
+
+      Check it with `claude --version`. Already installed? Go on.
+
+  - id: start
+    title: Start it next to .mcp.json
+    text: |
+      In the terminal, go to the folder where you saved `.mcp.json` and start Claude Code there:
+
+      ```bash
+      cd temperature-alert
+      claude
+      ```
+
+      The first time, it asks you to sign in. Then it asks whether you trust the folder, and whether to use the MCP server **vantiq** that `.mcp.json` names: say yes to both. Type `/mcp`: **vantiq** shows as connected.
+    hints:
+      - "**vantiq** fails to connect: check the address in `.mcp.json` (`${server}/mcp/io.vantiq.via.mcpServer`) and that the token after `Bearer ` is complete and still valid. A token from {{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.accessTokens}} must be for this namespace, ${coachNs}."
+      - "Claude Code does not ask about the MCP server: it was started in another folder. `exit`, `cd` into the folder with `.mcp.json`, and start `claude` again."
+
+  - id: prompt
+    title: Describe the app
+    text: |
+      Copy this description into Claude Code and press Enter:
+
+      ```text
+      Create an application to receive temperature events from MQTT source 'TempMQTT'. If the temperature crosses a threshold of 210 degrees, notify user '${userId}' via the 'Maintenance' Client. Place all resources created in project '${learnerTag}TemperatureAlert' and in package '${learnerPkg}.tempalert'. Name the service 'TemperatureMonitorService' and the Design Model 'TemperatureAlertApp'.
+      ```
+
+      It differs from Vantiq's tutorial in four places: your own package and project, because everyone in this namespace builds the same app; your own user id instead of a user *maintenance*, so the alerts come to you; and 210 instead of 200 degrees, because the simulated engine reads 200 to 215, which would pass 200 almost every second.
+
+  - id: build
+    title: Answer its questions
+    text: |
+      Claude Code now plans the app and builds it, asking as it goes:
+      - The **package**: `${learnerPkg}.tempalert`.
+      - The **MQTT broker**: `tcp://public.vantiq.com:1883`, and the **topic**: `com.vantiq.mqtt.enginetemp`.
+      - Permission to use the **vantiq** tools: allow them.
+
+      This takes several minutes. When it is done, Claude Code sums up what it made. Generative AI gives a different result each time: your names and details may differ from the next steps, and that is part of the exercise. This step ticks once an MQTT source, a service and a Design Model are in `${learnerPkg}.tempalert`.
+    verify:
+      - records: { type: system.sources, where: { name: { "$regex": "^${learnerPkg}\\.tempalert\\." }, type: MQTT } }
+      - records: { type: system.services, where: { name: { "$regex": "^${learnerPkg}\\.tempalert\\." } } }
+      - records: { type: system.designmodels, where: { name: { "$regex": "^${learnerPkg}\\.tempalert\\." }, "contents.objects.type": 51 } }
+    hints:
+      - "Nothing arrives after Claude Code says it is done: ask it to *list the resources you created in this namespace*. If it worked in another namespace, its token is for that one: make one in ${coachNs}."
+      - "Claude put the resources in another package: ask it to *move every resource you created into the package ${learnerPkg}.tempalert*, or reset this section and start again with the description as it is."
+    # What a typical run makes (the tutorial's finished project), with one of the assumptions the next section fixes:
+    # the handler reads event.value.temperature, and the source listens to a topic of Claude's guessing.
+    proof:
+      - { kind: types, id: "${learnerPkg}.tempalert.Temperature", set: { role: schema, properties: { sensorId: { type: String }, temperature: { type: Real, required: true }, timestamp: { type: DateTime } } } }
+      - { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", set: { type: MQTT, active: false, messageType: "${learnerPkg}.tempalert.Temperature", config: { serverURIs: ["tcp://public.vantiq.com:1883"], topics: ["temperature"], qos: AT_LEAST_ONCE, contentType: application/json, cleanSession: false, maxInflight: 10 } } }
+      - { kind: clients, id: "${learnerPkg}.tempalert.Maintenance", set: { isComponent: false, isLaunchable: false, targetDevice: all, userList: [], controllers: { client: {}, dataStream: {}, page: {} }, models: { dataObjects: { __GLOBAL__: { properties: {} }, __PARAMETERS__: { properties: {} } }, dataStreams: [] }, views: { Start: { bodyChildren: [], footerChildren: [], hasFooter: false, layoutType: browser, data: { properties: {} } } }, options: { v: 5, productV: "8.0", description: "Receives temperature alerts", badgeCount: 0, showGridWhileEditing: false, themeName: light, showCategoryLayout: true, showCategoryButtons: true, showCategoryDataDisplay: true, showCategoryDataInput: true, activeTab: edit, docAssets: [], componentConfiguration: { configurationProperties: [] } } } }
+      - { kind: services, id: "${learnerPkg}.tempalert.TemperatureMonitorService", set: { description: "Receives temperature events from TempMQTT and notifies maintenance above 210 degrees.", interface: [], eventTypes: {}, internalEventHandlers: ["/collaborationtypes/${learnerPkg}.tempalert.TemperatureMonitorService.TemperatureReceived"] } }
+      - kind: collaborationtypes
+        id: "${learnerPkg}.tempalert.TemperatureMonitorService.TemperatureReceived"
+        set:
+          isEventHandler: true
+          isComponent: false
+          active: true
+          keyTypes: [collaborations]
+          description: Ingests temperature readings, checks the threshold and notifies maintenance.
+          assembly:
+            TempEventStream: { name: TempEventStream, pattern: EventStream, configuration: { childStreams: [ThresholdCheck], inboundResource: sources, inboundResourceId: "${learnerPkg}.tempalert.TempMQTT", parentStreams: [] } }
+            ThresholdCheck: { name: ThresholdCheck, pattern: Filter, configuration: { childStreams: [NotifyMaintenance], condition: "event.value.temperature > 210", parentStreams: [TempEventStream] } }
+            NotifyMaintenance: { name: NotifyMaintenance, pattern: Notify, configuration: { body: "\"Temperature \" + event.value.temperature + \" degrees crossed the 210 degree threshold.\"", clientName: "${learnerPkg}.tempalert.Maintenance", parentStreams: [ThresholdCheck], title: "\"Temperature Alert\"", users: "[\"${userId}\"]" } }
+      - kind: designmodels
+        id: "${learnerPkg}.tempalert.TemperatureAlertApp"
+        set:
+          description: Temperature alerts from an MQTT source.
+          contents:
+            v: 1
+            links: []
+            connectors: []
+            objects:
+              - { uuid: ext-1, label: TempMQTT, type: 56, resourceName: "${learnerPkg}.tempalert.TempMQTT", x: 0, y: -200, h: 80, w: 160 }
+              - { uuid: svc-1, label: TemperatureMonitorService, type: 51, resourceName: "${learnerPkg}.tempalert.TemperatureMonitorService", resourceType: services, x: 0, y: 0, h: 120, w: 240 }
+              - { uuid: cli-1, label: Maintenance, type: 52, resourceName: "${learnerPkg}.tempalert.Maintenance", resourceType: system.clients, x: 0, y: 220, h: 120, w: 240 }

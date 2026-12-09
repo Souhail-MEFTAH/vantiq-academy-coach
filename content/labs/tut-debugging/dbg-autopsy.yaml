@@ -1,0 +1,150 @@
+id: dbg-autopsy
+title: Read the autopsies
+minutes: 15
+summary: Find the two runs, see why one did not trigger, and step through the other, with a breakpoint on its loop.
+sources:
+  - vantiq://kr/vail/context/debugtutorial.md
+  - vantiq://kr/vail/context/144_PROC_L1_1.6_TraceAutopsy.txt
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's Autopsy Debugger tutorial (${server}/docs/system/tutorials/debugtutorial/index.html), in the learner's
+  package: type ${learnerPkg}.TutorialExampleType, rule ${learnerPkg}.TutorialExampleRule, records 4/40 and 35/175. Test > Autopsies
+  opens a query; with Name Containing ${learnerPkg}.TutorialExampleRule, Run Query lists only the learner's runs. Under Triggered? the
+  run of age 4 has a red sign (its WHERE stopped it before the WHEN: "The WHERE clause prevented the WHEN from triggering the rule"),
+  the run of age 35 a green check. In the Autopsy Debugger the four images at the top are Reset to Start, Go Backward, Go Forward and
+  Reset to End; the star left of a statement sets a breakpoint, at which Start and End stop; the tree on the right shows t, ageStatus,
+  allPeople, person, total, averageWeight. With only the two records the average is (40 + 175) / 2 = 107.5. The step count and line
+  numbers in the tutorial differ from this rule (it has a package line). The rule's own pane shows its autopsies and errors in the
+  debugging toolbar; Test > Errors lists errors whether tracing is on or not. Keep the autopsies: the lab Testing the Debugging lab
+  makes its tests from them and deletes them at its end.
+steps:
+  - id: open
+    title: Find the two runs
+    anchor: [autopsyQuery.run, autopsyQuery.name, nav.test.autopsies]
+    text: |
+      Choose **{{label:nav.test}} ▸ {{label:nav.test.autopsies}}**. In **{{label:autopsyQuery.name}}** enter `${learnerPkg}.TutorialExampleRule` (everyone's autopsies in this namespace are kept here), then **{{label:autopsyQuery.run}}**.
+
+      Two autopsies of your rule are listed, one per insert. Under *Triggered?* they differ: a green check, and a red sign.
+    verify:
+      - anchorVisible: autopsyList.untriggered
+      - records: { type: ArsRuleSnapshot, where: { name: "${learnerPkg}.TutorialExampleRule", sequenceId: 0, "evaluationResult.condition": false } }
+      - records: { type: ArsRuleSnapshot, where: { name: "${learnerPkg}.TutorialExampleRule", sequenceId: 0, "evaluationResult.condition": true } }
+    demo:
+      - { type: click, target: nav.test.autopsies }
+      - when: { not: { anchorVisible: autopsyQuery.name } }
+        do:
+          - { type: click, target: pane.back, optional: true, wait: 3 }
+          - { type: click, target: pane.back, optional: true, wait: 2 }
+      - { type: fill, target: autopsyQuery.name, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - { type: click, target: autopsyQuery.run }
+    hints:
+      - "Nothing listed? Tracing was not on when you added the records (it needs Save, and stops after two hours). Switch it on again, delete the two records and add them again."
+
+  - id: untriggered
+    title: Open the one that did not trigger
+    anchor: autopsyList.untriggered
+    text: |
+      Click the name of the autopsy with the red sign under *Triggered?*: the older one, the record of age 4. The Autopsy Debugger opens.
+    verify:
+      - clicked: autopsyList.untriggered
+    demo:
+      - when: { not: { anchorVisible: autopsyList.untriggered } }
+        do:
+          - { type: click, target: nav.test.autopsies }
+          - { type: fill, target: autopsyQuery.name, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+          - { type: click, target: autopsyQuery.run }
+      - { type: click, target: autopsyList.untriggered, wait: 5 }
+
+  - id: why
+    title: Why it did not trigger
+    text: |
+      At the top, in red: *The WHERE clause prevented the WHEN from triggering the rule.* The rule ran, but did not trigger.
+
+      On the left is the rule's text; on the right a tree of what the rule saw. Open `t`, the inserted record: `t.value.age` is 4. The rule triggers only for an age above 5, so it did just what it says.
+
+      A detail for later: this rule's `WHERE` stands before its `WHEN`, so the rule starts for every insert and then stops, and leaves an autopsy behind. Written as `WHEN EVENT OCCURS ON "…" AS t WHERE (t.value.age > 5)` the filter would act earlier, and such an event would not start the rule at all. The tutorial does it this way to show you an autopsy of a run that did not trigger.
+
+  - id: triggered
+    title: Open the one that did
+    anchor: [autopsyList.triggered, pane.back]
+    text: |
+      Go back to the list with the arrow at the left of the pane's title, and open the autopsy with the green check, the record of age 35.
+    verify:
+      - clicked: autopsyList.triggered
+    demo:
+      - when: { not: { anchorVisible: autopsyList.triggered } }
+        do:
+          - { type: click, target: pane.back, optional: true, wait: 3 }
+      - when: { not: { anchorVisible: autopsyList.triggered } }
+        do:
+          - { type: click, target: nav.test.autopsies }
+          - { type: fill, target: autopsyQuery.name, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+          - { type: click, target: autopsyQuery.run }
+      - { type: click, target: autopsyList.triggered, wait: 5 }
+
+  - id: step
+    title: Step through it
+    anchor: [autopsy.forward, autopsy.back, autopsy.start, autopsy.end]
+    text: |
+      This run did something. Above the code: *Step 1 of …*, one step for every statement the rule ran, and four buttons: **{{label:autopsy.start}}**, **{{label:autopsy.back}}**, **{{label:autopsy.forward}}** and **{{label:autopsy.end}}**.
+
+      The run is over, so you can go both ways. The statement about to run has a green arrow and a pale green background; it has not run yet. Click **{{label:autopsy.forward}}** once: `ageStatus` appears on the right with *Unknown*, and the arrow moves to the `if`. Click **{{label:autopsy.back}}** and it is gone again. Forward twice more: since `t.value.age` is 35, the rule goes into the first branch.
+    demo:
+      - { type: click, target: autopsy.forward, wait: 3 }
+      - { type: click, target: autopsy.back }
+      - { type: click, target: autopsy.forward }
+      - { type: click, target: autopsy.forward }
+
+  - id: breakpoint
+    title: Stop at the loop
+    anchor: ["autopsy.breakpoint:for", autopsy.end]
+    text: |
+      Each statement that ran has a grey star in front of it: a **breakpoint**. Click the star of the line `for (person IN allPeople) {`, then **{{label:autopsy.end}}**. Instead of running to the end, the debugger stops at the `for`.
+
+      The `SELECT` before it has filled `allPeople`: open it on the right. It is a list of your two records.
+    demo:
+      - { type: click, target: "autopsy.breakpoint:for", optional: true, wait: 3 }
+      - { type: click, target: autopsy.end }
+    hints:
+      - "Single steps go past breakpoints; Reset to Start and Reset to End stop at them."
+
+  - id: loop
+    title: Through the loop, to the end
+    anchor: [autopsy.forward, autopsy.end]
+    text: |
+      Click **{{label:autopsy.forward}}** a few times. `person` appears once you are inside the loop, and `person.weight` changes with every turn while `total` grows. After the second turn the loop is done.
+
+      **{{label:autopsy.end}}** jumps to *Execution Completed*: `averageWeight` is 107.5, the mean of 40 and 175.
+    demo:
+      - { type: click, target: autopsy.forward, wait: 3 }
+      - { type: click, target: autopsy.forward }
+      - { type: click, target: autopsy.forward }
+      - { type: click, target: autopsy.end }
+      # At the end of the run the IDE says there are no more steps: close that message.
+      - { type: click, target: dialog.info.ok, optional: true, wait: 2 }
+
+  - id: more
+    title: Two more places to look
+    anchor: [rulePane.autopsies, nav.test.errors]
+    text: |
+      - The rule's own debugging toolbar has **{{label:rulePane.autopsies}}** and **{{label:rulePane.errors}}**: the same lists, for this rule only.
+      - **{{label:nav.test}} ▸ {{label:nav.test.errors}}** lists what failed in rules, procedures and sources of the namespace. Errors are kept whether tracing is on or not, so look there first when something does not happen.
+
+  - id: off
+    title: Switch tracing off, keep the autopsies
+    anchor: [rulePane.tracing, rulePane.debugToolbar, nav.add.rule]
+    text: |
+      You have what you need. Open the rule again, untick **{{label:rulePane.tracing}}** and **{{label:pane.save}}**: from now on its runs leave nothing behind.
+
+      Keep the two autopsies: the lab *Testing the Debugging lab* makes tests from them, and deletes them at its end. (Autopsies go away by themselves after a month.)
+    verify:
+      - not: { resource: { kind: debugconfigs, id: "~SnapshotTracing", expect: { resources: { contains: "/rules/${learnerPkg}.TutorialExampleRule" }, enabled: true } } }
+      - records: { type: ArsRuleSnapshot, where: { name: "${learnerPkg}.TutorialExampleRule", sequenceId: 0, "evaluationResult.condition": true } }
+    demo:
+      - { type: click, target: nav.add.rule }
+      - { type: fill, target: dialog.addResource.search, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - { type: click, target: "dialog.addResource.item:${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - when: { not: { anchorVisible: rulePane.tracing } }
+        do: [{ type: click, target: rulePane.debugToolbar, wait: 5 }]
+      - { type: fill, target: rulePane.tracing, value: "false", wait: 3 }
+      - { type: click, target: pane.save, optional: true }

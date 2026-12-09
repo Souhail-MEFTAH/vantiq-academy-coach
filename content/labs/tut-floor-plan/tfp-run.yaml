@@ -1,0 +1,59 @@
+id: tfp-run
+title: "Run the simulation"
+minutes: 6
+summary: "Start the client and the generator, and watch the residents move; then read how markers can be changed."
+sources: ["vantiq://kr/client/context/cbref.md"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Floor Plan (${server}/docs/system/tutorials/imagemaptutorial/index.html), in the learner's own
+  package: the standard type ${learnerPkg}.Resident (floor String, location GeoJSON, name String); the event generator
+  ${learnerPkg}.ResidentGenerator (Test ▸ Event Generators) with one event descriptor: Types, ${learnerPkg}.Resident, INSERT, 20
+  iterations, 1 second apart; floor a random Set of one and two, location a random Range of points from (5, 5) to (25, 20), name the Set
+  alice, bob, carol taken in turn (Random not ticked); and the client ${learnerPkg}.Resident (template BrowserEmpty) with two Plan
+  widgets (FloorplanViewer, the IDE's default plan image of 30 by 25 units) and two Label widgets, fed by the On Data Changed data
+  stream Resident (Insert, Group By name). The plans filter with {"floor":"one"} and {"floor":"two"}, show location and label each
+  marker with name. On a plan, a GeoJSON point's longitude is the distance from the image's left edge and its latitude the distance from
+  its top, in the plan's units. Corrections to the tutorial: the destination is longitude 25 and latitude 20 (it says longitude twice);
+  the New Client dialog has templates now (BrowserEmpty) instead of Design for browser; the Label Property is name in both plans; Label
+  widgets have Label Text and Label Font Size. Marker Array and Marker Hash are only read about. In the Do it of the descriptor, the
+  Repeat list is chosen by its English word (Iterations).
+steps:
+  - id: run
+    title: "Watch them move"
+    outcome: false
+    anchor: ["genPane.start", "pane.run"]
+    text: |
+      Open the client `Resident` and click **{{label:pane.run}}** at the top right of its pane. Then open `ResidentGenerator` and click **{{label:genPane.start}}**.
+
+      Go back to the client: for 20 seconds alice, bob and carol appear on the two floors and jump to a new place with every record. In a real building the positions would come from motion sensors or Wi-Fi access points instead of a generator. **{{label:pane.stop}}** ends the run.
+    verify:
+      - {"records": {"type": "${learnerPkg}.Resident", "min": 20}}
+    hints:
+      - "Run the client before the generator: a client only sees the events that arrive while it runs."
+      - "No markers, but records arrive? Look at the plans' Filter Properties and the data stream's Insert tick box."
+    proof:
+      - {"generator": "${learnerPkg}.ResidentGenerator", "op": "run", "wait": 25000}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Resident"}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"when": {"not": {"anchorVisible": "pane.stop"}}, "do": [{"type": "click", "target": "pane.run", "wait": 3}, {"type": "pause", "seconds": 3, "text": "The client starts…"}]}
+      - {"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}
+      - {"type": "click", "target": "genPane.start", "wait": 5}
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Resident"}
+      - {"type": "pause", "seconds": 22, "text": "Residents move on the two floors…"}
+
+  - id: markers
+    title: "Your own markers"
+    anchor: ["cb.prop.specific", "cb.editTab"]
+    text: |
+      Stop the client and select a plan. Under **Specific**, two properties change what a marker looks like:
+      - **Marker Array**: images (PNG documents you upload) that the markers use in turn instead of the default ones.
+      - **Marker Hash**: an image per key. Without a **Marker Hash Key Property** (under **Data**) the key is the data stream's Group By value (here the resident's name, so each resident could show a photo) or the type's natural key. With it, the key is that property of the record, so all managers could share one icon and everyone else another.
+
+      A key that is not in the hash falls back to the Marker Array, then to the default markers. This part is for reading: the lab is done.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Resident"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.first:FloorplanViewer", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "highlight", "target": "cb.propLink:Marker Array", "note": "Marker Array", "optional": true}

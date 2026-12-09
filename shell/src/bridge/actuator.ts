@@ -22,6 +22,10 @@ const KINDS: Record<string, { type: string; prefix?: string }> = {
   semanticindexes: { type: 'SEMANTICINDEX' },
   genaiflows: { type: 'GENAIFLOW' },
   documents: { type: 'DOCUMENT' },
+  rules: { type: 'RULE', prefix: 'rule' },
+  tests: { type: 'TEST' },
+  testsuites: { type: 'TESTSUITE' },
+  systemmodels: { type: 'SYSTEMMODEL' },
 };
 
 const WIZARD = 'NewProjectWizardController.js';
@@ -52,6 +56,9 @@ const LOSES_WORK = ['csr.nosave', 'clp.nosave', 'clprj.leaveLeave', 'clprj.logou
  * description in brackets ("PumpArrayStream (Service Event for ...)", "my.app.Gpt (openai/...)"). */
 function choiceOf(el: HTMLSelectElement, value: string): HTMLOptionElement | undefined {
   const opts = [...el.options];
+  // "#2": the second entry of the list, for lists whose words are the IDE's own and change with its language.
+  const nth = /^#(\d+)$/.exec(value);
+  if (nth) return opts[Number(nth[1]) - 1];
   const text = (o: HTMLOptionElement) => o.textContent?.trim() || '';
   // A name the IDE shows with a prefix (a catalog as "dev_vantiq_com_<name>"): the one choice that ends with it.
   const ending = value ? opts.filter((o) => text(o).endsWith(`_${value}`)) : [];
@@ -385,6 +392,7 @@ export class Actuator {
           this.overlay.spotlight(action.target, action.note);
           await this.overlay.ghostTo(el);
           if (action.right) this.rightClick(el);
+          else if (action.double) this.doublePress(el);
           else if (action.dx || action.dy) this.pressAt(el, action.dx ?? 0, action.dy ?? 0);
           else this.press(el, !!action.shift);
           if (action.target !== 'pane.save') {
@@ -497,7 +505,10 @@ export class Actuator {
           const err = this.openResource(action.resource, action.id);
           await sleep(1200);
           if (err) return { ok: false, action, error: err };
-          const why = this.handlerInService ? await this.showHandler(this.handlerInService) : null;
+          let why = this.handlerInService ? await this.showHandler(this.handlerInService) : null;
+          // Since 1.45 a handler opens inside its service's pane. When that pane already showed another handler, the IDE
+          // only brings the pane forward and keeps the other one on the canvas: select this one there.
+          if (!why && !this.handlerInService && action.resource === 'collaborationtypes' && !this.handlerOnScreen(action.id)) why = await this.showHandler(action.id);
           return why ? { ok: false, action, error: why } : { ok: true, action };
         }
         default:
@@ -524,6 +535,13 @@ export class Actuator {
       jq(item).trigger('mouseup');
       return;
     }
+    // A pane's Back and Forward arrows answer to the mouse (mousedown/mouseup), not to a bare click.
+    if (el instanceof w.HTMLElement && el.matches('#paneBtnBackOn, #paneBtnForwardOn')) {
+      const r = el.getBoundingClientRect();
+      const init = { bubbles: true, cancelable: true, view: w, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
+      for (const t of ['mousedown', 'mouseup', 'click']) el.dispatchEvent(new w.MouseEvent(t, init));
+      return;
+    }
     if (el instanceof w.HTMLElement && !el.classList.contains('geObject')) {
       el.click();
       return;
@@ -543,6 +561,22 @@ export class Actuator {
     const r = el.getBoundingClientRect();
     const init = { bubbles: true, cancelable: true, view: w, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, shiftKey: shift };
     for (const t of ['mousedown', 'mouseup', 'click']) el.dispatchEvent(new w.MouseEvent(t, init));
+  }
+
+  /**
+   * A double click (renaming a note on the System Modeler canvas): two mouse sequences and a dblclick, on whatever the
+   * element shows at its center (on an SVG group, its shape or label).
+   */
+  private doublePress(el: Element): void {
+    const w = el.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+    if (!w) return;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const at = el.ownerDocument.elementFromPoint(x, y);
+    const target = at && el.contains(at) ? at : el.tagName.toLowerCase() === 'g' ? el.querySelector('rect, path, text, .nodeLabel') || el : el;
+    for (const detail of [1, 2]) for (const t of ['mousedown', 'mouseup', 'click']) target.dispatchEvent(new w.MouseEvent(t, { bubbles: true, cancelable: true, view: w, clientX: x, clientY: y, button: 0, detail }));
+    target.dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true, cancelable: true, view: w, clientX: x, clientY: y, button: 0, detail: 2 }));
   }
 
   /** Click at a point away from the element's center (a place on a running client's floor plan): the whole mouse sequence there. */
@@ -625,9 +659,27 @@ export class Actuator {
     fire('mousedown', sx, sy, src, 1);
     const pointer = this.overlay.ghostDragTo(tx, ty);
     const steps = 14;
+    // Some canvases react to the pointer entering their nodes (the System Modeler's link handles use jQuery mouseenter,
+    // which is built on mouseover): tell each element the pointer arrives on and leaves, as a real mouse would.
+    let over: Element | null = src;
+    const cross = (to: Element | null, x: number, y: number) => {
+      if (to === over) return;
+      const init = { bubbles: true, cancelable: true, view: w, clientX: x, clientY: y, button: 0, buttons: 1 };
+      if (over) {
+        over.dispatchEvent(new w.MouseEvent('mouseout', { ...init, relatedTarget: to }));
+        over.dispatchEvent(new w.MouseEvent('mouseleave', { ...init, bubbles: false, relatedTarget: to }));
+      }
+      if (to) {
+        to.dispatchEvent(new w.MouseEvent('mouseover', { ...init, relatedTarget: over }));
+        to.dispatchEvent(new w.MouseEvent('mouseenter', { ...init, bubbles: false, relatedTarget: over }));
+      }
+      over = to;
+    };
     for (let i = 1; i <= steps; i++) {
       const x = sx + ((tx - sx) * i) / steps, y = sy + ((ty - sy) * i) / steps;
-      fire('mousemove', x, y, d.elementFromPoint(x, y) || d, 1);
+      const under = d.elementFromPoint(x, y);
+      cross(under, x, y);
+      fire('mousemove', x, y, under || d, 1);
       fire('mousemove', x, y, w, 1);
       await sleep(40);
     }

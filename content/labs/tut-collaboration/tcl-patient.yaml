@@ -1,0 +1,100 @@
+id: tcl-patient
+title: "Start a collaboration and ask the patient"
+minutes: 15
+summary: "An entity role for the patient, the task that starts the collaboration, and the notification to the patient."
+sources: ["vantiq://kr/service/context/introcollaboration.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's tutorial Introduction to Collaboration (https://dev.vantiq.com/docs/system/tutorials/introcollaboration/index.html, KB vantiq://kr/service/context/introcollaboration.md), with everything in the learner's package ${learnerPkg} instead of patient.monitoring: the service HeartRate with the inbound event MonitorReading (schema type ${learnerPkg}.MonitorReading: patientId, name String; heartRate Integer; location GeoJSON; the tutorial's New Type in the Event Schema list makes ${learnerPkg}.HeartRate.MonitorReading instead, also accepted) and its visual event handler ${learnerPkg}.HeartRate.MonitorReading. HeartRate.generateHeartRate(heartRate) publishes a reading whose patientId is Context.username(), the learner's own user id, so every notification of the lab goes to the learner. Tasks: isUnusualHeartRate (Filter event.heartRate < 40 OR event.heartRate > 200), AssignPatient (Assign, entity role patient: the first collaboration task starts a collaboration), NotifyPatient (Notify, users [event.patientId], placeholder client ${learnerPkg}.PatientResponse with buttons I'm OK = 0 and Please Send Help = 1, maxResponseTime 90 seconds), OK and HelpNeeded (Filters on event.submitValue 0 and 1 after NotifyPatient's response), PatientOK and CollabComplete (CloseCollaboration, status completed; Vantiq's 1.44 export stored them as CollaborationStatus, which the checks accept too), GetPatient (GetCollaboration, taskName patient: the event becomes the patient), NotifyFirstResponder (Notify, placeholder client ${learnerPkg}.FirstResponderResponse, button On my way to ${patient.name}! = 0) and NotifyPatient's responseTimeout linked to GetPatient. An answer to a notification is an event on /${learnerPkg}.HeartRate.MonitorReading/tasks/<task>/response/trigger with {username, values, submitValue, state: {collaborationId, rootEventId}}, both the collaboration's id; the procedure ${learnerPkg}.answerAsMe(value) publishes one for the notification that waits, so the lab can be finished without the Vantiq mobile app. An active collaboration lives in the service's state and is written to system.collaborations every 5 minutes and when it ends; State ▸ Collaboration State Properties ▸ Show all active Collaborations lists them. Do it adds tasks through a task's right-click menu (Link New Task, Link Existing Task) and drags the client's buttons itself."
+reset:
+  - {"kind": "clients", "id": "${learnerPkg}.PatientResponse"}
+steps:
+  - id: role
+    title: "What the case is about"
+    anchor: ["pane.save", "svc.impl.entityRoles", "svc.impl.collabState", "svc.impl.state", "svc.tab.implement"]
+    text: |
+      A collaboration has **roles**: *collaborator roles* for the people who act in it, *entity roles* for what it is about. This one is about a patient.
+
+      On the **{{label:svc.tab.implement}}** tab of `HeartRate`, click **{{label:svc.impl.state}}** and unfold **{{label:svc.impl.collabState}}**. Next to **Entity Roles**, click **{{label:svc.impl.entityRoles}}**, then **{{label:dialog.entityRoles.add}}**:
+      - **{{label:dialog.entityRoles.name}}:** `patient`
+      - **{{label:dialog.entityRoles.type}}:** `${learnerPkg}.MonitorReading`
+
+      Click **{{label:dialog.entityRoles.ok}}** and save the service. (The tutorial writes the type as *…HeartRate.MonitoringReading*: it is the schema of the event.)
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.HeartRate", "set": {"collaborationStateConfig": {"entityRoles": [{"name": "patient", "type": "${learnerPkg}.MonitorReading"}]}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate", "expect": {"collaborationStateConfig.entityRoles[name=patient].type": {"matches": "MonitorReading$"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.HeartRate"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.entityRoles"}}, "do": [{"type": "click", "target": "svc.impl.collabState", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate", "expect": {"collaborationStateConfig.entityRoles[name=patient]": "*"}}}}, "do": [{"type": "click", "target": "svc.impl.entityRoles", "wait": 3}, {"type": "click", "target": "dialog.entityRoles.add", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.name", "value": "patient", "wait": 3}, {"type": "fill", "target": "dialog.entityRoles.type", "value": "${learnerPkg}.MonitorReading"}, {"type": "click", "target": "dialog.entityRoles.ok"}]}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: assign
+    title: "Assign the patient: the collaboration starts"
+    anchor: ["veh.task:AssignPatient", "veh.task:Assign", "veh.palette:Assign", "veh.task:isUnusualHeartRate"]
+    text: |
+      Open the handler if it is not in front: **{{label:svc.tab.implement}}** tab of `HeartRate`, **Event Handlers ▸ {{label:svc.impl.publicEH}}** ▸ **MonitorReading**.
+
+      From **Collaboration**, drag an **Assign** onto **isUnusualHeartRate** and name it `AssignPatient`. In its configuration:
+      - **roleType:** *entity*
+      - **roleName:** *patient*
+
+      The first collaboration task that an event reaches starts a new collaboration, kept in the service's state, and every task after it works on that collaboration. A reading that the filter drops starts none.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.AssignPatient.pattern": "Assign", "tasks.AssignPatient.configuration.roleType": "entity", "tasks.AssignPatient.configuration.roleName": "patient", "tasks.isUnusualHeartRate.configuration.childStreams": {"contains": "AssignPatient"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AssignPatient"}}, "do": [{"type": "click", "target": "veh.task:isUnusualHeartRate", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Assign", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AssignPatient"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AssignPatient", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:roleType", "value": "entity", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:roleName", "value": "patient", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: notify
+    title: "Ask the patient"
+    anchor: ["veh.task:NotifyPatient", "veh.task:Notify", "veh.palette:Notify", "veh.task:AssignPatient"]
+    text: |
+      From **Mobile**, drag a **Notify** onto **AssignPatient** and name it `NotifyPatient`. Its settings are VAIL expressions, so a text needs quotes:
+      - **title:** `"Heart Rate Alert"`
+      - **body:** `"An unusual heart rate (" + event.heartRate + ") has been detected"`
+      - **users:** click the value, choose *Expression* and enter `[event.patientId]`. (The tutorial's *Literal Array* with the one item `event.patientId` does the same.)
+      - **clientName:** the arrow ▸ *Create placeholder Client…*: name `PatientResponse`, package `${learnerPkg}`, *{{label:dialog.placeholderClient.mobile}}*, **{{label:dialog.placeholderClient.ok}}**
+      - **maxResponseTime:** `90 seconds`
+
+      The notification goes to the patient's Vantiq mobile app and opens the client `PatientResponse`. Without an answer within 90 seconds, the task reports a *responseTimeout*.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.NotifyPatient.pattern": "Notify", "tasks.NotifyPatient.configuration.clientName": "${learnerPkg}.PatientResponse", "tasks.NotifyPatient.configuration.users": {"matches": "patientId"}, "tasks.NotifyPatient.configuration.maxResponseTime": {"matches": "90"}, "tasks.NotifyPatient.configuration.title": "*", "tasks.NotifyPatient.configuration.body": {"matches": "heartRate"}, "tasks.AssignPatient.configuration.childStreams": {"contains": "NotifyPatient"}}}}
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.PatientResponse"}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:NotifyPatient"}}, "do": [{"type": "click", "target": "veh.task:AssignPatient", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Notify", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "NotifyPatient"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:NotifyPatient", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:title", "value": "\"Heart Rate Alert\"", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:body", "value": "\"An unusual heart rate (\" + event.heartRate + \") has been detected\"", "wait": 3}
+      - {"type": "click", "target": "task.setting:users", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "[event.patientId]", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.PatientResponse"}}}, "do": [{"type": "click", "target": "task.settingMenu:clientName", "wait": 3}, {"type": "click", "target": "task.menuChoice:Create placeholder Client...", "wait": 3}, {"type": "fill", "target": "dialog.placeholderClient.name", "value": "PatientResponse", "wait": 3}, {"type": "fill", "target": "dialog.placeholderClient.package", "value": "${learnerPkg}"}, {"type": "click", "target": "dialog.placeholderClient.mobile"}, {"type": "click", "target": "dialog.placeholderClient.ok", "wait": 3}]}
+      - {"when": {"resource": {"kind": "clients", "id": "${learnerPkg}.PatientResponse"}}, "do": [{"type": "fill", "target": "task.settingField:clientName", "value": "${learnerPkg}.PatientResponse", "wait": 3}]}
+      - {"type": "fill", "target": "task.settingField:maxResponseTime", "value": "90 seconds", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: "Save the service"
+    anchor: "pane.save"
+    text: |
+      Save the service with **{{label:pane.save}}**. The first save with collaboration tasks takes up to a minute: the service writes the procedures that keep its collaborations (*ActiveCollabs…*). Tick **Generated** on the **{{label:svc.tab.implement}}** tab to see them.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.PatientResponse", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "mobile", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [], "footerChildren": [{"type": "Button", "name": "Button1", "uuid": "f48f2cc4-1ff2-543b-bcc5-208618aabd69", "v": 19, "buttonLabel": "Submit", "submitValue": 100, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1}], "hasFooter": true, "layoutType": "mobile", "data": {"properties": {}}, "responseResource": "topics", "responseResourceId": "/vantiq/systemmodel/${learnerPkg}.PatientResponse/submitTopic", "responseTopic": "/vantiq/systemmodel/${learnerPkg}.PatientResponse/submitTopic"}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "themeName": "light", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.HeartRate", "eventTypeName": "MonitorReading", "parentStreams": [], "childStreams": ["isUnusualHeartRate"]}}, "isUnusualHeartRate": {"name": "isUnusualHeartRate", "pattern": "Filter", "configuration": {"condition": "event.heartRate < 40 OR event.heartRate > 200", "parentStreams": ["EventStream"], "childStreams": ["AssignPatient"]}}, "AssignPatient": {"name": "AssignPatient", "pattern": "Assign", "configuration": {"roleType": "entity", "roleName": "patient", "parentStreams": ["isUnusualHeartRate"], "childStreams": ["NotifyPatient"]}}, "NotifyPatient": {"name": "NotifyPatient", "pattern": "Notify", "configuration": {"title": "\"Heart Rate Alert\"", "body": "\"An unusual heart rate (\" + event.heartRate + \") has been detected\"", "users": "[event.patientId]", "clientName": "${learnerPkg}.PatientResponse", "maxResponseTime": "90 seconds", "parentStreams": ["AssignPatient"]}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"vailErrors": "!", "assembly.AssignPatient.configuration.roleName": "patient", "assembly.NotifyPatient.configuration.clientName": {"matches": "PatientResponse"}, "assembly.isUnusualHeartRate.configuration.childStreams": {"contains": "AssignPatient"}, "assembly.AssignPatient.configuration.childStreams": {"contains": "NotifyPatient"}}}}
+    demo:
+      - {"type": "click", "target": "pane.save", "optional": true}

@@ -1,0 +1,7 @@
+title: "Open Inference: call models on an inference server"
+summary: How Vantiq calls AI models on an NVIDIA Triton server with the Open Inference Protocol. Build the REMOTE source and the service yourself; running the calls needs a Triton server of your own.
+sections:
+  - oip-server
+  - oip-source
+  - oip-tensors
+  - oip-images

@@ -1,0 +1,92 @@
+# Anchors of the labs tut-system-modeler and tut-quickstart (the System Modeler and Quickstart tutorials).
+# Derived from the 1.45 IDE's templates (newProjectWizard.html, systemModel.html, editNodeProperties.html of the
+# System Modeler, designModel.html), index.html and main-min.js; see docs/AUTHORING.md, "The UI map".
+anchors:
+  # ----- New Project wizard: the kinds and pages these two labs use -----
+  dialog.newProject.requirements:
+    find: [{ css: "input[value='modeler']", inModal: NewProjectWizardController.js }]
+    label: Requirements Model
+    about: New Project wizard, second page - a project that starts with a System Model named after the project
+  dialog.newProject.userDriven:
+    find: [{ css: "input[value='user']", inModal: NewProjectWizardController.js }]
+    label: User Driven
+    about: New Project wizard, Requirements Model - the System Model starts with an Actor note named after the project
+  dialog.newProject.aiDev:
+    find: [{ css: "input[value='aidev']", inModal: NewProjectWizardController.js }]
+    label: AI Development
+    about: New Project wizard, second page (the default) - a project for Claude Code; its last page makes the namespace's Claude Code access token
+  dialog.newProject.singleNs:
+    find: [{ css: "input[value='single']", inModal: NewProjectWizardController.js }]
+    label: Single Namespace
+    about: New Project wizard, AI Development - the Claude Code token may use this namespace only (shown only when the namespace has no Claude Code token yet)
+    optional: true
+  dialog.newProject.finish:
+    find: [{ vnClick: "onOkClicked()", inModal: NewProjectWizardController.js }]
+    label: Finish
+    about: The wizard's last button (the same control as Continue on the pages before)
+
+  # ----- Add menu -----
+  nav.add.systemModel:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.SYSTEMMODEL)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: System Model…
+    about: Lists the namespace's System Models; + New System Model makes one (Model Name, optional Package)
+
+  # ----- System Modeler canvas (notes are SVG groups g.nodeGroup.drawingNode.dn_<kind>, label in .nodeLabel) -----
+  sm.canvas:
+    find: [{ id: DesignEditViewport, within: "@activePane" }]
+    label: the canvas
+    about: The System Model's canvas; drop notes from the palette here
+  sm.palette:
+    find: [{ css: "#sidePaletteHolder [id='$1PaletteObject']", within: "@activePane" }]
+    about: >-
+      A note in the System Modeler palette, by its id prefix: event, reaction, command, external, issue, actor, aggregate,
+      readModel, context (Story); drag it onto sm.canvas
+  sm.note:
+    find: [{ css: "g.nodeGroup.drawingNode", named: "$1", within: "@activePane" }]
+    about: A note on the System Model, by its label (a double-click opens its Label and Description)
+  sm.event:
+    find: [{ css: "g.nodeGroup.dn_event", named: "$1", within: "@activePane" }]
+    about: An Event note, by its label
+  sm.command:
+    find: [{ css: "g.nodeGroup.dn_command", named: "$1", within: "@activePane" }]
+    about: A Command note, by its label
+  sm.reaction:
+    find: [{ css: "g.nodeGroup.dn_reaction", named: "$1", within: "@activePane" }]
+    about: A Reaction note, by its label (1.45 gives Actor notes the same class, dn_reaction)
+  sm.newest:
+    find: [{ css: "g.nodeGroup.dn_$1", within: "@activePane", last: true }]
+    about: >-
+      The newest note of a kind (event, reaction, command; an Actor counts as reaction): the one just dropped, still
+      under its default label (Event-1 in English)
+  sm.connectHandle:
+    find: [{ css: "circle.ConnectHandle", within: "@activePane" }]
+    label: the green dot
+    about: The green dot in the middle of the selected note; drag it onto another note to link the two (only one note is selected at a time)
+    optional: true
+  dialog.smNote.label:
+    find: [{ id: nodeLabel, inModal: EditSMNodePropertiesController.js }]
+    label: Label
+  dialog.smNote.description:
+    find: [{ id: nodeDescription, inModal: EditSMNodePropertiesController.js }]
+    label: Description
+  dialog.smNote.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditSMNodePropertiesController.js }]
+    label: OK
+
+  # ----- Design Model: the Requirements list (a Design Model made from a System Model by 1.44's Generate) -----
+  dm.requirements:
+    find: [{ css: "[id^='sideChecklistHolder'] td", within: "@activePane" }]
+    label: Requirements
+    about: The heading of the Requirements list at the lower left of a Design Model (a click folds or unfolds it)
+    optional: true
+  dm.requirement:
+    find: [{ css: "[id^='sideChecklist'] input[type='checkbox']", rowOf: "$1", within: "@activePane" }]
+    about: The tick box of one requirement in a Design Model's Requirements list, by its label
+
+  # ----- top bar -----
+  nav.viaSessions:
+    find: [{ vnClick: "onViaSessions()" }]
+    label: VIA Session Summaries
+    about: The VIA icon at the top right; lists the session summaries an AI assistant recorded through Vantiq's MCP server (shown once there is one)
+    optional: true

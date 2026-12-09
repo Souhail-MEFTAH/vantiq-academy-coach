@@ -1,0 +1,8 @@
+title: "Stateful Services: keep the last alert in memory"
+summary: Remember each engine's last alert in service state, write it to the database once a minute, and partition the state by engine so that it scales.
+# The same project as tut-app-components, whose sections come first: this lab builds on its App Component.
+project: { name: EngineTutorialProject, package: com.vantiq.enginetutorial }
+sections:
+  - tss-alert
+  - tss-store
+  - tss-partition

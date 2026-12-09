@@ -1,0 +1,99 @@
+id: dbgt-untriggered
+title: Test the run that must not trigger
+minutes: 10
+summary: A test made from the red autopsy that passes only if the rule publishes nothing within ten seconds.
+sources:
+  - vantiq://kr/test/context/testdebugtutorial.md
+  - vantiq://kr/test/context/tests.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Testing the Debugging Tutorial (${server}/docs/system/tutorials/testdebugtutorial/index.html). The
+  test ${learnerPkg}.TutorialExampleRule1 is made from the autopsy that did not trigger: input the INSERT of {age: 4, weight: 40}. Its
+  output names the topic /${learnerPkg}/people/results with Missing? ticked: the test passes when nothing is published there before the
+  timeout, 10 seconds. The tutorial calls this "Validation Method: Missing"; on 1.45 Missing? is a tick box of its own and Validation
+  Method stays Event Object. No setup is needed; the cleanup ${learnerPkg}.deleteTutorialExampleType removes the inserted record.
+reset:
+  - { kind: tests, id: "${learnerPkg}.TutorialExampleRule1" }
+steps:
+  - id: create
+    title: A test from the red autopsy
+    anchor: [autopsy.createTest, autopsyList.untriggered, nav.test.autopsies]
+    text: |
+      Back to **{{label:nav.test}} ▸ {{label:nav.test.autopsies}}** (**{{label:autopsyQuery.name}}** `${learnerPkg}.TutorialExampleRule`, **{{label:autopsyQuery.run}}**) and open the autopsy with the red sign, age 4. **{{label:autopsy.createTest}}**:
+      - **{{label:dialog.createTest.name}}:** `TutorialExampleRule1`
+      - **{{label:dialog.createTest.package}}:** `${learnerPkg}`
+
+      **{{label:dialog.createTest.ok}}**. This test checks the other half of the rule: a child must not trigger it.
+    proof:
+      - {"kind": "tests", "id": "${learnerPkg}.TutorialExampleRule1", "set": {"resource": "/rules/${learnerPkg}.TutorialExampleRule", "description": "Test for TutorialExampleRule", "timeout": "30 seconds", "saveNamespace": true, "runPolicies": [{"type": "manual"}], "outputs": [], "inputs": [{"inputNum": 0, "resource": "types", "resourceId": "${learnerPkg}.TutorialExampleType", "op": "INSERT", "eventObj": {"age": 4, "weight": 40}, "delay": "1 second"}]}}
+    verify:
+      - resource: { kind: tests, id: "${learnerPkg}.TutorialExampleRule1", expect: { resource: { matches: "/rules/${learnerPkg}\\.TutorialExampleRule$" }, inputs: { matches: ["INSERT", "\"age\":4\\b"] } } }
+    demo:
+      - when: { not: { resource: { kind: tests, id: "${learnerPkg}.TutorialExampleRule1" } } }
+        do:
+          - { type: click, target: nav.test.autopsies }
+          - when: { not: { anchorVisible: autopsyQuery.name } }
+            do:
+              - { type: click, target: pane.back, optional: true, wait: 3 }
+              - { type: click, target: pane.back, optional: true, wait: 2 }
+          - { type: fill, target: autopsyQuery.name, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+          - { type: click, target: autopsyQuery.run }
+          - { type: click, target: autopsyList.untriggered, wait: 5 }
+          - { type: click, target: autopsy.createTest, wait: 5 }
+          - { type: fill, target: dialog.createTest.name, value: TutorialExampleRule1, wait: 4 }
+          - { type: fill, target: dialog.createTest.package, value: "${learnerPkg}" }
+          - { type: click, target: dialog.createTest.ok, wait: 3 }
+
+  - id: expect
+    title: Nothing may come out
+    anchor: [pane.save, dialog.testOutput.missing, svc.test.addOutput, svc.test.outputsTab, svc.test.timeout]
+    text: |
+      In the test's pane:
+      1. **{{label:testPane.generalTab}}**: **{{label:svc.test.timeout}}** `10` *Seconds*, and **{{label:testPane.cleanup}}** `${learnerPkg}.deleteTutorialExampleType`. No setup: the rule does not get as far as averaging, but the inserted record has to go.
+      2. **{{label:svc.test.outputsTab}}**, **{{label:svc.test.addOutput}}**: **{{label:dialog.testOutput.resource}}** *topics*, **{{label:dialog.testOutput.resourceId}}** `/${learnerPkg}/people/results`, and tick **{{label:dialog.testOutput.missing}}**. **{{label:dialog.testOutput.ok}}**.
+
+      **{{label:pane.save}}**. *Missing* turns the output around: the test fails if anything arrives on that topic before the timeout. (The tutorial finds it under *Validation Method*; in this IDE it is a tick box of its own.)
+    proof:
+      - {"kind": "tests", "id": "${learnerPkg}.TutorialExampleRule1", "set": {"timeout": "10 seconds", "cleanup": "${learnerPkg}.deleteTutorialExampleType", "outputs": [{"outputNum": 0, "resource": "topics", "resourceId": "/${learnerPkg}/people/results", "op": null, "eventObj": {}, "missing": true, "validationMethod": "Event Object"}]}}
+    verify:
+      - resource:
+          kind: tests
+          id: "${learnerPkg}.TutorialExampleRule1"
+          expect:
+            timeout: { matches: "^10 seconds?$" }
+            outputs: { matches: ["/${learnerPkg}/people/results", "\"missing\":true"] }
+            cleanup: { matches: "^${learnerPkg}\\.deleteTutorialExampleType$" }
+    demo:
+      - { type: click, target: nav.test.tests }
+      - { type: fill, target: testsList.filter, value: "${learnerPkg}.TutorialExampleRule1", wait: 5 }
+      - { type: click, target: "testsList.item:${learnerPkg}.TutorialExampleRule1", wait: 5 }
+      - { type: click, target: testPane.generalTab, wait: 3 }
+      - { type: fill, target: svc.test.timeoutUnits, value: Seconds }
+      - { type: fill, target: svc.test.timeout, value: "10" }
+      - { type: fill, target: testPane.cleanup, value: "${learnerPkg}.deleteTutorialExampleType" }
+      - { type: click, target: svc.test.outputsTab, wait: 3 }
+      - { type: click, target: svc.test.addOutput, wait: 3 }
+      - { type: fill, target: dialog.testOutput.resource, value: topics, wait: 3 }
+      - { type: fill, target: dialog.testOutput.resourceId, value: "/${learnerPkg}/people/results", wait: 3 }
+      - { type: fill, target: dialog.testOutput.missing, value: "true" }
+      - { type: click, target: dialog.testOutput.ok, wait: 3 }
+      - { type: click, target: pane.save }
+
+  - id: run
+    title: Run it
+    anchor: [testPane.run, testPane.history]
+    text: |
+      **{{label:testPane.run}}**, confirm, and watch **{{label:testPane.history}}**. This run takes a little over ten seconds: the test has to wait out the timeout to be sure nothing comes. Then a green check.
+    outcome: false
+    verify:
+      - records: { type: system.testreports, where: { name: "${learnerPkg}.TutorialExampleRule1", failures: [] } }
+    demo:
+      - { type: click, target: nav.test.tests }
+      - { type: fill, target: testsList.filter, value: "${learnerPkg}.TutorialExampleRule1", wait: 5 }
+      - { type: click, target: "testsList.item:${learnerPkg}.TutorialExampleRule1", wait: 5 }
+      - { type: click, target: testPane.run, wait: 4 }
+      - { type: click, target: dialog.confirm.accept, wait: 3 }
+      - { type: pause, seconds: 15, text: "The test waits out its timeout…" }
+      - { type: click, target: testPane.history, wait: 3 }
+    hints:
+      - "Red, because a result was published: the input is not the record of age 4, or the rule's WHERE was changed. Compare the test's input with the autopsy."

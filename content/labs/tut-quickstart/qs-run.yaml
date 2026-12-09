@@ -1,0 +1,86 @@
+id: qs-run
+title: Run it, then switch it off
+minutes: 8
+summary: Switch the MQTT source on, watch the event handler count the readings and send you alerts, switch it off again, and ask Claude Code for a session summary.
+sources:
+  - vantiq://kr/gettingstarted/context/quickstart.md
+requires:
+  project: true
+  developer: true
+writes: ["${learnerPkg}.tempalert.*"]
+coachNote: >
+  The app of Vantiq's Quickstart tutorial, built by Claude Code in ${learnerPkg}.tempalert, runs on the simulated engine of
+  public.vantiq.com (topic com.vantiq.mqtt.enginetemp: 200 to 215 degrees, one reading a second, starting over every 16 seconds). With
+  the threshold at 210 a Filter passes five readings in each cycle and a Threshold task fires once a cycle; each alert is a Notify to the
+  learner's own user id (${userId}), which reaches the learner's phone only when they use the Vantiq mobile app; a Notify to a user that
+  does not exist logs "Push Notification not sent ... one or more target users were not valid" for every alert. The badges on an event handler's tasks count the events each task handled. Sources are switched on
+  and off in the Active Resource Control Center (the icon next to the magnifying glass in the top bar). The last step is optional: VIA
+  Session Summaries (the VIA icon at the top right) lists the summaries Claude Code recorded through the MCP server. The access token
+  stays valid for a year; deleting it (Administer ▸ Advanced ▸ Access Tokens) is the learner's decision, and a token named ClaudeCode
+  may be the one colleagues use too.
+steps:
+  - id: run
+    outcome: false
+    title: Switch the source on
+    anchor: ["arcc.switch:TempMQTT", nav.activeResources]
+    text: |
+      Click the **{{label:nav.activeResources}}** icon next to the magnifying glass in the top bar and switch **TempMQTT** on, if it is off. Readings now arrive about once a second.
+
+      Then open your event handler again (**TemperatureMonitorService**, **{{label:svc.tab.implement}}** tab): the small numbers on its tasks count the events each task has handled. The first task counts every reading, the condition only those above 210.
+    verify:
+      - any:
+          - resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", expect: { active: true } }
+          - not: { resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT" } }
+            records: { type: system.sources, where: { name: { "$regex": "^${learnerPkg}\\.tempalert\\." }, type: MQTT, active: true } }
+    demo:
+      - { type: click, target: nav.activeResources }
+      - { when: { resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", expect: { active: false } } }, do: [{ type: click, target: "arcc.switch:TempMQTT", wait: 5 }] }
+      - { type: openResource, resource: services, id: "${learnerPkg}.tempalert.TemperatureMonitorService" }
+      - { type: click, target: svc.tab.implement, wait: 5 }
+      - { type: callout, target: svc.impl.source, text: "Open your event handler here: the numbers on its tasks count the readings." }
+    hints:
+      - "The counts stay at zero: check the source's Server URI and Topic ({{section:qs-review}}), and that it is switched on. Some networks block port 1883: ask your administrator."
+      - "The first task counts but the condition never passes: the condition still reads `event.value.temperature`, or it compares with a number above 215."
+    proof:
+      - { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", set: { active: true } }
+
+  - id: alert
+    title: The alerts
+    anchor: svc.impl.source
+    text: |
+      Each time the temperature passes 210 the **Notify** task sends an alert to you, the user `${userId}`, through the client **Maintenance**: its badge counts them. If you use the Vantiq mobile app with this account, the alerts arrive there.
+    hints:
+      - "The IDE's errors say *one or more target users were not valid*: the Notify task names a user that does not exist (Claude may have kept *maintenance*). In its configuration set **users** to `[\"${userId}\"]` and save the service."
+      - "The Notify task's badge stays at zero while the condition's goes up: the two are not linked. Draw the line from the condition task to the Notify task, or ask Claude Code to connect them."
+
+  - id: off
+    outcome: false
+    title: Switch it off
+    anchor: ["arcc.switch:TempMQTT", nav.activeResources]
+    text: |
+      Left on, the app sends you an alert every few seconds for as long as the namespace runs. In the **{{label:nav.activeResources}}**, switch **TempMQTT** off.
+    verify:
+      - any:
+          - resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", expect: { active: false } }
+          - not: { resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT" } }
+            records: { type: system.sources, where: { name: { "$regex": "^${learnerPkg}\\.tempalert\\." }, type: MQTT, active: true }, max: 0 }
+    demo:
+      - { type: click, target: nav.activeResources }
+      - { when: { resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", expect: { active: true } } }, do: [{ type: click, target: "arcc.switch:TempMQTT", wait: 5 }] }
+    proof:
+      - { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", set: { active: false } }
+
+  - id: summary
+    title: A session summary (optional)
+    anchor: nav.viaSessions
+    text: |
+      In Claude Code, type `Please produce a session summary.` Claude records a summary of what it made through the MCP server. In the IDE, the **{{label:nav.viaSessions}}** icon appears at the top right: click it to read the summary.
+
+      Your `.mcp.json` and its token keep working for a year. When you no longer use Claude Code with this namespace, delete the file, and your own token under **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.accessTokens}}** (a token called *ClaudeCode* may be the one colleagues use too: ask before you delete it).
+    demo:
+      - { type: click, target: nav.viaSessions, optional: true, wait: 3 }
+
+  - id: next
+    title: More descriptions to try
+    text: |
+      Vantiq's tutorial suggests other descriptions to give Claude Code, such as a pump with a temperature and a pressure sensor whose readings are joined, and a technician notified when the pressure goes over 150. Ask Claude to use your package `${learnerPkg}` and a project of yours, and review what it makes the way you did here.

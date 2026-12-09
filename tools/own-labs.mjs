@@ -3,7 +3,16 @@
  * Proves the labs that work in the learner's own package (${learnerPkg}): does a learner who follows the last hint of every
  * step pass its checks? Runs in the test namespace, in package my.coachtest, and removes everything again.
  *
- *   node tools/own-labs.mjs [lab ...] [--keep] [--real] [--main]
+ *   node tools/own-labs.mjs [lab ...] [--keep] [--real] [--main] [--pkg my.<name>]
+ *
+ * --one-ns reads every check in the test namespace, whatever namespace it names (labs across namespaces: the learner
+ * makes the others in the IDE, which own-labs cannot).
+ *
+ * Proofs also: { kind: rules, id, set: { script } } and a ```vail hint that is a RULE save a rule; { test } runs a test and
+ * waits for its report; { pause: seconds } waits (a timeout to pass).
+ *
+ * --pkg proves in another package than my.coachtest, so that runs for different labs can go on at the same time. No package
+ * may begin with another's (cleaning one would remove the other's resources): my.ctclient and my.ctfloor, not my.coachtest.x.
  *
  * A step's `proof` says what the learner does in dialogs, as writes ({ kind, id, set }, { widget, of, set }: a widget that is
  * not there yet is added, { skill, of, examples }: a procedure of an agent becomes a skill, { entries, data }),
@@ -36,8 +45,10 @@ const SERVER = 'https://dev.vantiq.com';
 const args = process.argv.slice(2);
 const MAIN = args.includes('--main');
 const NAMESPACE = MAIN ? 'sm_Training_Playground' : 'sm_Academy_Install';
-const PKG = 'my.coachtest';
-const wanted = args.filter((a) => !a.startsWith('--'));
+const PKG_ARG = args.indexOf('--pkg');
+const PKG = PKG_ARG >= 0 ? args[PKG_ARG + 1] : 'my.coachtest';
+if (!/^my\.[a-z][a-z0-9]*$/.test(PKG || '')) throw new Error('--pkg takes a package like my.ctclient (lower case, two parts)');
+const wanted = args.filter((a, i) => !a.startsWith('--') && !(PKG_ARG >= 0 && i === PKG_ARG + 1));
 const token = MAIN ? v.VANTIQ_TOKEN : process.env.VANTIQ_INSTALL_TOKEN;
 if (!token) throw new Error(MAIN ? 'No token in .mcp.json' : 'Set VANTIQ_INSTALL_TOKEN to the test namespace (env or tools/.env)');
 const who = await (await fetch(`${SERVER}/authenticate`, { headers: { Authorization: `Bearer ${token}` } })).json();
@@ -73,9 +84,12 @@ async function saveProcedure(script) {
   }
   return p;
 }
+const saveRule = (script) => c.request('POST', 'resources/rules', { body: script, query: { upsert: 'true' } });
 const api = {
   get: platform.get,
-  upsert: (k, d) => (k === 'procedures' ? saveProcedure(d.script) : c.request('POST', `resources/${k}`, { body: d, query: { upsert: 'true' } })),
+  upsert: (k, d) => (k === 'procedures' ? saveProcedure(d.script) : k === 'rules' ? saveRule(d.script) : c.request('POST', `resources/${k}`, { body: d, query: { upsert: 'true' } })),
+  entries: (index) => c.request('GET', 'resources/custom/ArsSemanticIndexEntry', { query: { where: JSON.stringify({ indexName: own(index) }) } }),
+  addEntries: (index, rows) => c.request('POST', `resources/semanticindexes/${encodeURIComponent(own(index))}`, { body: { op: 'addEntries', data: rows } }),
   remove: (k, id) => c.request('DELETE', `resources/${k}/${encodeURIComponent(own(id))}`),
   records: (t, n) => platform.records(t, n),
   addRecords: (t, rows) => c.request('POST', `resources/custom/${own(t)}`, { body: rows }),
@@ -83,7 +97,7 @@ const api = {
 const REAL = args.includes('--real');
 const REAL_KEY = 'CoachTestOpenAIKey';
 if (REAL && !(await platform.get('secrets', REAL_KEY))) throw new Error(`--real needs the secret ${REAL_KEY} with an OpenAI key in ${NAMESPACE}. A person sets it in the IDE: Administer ▸ Advanced ▸ Secrets`);
-const KINDS = ['semanticindexes', 'llms', 'secrets', 'testsuites', 'tests', 'clients', 'collaborationtypes', 'genaiflows', 'services', 'eventgenerators', 'sources', 'topics', 'procedures', 'types', 'rules', 'documents'];
+const KINDS = ['semanticindexes', 'llms', 'secrets', 'testsuites', 'tests', 'clients', 'designmodels', 'systemmodels', 'scheduledevents', 'collaborationtypes', 'genaiflows', 'services', 'eventgenerators', 'sources', 'topics', 'procedures', 'types', 'rules', 'documents'];
 async function left() {
   const out = [];
   for (const k of KINDS) {
@@ -112,8 +126,9 @@ const say = (ok, text) => {
 /** The part of a condition that can be checked without the IDE; null when there is none. */
 const serverPart = (k) => (k.resource || k.records ? k : k.not && serverPart(k.not) ? k : k.any ? (k.any.some(serverPart) ? k : null) : null);
 const ctx = { platform, vars, sensor: { state: { menus: [], modals: [], panes: [], unsaved: [] } }, clicks: new Set(), watched: new Set() };
+const ONE_NS = args.includes('--one-ns');
 const passes = async (step) => {
-  const checks = (step.verify || []).map(serverPart).filter(Boolean);
+  const checks = (step.verify || []).map(serverPart).filter(Boolean).map((k) => (ONE_NS ? JSON.parse(JSON.stringify(k).replace(/"ns":"[^"]*",?/g, '').replace(/,}/g, '}')) : k));
   for (const k of checks) if (!(await S.holds(k, ctx, true))) return { checks, missing: JSON.stringify(k).slice(0, 220) };
   return { checks };
 };
@@ -179,6 +194,25 @@ async function prove(p0) {
     await saveProcedure(p.set.script);
     return `wrote ${p.id.split('.').at(-1)}`;
   }
+  if (p.kind === 'rules') {
+    await saveRule(p.set.script);
+    return `wrote the rule ${p.id.split('.').at(-1)}`;
+  }
+  if (p.pause) {
+    await wait(p.pause * 1000);
+    return `waited ${p.pause} s`;
+  }
+  if (p.test) {
+    // What Run Test does: a report appears when the run has ended (a unit test in seconds, an integration test in minutes).
+    const name = own(p.test);
+    const before = (await platform.records('system.testreports', 500, ns, { name })).length;
+    await c.request('POST', 'resources/testreports', { body: { name } });
+    for (let i = 0; i < 120; i++) {
+      if ((await platform.records('system.testreports', 500, ns, { name })).length > before) return `ran the test ${name.split('.').at(-1)}`;
+      await wait(2000);
+    }
+    throw new Error(`the test ${name} has no report after 4 minutes`);
+  }
   if (p.kind) {
     const now = p.kind === 'documents' ? null : await platform.get(p.kind, own(p.id));
     // A GenAI procedure is called <service>:<name>.
@@ -243,7 +277,11 @@ async function prove(p0) {
 /** Everything a learner does in this step: what the last hint says, then what the proof adds. */
 async function act(step, state) {
   const did = [await fromHint(step, state)];
-  for (const p of step.proof || []) did.push(await prove(p));
+  for (const p of step.proof || []) {
+    did.push(await prove(p));
+    // A client the learner makes in the IDE: later JavaScript hints go into it.
+    if (p.kind === 'clients') state.client = x(p.id);
+  }
   return did.filter(Boolean).join('; ') || null;
 }
 
@@ -255,6 +293,11 @@ async function fromHint(step, state) {
     if (client) state.client = x(client.id);
     await wait(3000);
     return 'starting material';
+  }
+  if (block(hint, 'vail') && /^\s*(\/\/.*\n\s*)*(package\s+[\w.]+\s*\n\s*)?RULE\b/i.test(block(hint, 'vail'))) {
+    const script = x(block(hint, 'vail'));
+    const r = await saveRule(script);
+    return `the rule ${String(r?.name || '').split('.').at(-1)}`;
   }
   if (block(hint, 'vail')) {
     const script = x(block(hint, 'vail'));

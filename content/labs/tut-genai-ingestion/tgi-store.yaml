@@ -1,0 +1,97 @@
+id: tgi-store
+title: Store the passages
+minutes: 12
+summary: A semantic index of your own, a SemanticIndexStore task, and the entry it makes.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Part 5 (Content Ingestion) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. In this section the learner creates the semantic index
+  ${learnerPkg}.LoadingIndex (embedding model ${learnerPkg}.Embedder, no Q&A model needed) and adds storeIndexEntry (SemanticIndexStore, semanticIndex: Semantic Index ${learnerPkg}.LoadingIndex) after ParagraphSplitter
+  in loadFromUrl of ${learnerPkg}.TutorialIngestion. Each run without a chosen id adds one entry, named by a new UUID, that holds all the passages of the run; a second run adds a second entry with the same text, so a
+  search finds the passages twice. The index pane's list of entries refreshes only with its Refresh button.
+steps:
+  - id: index
+    title: "An index to fill"
+    anchor: ["pane.save", "si.name", "dialog.addResource.new", "nav.add.semanticIndex"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.semanticIndex}}**, then **+ {{label:dialog.addResource.new}}**:
+      - **Semantic Index Name:** `LoadingIndex`
+      - **Package:** `${learnerPkg}`
+      - **Embedding LLM Name:** `${learnerPkg}.Embedder`
+
+      Save. It stays empty for now: the flow fills it.
+    proof:
+      - {"kind": "semanticindexes", "id": "${learnerPkg}.LoadingIndex", "set": {"embeddingModel": "${learnerPkg}.Embedder"}}
+    verify:
+      - {"resource": {"kind": "semanticindexes", "id": "${learnerPkg}.LoadingIndex", "expect": {"embeddingModel": "${learnerPkg}.Embedder"}}}
+    demo:
+      - {"type": "click", "target": "nav.add.semanticIndex"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "si.name", "value": "LoadingIndex"}
+      - {"type": "fill", "target": "si.package", "value": "${learnerPkg}"}
+      - {"type": "fill", "target": "si.embedding", "value": "${learnerPkg}.Embedder"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: store
+    title: "Store what comes out"
+    anchor: ["pane.save", "veh.task:storeIndexEntry", "veh.task:SemanticIndexStore", "veh.palette:SemanticIndexStore", "veh.task:ParagraphSplitter"]
+    text: |
+      Back in `loadFromUrl`, drag **SemanticIndexStore** (from **Resources**) onto `ParagraphSplitter` and name it `storeIndexEntry`:
+      - **semanticIndex:** *Semantic Index*, `${learnerPkg}.LoadingIndex`
+
+      Save the service. The flow is complete: load, split, store.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["UnstructuredURL"], "enableAuditing": false}, "UnstructuredURL": {"component": "io.vantiq.ai.components.loaders.UnstructuredURL", "configuration": {}, "children": ["ParagraphSplitter"], "enableAuditing": false}, "ParagraphSplitter": {"component": "io.vantiq.ai.components.transformers.ParagraphSplitter", "configuration": {"chunk_size": 1000, "chunk_overlap": 50}, "children": ["storeIndexEntry"], "enableAuditing": false}, "storeIndexEntry": {"component": "io.vantiq.ai.components.SemanticIndexStore", "configuration": {"semanticIndex": {"type": "semanticindexes", "value": "${learnerPkg}.LoadingIndex"}}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl", "expect": {"vailErrors": "!", "assembly.storeIndexEntry.component": {"matches": "SemanticIndexStore$"}, "assembly.storeIndexEntry.configuration.semanticIndex": {"matches": "LoadingIndex"}, "assembly.ParagraphSplitter.children": {"contains": "storeIndexEntry"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:storeIndexEntry"}}, "do": [{"type": "click", "target": "veh.task:ParagraphSplitter", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "SemanticIndexStore", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "storeIndexEntry"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:storeIndexEntry", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:semanticIndex", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Semantic Index", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "${learnerPkg}.LoadingIndex", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: "Fill the index"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `loadFromUrl` with the address of the handbook once more:
+
+      `${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt`
+
+      Then open `${learnerPkg}.LoadingIndex` and click **{{label:si.refresh}}** above its list: there is one entry, and its id is a long random UUID. The entry holds all the passages of this run.
+    proof:
+      - {"run": "${learnerPkg}.TutorialIngestion.loadFromUrl", "with": {"input": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt"}, "gives": ".*"}
+    verify:
+      - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.LoadingIndex"}}}
+    outcome: false
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.LoadingIndex"}
+      - {"type": "click", "target": "si.refresh", "wait": 5}
+
+  - id: twice
+    title: "And once more"
+    anchor: ["si.refresh", "procPane.execute"]
+    text: |
+      Execute `loadFromUrl` a second time, and refresh the list of the index: a second entry, with another UUID and the same passages. A search now finds every passage twice, and when the handbook changes, the old text stays next to the new one. Random ids are fine for content that is loaded once; for content that is loaded again, the entry needs a name. That is the next section.
+    demo:
+      - {"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.LoadingIndex"}
+      - {"type": "click", "target": "si.refresh", "wait": 5}

@@ -1660,6 +1660,24 @@ anchors:
   dialog.testInput.ok:
     find: [{ id: propOkBtn2, inModal: EditTestInputController.js }]
     label: OK
+  dialog.testInput.delay:
+    find: [{ css: "#delayInterval #durationInput", inModal: EditTestInputController.js }]
+    label: Delay
+    about: How long the test waits before sending this input (a number; its unit is the list next to it, seconds by default)
+  dialog.testInput.delayUnits:
+    find: [{ css: "#delayInterval #durationUnits", inModal: EditTestInputController.js }]
+    about: The unit of an input's delay (Seconds, Minutes…)
+  svc.test.description:
+    find: [{ css: "div[id^='testDescriptionMD']", within: "@activePane" }]
+    label: Description
+    about: An integration test's description, a Markdown box; a click opens Edit Markdown
+  svc.test.timeout:
+    find: [{ css: "td[id^='testTimeout'] #durationInput", within: "@activePane" }]
+    label: Timeout
+    about: How long an integration test waits for its outputs (a number; its unit is the list next to it)
+  svc.test.timeoutUnits:
+    find: [{ css: "td[id^='testTimeout'] #durationUnits", within: "@activePane" }]
+    about: The unit of an integration test's timeout (Seconds, Minutes…)
   dialog.testOutput.resource:
     find: [{ id: outputResource, inModal: EditTestOutputController.js }]
     label: Resource
@@ -2028,16 +2046,16 @@ anchors:
     find: [{ css: "a[vn-click]", rowOf: "$1", within: "@activePane" }]
     about: The link of a property of the selected widget that opens an editor of its own (Columns, an event's code), by the property's label
   cb.newest:
-    find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", last: true, within: "@activePane" }]
+    find: [{ css: "#ClientEditCanvas #_ScrollingFrame_ .geObject[id^='$1']", last: true, within: "@activePane" }, { css: "#ClientEditCanvas .geObject[id^='$1']", last: true, within: "@activePane" }]
     about: The widget of a kind added last to the page (StaticText, Gauge, InputString...), by the start of its name; a click selects it
   cb.newest2:
-    find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", fromEnd: 2, within: "@activePane" }]
+    find: [{ css: "#ClientEditCanvas #_ScrollingFrame_ .geObject[id^='$1']", fromEnd: 2, within: "@activePane" }, { css: "#ClientEditCanvas .geObject[id^='$1']", fromEnd: 2, within: "@activePane" }]
     about: The widget of a kind that is second from the end of the page (copies pasted one after another), by the start of its name
   cb.newest3:
-    find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", fromEnd: 3, within: "@activePane" }]
+    find: [{ css: "#ClientEditCanvas #_ScrollingFrame_ .geObject[id^='$1']", fromEnd: 3, within: "@activePane" }, { css: "#ClientEditCanvas .geObject[id^='$1']", fromEnd: 3, within: "@activePane" }]
     about: The widget of a kind that is third from the end of the page (copies pasted one after another), by the start of its name
   cb.newest4:
-    find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", fromEnd: 4, within: "@activePane" }]
+    find: [{ css: "#ClientEditCanvas #_ScrollingFrame_ .geObject[id^='$1']", fromEnd: 4, within: "@activePane" }, { css: "#ClientEditCanvas .geObject[id^='$1']", fromEnd: 4, within: "@activePane" }]
     about: The widget of a kind that is fourth from the end of the page (copies pasted one after another), by the start of its name
   cb.first:
     find: [{ css: "#ClientEditCanvas .geObject[id^='$1']", within: "@activePane" }]

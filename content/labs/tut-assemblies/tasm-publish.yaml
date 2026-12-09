@@ -1,0 +1,74 @@
+id: tasm-publish
+title: Visible resources, a test, and publishing
+minutes: 15
+summary: "Show consumers the client and the component, try a configuration as a consumer would, and publish the assembly to the catalog."
+sources: [vantiq://kr/catalog/context/assemblytutorial.md, vantiq://kr/catalog/context/142_Assembly_L1_1.2_ResourceVisInterface.txt, vantiq://kr/catalog/context/142_Assembly_L1_1.3_ConfigureAssemblies.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Assemblies; the author's side is ${learnerTag}_Publisher, project WeatherEmergencyProject, resources in
+  ${learnerPkg}. Visible Resources (drag from the left tree to Visible Resources on the right): the client ResidentNotificationSystem (the
+  assembly's user-facing part) and the App Component isDangerousWeather (reusable elsewhere). Configure As Consumer puts the author into
+  the consumer's state: the Configuration tab gets an override column; useBuiltInSource set to false and saved switches the source weather
+  off (its Test Data Receipt stays empty), back to its default (Use Default Value) switches it on again (a reading every 10 seconds).
+  Edit As Author goes back and takes the overrides off. In consumer mode the IDE does not save the project. Publishing: General tab, the
+  Publish arrow in the catalog's row (it turns into an X). Catalog permissions: the lab Catalogs only took away the default to publish
+  event types; publishing assemblies is allowed.
+steps:
+  - id: visible
+    title: What consumers see
+    anchor: ["asm.resource:ResidentNotificationSystem", asm.tab.visible]
+    text: |
+      Every resource of the assembly is installed with it, but a consumer sees only its interface and its *visible resources*. On the **{{label:asm.tab.visible}}** tab, drag two resources from the tree on the left onto **{{label:asm.visibleRoot}}** on the right:
+      - `ResidentNotificationSystem`: the client that shows the alerts, which consumers launch and add to their projects
+      - `isDangerousWeather`: the App Component, which consumers may reuse elsewhere
+
+      Save the assembly.
+    verify:
+      - resource: { kind: projects, id: WeatherEmergencyProject, ns: "${learnerTag}_Publisher", expect: { visibleResources: { matches: ["ResidentNotificationSystem", "isDangerousWeather"] } } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.tab.visible"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}
+      - {"type": "click", "target": "asm.tab.visible", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "WeatherEmergencyProject", "ns": "${learnerTag}_Publisher", "expect": {"visibleResources": {"matches": "ResidentNotificationSystem"}}}}}, "do": [{"type": "drag", "target": "asm.resource:ResidentNotificationSystem", "to": "asm.visibleRoot", "wait": 4}]}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "WeatherEmergencyProject", "ns": "${learnerTag}_Publisher", "expect": {"visibleResources": {"matches": "isDangerousWeather"}}}}}, "do": [{"type": "drag", "target": "asm.resource:isDangerousWeather", "to": "asm.visibleRoot", "wait": 4}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: consumer
+    title: Try it as a consumer
+    anchor: [asm.consumer, asm.tab.configuration]
+    text: |
+      Before publishing, try a configuration. Click **{{label:asm.consumer}}** on the Assembly pane: you are now in a consumer's place. On the **{{label:asm.tab.configuration}}** tab:
+      1. set `useBuiltInSource` to *false* and save the assembly
+      2. open the source `weather` and click **{{label:sourcePane.testReceipt}}**: nothing arrives, the source is off
+      3. back on the Assembly pane, set `useBuiltInSource` to *Use Default Value* and save: within ten seconds readings arrive again
+
+      Click **Edit As Author** (the same button) to go back. The overrides come off the resources again.
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.tab.configuration"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}
+      - {"type": "click", "target": "asm.tab.configuration", "wait": 4}
+      - {"when": {"not": {"anchorVisible": "asm.override:useBuiltInSource"}}, "do": [{"type": "click", "target": "asm.consumer", "wait": 4}]}
+      - {"type": "fill", "target": "asm.override:useBuiltInSource", "value": "boolean:false", "wait": 4}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"type": "pause", "seconds": 3, "text": "The override applies to the source…"}
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.weather"}
+      - {"type": "click", "target": "sourcePane.testReceipt", "wait": 4}
+      - {"type": "pause", "seconds": 12, "text": "No readings while the source is off…"}
+      - {"type": "click", "target": "nav.show.assembly", "wait": 4}
+      - {"type": "click", "target": "asm.tab.configuration", "wait": 4}
+      - {"type": "fill", "target": "asm.override:useBuiltInSource", "value": "object:null", "wait": 4}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"type": "pause", "seconds": 3, "text": "Back to the default…"}
+      - {"type": "click", "target": "asm.consumer", "wait": 4}
+    hints:
+      - "The IDE asks whether to save first when you switch modes with unsaved changes: save first."
+
+  - id: publish
+    title: Publish it
+    anchor: [asm.publish, asm.tab.general]
+    text: |
+      On the Assembly pane's **{{label:asm.tab.general}}** tab, your catalog has a **{{label:asm.publish}}** arrow: click it and confirm. It turns into an **X**.
+
+      Every namespace connected to the catalog can now install your assembly and configure it.
+    verify:
+      - records: { type: system.catalogs, where: { "requestedEntries.name": WeatherEmergencyProject }, ns: "${learnerTag}_Publisher" }
+    demo:
+      - {"when": {"not": {"records": {"type": "system.catalogs", "where": {"requestedEntries.name": "WeatherEmergencyProject"}, "ns": "${learnerTag}_Publisher"}}}, "do": [{"when": {"not": {"anchorVisible": "asm.tab.general"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}, {"type": "click", "target": "asm.tab.general", "wait": 4}, {"type": "click", "target": "asm.publish", "wait": 4}, {"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}

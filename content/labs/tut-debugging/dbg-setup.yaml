@@ -1,0 +1,143 @@
+id: dbg-setup
+title: A type and a rule to look at
+minutes: 8
+summary: A type with two numbers and a rule that runs whenever a record is added, made only to be watched.
+sources:
+  - vantiq://kr/vail/context/debugtutorial.md
+  - vantiq://kr/vail/context/rules.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's Autopsy Debugger tutorial (${server}/docs/system/tutorials/debugtutorial/index.html), in the learner's
+  package: standard type ${learnerPkg}.TutorialExampleType (age and weight, Integer) and rule ${learnerPkg}.TutorialExampleRule, which
+  runs on every insert into the type, but triggers only for age > 5 (its WHERE comes before the WHEN), sets ageStatus, selects all
+  records into allPeople and computes averageWeight. Tracing (the rule's debugging toolbar, Save) writes the shared debug configuration
+  ~SnapshotTracing of the namespace and stops by itself after two hours. The two records are age 4 / weight 40 (does not trigger) and
+  age 35 / weight 175 (triggers; average (40 + 175) / 2 = 107.5 when these are the only records). The lab Testing the Debugging lab
+  makes tests from these two autopsies and expects an average of 126.25, which needs exactly 175 in the triggered one. Autopsies are
+  ArsRuleSnapshot records (kept a month); the tutorial's last part, deleting them, is at the end of the testing lab. Rules may have a
+  package; inside it, write type names in full.
+reset:
+  - { kind: rules, id: "${learnerPkg}.TutorialExampleRule" }
+  - { kind: types, id: "${learnerPkg}.TutorialExampleType" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      This lab follows Vantiq's [Autopsy Debugger tutorial](${server}/docs/system/tutorials/debugtutorial/index.html). Its resources are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `DebuggingLab`).
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "DebuggingLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: type
+    title: The type
+    anchor: [dialog.property.name, typePane.addProperty, dialog.newType.name, nav.add.type]
+    text: |
+      **{{label:nav.add}} ▸ {{label:nav.add.type}}**, **+ {{label:dialog.addResource.new}}**: name `TutorialExampleType`, package `${learnerPkg}`, **{{label:dialog.newType.role}}** *Standard*, **{{label:dialog.newType.create}}**. On its **{{label:typePane.propertiesTab}}** tab add two properties of type *Integer*, `age` and `weight`, and save.
+    proof:
+      - {"kind": "types", "id": "${learnerPkg}.TutorialExampleType", "set": {"role": "standard", "properties": {"age": {"type": "Integer"}, "weight": {"type": "Integer"}}}}
+    verify:
+      - resource: { kind: types, id: "${learnerPkg}.TutorialExampleType", expect: { role: standard, properties.age.type: Integer, properties.weight.type: Integer } }
+    demo:
+      - when: { not: { resource: { kind: types, id: "${learnerPkg}.TutorialExampleType" } } }
+        do:
+          - { type: click, target: nav.add.type }
+          - { type: click, target: dialog.addResource.new }
+          - { type: fill, target: dialog.newType.name, value: TutorialExampleType }
+          - { type: fill, target: dialog.newType.package, value: "${learnerPkg}" }
+          - { type: fill, target: dialog.newType.role, value: standard }
+          - { type: click, target: dialog.newType.create }
+      - when: { not: { paneOpen: "${learnerPkg}.TutorialExampleType" } }
+        do: [{ type: openResource, resource: types, id: "${learnerPkg}.TutorialExampleType" }]
+      - { type: click, target: typePane.propertiesTab, wait: 5 }
+      - when: { not: { anchorVisible: "typePane.editPropertyOf:age" } }
+        do:
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: age, wait: 3 }
+          - { type: fill, target: dialog.property.type, value: Integer }
+          - { type: click, target: dialog.property.ok }
+      - when: { not: { anchorVisible: "typePane.editPropertyOf:weight" } }
+        do:
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: weight, wait: 3 }
+          - { type: fill, target: dialog.property.type, value: Integer }
+          - { type: click, target: dialog.property.ok }
+      - { type: click, target: pane.save, optional: true }
+
+  - id: rule-new
+    title: A new rule
+    anchor: [proc.editor, dialog.addResource.new, nav.add.rule]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.rule}}**, then **+ {{label:dialog.addResource.new}}**. The IDE opens an editor with a template, `RULE rule_name_here`: a rule gets its name and its package from its text, which you write in the next step.
+    verify:
+      - any: [{ paneOpen: rule_name_here }, { resource: { kind: rules, id: "${learnerPkg}.TutorialExampleRule" } }]
+    demo:
+      - when: { not: { any: [{ paneOpen: rule_name_here }, { resource: { kind: rules, id: "${learnerPkg}.TutorialExampleRule" } }] } }
+        do:
+          - { type: click, target: nav.add.rule }
+          - { type: click, target: dialog.addResource.new, wait: 5 }
+
+  - id: rule-code
+    title: Its code
+    anchor: [pane.save, proc.editor]
+    text: |
+      Replace the template with this rule and **{{label:pane.save}}**:
+
+      ```vail
+      package ${learnerPkg}
+
+      RULE TutorialExampleRule
+      WHERE (t.value.age > 5)
+      WHEN EVENT OCCURS ON "/types/${learnerPkg}.TutorialExampleType/insert" AS t
+
+      var ageStatus = "Unknown"
+
+      if (t.value.age >= 21) {
+         ageStatus = "Adult"
+      } else {
+         ageStatus = "Child"
+      }
+
+      SELECT ${learnerPkg}.TutorialExampleType AS allPeople
+
+      var total = 0
+
+      for (person IN allPeople) {
+         total = total + person.weight
+      }
+
+      var averageWeight = total / allPeople.size()
+      ```
+
+      It does nothing useful: it runs whenever a record is added, decides whether the person is an adult, and works out the average weight of everyone in the type. It is there to be watched.
+    verify:
+      - resource:
+          kind: rules
+          id: "${learnerPkg}.TutorialExampleRule"
+          expect:
+            active: true
+            source: { matches: ["where\\s*\\(\\s*t\\.value\\.age\\s*>\\s*5\\s*\\)", "on\\s+\"/types/${learnerPkg}\\.TutorialExampleType/insert\"\\s+as\\s+t\\b", "select\\s+${learnerPkg}\\.TutorialExampleType\\s+as\\s+allPeople", "averageWeight\\s*=\\s*total\\s*/\\s*allPeople\\.size\\(\\)"] }
+    demo:
+      - when: { resource: { kind: rules, id: "${learnerPkg}.TutorialExampleRule" } }
+        do:
+          - { type: click, target: nav.add.rule }
+          - { type: fill, target: dialog.addResource.search, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+          - { type: click, target: "dialog.addResource.item:${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - when: { not: { any: [{ paneOpen: rule_name_here }, { resource: { kind: rules, id: "${learnerPkg}.TutorialExampleRule" } }] } }
+        do:
+          - { type: click, target: nav.add.rule }
+          - { type: click, target: dialog.addResource.new, wait: 5 }
+      - { type: fill, target: proc.editor, value: "package ${learnerPkg}\n\nRULE TutorialExampleRule\nWHERE (t.value.age > 5)\nWHEN EVENT OCCURS ON \"/types/${learnerPkg}.TutorialExampleType/insert\" AS t\n\nvar ageStatus = \"Unknown\"\n\nif (t.value.age >= 21) {\n   ageStatus = \"Adult\"\n} else {\n   ageStatus = \"Child\"\n}\n\nSELECT ${learnerPkg}.TutorialExampleType AS allPeople\n\nvar total = 0\n\nfor (person IN allPeople) {\n   total = total + person.weight\n}\n\nvar averageWeight = total / allPeople.size()\n", wait: 5 }
+      - { type: click, target: pane.save }
+      - { type: click, target: pane.activeOn, optional: true }
+    hints:
+      - "Inside `package ${learnerPkg}` the type has to be named in full, in the event path too: an unqualified name is looked up in the package only."
+      - "A red sign at the right of the editor's toolbar means the rule does not compile: point at it to read why."

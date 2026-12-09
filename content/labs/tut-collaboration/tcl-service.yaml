@@ -1,0 +1,113 @@
+id: tcl-service
+title: "A service for the heart-rate readings"
+minutes: 12
+summary: "A service, its inbound event with a visual event handler, and the schema of the event."
+sources: ["vantiq://kr/service/context/introcollaboration.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's tutorial Introduction to Collaboration (https://dev.vantiq.com/docs/system/tutorials/introcollaboration/index.html, KB vantiq://kr/service/context/introcollaboration.md), with everything in the learner's package ${learnerPkg} instead of patient.monitoring: the service HeartRate with the inbound event MonitorReading (schema type ${learnerPkg}.MonitorReading: patientId, name String; heartRate Integer; location GeoJSON; the tutorial's New Type in the Event Schema list makes ${learnerPkg}.HeartRate.MonitorReading instead, also accepted) and its visual event handler ${learnerPkg}.HeartRate.MonitorReading. HeartRate.generateHeartRate(heartRate) publishes a reading whose patientId is Context.username(), the learner's own user id, so every notification of the lab goes to the learner. Tasks: isUnusualHeartRate (Filter event.heartRate < 40 OR event.heartRate > 200), AssignPatient (Assign, entity role patient: the first collaboration task starts a collaboration), NotifyPatient (Notify, users [event.patientId], placeholder client ${learnerPkg}.PatientResponse with buttons I'm OK = 0 and Please Send Help = 1, maxResponseTime 90 seconds), OK and HelpNeeded (Filters on event.submitValue 0 and 1 after NotifyPatient's response), PatientOK and CollabComplete (CloseCollaboration, status completed; Vantiq's 1.44 export stored them as CollaborationStatus, which the checks accept too), GetPatient (GetCollaboration, taskName patient: the event becomes the patient), NotifyFirstResponder (Notify, placeholder client ${learnerPkg}.FirstResponderResponse, button On my way to ${patient.name}! = 0) and NotifyPatient's responseTimeout linked to GetPatient. An answer to a notification is an event on /${learnerPkg}.HeartRate.MonitorReading/tasks/<task>/response/trigger with {username, values, submitValue, state: {collaborationId, rootEventId}}, both the collaboration's id; the procedure ${learnerPkg}.answerAsMe(value) publishes one for the notification that waits, so the lab can be finished without the Vantiq mobile app. An active collaboration lives in the service's state and is written to system.collaborations every 5 minutes and when it ends; State ▸ Collaboration State Properties ▸ Show all active Collaborations lists them. Do it adds tasks through a task's right-click menu (Link New Task, Link Existing Task) and drags the client's buttons itself."
+reset:
+  - {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+  - {"kind": "services", "id": "${learnerPkg}.HeartRate"}
+  - {"kind": "types", "id": "${learnerPkg}.MonitorReading"}
+  - {"kind": "types", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+  - {"kind": "types", "id": "${learnerPkg}.HeartRate.PartitionedState"}
+steps:
+  - id: project
+    title: "Open a project of yours"
+    anchor: "nav.projects"
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `CollaborationLab`).
+    verify:
+      - {"projectOpen": true}
+      - {"not": {"projectOpen": "VantiqAcademy"}}
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "CollaborationLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: service
+    title: "Create the service HeartRate"
+    anchor: ["dialog.newService.name", "dialog.addResource.new", "nav.add.service"]
+    text: |
+      A patient wears a heart-rate monitor. When a reading is unusual, the application asks the patient whether all is well, and calls a first responder when they need help or do not answer. Each such case is a **collaboration**, and a collaboration belongs to a service: the service keeps it in its state while it lasts.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.service}}** ▸ **{{label:dialog.addResource.new}}**:
+      - **{{label:dialog.newService.name}}:** `HeartRate`
+      - **{{label:dialog.newService.package}}:** `${learnerPkg}`
+
+      Click **{{label:dialog.newService.create}}**. The tutorial uses the package `patient.monitoring`; here everything goes into your own package, so that others in this namespace do not get in your way.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.HeartRate", "set": {"active": true, "replicationFactor": 1, "interface": [], "internalEventHandlers": [], "eventTypes": {}}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate"}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate"}}}, "do": [{"type": "click", "target": "nav.add.service"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newService.name", "value": "HeartRate"}, {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}"}, {"type": "click", "target": "dialog.newService.create"}]}
+      - {"when": {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate"}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.HeartRate"}]}
+
+  - id: handler
+    title: "An inbound event and its handler"
+    anchor: ["dialog.newHandler.event", "svc.impl.eh.add", "svc.tab.implement"]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab of `HeartRate`, click the **+** next to **Event Handlers ▸ {{label:svc.impl.publicEH}}** and choose **{{label:ctx.newVisualEventHandler}}**. Enter `MonitorReading` as **{{label:dialog.newHandler.event}}** and leave **{{label:dialog.newHandler.name}}** empty: it takes the same name. Click **{{label:dialog.newHandler.ok}}**, then save the service with **{{label:pane.save}}**.
+
+      This makes two things at once: the inbound event `MonitorReading` in the service's interface, and the visual event handler that receives it, with its first task **EventStream**.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.HeartRate", "set": {"eventTypes": {"MonitorReading": {"direction": "INBOUND", "implementingResource": "/collaborationtypes/${learnerPkg}.HeartRate.MonitorReading/EventStream"}}}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.HeartRate", "eventTypeName": "MonitorReading", "parentStreams": [], "childStreams": []}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate", "expect": {"eventTypes.MonitorReading.direction": "INBOUND"}}}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"assembly.EventStream.pattern": "EventStream"}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.HeartRate"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate", "expect": {"eventTypes.MonitorReading": "*"}}}}, "do": [{"type": "click", "target": "svc.impl.eh.add", "wait": 3}, {"type": "click", "target": "ctx.newVisualEventHandler", "wait": 3}, {"type": "fill", "target": "dialog.newHandler.event", "value": "MonitorReading", "wait": 3}, {"type": "click", "target": "dialog.newHandler.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: type
+    title: "What a reading holds"
+    anchor: ["dialog.property.name", "typePane.addProperty", "dialog.newType.name", "nav.add.type"]
+    text: |
+      Every reading carries the same four values. Describe them in a schema type: **{{label:nav.add}} ▸ {{label:nav.add.type}}** ▸ **{{label:dialog.addResource.new}}**, **{{label:dialog.newType.name}}** `MonitorReading`, **{{label:dialog.newType.package}}** `${learnerPkg}`, **{{label:dialog.newType.role}}** *schema*, **{{label:dialog.newType.create}}**. On its **{{label:typePane.propertiesTab}}** tab, click **{{label:typePane.addProperty}}** for each of these, then save the type:
+      - `patientId` and `name`: *String*
+      - `heartRate`: *Integer*
+      - `location`: *GeoJSON*
+
+      (The tutorial chooses *New Type* in the event's **Event Schema** list instead. That makes a type `${learnerPkg}.HeartRate.MonitorReading` with the same properties, and the coach accepts it as well.)
+    proof:
+      - {"kind": "types", "id": "${learnerPkg}.MonitorReading", "set": {"role": "schema", "properties": {"patientId": {"type": "String"}, "name": {"type": "String"}, "heartRate": {"type": "Integer"}, "location": {"type": "GeoJSON"}}}}
+    verify:
+      - {"any": [{"resource": {"kind": "types", "id": "${learnerPkg}.MonitorReading", "expect": {"properties.patientId.type": "String", "properties.name.type": "String", "properties.heartRate.type": "Integer", "properties.location.type": "GeoJSON"}}}, {"resource": {"kind": "types", "id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"properties.patientId.type": "String", "properties.name.type": "String", "properties.heartRate.type": "Integer", "properties.location.type": "GeoJSON"}}}]}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MonitorReading"}}}, "do": [{"type": "click", "target": "nav.add.type"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newType.name", "value": "MonitorReading"}, {"type": "fill", "target": "dialog.newType.package", "value": "${learnerPkg}"}, {"type": "fill", "target": "dialog.newType.role", "value": "schema"}, {"type": "click", "target": "dialog.newType.create"}]}
+      - {"when": {"not": {"paneOpen": "${learnerPkg}.MonitorReading"}}, "do": [{"type": "openResource", "resource": "types", "id": "${learnerPkg}.MonitorReading"}]}
+      - {"type": "click", "target": "typePane.propertiesTab"}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MonitorReading", "expect": {"properties.patientId": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "patientId"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MonitorReading", "expect": {"properties.name": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "name"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MonitorReading", "expect": {"properties.heartRate": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "heartRate"}, {"type": "fill", "target": "dialog.property.type", "value": "Integer"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MonitorReading", "expect": {"properties.location": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "location"}, {"type": "fill", "target": "dialog.property.type", "value": "GeoJSON"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: schema
+    title: "Give the event its schema"
+    anchor: ["svc.iface.eventSchema", "svc.iface.event:MonitorReading", "svc.iface.inbound", "svc.tab.interface"]
+    text: |
+      Back in `HeartRate`, on the **{{label:svc.tab.interface}}** tab, unfold **{{label:svc.iface.inbound}}** and select **MonitorReading**. Set **{{label:svc.iface.eventSchema}}** to `${learnerPkg}.MonitorReading` and save the service.
+
+      Now the IDE knows what the event looks like: later tasks can offer its properties, and the collaboration can name the type of what it is about.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.HeartRate", "set": {"eventTypes": {"MonitorReading": {"direction": "INBOUND", "eventSchema": "${learnerPkg}.MonitorReading", "implementingResource": "/collaborationtypes/${learnerPkg}.HeartRate.MonitorReading/EventStream"}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate", "expect": {"eventTypes.MonitorReading.eventSchema": {"matches": "MonitorReading$"}}}}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.HeartRate"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.iface.event:MonitorReading"}}, "do": [{"type": "click", "target": "svc.iface.inbound"}]}
+      - {"type": "click", "target": "svc.iface.event:MonitorReading", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate", "expect": {"eventTypes.MonitorReading.eventSchema": {"matches": "MonitorReading$"}}}}}, "do": [{"type": "fill", "target": "svc.iface.eventSchema", "value": "${learnerPkg}.MonitorReading", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}

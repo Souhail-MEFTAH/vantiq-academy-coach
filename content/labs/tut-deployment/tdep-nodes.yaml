@@ -1,0 +1,78 @@
+id: tdep-nodes
+title: Nodes and an environment
+minutes: 15
+summary: "A node for each namespace, signed in with its token and marked as factory or store, and an environment that holds both."
+sources: [vantiq://kr/deployment/context/deploymentuser.md, vantiq://kr/deployment/context/config.md, vantiq://kr/deployment/context/136_Deploy_L1_1.2_Nodes.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Deployment. In ${coachNs}: the nodes ${learnerTag}_FactoryNode and ${learnerTag}_StoreNode (the tutorial's
+  factoryNode and storeNode; node names in a shared namespace need the prefix), both with the URI of this server (${server}), Credential
+  Type Access Token with the token made in that namespace, and the property type = factory or type = store (ars_properties.type); then the
+  environment ${learnerTag}TutorialEnv (the tutorial's tutorialEnv) with both nodes added by name. Administer ▸ Deploy ▸ Nodes and
+  Environments. The node form: Chrome may fill in the learner's user name and password, so the credential type is switched to Access Token
+  first, and the coach never touches user, password or token fields; the learner pastes the token. Read nodes only as lists. The
+  property type is what PROCESSED BY and partitions select on later.
+steps:
+  - id: factoryNode
+    title: A node for the factory
+    anchor: [nodePane.accessToken, nodePane.credentialType, nodesList.add, nav.admin.nodes]
+    handOver: true
+    text: |
+      In `${coachNs}`, choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.nodes}}** and click **{{label:nodesList.add}}**. First set **{{label:nodePane.credentialType}}** to *Access Token* (the browser may have filled in a user name and a password: they go away). Then:
+      - **{{label:nodePane.name}}:** `${learnerTag}_FactoryNode`
+      - **{{label:nodePane.uri}}:** `${server}`, this server
+      - **{{label:nodePane.accessToken}}:** paste `factoryToken`
+      - **{{label:nodePane.addProperty}}**: `type` with the value `factory`
+
+      Save. This namespace can now act in `${learnerTag}_Factory` as you would there.
+    verify:
+      - records: { type: system.nodes, where: { name: "${learnerTag}_FactoryNode", "ars_properties.type": factory }, ns: "${coachNs}" }
+    hints:
+      - "The type property is what the application's PROCESSED BY and the partitions select on: spell it type, value factory, all lower case."
+    demo:
+      - {"type": "click", "target": "nav.admin.nodes", "wait": 4}
+      - {"type": "click", "target": "nodesList.add", "wait": 4}
+      - {"type": "fill", "target": "nodePane.credentialType", "value": "Access Token", "wait": 3}
+      - {"type": "fill", "target": "nodePane.name", "value": "${learnerTag}_FactoryNode", "wait": 2}
+      - {"type": "fill", "target": "nodePane.uri", "value": "${server}"}
+      - {"type": "click", "target": "nodePane.addProperty", "wait": 2}
+      - {"type": "fill", "target": "nodePane.propName", "value": "type"}
+      - {"type": "fill", "target": "nodePane.propValue", "value": "factory"}
+      - {"type": "callout", "target": "nodePane.accessToken", "text": "Paste factoryToken here, then Save. The token is yours: the coach never types it."}
+
+  - id: storeNode
+    title: A node for the store
+    anchor: [nodePane.accessToken, nodePane.credentialType, nodesList.add, nav.admin.nodes]
+    handOver: true
+    text: |
+      The same for the store: **{{label:nodesList.add}}**, credential type *Access Token* first, then `${learnerTag}_StoreNode`, `${server}`, paste `storeToken`, and the property `type` = `store`. Save.
+    verify:
+      - records: { type: system.nodes, where: { name: "${learnerTag}_StoreNode", "ars_properties.type": store }, ns: "${coachNs}" }
+    demo:
+      - {"type": "click", "target": "nav.admin.nodes", "wait": 4}
+      - {"type": "click", "target": "nodesList.add", "wait": 4}
+      - {"type": "fill", "target": "nodePane.credentialType", "value": "Access Token", "wait": 3}
+      - {"type": "fill", "target": "nodePane.name", "value": "${learnerTag}_StoreNode", "wait": 2}
+      - {"type": "fill", "target": "nodePane.uri", "value": "${server}"}
+      - {"type": "click", "target": "nodePane.addProperty", "wait": 2}
+      - {"type": "fill", "target": "nodePane.propName", "value": "type"}
+      - {"type": "fill", "target": "nodePane.propValue", "value": "store"}
+      - {"type": "callout", "target": "nodePane.accessToken", "text": "Paste storeToken here, then Save. The token is yours: the coach never types it."}
+
+  - id: environment
+    title: An environment with both
+    anchor: [dialog.nodesByName.ok, envPane.byName, envList.add, nav.admin.environments]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.environments}}**, **{{label:envList.add}}**, name it `${learnerTag}TutorialEnv` and OK. In the environment's pane, click **{{label:envPane.byName}}**, tick `${learnerTag}_FactoryNode` and `${learnerTag}_StoreNode`, and **{{label:dialog.nodesByName.ok}}**. Save the environment.
+
+      An environment is the set of nodes a deployment goes to.
+    verify:
+      - resource: { kind: environments, id: "${learnerTag}TutorialEnv", ns: "${coachNs}", expect: { "": { matches: ["${learnerTag}_FactoryNode", "${learnerTag}_StoreNode"] } } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "environments", "id": "${learnerTag}TutorialEnv", "ns": "${coachNs}"}}}, "do": [{"type": "click", "target": "nav.admin.environments", "wait": 4}, {"type": "click", "target": "envList.add", "wait": 4}, {"type": "fill", "target": "dialog.newEnv.name", "value": "${learnerTag}TutorialEnv", "wait": 4}, {"type": "click", "target": "dialog.newEnv.ok", "wait": 4}]}
+      - {"when": {"not": {"anchorVisible": "envPane.byName"}}, "do": [{"type": "click", "target": "nav.admin.environments", "wait": 4}, {"type": "click", "target": "envList.item:${learnerTag}TutorialEnv", "wait": 4}]}
+      - {"type": "click", "target": "envPane.byName", "wait": 4}
+      - {"type": "fill", "target": "dialog.nodesByName.pick:${learnerTag}_FactoryNode", "value": "true", "wait": 3}
+      - {"type": "fill", "target": "dialog.nodesByName.pick:${learnerTag}_StoreNode", "value": "true"}
+      - {"type": "click", "target": "dialog.nodesByName.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

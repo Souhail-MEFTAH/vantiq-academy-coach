@@ -1,0 +1,10 @@
+title: "App Components: one component instead of six tasks"
+summary: Turn a filter and its alert message into an App Component of your own, then use it three times in the engine monitor's temperature handler.
+# Shared by every learner in the namespace, and by the lab tut-stateful-services, which builds on this one. It is a copy
+# of the finished engine monitor in a package of its own: the lab engine-monitor keeps EngineMonitorProject
+# (com.vantiq.engines) as its checks expect it. "Start this lab over" removes this project and com.vantiq.enginetutorial.*.
+project: { name: EngineTutorialProject, package: com.vantiq.enginetutorial }
+sections:
+  - tac-copy
+  - tac-make
+  - tac-use

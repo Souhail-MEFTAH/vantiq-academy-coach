@@ -1,0 +1,122 @@
+id: oip-server
+title: "Models on an inference server"
+minutes: 12
+summary: "What the Open Inference Protocol is, where the server must run so that Vantiq reaches it, and how the tutorial starts Triton with a first model."
+sources: ["vantiq://kr/source/context/tutorials_openinference.md", "vantiq://kr/ai/context/openinference.md", "vantiq://kr/source/context/remote.md"]
+requires: { developer: true }
+coachNote: >
+  A reading lab after Vantiq's documentation tutorial Open Inference Protocol (${server}/docs/system/tutorials/openinference/index.html) and its reference
+  (${server}/docs/system/openinference/index.html). Inference servers such as NVIDIA Triton (the tutorial's), KServe or Seldon MLServer host
+  models and speak the Open Inference Protocol (OIP, the KServe v2 REST protocol: GET /v2/health/ready, POST /v2/models/<model>/infer with
+  inputs [{name, shape, datatype, data}] and optional outputs). Vantiq calls them through a REMOTE source; with requestDefaults.openInference
+  true (set with Edit Config as JSON on the source's Properties tab) it sends tensors in OIP's binary format and reshapes the output tensors;
+  openInference = false or openInferenceReshape = false in a request's WITH turn that off for one call; io.vantiq.ai.OpenInference.reshape(data,
+  shape) and flatten(data) do it by hand. Per tensor, vantiq_binary_data (inputs) and binary_data (outputs) choose binary or JSON; BYTES
+  outputs in binary arrive as Temp Blobs ({fileType, contentSize, contentRef}), which needs the organization quota documentExpansion (0 by
+  default, only an organization administrator sets it). Hands-on in the learner's package: the REMOTE source ${learnerPkg}.TritonServer (uri
+  http://host_IP:18000 as in Vantiq's finished project, unless they have a server) and the service ${learnerPkg}.InferService with
+  isServerReady (catches the error and returns false without a server; the tutorial's `return (status && status.status == 200)` is rewritten
+  because VAIL's && does not stop at the first false), dotProduct, reshapeFlat (runs without a server) and classifyImage. Running dotProduct
+  or classifyImage needs a Triton server reachable from the Vantiq server: for dev.vantiq.com one with a public address and the port open
+  (a cloud VM), never a laptop's localhost or private address; next to an Edge server, the host machine's IP, not localhost. The Docker and
+  Python commands are the learner's to run on their own machine; the coach cannot see it. The tutorial's names are example.oip.TritonServer
+  and example.oip.InferService.
+steps:
+  - id: protocol
+    title: "A protocol for model servers"
+    text: |
+      Many AI models do not run inside Vantiq: an *inference server* such as NVIDIA Triton, KServe or Seldon MLServer hosts them and answers requests. Most of them speak the **Open Inference Protocol** (OIP), a small REST protocol:
+      - `GET /v2/health/ready` says whether the server is ready
+      - `POST /v2/models/<model>/infer` runs a model on **tensors**: named arrays with a shape and a data type, for example `{ name: "first_input", shape: [3, 1], datatype: "FP64", data: [[1.5], [0.2], [3.0]] }`
+
+      Vantiq calls such a server through a **REMOTE source** with OIP switched on. The source then sends tensors in OIP's compact binary format and hands back result tensors in their shape.
+
+      This lab follows Vantiq's tutorial *Open Inference Protocol*. You build the source and a service that calls the tutorial's models. Running the calls needs a Triton server of your own, which this section shows how to start; without one, everything still saves and compiles, and one procedure runs without a server.
+
+  - id: reach
+    title: "Where the server must run"
+    text: |
+      The Vantiq server, not your browser, calls the inference server, so the Vantiq server must reach it over the network:
+      - next to a **Vantiq Edge** server on the same machine: use the machine's own IP address, not `localhost` (the two containers have separate networks)
+      - from a cloud server such as `${server}`: a machine with a public address and the port open, such as a small cloud VM. A Triton on your laptop cannot be reached from there.
+
+      The tutorial maps Triton's port `8000` to `18000` on the host, so the source's address is `http://<host address>:18000`.
+
+  - id: docker
+    title: "Start Triton"
+    text: |
+      On the machine that runs it, with Docker, choose a folder for the tutorial and create in it:
+      1. `requirements.txt`, with the Python packages the example models use:
+
+      ```text
+      Pillow
+      numpy
+      ```
+
+      2. an empty folder `model_repository`
+
+      Then start Triton from that folder:
+
+      ```bash
+      docker run --rm -p18000:8000 \
+        -v ./model_repository:/models \
+        -v ./requirements.txt:/tmp/requirements.txt \
+        nvcr.io/nvidia/tritonserver:24.12-py3 \
+        bash -c "pip install -r /tmp/requirements.txt && tritonserver --model-repository=/models --model-control-mode=poll --repository-poll-secs=5"
+      ```
+
+      The image is large (several GB). With `--model-control-mode=poll`, Triton picks up new and changed models in `model_repository` every 5 seconds, without a restart. Port 18000 taken? Use for example `-p28280:8000`, and that port in the source's address. The commands are for bash; the coach cannot see your machine, so tell it what Triton prints if something goes wrong.
+
+  - id: model
+    title: "The first model: dot_product"
+    text: |
+      Each model is a folder in `model_repository`, with a `config.pbtxt` and a version folder `1`. Create `model_repository/dot_product/config.pbtxt`: two FP64 tensors of the shapes 3×1 and 1×3 come in, their 3×3 product goes out.
+
+      ```text
+      name: "dot_product"
+      backend: "python"
+      max_batch_size: 0
+
+      input [
+        {
+          name: "first_input"
+          data_type: TYPE_FP64
+          dims: [ 3, 1 ]
+        },
+        {
+          name: "second_input"
+          data_type: TYPE_FP64
+          dims: [ 1, 3 ]
+        }
+      ]
+
+      output [
+        {
+          name: "result"
+          data_type: TYPE_FP64
+          dims: [ 3, 3 ]
+        }
+      ]
+      ```
+
+      And `model_repository/dot_product/1/model.py`, the model itself, in Triton's Python backend:
+
+      ```python
+      import numpy as np
+      import triton_python_backend_utils as pb_utils
+
+
+      class TritonPythonModel:
+          """Multiplies a [3, 1] tensor by a [1, 3] tensor."""
+
+          def execute(self, requests):
+              responses = []
+              for request in requests:
+                  first = pb_utils.get_input_tensor_by_name(request, "first_input").as_numpy()
+                  second = pb_utils.get_input_tensor_by_name(request, "second_input").as_numpy()
+                  result = pb_utils.Tensor("result", np.dot(first, second).astype(np.float64))
+                  responses.append(pb_utils.InferenceResponse(output_tensors=[result]))
+              return responses
+      ```
+
+      Triton's log then lists `dot_product` with the status `READY`. Vantiq's finished tutorial project also holds all the tutorial's model files, as the document `model_repository.zip`.

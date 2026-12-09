@@ -1,0 +1,127 @@
+id: tcat-publish
+title: Publish temperatures
+minutes: 15
+summary: "The publisher's namespace registers as a publisher of /machine/temp, and a rule run every five seconds by a scheduled event sends three machines' readings."
+sources: [vantiq://kr/catalog/context/eventbroker.md, vantiq://kr/vail/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs with the learner's own namespaces ${learnerTag}_TCatalog (the catalog),
+  ${learnerTag}_Publisher and ${learnerTag}_Subscriber. In ${learnerTag}_Publisher (project MachineData): Show ▸ Catalogs, the catalog,
+  /machine/temp, Publishers "Click to View", local topic /${learnerPkg}/machine/temp/event, + Become Publisher: from then on every event on that
+  local topic goes to every subscriber of /machine/temp. The rule ${learnerPkg}.tempEventTrigger (Add ▸ Advanced ▸ Rule) publishes a
+  random temperature between 0 and 100 for Machine1, Machine2 and Machine3 whenever an event arrives on the topic /random; the scheduled
+  event ${learnerPkg}.RandomTempGenerator (Add ▸ Advanced ▸ Scheduled Event) publishes to /random every 5 seconds, for ever, until the
+  lab's last section switches it off. A topic is opened from Add ▸ Advanced ▸ Topic (the tutorial uses Show ▸ Resource Graph); Test Data
+  Receipt shows its events live.
+reset:
+  - { kind: scheduledevents, id: "${learnerPkg}.RandomTempGenerator" }
+  - { kind: rules, id: "${learnerPkg}.tempEventTrigger" }
+steps:
+  - id: go
+    title: To the publisher
+    anchor: nav.namespace
+    text: |
+      Switch to `${learnerTag}_Publisher` and open its project `MachineData` if the IDE does not.
+    verify:
+      - namespace: "${learnerTag}_Publisher"
+      - projectOpen: MachineData
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Publisher"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Publisher", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Publisher", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "MachineData", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+      - {"when": {"not": {"projectOpen": "MachineData"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:MachineData"}, "do": [{"type": "click", "target": "nav.projects.item:MachineData", "wait": 8}]}, {"when": {"not": {"projectOpen": "MachineData"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "MachineData", "wait": 3}, {"type": "click", "target": "dialog.projects.open:MachineData", "wait": 8}]}]}]}
+
+  - id: become
+    title: Become a publisher of /machine/temp
+    anchor: [dialog.publishers.add, dialog.publishers.topic, eventPane.publishers, "catalogPane.entry:/machine/temp", catalogsList.first, nav.show.catalogs]
+    text: |
+      Choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}**, click your catalog, then `/machine/temp`. In its pane, click **{{label:eventPane.publishers}}** next to *Publishers*:
+      - **{{label:dialog.publishers.topic}}:** `/${learnerPkg}/machine/temp/event`
+      - **{{label:dialog.publishers.add}}**, then **{{label:dialog.publishers.close}}**
+
+      The local topic is where the events occur in *this* namespace (the tutorial calls it `/my/machine/temp/event`; yours is in your package). Whatever is published to `/${learnerPkg}/machine/temp/event` here now goes to every subscriber of `/machine/temp`.
+    verify:
+      - records: { type: ArsCatalogProducer, where: { name: /machine/temp }, ns: "${learnerTag}_Publisher" }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.publishers.topic"}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.first", "wait": 4}, {"type": "click", "target": "catalogPane.entry:/machine/temp", "wait": 5}, {"type": "click", "target": "eventPane.publishers", "wait": 4}]}
+      - {"type": "fill", "target": "dialog.publishers.topic", "value": "/${learnerPkg}/machine/temp/event", "wait": 3}
+      - {"type": "click", "target": "dialog.publishers.add", "wait": 5}
+      - {"type": "click", "target": "dialog.publishers.close", "wait": 3}
+
+  - id: rule
+    title: A rule that makes readings
+    anchor: [proc.editor, dialog.addResource.new, nav.add.rule]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.rule}}** and click **+ New Rule**. (If the IDE asks for a name first: `tempEventTrigger`, package `${learnerPkg}`.) Replace the text with this rule and save:
+
+      ```vail
+      package ${learnerPkg}
+      RULE tempEventTrigger
+      WHEN EVENT OCCURS ON "/topics/random"
+
+      // Publish one random temperature event each for 3 machineIds
+      PUBLISH {temperature: random(0, 100), machineId: "Machine1", timestamp: now()} TO TOPIC "/${learnerPkg}/machine/temp/event"
+      PUBLISH {temperature: random(0, 100), machineId: "Machine2", timestamp: now()} TO TOPIC "/${learnerPkg}/machine/temp/event"
+      PUBLISH {temperature: random(0, 100), machineId: "Machine3", timestamp: now()} TO TOPIC "/${learnerPkg}/machine/temp/event"
+      ```
+
+      It runs every time an event arrives on the topic `/random`.
+    verify:
+      - resource: { kind: rules, id: "${learnerPkg}.tempEventTrigger", ns: "${learnerTag}_Publisher", expect: { "": { matches: ["/topics/random", "/${learnerPkg}/machine/temp/event", "Machine3"] } } }
+    hints:
+      - "The rule is named by its RULE line and its package line: with both as written, it is ${learnerPkg}.tempEventTrigger."
+      - |
+        The rule:
+        ```vail
+        package ${learnerPkg}
+        RULE tempEventTrigger
+        WHEN EVENT OCCURS ON "/topics/random"
+
+        // Publish one random temperature event each for 3 machineIds
+        PUBLISH {temperature: random(0, 100), machineId: "Machine1", timestamp: now()} TO TOPIC "/${learnerPkg}/machine/temp/event"
+        PUBLISH {temperature: random(0, 100), machineId: "Machine2", timestamp: now()} TO TOPIC "/${learnerPkg}/machine/temp/event"
+        PUBLISH {temperature: random(0, 100), machineId: "Machine3", timestamp: now()} TO TOPIC "/${learnerPkg}/machine/temp/event"
+        ```
+    demo:
+      - {"type": "click", "target": "nav.add.rule"}
+      - {"type": "click", "target": "dialog.addResource.new", "wait": 5}
+      - {"when": {"anchorVisible": "dialog.newRule.name"}, "do": [{"type": "fill", "target": "dialog.newRule.name", "value": "tempEventTrigger"}, {"type": "fill", "target": "dialog.newRule.package", "value": "${learnerPkg}"}, {"type": "click", "target": "dialog.newRule.ok", "wait": 4}]}
+      - {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nRULE tempEventTrigger\nWHEN EVENT OCCURS ON \"/topics/random\"\n\n// Publish one random temperature event each for 3 machineIds\nPUBLISH {temperature: random(0, 100), machineId: \"Machine1\", timestamp: now()} TO TOPIC \"/${learnerPkg}/machine/temp/event\"\nPUBLISH {temperature: random(0, 100), machineId: \"Machine2\", timestamp: now()} TO TOPIC \"/${learnerPkg}/machine/temp/event\"\nPUBLISH {temperature: random(0, 100), machineId: \"Machine3\", timestamp: now()} TO TOPIC \"/${learnerPkg}/machine/temp/event\"\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: schedule
+    title: A scheduled event every five seconds
+    anchor: [schedPane.name, dialog.addResource.new, nav.add.scheduledEvent]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.scheduledEvent}}** and click **+ New**:
+      - **{{label:schedPane.name}}:** `RandomTempGenerator`, **{{label:schedPane.package}}:** `${learnerPkg}`
+      - **{{label:schedPane.topic}}:** `/random`
+      - **{{label:schedPane.periodic}}** and **{{label:schedPane.active}}** ticked, *Periodically, starting now*
+      - **{{label:schedPane.interval}}:** `5`, with *Seconds* next to it
+
+      Save. From now on the rule makes three readings every five seconds, until you switch the scheduled event off at the end of the lab.
+    verify:
+      - resource: { kind: scheduledevents, id: "${learnerPkg}.RandomTempGenerator", ns: "${learnerTag}_Publisher", expect: { topic: /random, interval: 5000, active: true } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "schedPane.topic"}}, "do": [{"type": "click", "target": "nav.add.scheduledEvent"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}]}
+      - {"type": "fill", "target": "schedPane.name", "value": "RandomTempGenerator", "wait": 4}
+      - {"type": "fill", "target": "schedPane.package", "value": "${learnerPkg}"}
+      - {"type": "fill", "target": "schedPane.topic", "value": "/random"}
+      - {"type": "fill", "target": "schedPane.periodic", "value": "true"}
+      - {"type": "fill", "target": "schedPane.active", "value": "true", "wait": 3}
+      - {"type": "fill", "target": "schedPane.interval", "value": "5", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: watch
+    title: See the readings
+    anchor: [topicPane.receipt, "dialog.addResource.item:/${learnerPkg}/machine/temp/event", nav.add.topic]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.topic}}** and click `/${learnerPkg}/machine/temp/event` in the list. In the topic's pane, click **{{label:topicPane.receipt}}**: every five seconds three readings arrive, one per machine, each with a temperature between 0 and 100.
+
+      Every one of them also goes to the subscribers of `/machine/temp` in the catalog. There are none yet.
+    demo:
+      - {"type": "click", "target": "nav.add.topic"}
+      - {"type": "click", "target": "dialog.addResource.item:/${learnerPkg}/machine/temp/event", "wait": 5}
+      - {"type": "click", "target": "topicPane.receipt", "wait": 5}
+      - {"type": "pause", "seconds": 8, "text": "Readings arrive every five seconds…"}
+    hints:
+      - "No readings? Check that RandomTempGenerator is active, its topic is /random, and the rule listens on /topics/random."

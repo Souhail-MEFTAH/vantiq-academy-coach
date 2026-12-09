@@ -1,0 +1,54 @@
+id: tcat-subscribe
+title: Subscribe to the temperatures
+minutes: 10
+summary: "The subscriber's namespace subscribes to /machine/temp, and the publisher's readings arrive there."
+sources: [vantiq://kr/catalog/context/eventbroker.md, vantiq://kr/catalog/context/broker.md]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs with the learner's own namespaces ${learnerTag}_TCatalog (the catalog),
+  ${learnerTag}_Publisher and ${learnerTag}_Subscriber. In ${learnerTag}_Subscriber (project OverheatDetector): Show ▸ Catalogs, the
+  catalog, Event Types, right-click /machine/temp ▸ Subscribe, confirm. The local topic is /machine/temp, and a copy of the schema type
+  ${learnerPkg}.MachineData arrives with the subscription. Events published to /${learnerPkg}/machine/temp/event in ${learnerTag}_Publisher now
+  arrive on /machine/temp here, directly from the publisher's namespace: the catalog introduced them and is not on the way. A topic is
+  opened from Add ▸ Advanced ▸ Topic; Test Data Receipt shows its events live.
+steps:
+  - id: go
+    title: To the subscriber
+    anchor: nav.namespace
+    text: |
+      Switch to `${learnerTag}_Subscriber` and open its project `OverheatDetector` if the IDE does not.
+    verify:
+      - namespace: "${learnerTag}_Subscriber"
+      - projectOpen: OverheatDetector
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Subscriber"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Subscriber", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Subscriber", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "OverheatDetector", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+      - {"when": {"not": {"projectOpen": "OverheatDetector"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:OverheatDetector"}, "do": [{"type": "click", "target": "nav.projects.item:OverheatDetector", "wait": 8}]}, {"when": {"not": {"projectOpen": "OverheatDetector"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "OverheatDetector", "wait": 3}, {"type": "click", "target": "dialog.projects.open:OverheatDetector", "wait": 8}]}]}]}
+
+  - id: subscribe
+    title: Subscribe to /machine/temp
+    anchor: ["catalogPane.subscribe:/machine/temp", "catalogPane.section:Event Types", catalogsList.first, nav.show.catalogs]
+    text: |
+      Choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}**, click your catalog and then **Event Types**. Right-click `/machine/temp`, choose **Subscribe** and confirm.
+
+      Everything published to `/${learnerPkg}/machine/temp/event` in `${learnerTag}_Publisher` now also arrives here, on the topic `/machine/temp`. The subscription brought a copy of the schema type `${learnerPkg}.MachineData` along.
+    verify:
+      - records: { type: ArsCatalogConsumer, where: { name: /machine/temp }, ns: "${learnerTag}_Subscriber" }
+      - resource: { kind: types, id: "${learnerPkg}.MachineData", ns: "${learnerTag}_Subscriber" }
+    demo:
+      - {"when": {"not": {"records": {"type": "ArsCatalogConsumer", "where": {"name": "/machine/temp"}, "ns": "${learnerTag}_Subscriber"}}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.first", "wait": 4}, {"type": "click", "target": "catalogPane.section:Event Types", "wait": 4}, {"type": "click", "target": "catalogPane.subscribe:/machine/temp", "wait": 4}, {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}, {"type": "pause", "seconds": 5, "text": "Subscribing…"}]}
+
+  - id: watch
+    title: See them arrive here
+    anchor: [topicPane.receipt, "dialog.addResource.item:/machine/temp", nav.add.topic]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.topic}}**, click `/machine/temp`, and **{{label:topicPane.receipt}}**. The same readings as in the publisher arrive, three every five seconds.
+
+      They come straight from `${learnerTag}_Publisher`. The catalog introduced the two namespaces; it does not pass the events on.
+    demo:
+      - {"type": "click", "target": "nav.add.topic"}
+      - {"type": "click", "target": "dialog.addResource.item:/machine/temp", "wait": 5}
+      - {"type": "click", "target": "topicPane.receipt", "wait": 5}
+      - {"type": "pause", "seconds": 8, "text": "Readings arrive every five seconds…"}
+    hints:
+      - "Nothing arrives? In ${learnerTag}_Publisher, check that RandomTempGenerator is active and the readings arrive on /${learnerPkg}/machine/temp/event. Then check that the publisher registered /${learnerPkg}/machine/temp/event for /machine/temp (its Publishers list)."

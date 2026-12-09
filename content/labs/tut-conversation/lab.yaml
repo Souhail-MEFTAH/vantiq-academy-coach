@@ -1,0 +1,16 @@
+title: "Conversation: a chat window that remembers"
+summary: "A mobile client whose Conversation widget talks to your LLM through a service. Every question goes into the conversation of a collaboration, so the model knows what was asked before, in the IDE and on your phone."
+videos:
+  - youtube: "0W30IoegaNg"
+    title: "Conversation Management with Collaboration Activity Patterns"
+    seconds: 308
+    uri: "vantiq://kr/ai/context/145_AI_VEH_L2_2.1_VEHCollab.txt"
+    text: |
+      Look out for **EstablishCollaboration** and for SubmitPrompt's **useConversation**: together they give each user a conversation of their own.
+needs: [openai-key]
+sections:
+  - tcv-setup
+  - tcv-launch
+  - tcv-prompt
+  - tcv-client
+  - tcv-test

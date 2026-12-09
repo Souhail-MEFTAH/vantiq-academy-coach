@@ -1,0 +1,167 @@
+id: tfp-generator
+title: "Simulated residents"
+minutes: 12
+summary: "An event generator that inserts 20 residents, one a second, on a random floor and at a random place."
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Floor Plan (${server}/docs/system/tutorials/imagemaptutorial/index.html), in the learner's own
+  package: the standard type ${learnerPkg}.Resident (floor String, location GeoJSON, name String); the event generator
+  ${learnerPkg}.ResidentGenerator (Test ▸ Event Generators) with one event descriptor: Types, ${learnerPkg}.Resident, INSERT, 20
+  iterations, 1 second apart; floor a random Set of one and two, location a random Range of points from (5, 5) to (25, 20), name the Set
+  alice, bob, carol taken in turn (Random not ticked); and the client ${learnerPkg}.Resident (template BrowserEmpty) with two Plan
+  widgets (FloorplanViewer, the IDE's default plan image of 30 by 25 units) and two Label widgets, fed by the On Data Changed data
+  stream Resident (Insert, Group By name). The plans filter with {"floor":"one"} and {"floor":"two"}, show location and label each
+  marker with name. On a plan, a GeoJSON point's longitude is the distance from the image's left edge and its latitude the distance from
+  its top, in the plan's units. Corrections to the tutorial: the destination is longitude 25 and latitude 20 (it says longitude twice);
+  the New Client dialog has templates now (BrowserEmpty) instead of Design for browser; the Label Property is name in both plans; Label
+  widgets have Label Text and Label Font Size. Marker Array and Marker Hash are only read about. In the Do it of the descriptor, the
+  Repeat list is chosen by its English word (Iterations).
+reset:
+  - {"kind": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}
+steps:
+  - id: new
+    title: "A new event generator"
+    anchor: ["dialog.newGenerator.create", "dialog.addResource.new", "nav.test.generators", "nav.test"]
+    text: |
+      No sensors here: an **event generator** makes the data. Choose **{{label:nav.test}} ▸ {{label:nav.test.generators}}**, click **{{label:dialog.addResource.new}}**, and create `ResidentGenerator` in package `${learnerPkg}`. Its pane opens with an empty list of *event descriptors*: each one says what to generate.
+    verify:
+      - {"resource": {"kind": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}}
+    proof:
+      - {"kind": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator", "set": {"events": []}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}}}, "do": [{"type": "click", "target": "nav.test.generators"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "dialog.newGenerator.name", "value": "ResidentGenerator", "wait": 5}, {"type": "fill", "target": "dialog.newGenerator.package", "value": "${learnerPkg}"}, {"type": "click", "target": "dialog.newGenerator.create"}]}
+      - {"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}
+
+  - id: descriptor
+    title: "Twenty inserts, one a second"
+    anchor: ["dialog.eventDesc.type", "genPane.newDescriptor"]
+    text: |
+      Click **⊕ {{label:genPane.newDescriptor}}** above the list of event descriptors. In the *New Event Descriptor* dialog:
+      - **{{label:dialog.eventDesc.resource}}:** *Types*
+      - **ResourceId:** `${learnerPkg}.Resident`
+      - **{{label:dialog.eventDesc.op}}:** *INSERT*
+      - **{{label:dialog.eventDesc.repeat}}:** *Iterations*, and `20` next to it
+      - **{{label:dialog.eventDesc.interval}}:** `1` *seconds*
+
+      That makes 20 new Resident records, one a second. Leave the dialog open: the **Properties** below say what goes into them.
+    verify:
+      - {"modalOpen": "EditEventDescriptorPopupController.js"}
+      - {"filled": "dialog.eventDesc.iterations"}
+      - {"filled": "dialog.eventDesc.interval"}
+    hints:
+      - "The Properties table appears once the type is chosen. A type that is missing from **ResourceId** is a schema type, or not saved yet."
+    demo:
+      - {"when": {"not": {"modalOpen": "EditEventDescriptorPopupController.js"}}, "do": [{"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}, {"type": "click", "target": "genPane.newDescriptor", "wait": 5}]}
+      - {"type": "fill", "target": "dialog.eventDesc.resource", "value": "types", "wait": 3}
+      - {"type": "fill", "target": "dialog.eventDesc.type", "value": "${learnerPkg}.Resident", "wait": 3}
+      - {"type": "fill", "target": "dialog.eventDesc.op", "value": "INSERT", "wait": 2}
+      - {"type": "fill", "target": "dialog.eventDesc.repeat", "value": "Iterations", "wait": 2}
+      - {"type": "fill", "target": "dialog.eventDesc.iterations", "value": "20", "wait": 2}
+      - {"type": "fill", "target": "dialog.eventDesc.interval", "value": "1", "wait": 2}
+
+  - id: floor
+    title: "floor: one or two"
+    anchor: ["dialog.array.ok", "dialog.eventDesc.type"]
+    text: |
+      In the **Properties** table, row `floor`:
+      - **Variation:** *Set*, and tick **Random**
+      - click **Edit Set of Strings**, add two items with **{{label:dialog.array.add}}**: `one` and `two`, and click **{{label:dialog.array.ok}}**
+
+      Each resident lands on one of the two floors by chance.
+    verify:
+      - {"clicked": "dialog.array.ok"}
+      - {"modalClosed": "EditMixedArrayOfKnownTypesController.js"}
+    hints:
+      - "**Random** only appears once the Variation is *Set* or *Range*. Without it a Set takes its values in turn."
+    demo:
+      - {"when": {"not": {"modalOpen": "EditEventDescriptorPopupController.js"}}, "do": [{"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}, {"type": "click", "target": "genPane.newDescriptor", "wait": 5}, {"type": "fill", "target": "dialog.eventDesc.resource", "value": "types", "wait": 3}, {"type": "fill", "target": "dialog.eventDesc.type", "value": "${learnerPkg}.Resident", "wait": 3}, {"type": "fill", "target": "dialog.eventDesc.op", "value": "INSERT", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.repeat", "value": "Iterations", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.iterations", "value": "20", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.interval", "value": "1", "wait": 2}]}
+      - {"type": "fill", "target": "dialog.eventDesc.variation:floor", "value": "step", "wait": 3}
+      - {"type": "fill", "target": "dialog.eventDesc.random:floor", "value": "true", "wait": 2}
+      - {"type": "click", "target": "dialog.eventDesc.set:floor", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add", "wait": 2}
+      - {"type": "fill", "target": "dialog.array.item", "value": "one", "wait": 2}
+      - {"type": "click", "target": "dialog.array.add", "wait": 2}
+      - {"type": "fill", "target": "dialog.array.item", "value": "two", "wait": 2}
+      - {"type": "click", "target": "dialog.array.ok", "wait": 3}
+
+  - id: origin
+    title: "location: from (5, 5)"
+    anchor: ["dialog.geo.longitude", "dialog.eventDesc.type"]
+    text: |
+      Row `location`:
+      - **Variation:** *Range*, and tick **Random**
+      - click **Origin**: **{{label:dialog.geo.type}}** *Point*, **{{label:dialog.geo.longitude}}** `5`, **{{label:dialog.geo.latitude}}** `5`, then **{{label:dialog.geo.ok}}**
+
+      The origin is one corner of the area where residents appear: 5 units from the left edge of the plan and 5 from its top.
+    verify:
+      - {"clicked": "dialog.geo.ok"}
+      - {"modalClosed": "popups/dataControllers/EditGeoController.js"}
+    demo:
+      - {"when": {"not": {"modalOpen": "EditEventDescriptorPopupController.js"}}, "do": [{"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}, {"type": "click", "target": "genPane.newDescriptor", "wait": 5}, {"type": "fill", "target": "dialog.eventDesc.resource", "value": "types", "wait": 3}, {"type": "fill", "target": "dialog.eventDesc.type", "value": "${learnerPkg}.Resident", "wait": 3}, {"type": "fill", "target": "dialog.eventDesc.op", "value": "INSERT", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.repeat", "value": "Iterations", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.iterations", "value": "20", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.interval", "value": "1", "wait": 2}]}
+      - {"type": "fill", "target": "dialog.eventDesc.variation:location", "value": "range", "wait": 3}
+      - {"type": "fill", "target": "dialog.eventDesc.random:location", "value": "true", "wait": 2}
+      - {"type": "click", "target": "dialog.eventDesc.origin:location", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.type", "value": "Point", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.longitude", "value": "5", "wait": 2}
+      - {"type": "fill", "target": "dialog.geo.latitude", "value": "5"}
+      - {"type": "click", "target": "dialog.geo.ok", "wait": 3}
+
+  - id: destination
+    title: "location: to (25, 20)"
+    anchor: ["dialog.geo.longitude", "dialog.eventDesc.type"]
+    text: |
+      Still in row `location`, click **Destination**: **{{label:dialog.geo.type}}** *Point*, **{{label:dialog.geo.longitude}}** `25`, **{{label:dialog.geo.latitude}}** `20`, then **{{label:dialog.geo.ok}}**.
+
+      Every resident now shows up at a random point between (5, 5) and (25, 20), well inside the plan of 30 by 25 units. (The tutorial says "longitude to 25 and longitude to 20": the second one is the latitude.)
+    verify:
+      - {"clicked": "dialog.geo.ok"}
+      - {"modalClosed": "popups/dataControllers/EditGeoController.js"}
+    demo:
+      - {"when": {"not": {"modalOpen": "EditEventDescriptorPopupController.js"}}, "do": [{"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}, {"type": "click", "target": "genPane.newDescriptor", "wait": 5}, {"type": "fill", "target": "dialog.eventDesc.resource", "value": "types", "wait": 3}, {"type": "fill", "target": "dialog.eventDesc.type", "value": "${learnerPkg}.Resident", "wait": 3}, {"type": "fill", "target": "dialog.eventDesc.op", "value": "INSERT", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.repeat", "value": "Iterations", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.iterations", "value": "20", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.interval", "value": "1", "wait": 2}]}
+      - {"when": {"not": {"anchorVisible": "dialog.eventDesc.destination:location"}}, "do": [{"type": "fill", "target": "dialog.eventDesc.variation:location", "value": "range", "wait": 3}, {"type": "fill", "target": "dialog.eventDesc.random:location", "value": "true", "wait": 2}]}
+      - {"type": "click", "target": "dialog.eventDesc.destination:location", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.type", "value": "Point", "wait": 3}
+      - {"type": "fill", "target": "dialog.geo.longitude", "value": "25", "wait": 2}
+      - {"type": "fill", "target": "dialog.geo.latitude", "value": "20"}
+      - {"type": "click", "target": "dialog.geo.ok", "wait": 3}
+
+  - id: names
+    title: "name: alice, bob, carol"
+    anchor: ["dialog.array.ok", "dialog.eventDesc.type"]
+    text: |
+      Row `name`:
+      - **Variation:** *Set*, and leave **Random** unticked
+      - click **Edit Set of Strings** and add `alice`, `bob` and `carol`, then **{{label:dialog.array.ok}}**
+
+      Without **Random**, the names come in turn: alice, bob, carol, alice…
+    verify:
+      - {"clicked": "dialog.array.ok"}
+      - {"modalClosed": "EditMixedArrayOfKnownTypesController.js"}
+    demo:
+      - {"when": {"not": {"modalOpen": "EditEventDescriptorPopupController.js"}}, "do": [{"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}, {"type": "click", "target": "genPane.newDescriptor", "wait": 5}, {"type": "fill", "target": "dialog.eventDesc.resource", "value": "types", "wait": 3}, {"type": "fill", "target": "dialog.eventDesc.type", "value": "${learnerPkg}.Resident", "wait": 3}, {"type": "fill", "target": "dialog.eventDesc.op", "value": "INSERT", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.repeat", "value": "Iterations", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.iterations", "value": "20", "wait": 2}, {"type": "fill", "target": "dialog.eventDesc.interval", "value": "1", "wait": 2}]}
+      - {"type": "fill", "target": "dialog.eventDesc.variation:name", "value": "step", "wait": 3}
+      - {"type": "click", "target": "dialog.eventDesc.set:name", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add", "wait": 2}
+      - {"type": "fill", "target": "dialog.array.item", "value": "alice", "wait": 2}
+      - {"type": "click", "target": "dialog.array.add", "wait": 2}
+      - {"type": "fill", "target": "dialog.array.item", "value": "bob", "wait": 2}
+      - {"type": "click", "target": "dialog.array.add", "wait": 2}
+      - {"type": "fill", "target": "dialog.array.item", "value": "carol", "wait": 2}
+      - {"type": "click", "target": "dialog.array.ok", "wait": 3}
+
+  - id: save
+    title: "Add it and save the generator"
+    anchor: ["dialog.eventDesc.ok", "pane.save"]
+    text: |
+      Click **{{label:dialog.eventDesc.ok}}**: the descriptor appears in the generator's list. Save the generator with **{{label:pane.save}}**.
+    verify:
+      - {"resource": {"kind": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator", "expect": {"events": {"matches": ["\"resource\":\"/types/${learnerPkg}\\.Resident\"", "\"op\":\"INSERT\"", "\"iterations\":\"?20\"?[,}]", "\"interval\":\"?1000\"?[,}]", "\"randomSet\":", "\"one\"", "\"two\"", "\"randomRange\":", "\"alice\"", "\"bob\"", "\"carol\"", "\"coordinates\":\\[\"?5(\\.0)?\"?,\"?5(\\.0)?\"?\\]", "\"coordinates\":\\[\"?25(\\.0)?\"?,\"?20(\\.0)?\"?\\]"]}}}}
+    hints:
+      - "**{{label:genPane.start}}** stays grey while the generator has unsaved changes."
+      - "Closed the dialog by mistake? Click **{{label:genPane.newDescriptor}}** again and start over: a descriptor is only kept once you click **{{label:dialog.eventDesc.ok}}**."
+    proof:
+      - {"kind": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator", "set": {"events": [{"duration": null, "interval": 1000, "iterations": 20, "op": "INSERT", "resource": "/types/${learnerPkg}.Resident", "ruleList": [{"name": "floor", "rule": {"randomSet": ["one", "two"]}}, {"name": "location", "rule": {"randomRange": [{"type": "Point", "coordinates": [5, 5]}, {"type": "Point", "coordinates": [25, 20]}]}}, {"name": "name", "rule": {"step": ["alice", "bob", "carol"]}}]}]}}
+    demo:
+      - {"when": {"modalOpen": "EditEventDescriptorPopupController.js"}, "do": [{"type": "click", "target": "dialog.eventDesc.ok", "wait": 3}]}
+      - {"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.ResidentGenerator"}
+      - {"type": "click", "target": "pane.save", "optional": true}

@@ -1,0 +1,14 @@
+title: "GenAI Builder: guardrails with NeMo"
+summary: "Keep a model on topic and out of trouble: dialog rails with canned answers, input and output rails that block messages, and an action that answers without the model."
+videos:
+  - youtube: "quwtk79L6hU"
+    title: "Guardrails"
+    seconds: 157
+    uri: "vantiq://kr/ai/context/145_GAB_L3_3.1_Guardrails.txt"
+needs: [openai-key]
+sections:
+  - tgr-setup
+  - tgr-dialog
+  - tgr-input
+  - tgr-output
+  - tgr-actions

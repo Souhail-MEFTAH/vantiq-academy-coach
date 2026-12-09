@@ -1,0 +1,49 @@
+# Anchors of the labs tut-app-components and tut-stateful-services (the App Components and Stateful Services tutorials).
+# Derived from the 1.45 IDE's templates and main-min.js; see docs/AUTHORING.md, "The UI map".
+anchors:
+  # ----- App Components on a handler's canvas -----
+  veh.newestEvent:
+    find: [{ css: "svg g.nodeGroup.type_component_connector", named: "$1", within: "@activePane", last: true }, { css: "svg g.nodeGroup.type_app_event", named: "$1", within: "@activePane", last: true }]
+    about: >-
+      A downstream connection point of an App Component used in a handler (the triangle under it), by its event's name;
+      of several with that name, the newest. Right-click ▸ Link Existing Task connects it to a task.
+  dialog.downstreamEvent.pick:
+    find: [{ ngModel: model.selectedDownstreamEvent, inModal: SelectComponentDownstreamPopupController }]
+    label: Downstream Event
+    about: Asked when a task with several outputs is dropped on a link; keep event
+  dialog.downstreamEvent.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: SelectComponentDownstreamPopupController }]
+    label: OK
+
+  # ----- a service's State (Implement tab ▸ State) -----
+  svc.state.open:
+    find: [{ css: "#contractedPropertiesTable_$1 label.discloseLabel", within: "@activePane" }]
+    about: Unfolds Global State Type (global) or Partitioned State Type (partitioned) under State; shown only while it is folded
+  svc.state.view:
+    find: [{ css: "#expandedPropertiesTable_$1 a[vn-click^='onViewPropertyClicked']", within: "@activePane", last: true }]
+    label: View
+    about: The View (play) action of the last state property of Global (global) or Partitioned (partitioned) State Type
+  svc.state.getter:
+    find: [{ css: "select[ng-model='p.getterProcedure']", within: "@activePane", last: true }]
+    label: Choose Procedure
+    about: The procedure that reads a state property while its View is open (lastAlertGet)
+  svc.state.partitionKey:
+    find: [{ css: "input[ng-model='p.partitionKeyValue']", within: "@activePane", last: true }]
+    label: Partition Key
+    about: For a partitioned state property, the key whose value the View shows
+  svc.state.refresh:
+    find: [{ css: "a[vn-click^='getStatePropertyValue']", within: "@activePane", last: true }]
+    label: Refresh
+    about: Reads the state property once more with the chosen procedure
+  svc.state.delete:
+    find: [{ css: "#expandedPropertiesTable_$1 a[vn-click^='onDeletePropertyClicked']", within: "@activePane", last: true }]
+    label: Delete
+    about: The Delete action of the last state property of Global (global) or Partitioned (partitioned) State Type
+  svc.state.schedules:
+    find: [{ css: "#toggleShowScheduledProceduresContracted label.discloseLabel", within: "@activePane" }]
+    label: Scheduled Procedures
+    about: Unfolds Scheduled Procedures under State; shown only while it is folded
+  svc.state.addSchedule:
+    find: [{ vnClick: "addSchedule(proc.name)", rowOf: "$1", within: "@activePane" }]
+    label: Add Schedule
+    about: Under State ▸ Scheduled Procedures, schedules the procedure of this row (by its name) every minute

@@ -1,0 +1,239 @@
+# UI map additions for the tutorial labs tut-catalogs, tut-assemblies and tut-deployment (Vantiq's Catalogs, Assemblies and
+# Deployment tutorials). Same format as ide.yaml. Derived from the 1.45.0 IDE's own files (templates and main-min.js, 2026-12-08):
+# ids, vn-click expressions and ng-model names, never visible text. Run `node tools/drift.mjs` after a Vantiq release.
+anchors:
+  # ----- Add ▸ Advanced: rules, scheduled events and topics. The Add dialog lists the existing ones: dialog.addResource.item opens one -----
+  nav.add.rule:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.RULE)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Rule…
+    about: In the Advanced submenu of Add; lists the rules (a click opens one), + New Rule makes one
+  nav.add.scheduledEvent:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.SCHEDULEDEVENT)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Scheduled Event…
+    about: In the Advanced submenu of Add; lists the scheduled events (a click opens one), + New makes one
+  nav.add.topic:
+    find: [{ vnClick: "MODELOSCOPE.onAddArtifact(MODELOSCOPE.ResourceType.TOPIC)", within: "#addBtnBtnList" }]
+    parent: nav.add
+    label: Topic…
+    about: In the Advanced submenu of Add; lists the topics of the namespace (a click opens one, with Test Data Receipt and Publish)
+  dialog.newRule.name:
+    find: [{ ngModel: model.name, inModal: AddRulePopupController.js }]
+    label: Name
+    about: The name of a new rule, when the IDE asks for it before opening the editor
+  dialog.newRule.package:
+    find: [{ id: package, inModal: AddRulePopupController.js }]
+    label: Package
+  dialog.newRule.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: AddRulePopupController.js }]
+    label: OK
+
+  # ----- Scheduled event pane (Add ▸ Advanced ▸ Scheduled Event ▸ + New) -----
+  schedPane.name:
+    find: [{ css: "input[id^='name'][ng-model='model.name']", within: "@activePane" }]
+    label: Name
+    about: The name of a new scheduled event
+  schedPane.package:
+    find: [{ css: "input[id^='package'][ng-model='model.packageName']", within: "@activePane" }]
+    label: Package
+  schedPane.topic:
+    find: [{ css: "input[ng-model='model.topic']", within: "@activePane" }]
+    label: Topic
+    about: The topic the scheduled event publishes to
+  schedPane.periodic:
+    find: [{ ngModel: model.periodic, within: "@activePane" }]
+    label: Periodic?
+  schedPane.active:
+    find: [{ ngModel: model.active, within: "@activePane" }]
+    label: Active?
+    about: Whether a periodic scheduled event keeps firing; untick it and save to stop it
+  schedPane.interval:
+    find: [{ css: "#durationInput", within: "@activePane" }]
+    label: Interval
+    about: How often a periodic scheduled event fires (a number; the unit is the list next to it)
+  schedPane.intervalUnits:
+    find: [{ css: "#durationUnits", within: "@activePane" }]
+    label: unit
+    about: The unit of a scheduled event's interval (Seconds, Minutes…)
+
+  # ----- Topic pane (Add ▸ Advanced ▸ Topic, then a topic) -----
+  topicPane.receipt:
+    find: [{ id: tdrBtn, within: "@activePane" }]
+    label: Test Data Receipt
+    about: Shows the events on the topic as they arrive
+  topicPane.convert:
+    find: [{ id: addBtnTopic, within: "@activePane" }]
+    label: Convert to Persistent Topic
+    about: In the pane of a topic that only exists because something publishes to it; stores it, so that it can have a schema
+    optional: true
+  topicPane.messageType:
+    find: [{ ngModel: arsTopic.messageType, within: "@activePane" }]
+    label: Message Type
+    about: The schema of the events on the topic (an event generator needs one to publish there)
+  topicPane.message:
+    find: [{ css: "[id^='CMPublishMessage'] .CodeMirror", within: "@activePane" }]
+    label: Publish Message
+    about: The message (JSON) the topic pane's Publish sends on the topic
+  topicPane.publish:
+    find: [{ vnClick: "onPublishMessageClicked()", within: "@activePane" }]
+    label: Publish
+
+  # ----- Manage Catalog (Administer ▸ Advanced ▸ Catalog): permissions and tokens -----
+  catalogPane.permissions:
+    find: [{ css: "a[vn-click='onEditPermissionsClicked(u)']", within: "@activePane" }]
+    label: Edit Permissions
+    about: Manage Catalog, the Edit Permissions link of the first member namespace (use catalogPane.editPermissions:<namespace> for a given one)
+  catalogPane.editPermissions:
+    find: [{ css: "a[vn-click='onEditPermissionsClicked(u)']", rowOf: "$1", within: "@activePane" }]
+    label: Edit Permissions
+    about: Manage Catalog, the permissions of a member namespace by its name; the catalog's own row holds the defaults for all members
+  dialog.catalogPerms.eventPublish:
+    find: [{ id: prop_event_publish, inModal: EditNodePermissionsPopup.js }]
+    label: publish
+    about: The publish tick box of Event Types in the catalog permissions (a default on the catalog's own row, an override on a member's)
+    # The template builds this id at run time (prop_{{t.type}}_{{p.operation}}), so drift cannot find it in the files.
+    optional: true
+  dialog.catalogPerms.addOverride:
+    find: [{ vnClick: "onAddOverrideClicked()", inModal: EditNodePermissionsPopup.js }]
+    label: Add Override
+    about: Adds the permission chosen in the two lists (Event Types and publish by default) to a member, ticked
+  dialog.catalogPerms.save:
+    find: [{ id: buttonSave, inModal: EditNodePermissionsPopup.js }]
+    label: Save
+  dialog.newToken.name:
+    find: [{ ngModel: model.name, inModal: AddTokenPopupController.js }]
+    label: Name
+    about: The name of a new access token (Access Tokens ▸ + Token, or New Token in Manage Catalog)
+  dialog.newToken.create:
+    find: [{ vnClick: "onOkClicked()", inModal: AddTokenPopupController.js }]
+    label: Create
+    about: Creates the token and copies it to the clipboard; the token is the learner's, the coach never reads or types it
+
+  # ----- A catalog's entries (Show ▸ Catalogs, then a catalog) -----
+  catalogPane.new:
+    find: [{ css: "div[id^='eventListPane'] button#paneBtnAdd", within: "@activePane" }]
+    label: New
+    about: In a catalog's list of entries, the menu with Create New Event Type and Publish Service/Assembly to Catalog
+  catalogPane.createEventType:
+    find: [{ vnClick: "onCreateEventClicked()", within: "@activePane" }]
+    label: Create New Event Type
+    about: In the New menu of a catalog's entries (only the catalog namespace itself creates event types)
+  catalogPane.entry:
+    find: [{ css: "a[vn-click='onSelectEntry(catalogEntry)']", named: "$1", within: "@activePane" }]
+    about: An entry of a catalog (an event type such as /machine/temp, a service, an assembly), by its name; a click opens it
+  catalogPane.subscribe:
+    find: [{ css: "a[vn-click='onSubscribeClicked(catalogEntry)']", rowOf: "$1", within: "@activePane" }]
+    label: Subscribe
+    about: Subscribes to a catalog entry (an event type or a service), by the entry's name; the IDE keeps it in the row's right-click actions
+    rowAction: true
+  eventPane.name:
+    find: [{ ngModel: event.name, within: "@activePane" }]
+    label: Event Name
+    about: The name of a catalog event type, a topic such as /machine/temp
+  eventPane.description:
+    find: [{ css: "[id^='eventDescriptionMD']", within: "@activePane" }]
+    label: Description
+    about: A catalog event type's description, a Markdown box; a click opens Edit Markdown
+  eventPane.schema:
+    find: [{ ngModel: event.schema, within: "@activePane" }]
+    label: Schema
+  eventPane.publishers:
+    find: [{ vnClick: "onViewPublishers()", within: "@activePane" }]
+    label: Click to View
+    about: Next to Publishers on a catalog event type; opens the list of publishers, where this namespace becomes one
+  dialog.keywords.ok:
+    find: [{ id: editOk, inModal: EventKeywordTagPopupController }]
+    label: OK
+    about: Suggested Keywords, asked when a catalog event type is saved; the keywords become its tags
+  dialog.publishers.topic:
+    find: [{ css: "input#to", inModal: EventPublisherListController.js }]
+    label: Local topic for events
+    about: The topic in this namespace whose events go to the catalog's event type
+  dialog.publishers.add:
+    find: [{ vnClick: "onAddPublisherClicked()", inModal: EventPublisherListController.js }]
+    label: Become Publisher
+  dialog.publishers.close:
+    find: [{ vnClick: "onCancelClicked()", inModal: EventPublisherListController.js }]
+    label: Close
+
+  # ----- Types and services -----
+  ctx.newServiceHandler:
+    find: [{ ctxKey: newVisualInternalHandler }]
+    label: Add Service Visual Event Handler
+    about: The menu behind the + next to Event Handlers ▸ Service (Implement tab); asks only for a name (dialog.newVeh.*), starts with an Initiate task
+  dialog.newVeh.package:
+    find: [{ css: "input[id^='package'][ng-model='model.packageName']", inModal: AddCollaborationTypePopupController.js }]
+    label: Package
+    about: The package of a new App Component (the assembly's Create Component Stub asks for name and package)
+  pane.activeOff:
+    find: [{ id: paneBtnActiveOff, within: "@activePane" }]
+    label: Toggle Keep Active Off
+    about: Title-bar icon (ticked box) of a service or source that is active; a click switches it off until it is switched on again
+    optional: true
+  pane.activeOn:
+    find: [{ id: paneBtnActiveOn, within: "@activePane" }]
+    label: Toggle Keep Active On
+    about: Title-bar icon (empty box) of a service or source that is not active; a click switches it on
+    optional: true
+
+  # ----- Assembly pane: Interface tab, configuration extras -----
+  asm.tab.interface:
+    find: [{ css: "a[id^='interfaceTabBtn']", within: "@activePane" }]
+    label: Interface
+  asm.manageServices:
+    find: [{ vnClick: "onManageServices()", within: "@activePane" }]
+    label: Manage Services
+    about: On the Assembly pane's Interface tab; chooses the services whose events and procedures make the assembly's interface
+  dialog.manageServices.item:
+    find: [{ css: ".modal-content [id^='servicesTree'] .fancytree-checkbox", named: "$1" }]
+    about: The tick box of a service in Manage Services, by the service's full name
+  dialog.manageServices.ok:
+    find: [{ css: ".modal-content:has([id^='servicesTree']) button[vn-click='onOkClicked()']" }]
+    label: OK
+  asm.description:
+    find: [{ css: "#descriptionMD", within: "@activePane" }]
+    label: Description
+    about: The assembly's description on its General tab, a Markdown box; a click opens Edit Markdown
+  asm.prop.description:
+    find: [{ ngModel: model.popupDescription, within: "@activePane" }]
+    label: Description
+    about: The description of the configuration property being added (Configuration tab, after New Property)
+  asm.prop.defaultItem:
+    find: [{ ngModel: model.popupDefaultItem, within: "@activePane" }]
+    label: Default
+    about: The default of a configuration property chosen from a list (a client theme, an App Component)
+  asm.componentStub:
+    find: [{ css: "a[vn-click='onCreateComponentTemplate(cp.name)']", rowOf: "$1", within: "@activePane" }]
+    label: Create Component Stub
+    about: In an installed assembly's Configuration tab, the lightning icon of an App Component property, by the property's name; makes an empty component with the same downstream events
+  asm.ifaceEvent:
+    find: [{ css: ".FTSERVICEEVENT", named: "$1", within: "@activePane" }]
+    about: An event of the assembly's interface in the Interface tab's tree, by the event's name (right-click an inbound one for Transform Local Events)
+  ctx.transformInboundEvent:
+    find: [{ ctxKey: transformInboundEvent }]
+    label: Transform Local Events
+    about: Right-click an inbound event of an installed assembly's interface; makes a service whose handler sends local events to it
+
+  # ----- Deployment: environments by node name, undeploy -----
+  envList.item:
+    find: [{ css: "#ShowEnvironmentsTable a[vn-click='onSelect(env.name)']", named: "$1", within: "@activePane" }]
+    about: An environment in the Environments list, by its name; a click opens it
+  envPane.byName:
+    find: [{ vnClick: "onAddByName()", within: "@activePane" }]
+    label: Add Nodes by Name
+    about: Adds nodes chosen by name to the environment that is open
+  dialog.nodesByName.pick:
+    find: [{ css: "input[ng-model='node.selected']", rowOf: "$1", inModal: AddNodesByNamePopupController.js }]
+    about: The tick box of a node in Add Nodes by Name, by the node's name
+  dialog.nodesByName.ok:
+    find: [{ id: editOk, inModal: AddNodesByNamePopupController.js }]
+    label: Add To Environment
+  nav.saveProject:
+    find: [{ vnClick: "MODELOSCOPE.onSaveClicked()" }]
+    label: Save project
+    about: The disk icon next to the project's name in the navigation bar; saves the open project (enabled when it has changes, such as new partitions)
+  deployPane.undeploy:
+    find: [{ vnClick: "onUnDeployClicked()", within: "@activePane" }]
+    label: Undeploy
+    about: Removes what the deployment put into the nodes' namespaces (asks to confirm)

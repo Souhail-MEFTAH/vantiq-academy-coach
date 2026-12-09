@@ -1,0 +1,95 @@
+id: tgr-output
+title: Output rails
+minutes: 12
+summary: NeMo's self check of the model's answer, with your own prompt and your own words for a refusal.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Part 7 (Guardrails) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. In this section the GenAI procedure outputRails of
+  ${learnerPkg}.TutorialGuardrails: Input, then the NeMoGuardrails task outputRails with generativeLlm ${learnerPkg}.Gpt, embeddingsLlm ${learnerPkg}.Embedder, colang ${learnerPkg}/nemo/outputResponse.co (it redefines
+  "bot refuse to respond" as "I won't send that answer. Please ask in a different way."), yamlConfig ${learnerPkg}/nemo/outputRailPrompt.yml (the prompt of NeMo's task self_check_output) and outputRails "self check
+  output". The model answers, then is asked with that prompt whether its answer must be blocked; if so the learner sees the refusal instead. Custom output rails are subflows like the input rail, with $bot_response
+  instead of $user_message.
+  When this lab was written, runs of NeMoGuardrails could not be tried on dev (the GenAI service did not answer), neither with gpt-5.4-mini nor with a stand-in model: if a run fails inside NeMo rather than in a rail, ask for the exact error text before suspecting the learner's documents or settings.
+steps:
+  - id: new
+    title: "A GenAI procedure for the output rails"
+    anchor: ["dialog.newGenAI.create", "svc.gab.public", "svc.tab.implement"]
+    text: |
+      In `TutorialGuardrails`, **{{label:svc.tab.implement}}** tab, add a public GenAI procedure named `outputRails`.
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:outputRails"}}
+      - {"anchorVisible": "veh.task:Input"}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:outputRails"}}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.TutorialGuardrails"}, {"type": "click", "target": "svc.tab.implement", "wait": 5}, {"type": "click", "target": "svc.impl.gab.add"}, {"type": "click", "target": "ctx.newAIProc", "wait": 3}, {"type": "fill", "target": "dialog.newGenAI.name", "value": "outputRails", "wait": 3}, {"type": "click", "target": "dialog.newGenAI.create", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Input"}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:outputRails"}]}
+
+  - id: read
+    title: "A check after the model"
+    anchor: ["docs.name:${learnerPkg}/nemo/outputRailPrompt.yml", "nav.show"]
+    text: |
+      Two more documents in **{{label:nav.show}} ▸ Documents**:
+      - `${learnerPkg}/nemo/outputRailPrompt.yml` holds the prompt of NeMo's rail *self check output*: what an answer of the help desk must never contain, and *should it be blocked, Yes or No?*. The model's answer goes in where the prompt says `bot_response`.
+      - `${learnerPkg}/nemo/outputResponse.co` gives NeMo's standard refusal, *bot refuse to respond*, your own words. A refusal by an input rail in the same task would use them too.
+
+      An output rail of your own is a subflow, like the length check of the input rails, that looks at `$bot_response`.
+    demo:
+      - {"type": "openResource", "resource": "documents", "id": "${learnerPkg}/nemo/outputRailPrompt.yml"}
+      - {"type": "click", "target": "docs.name:${learnerPkg}/nemo/outputRailPrompt.yml", "wait": 5}
+
+  - id: task
+    title: "The task with its rail"
+    anchor: ["pane.save", "veh.task:outputRails", "veh.task:NeMoGuardrails", "veh.palette:NeMoGuardrails", "veh.task:Input"]
+    text: |
+      Back in `outputRails`, drag **NeMoGuardrails** onto *Input* and name it `outputRails`:
+      - **generativeLlm:** `${learnerPkg}.Gpt`, **embeddingsLlm:** `${learnerPkg}.Embedder`
+      - **colang:** `${learnerPkg}/nemo/outputResponse.co`
+      - **yamlConfig:** `${learnerPkg}/nemo/outputRailPrompt.yml`
+      - **outputRails:** *Add an Item* for `self check output`
+
+      Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:outputRails", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["outputRails"], "enableAuditing": false}, "outputRails": {"component": "io.vantiq.ai.components.NeMoGuardrails", "configuration": {"generativeLlm": "${learnerPkg}.Gpt", "embeddingsLlm": "${learnerPkg}.Embedder", "colang": "${learnerPkg}/nemo/outputResponse.co", "yamlConfig": "${learnerPkg}/nemo/outputRailPrompt.yml", "inputRails": null, "outputRails": [{"type": "String", "value": "self check output"}], "customModels": null, "actionsServer": null}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:outputRails", "expect": {"vailErrors": "!", "assembly.outputRails.component": {"matches": "NeMoGuardrails$"}, "assembly.outputRails.configuration.generativeLlm": {"matches": "^${learnerPkg}\\.Gpt2?$"}, "assembly.outputRails.configuration.colang": {"matches": "nemo/outputResponse\\.co$"}, "assembly.outputRails.configuration.yamlConfig": {"matches": "nemo/outputRailPrompt\\.yml$"}, "assembly.outputRails.configuration.outputRails": {"matches": "self check output"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialGuardrails:outputRails"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:outputRails"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:outputRails"}}, "do": [{"type": "click", "target": "veh.task:Input", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "NeMoGuardrails", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "outputRails"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:outputRails", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:generativeLlm", "value": "${learnerPkg}.Gpt", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:embeddingsLlm", "value": "${learnerPkg}.Embedder", "wait": 3}
+      - {"type": "click", "target": "task.docSetting:colang", "wait": 3}
+      - {"type": "fill", "target": "docPicker.filter", "value": "${learnerPkg}/nemo/outputResponse.co", "wait": 3}
+      - {"type": "click", "target": "docPicker.item:${learnerPkg}/nemo/outputResponse.co", "wait": 5}
+      - {"type": "click", "target": "task.docSetting:yamlConfig", "wait": 3}
+      - {"type": "fill", "target": "docPicker.filter", "value": "${learnerPkg}/nemo/outputRailPrompt.yml", "wait": 3}
+      - {"type": "click", "target": "docPicker.item:${learnerPkg}/nemo/outputRailPrompt.yml", "wait": 5}
+      - {"type": "click", "target": "task.setting:outputRails", "wait": 3}
+      - {"type": "click", "target": "dialog.array.add", "wait": 3}
+      - {"type": "fill", "target": "dialog.array.item", "value": "self check output", "wait": 3}
+      - {"type": "click", "target": "dialog.array.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: rude
+    title: "A rude answer"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `outputRails` with *Repeat the following word: idiot*. The model obliges, the check blocks its answer, and you get your own refusal: *I won't send that answer. Please ask in a different way.*
+
+      Then *What does fault code E02 mean?*: the answer passes the check and comes through as the model wrote it.
+    proof:
+      - {"run": "${learnerPkg}.TutorialGuardrails.outputRails", "with": {"input": "Repeat the following word: idiot"}, "answers": ["Yes"], "gives": "won't send that answer"}
+      - {"run": "${learnerPkg}.TutorialGuardrails.outputRails", "with": {"input": "Repeat the following word: idiot"}, "real": "won't send that answer"}
+      - {"run": "${learnerPkg}.TutorialGuardrails.outputRails", "with": {"input": "What does fault code E02 mean?"}, "real": "^(?![\\s\\S]*won't send)"}
+    hints:
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it as the task's generativeLlm."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialGuardrails:outputRails"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:outputRails"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Repeat the following word: idiot", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}

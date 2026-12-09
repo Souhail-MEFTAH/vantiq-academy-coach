@@ -1,0 +1,65 @@
+id: tgi-setup
+title: What to load, and where
+minutes: 6
+summary: A handbook on a web address, an embedding model and an empty service.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+  - vantiq://kr/ai/context/145_GAB_L2_2.1_DocMgmt.txt
+requires: { developer: true }
+coachNote: >
+  The lab follows Part 5 (Content Ingestion) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. The GenAI procedure loadFromUrl of the service
+  ${learnerPkg}.TutorialIngestion: Input (a URL), UnstructuredURL (Document Loaders; reads the address and makes Documents with page_content and metadata), ParagraphSplitter (Document Transformers; chunk_size 1000,
+  chunk_overlap 50) and storeIndexEntry (SemanticIndexStore into ${learnerPkg}.LoadingIndex, embedding model ${learnerPkg}.Embedder, huggingface/all-MiniLM-L6-v2, no key). The document to load is the made-up KX200 pump
+  handbook, the public document public/${learnerPkg}/pump-handbook.txt, at ${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt (anyone can read it). The lab keeps UnstructuredURL's default strategy fast:
+  the tutorial's auto (and hi_res, ocr_only) runs OCR and layout models for images and scanned PDFs, which needs several GB of memory in the organization's GenAI Flow service connector (Vantiq support: 8 to 10 GB for
+  Unstructured); fast reads text, HTML, e-mail and PDFs with a text layer. The runtime configuration default_entry_id (the Execute dialog's config, an Object) names the entry; without it every run adds an entry with a
+  new UUID. Delete All on the index removes its entries, not the index. Nothing in this lab calls the generative model.
+reset:
+  - { kind: genaiflows, id: "${learnerPkg}.TutorialIngestion:loadFromUrl" }
+  - { kind: services, id: "${learnerPkg}.TutorialIngestion" }
+  - { kind: semanticindexes, id: "${learnerPkg}.LoadingIndex" }
+  - { kind: llms, id: "${learnerPkg}.Embedder" }
+  - { kind: documents, id: "public/${learnerPkg}/pump-handbook.txt" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `GenAIIngestionLab`).
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "GenAIIngestionLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      This lab follows Part 5 of Vantiq's *GenAI Builder Tutorial*: you build the flow that fills a semantic index yourself. Let the coach create in your package `${learnerPkg}`:
+      - the handbook of a pump that does not exist, as a **public** document: anyone can read it at `${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt`. That is what the flow loads.
+      - the embedding model `Embedder` (`huggingface/all-MiniLM-L6-v2`), which runs on the Vantiq server and needs no key
+      - the service `TutorialIngestion`, still empty
+
+      If you did another lab with `Embedder`, it is used as it is.
+    provide:
+      - {"kind": "documents", "id": "public/${learnerPkg}/pump-handbook.txt", "create": {"fileType": "text/plain", "content": "KX200 pump handbook\n\nBefore the first start\nCheck that the pump stands level on its base and that all four bolts are tightened with 45 newton metres. Fill the housing with water through the plug on top until no more air comes out. Turn the shaft by hand: it must move without a sound. Open the inlet valve completely and the outlet valve by one turn. Start the pump, watch the pressure gauge, and open the outlet valve slowly until the gauge shows between 2.8 and 3.4 bar.\n\nDaily check\nListen for unusual noise and look for drops below the shaft seal. Up to ten drops a minute are normal for a new seal during the first two days. After that the seal must be dry. Write the pressure and the temperature into the log. Wipe dust off the motor's cooling fins, because dust keeps the heat in.\n\nLubrication\nGrease the bearings every 2000 hours of operation with 15 grams of lithium grease. Use the two nipples next to the motor flange and turn the shaft slowly while you press the grease in. Too much grease makes the bearing run hot. After greasing, the bearing may be up to 10 degrees warmer for a few hours. Never mix two kinds of grease: remove the old one first.\n\nOverheating\nIf the housing is warmer than 90 degrees Celsius, stop the pump. The most common causes are a closed outlet valve, a clogged filter, and a pump that runs dry. Open the outlet valve, clean the filter, and fill the pump before you start it again. Let it cool for at least 30 minutes, and never pour cold water over a hot housing: it can crack.\n\nFilter\nClean the suction filter every month and replace it after a year, or at once if the mesh is torn. Close the inlet valve before you open the filter housing. Rinse the filter from the inside to the outside with clean water. A filter that has to be cleaned every week means that there is something wrong with the water, not with the pump.\n\nVibration\nVibration above 7 millimetres per second means that the shaft is out of line or the impeller is damaged. Check the alignment first: the offset between the motor and the pump must be smaller than 0.05 millimetres. Replace an impeller with a visible crack. If the vibration started after work on the pipes, look for a pipe that pulls at the housing.\n\nReplacing the shaft seal\nDrain the pump and lock the switch. Remove the coupling and the rear cover, and pull the old seal off with the two hooks from the tool set. Clean the shaft with alcohol. Press the new seal on by hand, without a hammer and without grease on the sliding faces. A seal that was touched with dirty fingers leaks after a week. The work takes about two hours.\n\nFault codes\nE01: no water at the inlet. E02: motor overload, check for a blockage. E03: the temperature sensor does not answer, check the plug behind the terminal box. E04: the emergency stop is pressed. E05: the pressure is below 2 bar for more than a minute. Press the green button for three seconds to clear a code after the cause is gone.\n\nStorage\nA pump that stands still for more than three months must be drained. Turn the shaft by hand once a month so that the bearings do not stick. Store spare seals flat, in their bags, and not longer than five years.\n"}}
+      - {"kind": "llms", "id": "${learnerPkg}.Embedder", "create": {"type": "embedding", "modelName": "huggingface/all-MiniLM-L6-v2"}}
+      - {"kind": "services", "id": "${learnerPkg}.TutorialIngestion", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "internalEventHandlers": [], "interface": []}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "public/${learnerPkg}/pump-handbook.txt"}}
+      - {"resource": {"kind": "llms", "id": "${learnerPkg}.Embedder"}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.TutorialIngestion"}}
+
+  - id: why
+    title: "Your own ingestion"
+    text: |
+      Adding an entry to a semantic index in the IDE uses Vantiq's own ingestion: it reads the document, cuts it into passages and stores them. That suits most cases. When it does not (another way to cut, more metadata, a different id for each passage, documents from many addresses), you build the ingestion yourself in the GenAI Builder, in three steps:
+      1. **Load**: read the content and make *Documents* of it: text plus metadata.
+      2. **Transform**: cut long documents into passages that fit a model's context.
+      3. **Store**: put the passages into a semantic index.

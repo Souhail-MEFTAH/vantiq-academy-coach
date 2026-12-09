@@ -1,0 +1,142 @@
+id: cc-progress-code
+title: "Make the component draw and move the bar"
+minutes: 15
+summary: "The script as the component's asset, two configuration properties, and the code that draws the bar when the component starts."
+sources: ["vantiq://kr/client/context/clientcomponenttutorial.md", "vantiq://kr/client/context/ccug.md", "vantiq://kr/client/context/142_CliCom_L3_3.2_ConfigureConsume.txt"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's documentation tutorial Client Components (${server}/docs/system/tutorials/clientcomponenttutorial/index.html),
+  with everything in the learner's package ${learnerPkg}: the document ${learnerPkg}/progressbar.js, a small progress bar script written for
+  this lab instead of the third-party progressbar.js the tutorial downloads (it offers new ProgressBar.Line(selector or element, {strokeWidth,
+  color, trailColor, duration}), bar.animate(value 0 to 1, {duration}), bar.set(value), bar.value(), bar.destroy()); the component
+  ProgressComponent (HTML widget ProgressHolder holding <div id="progressDiv"></div>, JavaScript asset ../../docs/${learnerPkg}/progressbar.js,
+  configuration properties progressBar (JSON, hidden) and setProgress (JavaScript Call-in Function with the parameter value), code in On
+  Component Start); the client ProgressDemo (the component named Progress, an Integer input As Slider whose On Change calls setProgress); the
+  component SensorComponent (client data object sensor with n Real, On Client Event data stream SampleSensor, a Gauge titled Sensor Readings
+  with Minimum to Title, Data Stream and Data Stream Property exposed); the client SensorDemo (the same data object, the component named
+  SensorGauge titled My Sensor, an Inline button SampleButton labelled Sensor Sample, the On Source Event data stream SensorSource); the MQTT
+  source Sensor (tcp://public.vantiq.com:1883, topic com.vantiq.sensor.sample, readings once a second like {"id": "4", "ts": 1796795743376,
+  "vl": 0.36}, vl a voltage from 0 to 2.5; checked live on 2026-12-08). A component placed in a client is named after its full name with the dots turned into underscores (my_name_ProgressComponent), so
+  the lab gives it a short name of its own; inside a component's own code client.getWidget finds its widgets by the names they have in the
+  component. A call-in function receives (client, configuration, its parameters); a client calls it as widget.configuration.setProgress(v).
+  Exposed widget properties show in the client under Specific and are read by their label: widget.configuration["Data Stream"].
+  Everything is done in the Client Builder; Do it drags widgets and components itself.
+steps:
+  - id: asset
+    title: "Load the script with the component"
+    anchor: ["dialog.assets.jsUrl", "dialog.assets.addJs", "dialog.assets.jsTab", "dialog.clientProps.assets", "dialog.clientProps.customProps", "cb.tree:Component", "cb.editTab"]
+    text: |
+      Open `ProgressComponent`. On the **{{label:cb.editTab}}** tab, right-click *Component* ▸ **Edit Component Properties**. On **{{label:dialog.clientProps.basicTab}}**, unfold **{{label:dialog.clientProps.customProps}}** and click the link under **Custom Assets**. On the **{{label:dialog.assets.jsTab}}** tab, click **{{label:dialog.assets.addJs}}** and give the address of your script in the new row:
+
+      `../../docs/${learnerPkg}/progressbar.js`
+
+      (or click the cloud in the row and pick `${learnerPkg}/progressbar.js` from your documents). Click **{{label:dialog.assets.ok}}**, then **{{label:dialog.clientProps.ok}}**, and save the component. Every client that uses the component now loads the script before it starts.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "set": {"isComponent": true, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "ProgressComponent", "uuid": "5c0c0c0c-0000-4000-8000-000000000010", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"configurationProperties": []}, "children": [{"type": "StaticHtml", "name": "ProgressHolder", "uuid": "5c0c0c0c-0000-4000-8000-000000000011", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 150, "h": 10, "html": "<div id=\"progressDiv\"></div>"}]}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": [], "originalWidgetName": "ProgressComponent"}, "jsAssets": [{"url": "../../docs/${learnerPkg}/progressbar.js", "type": "text/javascript"}]}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"options.jsAssets": {"matches": "progressbar\\.js"}}}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"options.jsAssets": {"matches": "progressbar\\.js"}}}}}, "do": [{"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressComponent"}, {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}, {"type": "click", "target": "cb.editTab", "wait": 4}, {"type": "click", "target": "cb.tree:Component", "right": true, "wait": 4}, {"type": "click", "target": "ctx.editClientProps", "wait": 3}, {"when": {"anchorVisible": "dialog.clientProps.customProps"}, "do": [{"type": "click", "target": "dialog.clientProps.customProps", "wait": 2}]}, {"type": "click", "target": "dialog.clientProps.assets", "wait": 3}, {"type": "click", "target": "dialog.assets.jsTab", "wait": 2}, {"type": "click", "target": "dialog.assets.addJs", "wait": 2}, {"type": "fill", "target": "dialog.assets.jsUrl", "value": "../../docs/${learnerPkg}/progressbar.js", "wait": 3}, {"type": "click", "target": "dialog.assets.ok", "wait": 3}, {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}, {"type": "click", "target": "pane.save"}]}
+
+  - id: holder
+    title: "A hidden place for the bar"
+    anchor: ["dialog.clientProps.propHidden", "dialog.clientProps.addProperty", "dialog.clientProps.configTab", "cb.tree:Component", "cb.editTab"]
+    text: |
+      Configuration properties are what a client that uses the component sees of it, and can set. Open **Edit Component Properties** again, go to the **{{label:dialog.clientProps.configTab}}** tab and click **{{label:dialog.clientProps.addProperty}}**:
+      - **Name** `progressBar`
+      - **Type** *JSON*
+      - **Hidden** ticked
+
+      The component keeps its bar there; *Hidden* keeps it out of the clients' property sheets. Click **{{label:dialog.clientProps.ok}}** and save the component.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "set": {"isComponent": true, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "ProgressComponent", "uuid": "5c0c0c0c-0000-4000-8000-000000000010", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"configurationProperties": []}, "children": [{"type": "StaticHtml", "name": "ProgressHolder", "uuid": "5c0c0c0c-0000-4000-8000-000000000011", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 150, "h": 10, "html": "<div id=\"progressDiv\"></div>"}]}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": [{"type": 1, "propertyLabel": "progressBar", "propertyType": 60, "description": null, "hidden": true, "defaultValue": null}], "originalWidgetName": "ProgressComponent"}, "jsAssets": [{"url": "../../docs/${learnerPkg}/progressbar.js", "type": "text/javascript"}]}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"options.componentConfiguration.configurationProperties[propertyLabel=progressBar].hidden": true, "options.componentConfiguration.configurationProperties[propertyLabel=progressBar].propertyType": 60}}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"options.componentConfiguration.configurationProperties[propertyLabel=progressBar]": "*"}}}}, "do": [{"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressComponent"}, {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}, {"type": "click", "target": "cb.editTab", "wait": 4}, {"type": "click", "target": "cb.tree:Component", "right": true, "wait": 4}, {"type": "click", "target": "ctx.editClientProps", "wait": 3}, {"type": "click", "target": "dialog.clientProps.configTab", "wait": 3}, {"type": "click", "target": "dialog.clientProps.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.clientProps.propName", "value": "progressBar", "wait": 3}, {"type": "fill", "target": "dialog.clientProps.propType", "value": "JSON", "wait": 2}, {"type": "fill", "target": "dialog.clientProps.propHidden", "value": "true", "wait": 2}, {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}, {"type": "click", "target": "pane.save"}]}
+
+  - id: setprogress
+    title: "A function that clients call"
+    anchor: ["dialog.js.save", "dialog.js.editor", "dialog.propDetail.ok", "dialog.clientProps.propCode", "dialog.clientProps.propParams", "dialog.clientProps.addProperty", "dialog.clientProps.configTab"]
+    text: |
+      In **Edit Component Properties** ▸ **{{label:dialog.clientProps.configTab}}**, click **{{label:dialog.clientProps.addProperty}}** once more: **Name** `setProgress`, **Type** *JavaScript Call-in Function*. A client calls such a function to make the component do something. Then, in its row:
+      1. the `</>` icon under *Actions* (*Add JavaScript function parameters*): `value`, and **{{label:dialog.propDetail.ok}}**
+      2. the pencil next to it (*Description*): *Moves the bar. value goes from 0 to 1.*, and **{{label:dialog.propDetail.ok}}**
+      3. the link under **Default**: the function's code. Write it inside the function the editor shows, and click **{{label:dialog.js.save}}**:
+
+      ```javascript
+      // configuration is the configuration of this copy of the component: the bar is in progressBar.
+      if (configuration.progressBar) {
+          configuration.progressBar.animate(value, { duration: 100 });
+      }
+      ```
+
+      Click **{{label:dialog.clientProps.ok}}** and save the component.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "set": {"isComponent": true, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "ProgressComponent", "uuid": "5c0c0c0c-0000-4000-8000-000000000010", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"configurationProperties": []}, "children": [{"type": "StaticHtml", "name": "ProgressHolder", "uuid": "5c0c0c0c-0000-4000-8000-000000000011", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 150, "h": 10, "html": "<div id=\"progressDiv\"></div>"}]}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": [{"type": 1, "propertyLabel": "progressBar", "propertyType": 60, "description": null, "hidden": true, "defaultValue": null}, {"type": 1, "propertyLabel": "setProgress", "propertyType": 62, "description": "Moves the bar. value goes from 0 to 1.", "hidden": false, "functionParameters": ["value"], "defaultValue": "// configuration is the configuration of this copy of the component: the bar is in progressBar.\nif (configuration.progressBar) {\n    configuration.progressBar.animate(value, { duration: 100 });\n}"}], "originalWidgetName": "ProgressComponent"}, "jsAssets": [{"url": "../../docs/${learnerPkg}/progressbar.js", "type": "text/javascript"}]}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"options.componentConfiguration.configurationProperties[propertyLabel=setProgress].propertyType": 62, "options.componentConfiguration.configurationProperties[propertyLabel=setProgress].functionParameters": {"contains": "value"}, "options.componentConfiguration.configurationProperties[propertyLabel=setProgress].defaultValue": {"matches": ["progressBar", "animate\\s*\\("]}}}}
+    hints:
+      - "The function gets client, configuration and your parameter value. configuration is the configuration of the copy of the component that is called, so progressBar is that copy's bar."
+      - "The whole function body:\n```javascript\n// configuration is the configuration of this copy of the component: the bar is in progressBar.\nif (configuration.progressBar) {\n    configuration.progressBar.animate(value, { duration: 100 });\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressComponent"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.tree:Component", "right": true, "wait": 4}
+      - {"type": "click", "target": "ctx.editClientProps", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.configTab", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"options.componentConfiguration.configurationProperties[propertyLabel=setProgress]": "*"}}}}, "do": [{"type": "click", "target": "dialog.clientProps.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.clientProps.propName", "value": "setProgress", "wait": 3}, {"type": "fill", "target": "dialog.clientProps.propType", "value": "JavaScript Call-in Function", "wait": 2}]}
+      - {"type": "click", "target": "dialog.clientProps.propParams", "wait": 3}
+      - {"type": "fill", "target": "dialog.propDetail.text", "value": "value", "wait": 3}
+      - {"type": "click", "target": "dialog.propDetail.ok", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.propDescription", "wait": 3}
+      - {"type": "fill", "target": "dialog.propDetail.text", "value": "Moves the bar. value goes from 0 to 1.", "wait": 3}
+      - {"type": "click", "target": "dialog.propDetail.ok", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.propCode", "wait": 3}
+      - {"type": "fill", "target": "dialog.js.editor", "value": "// configuration is the configuration of this copy of the component: the bar is in progressBar.\nif (configuration.progressBar) {\n    configuration.progressBar.animate(value, { duration: 100 });\n}\n", "wait": 5}
+      - {"type": "click", "target": "dialog.js.save", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: start
+    title: "Draw the bar when the component starts"
+    anchor: ["dialog.js.save", "dialog.js.editor", "dialog.clientProps.onComponentStart", "dialog.clientProps.eventsTab", "cb.tree:Component"]
+    text: |
+      In **Edit Component Properties**, on the **{{label:dialog.clientProps.eventsTab}}** tab, click the link under **On Component Start**. Its code runs in every client that uses the component, when the client starts. Write it inside the function and click **{{label:dialog.js.save}}**:
+
+      ```javascript
+      // The HTML widget of this component that holds the bar.
+      var holder = client.getWidget("ProgressHolder");
+      if (holder) {
+          var div = holder.find("#progressDiv");
+          if (div && div.length) {
+              // An id of its own for each copy of the component in a client.
+              var id = this.name + "_progressDiv";
+              div.attr("id", id);
+              // Draw the bar, and keep it where setProgress finds it.
+              this.configuration.progressBar = new ProgressBar.Line("#" + id, { strokeWidth: 5 });
+          }
+      }
+      ```
+
+      Then **{{label:dialog.clientProps.ok}}**, and save the component. Inside a component's own code, `client.getWidget` finds the component's widgets by the names you gave them, in whichever copy of it runs. `this` is that copy.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "set": {"isComponent": true, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"widgets": {"ProgressComponent": {"onComponentStart": "// The HTML widget of this component that holds the bar.\nvar holder = client.getWidget(\"ProgressHolder\");\nif (holder) {\n    var div = holder.find(\"#progressDiv\");\n    if (div && div.length) {\n        // An id of its own for each copy of the component in a client.\n        var id = this.name + \"_progressDiv\";\n        div.attr(\"id\", id);\n        // Draw the bar, and keep it where setProgress finds it.\n        this.configuration.progressBar = new ProgressBar.Line(\"#\" + id, { strokeWidth: 5 });\n    }\n}"}}}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "ProgressComponent", "uuid": "5c0c0c0c-0000-4000-8000-000000000010", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"configurationProperties": []}, "children": [{"type": "StaticHtml", "name": "ProgressHolder", "uuid": "5c0c0c0c-0000-4000-8000-000000000011", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 150, "h": 10, "html": "<div id=\"progressDiv\"></div>"}]}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": [{"type": 1, "propertyLabel": "progressBar", "propertyType": 60, "description": null, "hidden": true, "defaultValue": null}, {"type": 1, "propertyLabel": "setProgress", "propertyType": 62, "description": "Moves the bar. value goes from 0 to 1.", "hidden": false, "functionParameters": ["value"], "defaultValue": "// configuration is the configuration of this copy of the component: the bar is in progressBar.\nif (configuration.progressBar) {\n    configuration.progressBar.animate(value, { duration: 100 });\n}"}], "originalWidgetName": "ProgressComponent"}, "jsAssets": [{"url": "../../docs/${learnerPkg}/progressbar.js", "type": "text/javascript"}]}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"controllers": {"matches": ["onComponentStart", "ProgressHolder", "ProgressBar\\.Line"]}}}}
+    hints:
+      - "The tutorial's code asks for StaticHtml1; yours asks for ProgressHolder, the name you gave the widget."
+      - "The whole code:\n```javascript\n// The HTML widget of this component that holds the bar.\nvar holder = client.getWidget(\"ProgressHolder\");\nif (holder) {\n    var div = holder.find(\"#progressDiv\");\n    if (div && div.length) {\n        // An id of its own for each copy of the component in a client.\n        var id = this.name + \"_progressDiv\";\n        div.attr(\"id\", id);\n        // Draw the bar, and keep it where setProgress finds it.\n        this.configuration.progressBar = new ProgressBar.Line(\"#\" + id, { strokeWidth: 5 });\n    }\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressComponent"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.tree:Component", "right": true, "wait": 4}
+      - {"type": "click", "target": "ctx.editClientProps", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.eventsTab", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.onComponentStart", "wait": 3}
+      - {"type": "fill", "target": "dialog.js.editor", "value": "// The HTML widget of this component that holds the bar.\nvar holder = client.getWidget(\"ProgressHolder\");\nif (holder) {\n    var div = holder.find(\"#progressDiv\");\n    if (div && div.length) {\n        // An id of its own for each copy of the component in a client.\n        var id = this.name + \"_progressDiv\";\n        div.attr(\"id\", id);\n        // Draw the bar, and keep it where setProgress finds it.\n        this.configuration.progressBar = new ProgressBar.Line(\"#\" + id, { strokeWidth: 5 });\n    }\n}\n", "wait": 5}
+      - {"type": "click", "target": "dialog.js.save", "wait": 3}
+      - {"type": "click", "target": "dialog.clientProps.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

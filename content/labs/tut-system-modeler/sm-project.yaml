@@ -1,0 +1,82 @@
+id: sm-project
+title: A Requirements Model project
+minutes: 5
+summary: Create a project of the kind Requirements Model; Vantiq starts a System Model for it with the first note in place.
+sources:
+  - vantiq://kr/designmodel/context/systemmod.md
+  - vantiq://kr/designmodel/context/145_SysMod_L1_1.2_SysMod.txt
+requires:
+  developer: true
+reset:
+  - { kind: systemmodels, id: "${learnerTag}Pothole" }
+coachNote: >
+  The lab follows Vantiq's System Modeler tutorial (${server}/docs/system/tutorials/systemmod/index.html) for 1.45: a city's pothole
+  reporting process, event-stormed on a System Model. Names: project ${learnerTag}Pothole; New Project ▸ Requirements Model names the
+  System Model after the project, so the model is ${learnerTag}Pothole too (System Model names take letters, digits, _ . - ~; the wizard
+  refuses a project whose name is already a System Model's). User Driven starts the model with an Actor note labelled with the model's
+  name; the tutorial's older text says a Command note, which is what 1.44 did. Notes: Event (24), Reaction (25), Command (26), External
+  System (27), Issue (28), Actor (80), Aggregate (81), Read Model (82); Story groups notes. Double-click a note for its Label and
+  Description; right-click it to change its kind. A line is drawn by selecting a note and dragging the green dot in its middle onto
+  another note; the IDE refuses lines Event Storming does not allow. The model is saved with the pane's Save. Several developers can
+  edit one model at once.
+steps:
+  - id: about
+    title: What a System Model is for
+    text: |
+      Before anyone designs services, the people who know the business agree on **what happens** in it. *Event Storming* does that with sticky notes on a wall; Vantiq's **System Modeler** is that wall, shared by everyone in the namespace.
+
+      In this lab you model how a city handles potholes: a resident reports one from their phone, the report is stored, a repair team is told, the team updates the pothole's status, and the resident hears about it. In the last section the notes become the requirements of a Design Model.
+
+  - id: project
+    title: Create the project
+    anchor: [dialog.newProject.userDriven, dialog.newProject.name, dialog.newProject.requirements, dialog.newProject.add, nav.projects]
+    text: |
+      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**. In the wizard:
+      1. **{{label:dialog.newProject.add}}**: the project goes into this namespace.
+      2. **{{label:dialog.newProject.requirements}}** as the kind of project.
+      3. **{{label:dialog.newProject.name}}:** `${learnerTag}Pothole`. Everyone in this namespace builds this model, so your name goes in front.
+      4. On *How will the System Model be driven?* choose **{{label:dialog.newProject.userDriven}}**, and finish the wizard.
+
+      Vantiq creates the project and a **System Model** with the same name, and opens it.
+    verify:
+      - projectOpen: "${learnerTag}Pothole"
+      - resource: { kind: systemmodels, id: "${learnerTag}Pothole" }
+    demo:
+      - when: { not: { resource: { kind: projects, id: "${learnerTag}Pothole" } } }
+        do:
+          - { when: { not: { anchorVisible: dialog.newProject.add } }, do: [{ type: click, target: nav.projects.new }] }
+          - { type: click, target: dialog.newProject.add, wait: 5 }
+          - { type: click, target: dialog.newProject.continue }
+          - { type: click, target: dialog.newProject.requirements, wait: 5 }
+          - { type: click, target: dialog.newProject.continue }
+          - { type: fill, target: dialog.newProject.name, value: "${learnerTag}Pothole", wait: 5 }
+          - { type: click, target: dialog.newProject.continue }
+          - { type: click, target: dialog.newProject.userDriven, wait: 5 }
+          - { type: click, target: dialog.newProject.finish }
+      # Done before (the section was reset): the project is there, maybe closed, maybe without its model.
+      - when: { resource: { kind: projects, id: "${learnerTag}Pothole" }, not: { projectOpen: "${learnerTag}Pothole" } }
+        do:
+          - { type: click, target: nav.projects, wait: 2 }
+          - { when: { anchorVisible: "nav.projects.item:${learnerTag}Pothole" }, do: [{ type: click, target: "nav.projects.item:${learnerTag}Pothole", wait: 8 }] }
+          - when: { not: { projectOpen: "${learnerTag}Pothole" } }
+            do:
+              - { when: { anchorVisible: nav.projects.manage }, do: [{ type: click, target: nav.projects.manage, wait: 4 }, { type: fill, target: dialog.projects.filter, value: "${learnerTag}Pothole", wait: 3 }, { type: click, target: "dialog.projects.open:${learnerTag}Pothole", wait: 8 }] }
+      - when: { projectOpen: "${learnerTag}Pothole", not: { resource: { kind: systemmodels, id: "${learnerTag}Pothole" } } }
+        do:
+          - { type: click, target: nav.add.systemModel }
+          - { type: click, target: dialog.addResource.new, wait: 4 }
+          - { type: fill, target: dialog.newModel.name, value: "${learnerTag}Pothole", wait: 3 }
+          - { type: click, target: dialog.newModel.create }
+    hints:
+      - "The wizard says the name is taken: you made this project before. Open it from {{label:nav.projects}} instead; if its System Model is gone, add one with {{label:nav.add}} ▸ {{label:nav.add.systemModel}} ▸ + New System Model, named `${learnerTag}Pothole` (leave the package empty)."
+      - The first page of the wizard only appears when the namespace has projects already. Without it, the wizard starts at the kind of project.
+
+  - id: look
+    title: Look around the System Modeler
+    anchor: ["sm.note:${learnerTag}Pothole", "sm.palette:event", sm.canvas]
+    text: |
+      The pane **System Model: ${learnerTag}Pothole** has the notes on the left: **Event**, **Reaction**, **Command**, **External System**, **Issue**, **Actor**, **Aggregate**, **Read Model**, and **Story**, a box that groups notes.
+
+      *User Driven* put the first note in for you: an **Actor** named `${learnerTag}Pothole`. An actor is a person who starts something. (Vantiq's tutorial was written for 1.44, which started with a Command note instead.)
+
+      When colleagues open the same model, every change shows up for everyone at once, and a people icon with a count appears at the top right.

@@ -1,0 +1,60 @@
+id: tasm-convert
+title: Make it an assembly
+minutes: 10
+summary: "Convert the project, describe it, and choose the services whose events and procedures make its interface."
+sources: [vantiq://kr/catalog/context/assemblytutorial.md, vantiq://kr/catalog/context/142_Assembly_L1_1.2_ResourceVisInterface.txt, vantiq://kr/catalog/context/assemblies.md]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Assemblies with the namespaces of the lab Catalogs; the author's side is ${learnerTag}_Publisher, project
+  WeatherEmergencyProject, resources in ${learnerPkg} (the tutorial's com.vantiq.weatherEmergencies). Projects ▸ Convert To Assembly opens the
+  Assembly pane (tabs General, Interface, Configuration, Visible Resources). A consumer sees an installed assembly as a black box: it
+  interacts with it only through its interface (the events and procedures of the services chosen with Manage Services on the Interface
+  tab: DetectWeatherEmergency gives the inbound WeatherEvents and the outbound WarningEvent and EvacuationEvent, WeatherService its
+  procedures) and its visible resources. Every resource of the project is installed; the others are hidden.
+steps:
+  - id: convert
+    title: Convert the project
+    anchor: nav.projects.toAssembly
+    text: |
+      With `WeatherEmergencyProject` open in `${learnerTag}_Publisher`, choose **{{label:nav.projects}} ▸ {{label:nav.projects.toAssembly}}** and confirm. The project turns from a fixed definition into a configurable, reusable, shareable **assembly**, and the Assembly pane opens.
+    verify:
+      - resource: { kind: projects, id: WeatherEmergencyProject, ns: "${learnerTag}_Publisher", expect: { isAssembly: true } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "WeatherEmergencyProject", "ns": "${learnerTag}_Publisher", "expect": {"isAssembly": true}}}}, "do": [{"type": "click", "target": "nav.projects.toAssembly", "wait": 3}, {"type": "click", "target": "dialog.confirm.accept", "wait": 5}]}
+
+  - id: describe
+    title: Describe it
+    anchor: [asm.description, asm.tab.general]
+    text: |
+      On the Assembly pane's **{{label:asm.tab.general}}** tab, click **{{label:asm.description}}** and write:
+
+      `Detects whether unhealthy weather conditions are present and notifies residents with a warning or evacuation alert.`
+
+      OK, and save the assembly. Consumers read this in the catalog.
+    verify:
+      - resource: { kind: projects, id: WeatherEmergencyProject, ns: "${learnerTag}_Publisher", expect: { "": { matches: "unhealthy weather conditions" } } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.tab.general"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}
+      - {"type": "click", "target": "asm.tab.general", "wait": 4}
+      - {"type": "click", "target": "asm.description", "wait": 3}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "Detects whether unhealthy weather conditions are present and notifies residents with a warning or evacuation alert.", "wait": 4}
+      - {"type": "click", "target": "dialog.markdown.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: interface
+    title: Its interface
+    anchor: [dialog.manageServices.ok, asm.manageServices, asm.tab.interface]
+    text: |
+      On the **{{label:asm.tab.interface}}** tab, click **{{label:asm.manageServices}}**, tick `${learnerPkg}.WeatherService` and `${learnerPkg}.DetectWeatherEmergency`, and **{{label:dialog.manageServices.ok}}**. Save the assembly.
+
+      The tree now lists what consumers can use: the inbound event **WeatherEvents**, which triggers the detection; the outbound events **WarningEvent** and **EvacuationEvent**, which it produces; and the procedures of `WeatherService`, such as `convertToFahrenheit`. Events are the assembly's asynchronous side, procedures the side a consumer calls.
+    verify:
+      - resource: { kind: projects, id: WeatherEmergencyProject, ns: "${learnerTag}_Publisher", expect: { visibleResources: { matches: ["DetectWeatherEmergency", "WeatherService"] } } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.tab.interface"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}
+      - {"type": "click", "target": "asm.tab.interface", "wait": 4}
+      - {"type": "click", "target": "asm.manageServices", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "WeatherEmergencyProject", "ns": "${learnerTag}_Publisher", "expect": {"visibleResources": {"matches": "WeatherService"}}}}}, "do": [{"type": "click", "target": "dialog.manageServices.item:${learnerPkg}.WeatherService", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "WeatherEmergencyProject", "ns": "${learnerTag}_Publisher", "expect": {"visibleResources": {"matches": "DetectWeatherEmergency"}}}}}, "do": [{"type": "click", "target": "dialog.manageServices.item:${learnerPkg}.DetectWeatherEmergency", "wait": 3}]}
+      - {"type": "click", "target": "dialog.manageServices.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save", "optional": true}

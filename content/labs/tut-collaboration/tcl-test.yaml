@@ -1,0 +1,177 @@
+id: tcl-test
+title: "Try all three answers"
+minutes: 20
+summary: "With the Vantiq mobile app on your phone, or with a procedure that answers for you."
+sources: ["vantiq://kr/service/context/introcollaboration.md", "vantiq://kr/client/context/E_EDAFound_144_DCL1_L7_7.3_MobileApp.txt"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's tutorial Introduction to Collaboration (https://dev.vantiq.com/docs/system/tutorials/introcollaboration/index.html, KB vantiq://kr/service/context/introcollaboration.md), with everything in the learner's package ${learnerPkg} instead of patient.monitoring: the service HeartRate with the inbound event MonitorReading (schema type ${learnerPkg}.MonitorReading: patientId, name String; heartRate Integer; location GeoJSON; the tutorial's New Type in the Event Schema list makes ${learnerPkg}.HeartRate.MonitorReading instead, also accepted) and its visual event handler ${learnerPkg}.HeartRate.MonitorReading. HeartRate.generateHeartRate(heartRate) publishes a reading whose patientId is Context.username(), the learner's own user id, so every notification of the lab goes to the learner. Tasks: isUnusualHeartRate (Filter event.heartRate < 40 OR event.heartRate > 200), AssignPatient (Assign, entity role patient: the first collaboration task starts a collaboration), NotifyPatient (Notify, users [event.patientId], placeholder client ${learnerPkg}.PatientResponse with buttons I'm OK = 0 and Please Send Help = 1, maxResponseTime 90 seconds), OK and HelpNeeded (Filters on event.submitValue 0 and 1 after NotifyPatient's response), PatientOK and CollabComplete (CloseCollaboration, status completed; Vantiq's 1.44 export stored them as CollaborationStatus, which the checks accept too), GetPatient (GetCollaboration, taskName patient: the event becomes the patient), NotifyFirstResponder (Notify, placeholder client ${learnerPkg}.FirstResponderResponse, button On my way to ${patient.name}! = 0) and NotifyPatient's responseTimeout linked to GetPatient. An answer to a notification is an event on /${learnerPkg}.HeartRate.MonitorReading/tasks/<task>/response/trigger with {username, values, submitValue, state: {collaborationId, rootEventId}}, both the collaboration's id; the procedure ${learnerPkg}.answerAsMe(value) publishes one for the notification that waits, so the lab can be finished without the Vantiq mobile app. An active collaboration lives in the service's state and is written to system.collaborations every 5 minutes and when it ends; State ▸ Collaboration State Properties ▸ Show all active Collaborations lists them. Do it adds tasks through a task's right-click menu (Link New Task, Link Existing Task) and drags the client's buttons itself."
+reset:
+  - {"kind": "procedures", "id": "${learnerPkg}.answerAsMe"}
+steps:
+  - id: phone
+    title: "Your phone, if you like"
+    text: |
+      Install the **Vantiq** app from the App Store or Google Play, sign in with the same server and account as here, and choose this namespace. Then close the app completely and open it once more: only then does it register for notifications.
+
+      No phone at hand? The next step replaces it.
+
+  - id: answer
+    title: "A procedure that answers for you"
+    anchor: ["proc.editor", "dialog.addResource.new", "nav.add.procedure"]
+    text: |
+      An answer to a notification is an event on a topic of the task that sent it. **{{label:nav.add}} ▸ {{label:nav.add.procedure}}** ▸ **{{label:dialog.addResource.new}}**, replace the text with this, and save it:
+
+      ```vail
+      // Answers the heart-rate alert that waits for you, as a tap on a button in the Vantiq mobile app would.
+      // value: what the button sends. The patient's: 0 I'm OK, 1 Please Send Help. The first responder's: 0.
+      package ${learnerPkg}
+      PROCEDURE answerAsMe(value Integer): String
+
+      var me = "${userId}"
+      var said = "Nobody is waiting for an answer."
+      for (open in ${learnerPkg}.HeartRate.ActiveCollabsGetActive()) {
+          if (open.results != null) {
+              // Once a first responder was asked, it is their answer that waits; before that, the patient's.
+              var task = null
+              if (open.results.NotifyFirstResponder != null) {
+                  task = "NotifyFirstResponder"
+              } else if (open.results.NotifyPatient != null) {
+                  task = "NotifyPatient"
+              }
+              if (task != null) {
+                  var topic = "/${learnerPkg}.HeartRate.MonitorReading/tasks/" + task + "/response/trigger"
+                  var answer = {username: me, values: {}, submitValue: value, state: {collaborationId: open.id, rootEventId: open.id}}
+                  PUBLISH answer TO TOPIC @topic
+                  said = "Answered " + task + " with " + value
+              }
+          }
+      }
+      return said
+      ```
+
+      `${userId}` is your user id, the same as `Context.username()` in `generateHeartRate`.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.answerAsMe", "expect": {"vailErrors": "!"}}}
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.answerAsMe"}}}, "do": [{"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "proc.editor", "value": "// Answers the heart-rate alert that waits for you, as a tap on a button in the Vantiq mobile app would.\n// value: what the button sends. The patient's: 0 I'm OK, 1 Please Send Help. The first responder's: 0.\npackage ${learnerPkg}\nPROCEDURE answerAsMe(value Integer): String\n\nvar me = \"${userId}\"\nvar said = \"Nobody is waiting for an answer.\"\nfor (open in ${learnerPkg}.HeartRate.ActiveCollabsGetActive()) {\n    if (open.results != null) {\n        // Once a first responder was asked, it is their answer that waits; before that, the patient's.\n        var task = null\n        if (open.results.NotifyFirstResponder != null) {\n            task = \"NotifyFirstResponder\"\n        } else if (open.results.NotifyPatient != null) {\n            task = \"NotifyPatient\"\n        }\n        if (task != null) {\n            var topic = \"/${learnerPkg}.HeartRate.MonitorReading/tasks/\" + task + \"/response/trigger\"\n            var answer = {username: me, values: {}, submitValue: value, state: {collaborationId: open.id, rootEventId: open.id}}\n            PUBLISH answer TO TOPIC @topic\n            said = \"Answered \" + task + \" with \" + value\n        }\n    }\n}\nreturn said\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+    hints:
+      - "The topic is the handler's full name, then `/tasks/<task>/response/trigger`. The collaboration's id goes into `state` twice, as `collaborationId` and `rootEventId`."
+      - "The whole procedure:\n```vail\n// Answers the heart-rate alert that waits for you, as a tap on a button in the Vantiq mobile app would.\n// value: what the button sends. The patient's: 0 I'm OK, 1 Please Send Help. The first responder's: 0.\npackage ${learnerPkg}\nPROCEDURE answerAsMe(value Integer): String\n\nvar me = \"${userId}\"\nvar said = \"Nobody is waiting for an answer.\"\nfor (open in ${learnerPkg}.HeartRate.ActiveCollabsGetActive()) {\n    if (open.results != null) {\n        // Once a first responder was asked, it is their answer that waits; before that, the patient's.\n        var task = null\n        if (open.results.NotifyFirstResponder != null) {\n            task = \"NotifyFirstResponder\"\n        } else if (open.results.NotifyPatient != null) {\n            task = \"NotifyPatient\"\n        }\n        if (task != null) {\n            var topic = \"/${learnerPkg}.HeartRate.MonitorReading/tasks/\" + task + \"/response/trigger\"\n            var answer = {username: me, values: {}, submitValue: value, state: {collaborationId: open.id, rootEventId: open.id}}\n            PUBLISH answer TO TOPIC @topic\n            said = \"Answered \" + task + \" with \" + value\n        }\n    }\n}\nreturn said\n```"
+
+  - id: fine
+    title: "\"I'm OK\""
+    anchor: ["dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `generateHeartRate` with `210`. Open the handler: the badges run down to **NotifyPatient**, and stop there; the collaboration waits for the patient.
+
+      - With the phone: open the notification *Heart Rate Alert* and tap **I'm OK**.
+      - Without: execute `answerAsMe` with `0`.
+
+      The badges go on from the *response* triangle through **OK** to **PatientOK**: the collaboration is completed.
+    proof:
+      - {"publish": "${learnerPkg}.HeartRate/MonitorReading", "with": {"patientId": "coachtest", "name": "Test patient", "heartRate": 210, "location": {"type": "Point", "coordinates": [-122.0651683957521, 37.90793522730274]}}}
+      - {"run": "${learnerPkg}.answerAsMe", "with": {"value": 0}, "gives": "NotifyPatient with 0"}
+      - {"publish": "${learnerPkg}.HeartRate/MonitorReading", "with": {"patientId": "coachtest", "name": "Wait", "heartRate": 100, "location": {"type": "Point", "coordinates": [-122.0651683957521, 37.90793522730274]}}}
+    verify:
+      - {"records": {"type": "system.collaborations", "where": {"owner": "/services/${learnerPkg}.HeartRate", "status": "completed", "results.NotifyPatient.responses": {"$exists": true}, "results.NotifyFirstResponder": {"$exists": false}}, "min": 1}}
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:heartRate", "value": "210", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The patient is notified…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"type": "pause", "seconds": 4, "text": "Watch the badges…"}
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.answerAsMe"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:value", "value": "0", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The patient answers…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+    outcome: false # a run of the application, not something a definition holds
+
+  - id: help
+    title: "\"Please Send Help\""
+    anchor: ["dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `generateHeartRate` with `220`.
+
+      - With the phone: open the notification and tap **Please Send Help**. A second notification comes, for the first responder: open it and tap **On my way…**.
+      - Without: execute `answerAsMe` with `1`, and a few seconds later with `0`: the first answer is the patient's, the second the first responder's.
+
+      This time the badges go through **HelpNeeded**, **GetPatient** and **NotifyFirstResponder**, and the first responder's answer reaches **CollabComplete**.
+    proof:
+      - {"publish": "${learnerPkg}.HeartRate/MonitorReading", "with": {"patientId": "coachtest", "name": "Test patient", "heartRate": 220, "location": {"type": "Point", "coordinates": [-122.0651683957521, 37.90793522730274]}}}
+      - {"run": "${learnerPkg}.answerAsMe", "with": {"value": 1}, "gives": "NotifyPatient with 1"}
+      - {"publish": "${learnerPkg}.HeartRate/MonitorReading", "with": {"patientId": "coachtest", "name": "Wait", "heartRate": 100, "location": {"type": "Point", "coordinates": [-122.0651683957521, 37.90793522730274]}}}
+      - {"run": "${learnerPkg}.answerAsMe", "with": {"value": 0}, "gives": "NotifyFirstResponder with 0"}
+      - {"publish": "${learnerPkg}.HeartRate/MonitorReading", "with": {"patientId": "coachtest", "name": "Wait", "heartRate": 100, "location": {"type": "Point", "coordinates": [-122.0651683957521, 37.90793522730274]}}}
+    verify:
+      - {"records": {"type": "system.collaborations", "where": {"owner": "/services/${learnerPkg}.HeartRate", "status": "completed", "results.NotifyPatient.responses": {"$exists": true}, "results.NotifyFirstResponder.responses": {"$exists": true}}, "min": 1}}
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:heartRate", "value": "220", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The patient is notified…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.answerAsMe"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:value", "value": "1", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The patient asks for help…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "pause", "seconds": 4, "text": "The first responder is notified…"}
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.answerAsMe"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:value", "value": "0", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The first responder is on the way…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+    outcome: false # a run of the application, not something a definition holds
+
+  - id: silent
+    title: "No answer"
+    anchor: ["svc.impl.showCollabs", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `generateHeartRate` with `30`, and do not answer the patient's notification. After 90 seconds the *responseTimeout* triangle gets a badge, and the first responder is notified.
+
+      While you wait, look at the collaborations: on the **{{label:svc.tab.implement}}** tab of `HeartRate`, **{{label:svc.impl.state}}** ▸ **{{label:svc.impl.collabState}}** ▸ **{{label:svc.impl.showCollabs}}** (with the handler in front and no task selected, *Active Collaborations ▸ Run Query* at the right does the same). One is active: its entity is your reading, and you could change its status from there. Change the query to any status and run it again: the two earlier ones are *completed*, each with its entity, the answers it got and a log of what happened.
+
+      Then answer as the first responder: tap **On my way…** on the phone, or execute `answerAsMe` with `0`. Run the query once more: all three are completed.
+    verify:
+      - {"records": {"type": "system.collaborations", "where": {"owner": "/services/${learnerPkg}.HeartRate", "status": "completed", "results.NotifyPatient.responses": {"$exists": false}, "results.NotifyFirstResponder.responses": {"$exists": true}}, "min": 1}}
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:heartRate", "value": "30", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The patient is notified…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"type": "pause", "seconds": 100, "text": "Nobody answers the patient: 90 seconds…"}
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.answerAsMe"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:value", "value": "0", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "The first responder is on the way…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.HeartRate"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.showCollabs"}}, "do": [{"type": "click", "target": "svc.impl.collabState", "wait": 3}]}
+      - {"type": "click", "target": "svc.impl.showCollabs", "wait": 3}
+    hints:
+      - "Answered the patient by mistake? Then that collaboration went another way. Execute `generateHeartRate` with `30` again and wait the full 90 seconds before you answer."
+    outcome: false # a run of the application, not something a definition holds

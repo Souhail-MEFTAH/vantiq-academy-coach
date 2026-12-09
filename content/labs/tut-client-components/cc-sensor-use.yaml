@@ -1,0 +1,128 @@
+id: cc-sensor-use
+title: "Use the gauge in a client"
+minutes: 12
+summary: "A client with the gauge component and a button that sends it a test reading through whatever data stream it was given."
+sources: ["vantiq://kr/client/context/clientcomponenttutorial.md", "vantiq://kr/client/context/ccug.md", "vantiq://kr/client/context/142_CliCom_L3_3.2_ConfigureConsume.txt"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's documentation tutorial Client Components (${server}/docs/system/tutorials/clientcomponenttutorial/index.html),
+  with everything in the learner's package ${learnerPkg}: the document ${learnerPkg}/progressbar.js, a small progress bar script written for
+  this lab instead of the third-party progressbar.js the tutorial downloads (it offers new ProgressBar.Line(selector or element, {strokeWidth,
+  color, trailColor, duration}), bar.animate(value 0 to 1, {duration}), bar.set(value), bar.value(), bar.destroy()); the component
+  ProgressComponent (HTML widget ProgressHolder holding <div id="progressDiv"></div>, JavaScript asset ../../docs/${learnerPkg}/progressbar.js,
+  configuration properties progressBar (JSON, hidden) and setProgress (JavaScript Call-in Function with the parameter value), code in On
+  Component Start); the client ProgressDemo (the component named Progress, an Integer input As Slider whose On Change calls setProgress); the
+  component SensorComponent (client data object sensor with n Real, On Client Event data stream SampleSensor, a Gauge titled Sensor Readings
+  with Minimum to Title, Data Stream and Data Stream Property exposed); the client SensorDemo (the same data object, the component named
+  SensorGauge titled My Sensor, an Inline button SampleButton labelled Sensor Sample, the On Source Event data stream SensorSource); the MQTT
+  source Sensor (tcp://public.vantiq.com:1883, topic com.vantiq.sensor.sample, readings once a second like {"id": "4", "ts": 1796795743376,
+  "vl": 0.36}, vl a voltage from 0 to 2.5; checked live on 2026-12-08). A component placed in a client is named after its full name with the dots turned into underscores (my_name_ProgressComponent), so
+  the lab gives it a short name of its own; inside a component's own code client.getWidget finds its widgets by the names they have in the
+  component. A call-in function receives (client, configuration, its parameters); a client calls it as widget.configuration.setProgress(v).
+  Exposed widget properties show in the client under Specific and are read by their label: widget.configuration["Data Stream"].
+  Everything is done in the Client Builder; Do it drags widgets and components itself.
+reset:
+  - {"kind": "clients", "id": "${learnerPkg}.SensorDemo"}
+steps:
+  - id: client
+    title: "A client for the gauge"
+    anchor: ["dialog.newClient.create", "dialog.addResource.new", "nav.add.client", "nav.add"]
+    text: |
+      Create the client `SensorDemo` in `${learnerPkg}`, from *BrowserEmpty*: **{{label:nav.add}} ▸ {{label:nav.add.client}}**, **{{label:dialog.addResource.new}}**.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo"}}
+    demo:
+      - {"type": "click", "target": "nav.add.client"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newClient.name", "value": "SensorDemo"}
+      - {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newClient.create"}
+
+  - id: data
+    title: "The same data object"
+    anchor: ["dialog.dataObject.ok", "dialog.dataObject.editTyped", "dialog.dataObject.add", "cb.tree:Client", "cb.editTab"]
+    text: |
+      The client needs the data object the component was tested with. As in the component: right-click *Client* ▸ **{{label:ctx.editDataObject}}**, **{{label:dialog.dataObject.add}}** `sensor` of the type *Typed Object*, and in it `n` of the type *Real*. Save the client.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {"sensor": {"type": "TypedObject", "defaultLabel": "sensor", "typedObject": {"properties": {"n": {"type": "Real", "defaultLabel": "n", "defaultValue": 0}}}}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"models.dataObjects.__GLOBAL__.properties.sensor.type": "TypedObject", "models.dataObjects.__GLOBAL__.properties.sensor": {"matches": ["\"n\"", "Real"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SensorDemo"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"models.dataObjects.__GLOBAL__.properties.sensor": {"matches": ["TypedObject", "Real"]}}}}}, "do": [{"type": "click", "target": "cb.editTab", "wait": 4}, {"type": "click", "target": "cb.tree:Client", "right": true, "wait": 4}, {"type": "click", "target": "ctx.editDataObject", "wait": 3}, {"type": "click", "target": "dialog.dataObject.add", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.name", "value": "sensor", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.type", "value": "TypedObject", "wait": 2}, {"type": "click", "target": "dialog.dataObject.editTyped", "wait": 3}, {"type": "click", "target": "dialog.dataObject.add", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.name", "value": "n", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.type", "value": "Real", "wait": 2}, {"type": "click", "target": "dialog.dataObject.ok", "wait": 3}, {"type": "click", "target": "dialog.dataObject.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: drop
+    title: "Put the gauge in"
+    anchor: ["cb.palette.own:SensorComponent", "cb.palette.component", "pane.save", "cb.addTab"]
+    text: |
+      On the **{{label:cb.addTab}}** tab, unfold **{{label:cb.palette.component}}** and drag `SensorComponent` onto the page. Click it: under **Specific** are the properties you exposed. Set **Title** to `My Sensor`. Then, under **Common**, set **Name** to `SensorGauge`, and save the client.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {"sensor": {"type": "TypedObject", "defaultLabel": "sensor", "typedObject": {"properties": {"n": {"type": "Real", "defaultLabel": "n", "defaultValue": 0}}}}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"v": 1, "uuid": "5c0c0c0c-0000-4000-8000-000000000033", "name": "${learnerPkg}.SensorComponent:SampleSensor", "type": 5, "dataObjectName": "client.data.sensor", "pauseAtStartup": false, "dataTypeList": []}]}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "SensorGauge", "uuid": "5c0c0c0c-0000-4000-8000-000000000040", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.SensorComponent", "componentConfiguration": {"originalWidgetName": "SensorComponent", "configurationProperties": [{"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "minimum", "propertyLabel": "Minimum", "propertyType": 37, "description": null, "hidden": false, "defaultValue": 0}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "lowZones", "propertyLabel": "Low Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "0:70"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "medZones", "propertyLabel": "Medium Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "70:90"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "hiZones", "propertyLabel": "High Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "90:100"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "maximum", "propertyLabel": "Maximum", "propertyType": 37, "description": null, "hidden": false, "defaultValue": 100}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "title", "propertyLabel": "Title", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "My Sensor"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "dataStreamUUID", "propertyLabel": "Data Stream", "propertyType": 14, "description": null, "hidden": false, "defaultValue": "5c0c0c0c-0000-4000-8000-000000000031"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "propertyName", "propertyLabel": "Data Stream Property", "propertyType": 16, "description": null, "hidden": false, "defaultValue": "n"}]}, "children": [{"type": "Gauge", "name": "Gauge1_41526", "uuid": "5c0c0c0c-0000-4000-8000-000000000032", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 130, "h": 130, "dataStreamUUID": "5c0c0c0c-0000-4000-8000-000000000033", "dataStreamProperty": "n", "minimum": 0, "maximum": 100, "lowZones": "0:70", "mediumZones": "70:90", "highZones": "90:100", "title": "My Sensor"}], "componentSuffix": "_41526", "x": 40, "y": 40}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"views": {"matches": ["\"componentName\":\"${learnerPkg}\\.SensorComponent\"", "\"name\":\"SensorGauge\"", "My Sensor"]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SensorDemo"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"views": {"matches": "\"componentName\":\"${learnerPkg}\\.SensorComponent\""}}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.component"}, "do": [{"type": "click", "target": "cb.palette.component", "wait": 2}]}, {"type": "drag", "target": "cb.palette.own:SensorComponent", "to": "cb.canvas", "dx": 0, "dy": -120, "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.widget:SensorGauge"}, "do": [{"type": "click", "target": "cb.widget:SensorGauge", "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.widget:SensorGauge"}}, "do": [{"type": "click", "target": "cb.placedComponent:SensorComponent", "wait": 5}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"views": {"matches": "My Sensor"}}}}}, "do": [{"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Title", "value": "My Sensor", "wait": 3}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"views": {"matches": "\"name\":\"SensorGauge\""}}}}}, "do": [{"when": {"anchorVisible": "cb.propGroupFolded:Common"}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "SensorGauge", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: button
+    title: "A button that sends a test reading"
+    anchor: ["cb.palette.button", "cb.palette.buttons", "cb.code", "pane.save", "cb.addTab"]
+    text: |
+      Unfold **{{label:cb.palette.buttons}}** and drag an **{{label:cb.palette.button}}** button below the gauge. Click it:
+      - under **Specific**, **Button Label** `Sensor Sample`
+      - under **Common**, **Name** `SampleButton`
+      - under **Event**, the link next to **On Click**: write this between the line with *function* and the last `}`, and click **{{label:cb.code.save}}**
+
+      ```javascript
+      // Pretend that the sensor read 50.
+      client.data.sensor.n = 50.0;
+      var gauge = client.getWidget("SensorGauge");
+      if (gauge) {
+          // Whatever data stream this client gave the gauge: send the reading there.
+          var stream = gauge.configuration["Data Stream"];
+          if (stream) {
+              client.sendClientEvent(stream, client.data.sensor);
+          }
+      }
+      ```
+
+      Save the client. The button does not need to know where the gauge's data comes from: it asks the component, by the label of the property you exposed.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"widgets": {"SampleButton": {"onClick": "// Pretend that the sensor read 50.\nclient.data.sensor.n = 50.0;\nvar gauge = client.getWidget(\"SensorGauge\");\nif (gauge) {\n    // Whatever data stream this client gave the gauge: send the reading there.\n    var stream = gauge.configuration[\"Data Stream\"];\n    if (stream) {\n        client.sendClientEvent(stream, client.data.sensor);\n    }\n}"}}}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {"sensor": {"type": "TypedObject", "defaultLabel": "sensor", "typedObject": {"properties": {"n": {"type": "Real", "defaultLabel": "n", "defaultValue": 0}}}}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"v": 1, "uuid": "5c0c0c0c-0000-4000-8000-000000000033", "name": "${learnerPkg}.SensorComponent:SampleSensor", "type": 5, "dataObjectName": "client.data.sensor", "pauseAtStartup": false, "dataTypeList": []}]}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "SensorGauge", "uuid": "5c0c0c0c-0000-4000-8000-000000000040", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.SensorComponent", "componentConfiguration": {"originalWidgetName": "SensorComponent", "configurationProperties": [{"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "minimum", "propertyLabel": "Minimum", "propertyType": 37, "description": null, "hidden": false, "defaultValue": 0}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "lowZones", "propertyLabel": "Low Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "0:70"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "medZones", "propertyLabel": "Medium Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "70:90"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "hiZones", "propertyLabel": "High Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "90:100"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "maximum", "propertyLabel": "Maximum", "propertyType": 37, "description": null, "hidden": false, "defaultValue": 100}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "title", "propertyLabel": "Title", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "My Sensor"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "dataStreamUUID", "propertyLabel": "Data Stream", "propertyType": 14, "description": null, "hidden": false, "defaultValue": "5c0c0c0c-0000-4000-8000-000000000031"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "propertyName", "propertyLabel": "Data Stream Property", "propertyType": 16, "description": null, "hidden": false, "defaultValue": "n"}]}, "children": [{"type": "Gauge", "name": "Gauge1_41526", "uuid": "5c0c0c0c-0000-4000-8000-000000000032", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 130, "h": 130, "dataStreamUUID": "5c0c0c0c-0000-4000-8000-000000000033", "dataStreamProperty": "n", "minimum": 0, "maximum": 100, "lowZones": "0:70", "mediumZones": "70:90", "highZones": "90:100", "title": "My Sensor"}], "componentSuffix": "_41526", "x": 40, "y": 40}, {"type": "Button", "name": "SampleButton", "uuid": "5c0c0c0c-0000-4000-8000-000000000042", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 220, "buttonLabel": "Sensor Sample", "submitValue": 100}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"views": {"matches": ["Sensor Sample", "\"name\":\"SampleButton\""]}, "controllers": {"matches": ["sendClientEvent", "Data Stream"]}}}}
+    hints:
+      - "Set the label before the name: the IDE does not take a text that is the same as the widget's name."
+      - "The whole On Click code:\n```javascript\n// Pretend that the sensor read 50.\nclient.data.sensor.n = 50.0;\nvar gauge = client.getWidget(\"SensorGauge\");\nif (gauge) {\n    // Whatever data stream this client gave the gauge: send the reading there.\n    var stream = gauge.configuration[\"Data Stream\"];\n    if (stream) {\n        client.sendClientEvent(stream, client.data.sensor);\n    }\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SensorDemo"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"views": {"matches": "Sensor Sample"}}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.buttons"}, "do": [{"type": "click", "target": "cb.palette.buttons", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Inline", "to": "cb.canvas", "dx": 0, "dy": 120, "wait": 5}, {"type": "click", "target": "cb.newest:Button", "wait": 5}, {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Button Label", "value": "Sensor Sample", "wait": 3}, {"when": {"anchorVisible": "cb.propGroupFolded:Common"}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "SampleButton", "wait": 3}]}
+      - {"when": {"anchorVisible": "cb.widget:SampleButton"}, "do": [{"type": "click", "target": "cb.widget:SampleButton", "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.widget:SampleButton"}}, "do": [{"type": "click", "target": "cb.newest:Button", "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Event"}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 3}]}
+      - {"type": "click", "target": "cb.propLink:On Click", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "// Pretend that the sensor read 50.\nclient.data.sensor.n = 50.0;\nvar gauge = client.getWidget(\"SensorGauge\");\nif (gauge) {\n    // Whatever data stream this client gave the gauge: send the reading there.\n    var stream = gauge.configuration[\"Data Stream\"];\n    if (stream) {\n        client.sendClientEvent(stream, client.data.sensor);\n    }\n}\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: "Try it"
+    anchor: "pane.run"
+    text: |
+      Click **{{label:pane.run}}**, then **Sensor Sample**: the gauge *My Sensor* jumps to 50. Click **{{label:pane.stop}}** when you have seen it.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SensorDemo"}
+      - {"when": {"not": {"anchorVisible": "pane.stop"}}, "do": [{"type": "click", "target": "pane.run", "wait": 3}, {"type": "pause", "seconds": 3, "text": "The client starts…"}]}
+      - {"type": "click", "target": "run.button:SampleButton", "wait": 15}
+      - {"type": "pause", "seconds": 4, "text": "The gauge shows 50."}

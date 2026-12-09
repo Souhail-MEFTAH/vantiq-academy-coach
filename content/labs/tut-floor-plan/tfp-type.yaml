@@ -1,0 +1,65 @@
+id: tfp-type
+title: "Where a resident is"
+minutes: 6
+summary: "A standard type for the residents: their floor, their place on it and their name."
+sources: ["vantiq://kr/type/manifest.txt"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Floor Plan (${server}/docs/system/tutorials/imagemaptutorial/index.html), in the learner's own
+  package: the standard type ${learnerPkg}.Resident (floor String, location GeoJSON, name String); the event generator
+  ${learnerPkg}.ResidentGenerator (Test ▸ Event Generators) with one event descriptor: Types, ${learnerPkg}.Resident, INSERT, 20
+  iterations, 1 second apart; floor a random Set of one and two, location a random Range of points from (5, 5) to (25, 20), name the Set
+  alice, bob, carol taken in turn (Random not ticked); and the client ${learnerPkg}.Resident (template BrowserEmpty) with two Plan
+  widgets (FloorplanViewer, the IDE's default plan image of 30 by 25 units) and two Label widgets, fed by the On Data Changed data
+  stream Resident (Insert, Group By name). The plans filter with {"floor":"one"} and {"floor":"two"}, show location and label each
+  marker with name. On a plan, a GeoJSON point's longitude is the distance from the image's left edge and its latitude the distance from
+  its top, in the plan's units. Corrections to the tutorial: the destination is longitude 25 and latitude 20 (it says longitude twice);
+  the New Client dialog has templates now (BrowserEmpty) instead of Design for browser; the Label Property is name in both plans; Label
+  widgets have Label Text and Label Font Size. Marker Array and Marker Hash are only read about. In the Do it of the descriptor, the
+  Repeat list is chosen by its English word (Iterations).
+reset:
+  - {"kind": "types", "id": "${learnerPkg}.Resident"}
+steps:
+  - id: project
+    title: "Open a project of yours"
+    anchor: "nav.projects"
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `FloorPlanLab`).
+    verify:
+      - {"projectOpen": true}
+      - {"not": {"projectOpen": "VantiqAcademy"}}
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "FloorPlanLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: type
+    title: "The Resident type"
+    anchor: ["dialog.property.name", "typePane.addProperty", "dialog.newType.name", "nav.add.type"]
+    text: |
+      Every position of a resident is stored as a record. Choose **{{label:nav.add}} ▸ {{label:nav.add.type}}**, click **{{label:dialog.addResource.new}}**, and create a **standard** type `Resident` in `${learnerPkg}`. On its **{{label:typePane.propertiesTab}}** tab, add with **{{label:typePane.addProperty}}**:
+      - `floor`: *String*, the floor the resident is on
+      - `location`: *GeoJSON*, where on that floor
+      - `name`: *String*, who it is
+
+      Save the type with **{{label:pane.save}}**.
+
+      `location` is a GeoJSON point, but on a floor plan its numbers are not degrees: the **longitude** is the distance from the left edge of the plan and the **latitude** the distance from its top, in the units the plan is measured in.
+    verify:
+      - {"resource": {"kind": "types", "id": "${learnerPkg}.Resident", "expect": {"role": "standard", "properties.floor.type": "String", "properties.location.type": "GeoJSON", "properties.name.type": "String"}}}
+    hints:
+      - "The type of a property is chosen in the property dialog's **{{label:dialog.property.type}}** field; GeoJSON is in its list."
+    proof:
+      - {"kind": "types", "id": "${learnerPkg}.Resident", "set": {"role": "standard", "properties": {"floor": {"type": "String"}, "location": {"type": "GeoJSON"}, "name": {"type": "String"}}}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Resident"}}}, "do": [{"type": "click", "target": "nav.add.type"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newType.name", "value": "Resident"}, {"type": "fill", "target": "dialog.newType.package", "value": "${learnerPkg}"}, {"type": "fill", "target": "dialog.newType.role", "value": "standard"}, {"type": "click", "target": "dialog.newType.create"}]}
+      - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.Resident"}
+      - {"type": "click", "target": "typePane.propertiesTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Resident", "expect": {"properties.floor": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.property.name", "value": "floor", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "String"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Resident", "expect": {"properties.location": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.property.name", "value": "location", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "GeoJSON"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Resident", "expect": {"properties.name": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.property.name", "value": "name", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "String"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}

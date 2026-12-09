@@ -1,0 +1,75 @@
+id: tcl-answers
+title: "Fine, or help?"
+minutes: 12
+summary: "Two filters on the patient's answer: fine closes the case, help goes on."
+sources: ["vantiq://kr/service/context/introcollaboration.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's tutorial Introduction to Collaboration (https://dev.vantiq.com/docs/system/tutorials/introcollaboration/index.html, KB vantiq://kr/service/context/introcollaboration.md), with everything in the learner's package ${learnerPkg} instead of patient.monitoring: the service HeartRate with the inbound event MonitorReading (schema type ${learnerPkg}.MonitorReading: patientId, name String; heartRate Integer; location GeoJSON; the tutorial's New Type in the Event Schema list makes ${learnerPkg}.HeartRate.MonitorReading instead, also accepted) and its visual event handler ${learnerPkg}.HeartRate.MonitorReading. HeartRate.generateHeartRate(heartRate) publishes a reading whose patientId is Context.username(), the learner's own user id, so every notification of the lab goes to the learner. Tasks: isUnusualHeartRate (Filter event.heartRate < 40 OR event.heartRate > 200), AssignPatient (Assign, entity role patient: the first collaboration task starts a collaboration), NotifyPatient (Notify, users [event.patientId], placeholder client ${learnerPkg}.PatientResponse with buttons I'm OK = 0 and Please Send Help = 1, maxResponseTime 90 seconds), OK and HelpNeeded (Filters on event.submitValue 0 and 1 after NotifyPatient's response), PatientOK and CollabComplete (CloseCollaboration, status completed; Vantiq's 1.44 export stored them as CollaborationStatus, which the checks accept too), GetPatient (GetCollaboration, taskName patient: the event becomes the patient), NotifyFirstResponder (Notify, placeholder client ${learnerPkg}.FirstResponderResponse, button On my way to ${patient.name}! = 0) and NotifyPatient's responseTimeout linked to GetPatient. An answer to a notification is an event on /${learnerPkg}.HeartRate.MonitorReading/tasks/<task>/response/trigger with {username, values, submitValue, state: {collaborationId, rootEventId}}, both the collaboration's id; the procedure ${learnerPkg}.answerAsMe(value) publishes one for the notification that waits, so the lab can be finished without the Vantiq mobile app. An active collaboration lives in the service's state and is written to system.collaborations every 5 minutes and when it ends; State ▸ Collaboration State Properties ▸ Show all active Collaborations lists them. Do it adds tasks through a task's right-click menu (Link New Task, Link Existing Task) and drags the client's buttons itself."
+steps:
+  - id: ok
+    title: "The patient is fine"
+    anchor: ["veh.task:OK", "veh.task:Filter", "veh.palette:Filter", "veh.task:NotifyPatient"]
+    text: |
+      Open the handler if it is not in front: **{{label:svc.tab.implement}}** tab of `HeartRate`, **Event Handlers ▸ {{label:svc.impl.publicEH}}** ▸ **MonitorReading**. Three things can happen now: the patient answers *I'm OK*, answers *Please Send Help*, or does not answer.
+
+      Drag a **Filter** onto **NotifyPatient**. A Notify task has several *downstream events* (**response**, **firstResponse**, **responseTimeout**, **event**): asked which one, choose **response**, the patient's answer. A small *response* triangle appears between the two tasks. Name the filter `OK`, with the condition (*VAIL Conditional Expression*) `event.submitValue == 0`.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.OK.pattern": "Filter", "tasks.OK.configuration.condition": {"matches": "submitValue\\s*==\\s*0"}, "tasks.NotifyPatient.configuration.responseStreams": {"contains": "OK"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:OK"}}, "do": [{"type": "click", "target": "veh.task:NotifyPatient", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "OK"}, {"type": "fill", "target": "dialog.newTask.upstream", "value": "response", "wait": 3}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:OK", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.submitValue == 0", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: close
+    title: "Then the case is over"
+    anchor: ["veh.task:PatientOK", "veh.task:CloseCollaboration", "veh.palette:CloseCollaboration", "veh.task:OK"]
+    text: |
+      From **Collaboration**, drag a **CloseCollaboration** onto **OK** and name it `PatientOK`. Set its **status** to *completed*.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.PatientOK.pattern": {"matches": "CloseCollaboration|CollaborationStatus"}, "tasks.PatientOK.configuration.status": "completed", "tasks.OK.configuration.childStreams": {"contains": "PatientOK"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:PatientOK"}}, "do": [{"type": "click", "target": "veh.task:OK", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "CloseCollaboration", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "PatientOK"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:PatientOK", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:status", "value": "completed", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: help
+    title: "The patient needs help"
+    anchor: ["veh.task:HelpNeeded", "veh.task:Filter", "veh.palette:Filter", "veh.task:NotifyPatient"]
+    text: |
+      Drag another **Filter** onto the *response* triangle of **NotifyPatient** (or onto **NotifyPatient**, downstream event **response**) and name it `HelpNeeded`, with the condition `event.submitValue == 1`.
+
+      The third case, no answer at all, comes in the next section.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.HelpNeeded.pattern": "Filter", "tasks.HelpNeeded.configuration.condition": {"matches": "submitValue\\s*==\\s*1"}, "tasks.NotifyPatient.configuration.responseStreams": {"contains": "HelpNeeded"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:HelpNeeded"}}, "do": [{"type": "click", "target": "veh.task:NotifyPatient", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "HelpNeeded"}, {"type": "fill", "target": "dialog.newTask.upstream", "value": "response", "wait": 3}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:HelpNeeded", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.submitValue == 1", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: "Save the service"
+    anchor: "pane.save"
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.HeartRate", "eventTypeName": "MonitorReading", "parentStreams": [], "childStreams": ["isUnusualHeartRate"]}}, "isUnusualHeartRate": {"name": "isUnusualHeartRate", "pattern": "Filter", "configuration": {"condition": "event.heartRate < 40 OR event.heartRate > 200", "parentStreams": ["EventStream"], "childStreams": ["AssignPatient"]}}, "AssignPatient": {"name": "AssignPatient", "pattern": "Assign", "configuration": {"roleType": "entity", "roleName": "patient", "parentStreams": ["isUnusualHeartRate"], "childStreams": ["NotifyPatient"]}}, "NotifyPatient": {"name": "NotifyPatient", "pattern": "Notify", "configuration": {"title": "\"Heart Rate Alert\"", "body": "\"An unusual heart rate (\" + event.heartRate + \") has been detected\"", "users": "[event.patientId]", "clientName": "${learnerPkg}.PatientResponse", "maxResponseTime": "90 seconds", "parentStreams": ["AssignPatient"], "responseStreams": ["OK", "HelpNeeded"]}}, "OK": {"name": "OK", "pattern": "Filter", "configuration": {"condition": "event.submitValue == 0", "parentStreams": ["NotifyPatient:response"], "childStreams": ["PatientOK"]}}, "PatientOK": {"name": "PatientOK", "pattern": "CloseCollaboration", "configuration": {"status": "completed", "parentStreams": ["OK"]}}, "HelpNeeded": {"name": "HelpNeeded", "pattern": "Filter", "configuration": {"condition": "event.submitValue == 1", "parentStreams": ["NotifyPatient:response"], "childStreams": []}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"vailErrors": "!", "assembly.NotifyPatient.configuration.responseStreams": {"contains": "OK"}, "assembly.OK.configuration.condition": {"matches": "submitValue\\s*==\\s*0"}, "assembly.OK.configuration.childStreams": {"contains": "PatientOK"}, "assembly.PatientOK.pattern": {"matches": "CloseCollaboration|CollaborationStatus"}, "assembly.PatientOK.configuration.status": "completed", "assembly.HelpNeeded.configuration.condition": {"matches": "submitValue\\s*==\\s*1"}}}}
+    demo:
+      - {"type": "click", "target": "pane.save", "optional": true}

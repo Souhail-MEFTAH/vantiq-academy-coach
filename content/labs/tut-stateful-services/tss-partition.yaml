@@ -1,0 +1,194 @@
+id: tss-partition
+title: Partition the state by engine
+minutes: 15
+summary: Split both handlers by systemId so that each engine's state lives in its own partition, read the right engine's speed, and write every partition to the database.
+sources:
+  - vantiq://kr/service/context/statefulservices.md
+  - vantiq://kr/service/context/servicestatemgmt.md
+  - vantiq://kr/service/context/SplitByGroup.txt
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.enginetutorial.*"]
+coachNote: >
+  The lab follows Vantiq's tutorial "Using Services to Store State Efficiently" (docs/system/tutorials/statefulservices),
+  Part 3, in project EngineTutorialProject, package com.vantiq.enginetutorial. A SplitByGroup task SplitBySystemId (groupBy
+  event.systemId) goes first in both handlers of EngineMonitor; in SensorReading1 it leads to OverheatCheck and to NoAlert
+  (a use of the App Component FilterAndDiagnose). Everything below it then sees one partition of the state: speed and
+  lastAlert become partitioned (Concurrent.Map keyed by systemId, in the generated type EngineMonitor.PartitionedState),
+  the getters take a partitionKey, so RetrieveSpeed calls speedGet(event.systemId), and writeLastAlert becomes a "multi
+  partition" procedure that reads lastAlert directly. Between the first save and the RetrieveSpeed change, compile errors
+  on SensorReading1 are expected. The page calls the procedure writeEngineStatus once: it is writeLastAlert. The sources
+  of com.vantiq.enginetutorial must be on for the records to change.
+steps:
+  - id: split-speed
+    title: Split the speed handler by engine
+    anchor: ["veh.task:SplitBySystemId", "veh.task:SplitByGroup", "veh.palette:SplitByGroup", "veh.link:SensorReading/SaveSpeed"]
+    text: |
+      Global state is one value for the whole service. With many engines it should be one value **per engine**, split across the members of the Vantiq cluster: **partitioned state**. First say how to split it.
+
+      Open **SensorReading0** of **EngineMonitor**. From **Flow Control**, drag a **SplitByGroup** onto the line between **SensorReading** and **SaveSpeed** (or right-click the line ▸ **Insert Task**) and rename it `SplitBySystemId`. In **{{label:task.config}}**, set **groupBy** to `event.systemId`, click **OK** and save the service.
+
+      Everything below SplitBySystemId now works on one engine at a time.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading0
+          expect:
+            tasks.SensorReading.configuration.childStreams: { contains: SplitBySystemId }
+            tasks.SplitBySystemId.pattern: SplitByGroup
+            tasks.SplitBySystemId.configuration.groupBy: { matches: "event\\.systemId" }
+            tasks.SplitBySystemId.configuration.childStreams: { contains: SaveSpeed }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading0"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SplitBySystemId"}}, "do": [{"type": "click", "target": "veh.link:SensorReading/SaveSpeed", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "SplitByGroup", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SplitBySystemId"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"when": {"modalOpen": "SelectComponentDownstreamPopupController"}, "doOnly": true, "do": [{"type": "fill", "target": "dialog.downstreamEvent.pick", "value": "event", "wait": 3}, {"type": "click", "target": "dialog.downstreamEvent.ok"}]}
+      - {"type": "click", "target": "veh.task:SplitBySystemId", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:groupBy", "value": "event.systemId", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: split-temperature
+    title: Split the temperature handler too
+    anchor: ["veh.task:SplitBySystemId", "veh.link:SensorReading/OverheatCheck", "veh.link:SensorReading/NoAlert"]
+    text: |
+      Open **SensorReading1**. Drop another **SplitByGroup** on the line between **SensorReading** and **OverheatCheck** and rename it `SplitBySystemId`. NoAlert must come after the split as well:
+      1. Right-click **SplitBySystemId** ▸ **Link Existing Task**, choose **NoAlert** and click **OK**.
+      2. Right-click the line from **SensorReading** to **NoAlert** ▸ **Delete Link**.
+      3. In **{{label:task.config}}** of SplitBySystemId, set **groupBy** to `event.systemId` and click **OK**.
+
+      SensorReading now leads only to SplitBySystemId, and SplitBySystemId to OverheatCheck and NoAlert.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1
+          expect:
+            tasks.SensorReading.configuration.childStreams: { matches: '^\["SplitBySystemId"\]$' }
+            tasks.SplitBySystemId.pattern: SplitByGroup
+            tasks.SplitBySystemId.configuration.groupBy: { matches: "event\\.systemId" }
+            tasks.SplitBySystemId.configuration.childStreams: { matches: ["OverheatCheck", "NoAlert"] }
+    hints:
+      - If SensorReading still leads to NoAlert, the line between them is still there. Right-click exactly on it to delete it.
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SplitBySystemId"}}, "do": [{"type": "click", "target": "veh.link:SensorReading/OverheatCheck", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "SplitByGroup", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SplitBySystemId"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"when": {"modalOpen": "SelectComponentDownstreamPopupController"}, "doOnly": true, "do": [{"type": "fill", "target": "dialog.downstreamEvent.pick", "value": "event", "wait": 3}, {"type": "click", "target": "dialog.downstreamEvent.ok"}]}
+      - {"when": {"not": {"handler": {"id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1", "expect": {"tasks.SplitBySystemId.configuration.childStreams": {"contains": "NoAlert"}}}}}, "do": [{"type": "click", "target": "veh.task:SplitBySystemId", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}, {"type": "fill", "target": "dialog.linkTask.name", "value": "NoAlert", "wait": 3}, {"type": "click", "target": "dialog.linkTask.ok", "wait": 3}]}
+      - {"when": {"handler": {"id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1", "expect": {"tasks.SensorReading.configuration.childStreams": {"contains": "NoAlert"}}}}, "do": [{"type": "click", "target": "veh.link:SensorReading/NoAlert", "right": true, "wait": 5}, {"type": "click", "target": "ctx.deleteLink", "wait": 3}]}
+      - {"type": "click", "target": "veh.task:SplitBySystemId", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:groupBy", "value": "event.systemId", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: retrieve
+    title: Read the speed of this engine
+    anchor: ["veh.task:RetrieveSpeed", task.config, pane.save]
+    text: |
+      **RetrieveSpeed** now sits below a SplitByGroup: it sees one partition of the state, the entry of one engine. The generated `speedGet` takes that engine's key.
+
+      Click **RetrieveSpeed** ▸ **{{label:task.config}}** ▸ the link next to **transformation**, and change the expression of `speed` to:
+
+      `com.vantiq.enginetutorial.EngineMonitor.speedGet(event.systemId)`
+
+      Click **OK** twice and save the service. Red errors on SensorReading1 before this change are expected: they go away now.
+    verify:
+      - saved: services/com.vantiq.enginetutorial.EngineMonitor
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading0
+          expect:
+            assembly.SensorReading.configuration.childStreams: { contains: SplitBySystemId }
+            assembly.SplitBySystemId.pattern: SplitByGroup
+            assembly.SplitBySystemId.configuration.groupBy: { matches: "event\\.systemId" }
+            assembly.SplitBySystemId.configuration.childStreams: { contains: SaveSpeed }
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1
+          expect:
+            assembly.SensorReading.configuration.childStreams: { matches: '^\["SplitBySystemId"\]$' }
+            assembly.SplitBySystemId.pattern: SplitByGroup
+            assembly.SplitBySystemId.configuration.groupBy: { matches: "event\\.systemId" }
+            assembly.SplitBySystemId.configuration.childStreams: { matches: ["OverheatCheck", "NoAlert"] }
+            assembly.RetrieveSpeed.configuration.transformation: { matches: "speedGet\\(\\s*event\\.systemId\\s*\\)" }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"type": "click", "target": "veh.task:RetrieveSpeed", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "speed", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "com.vantiq.enginetutorial.EngineMonitor.speedGet(event.systemId)"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: state
+    title: Look at the partitioned state
+    anchor: ["svc.state.open:partitioned", "svc.state.open:global", svc.impl.state]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab of **EngineMonitor**, click **{{label:svc.impl.state}}**.
+      1. Unfold **Global State Type**. If `lastAlert` is still listed there, delete it (the bin in its row) and save the service: it is no longer needed.
+      2. Unfold **Partitioned State Type**: `speed` and `lastAlert` are there, generated. Each is a `Concurrent.Map()` keyed by the engine's `systemId`, spread over the members of the cluster.
+
+      Generated state properties are the service's own business: don't edit them.
+    verify:
+      - resource: { kind: services, id: com.vantiq.enginetutorial.EngineMonitor, expect: { partitionedType: "*" } }
+      - not: { resource: { kind: types, id: com.vantiq.enginetutorial.EngineMonitor.GlobalState, expect: { properties.lastAlert: "*" } } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.enginetutorial.EngineMonitor"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 4}
+      - {"when": {"resource": {"kind": "types", "id": "com.vantiq.enginetutorial.EngineMonitor.GlobalState", "expect": {"properties.lastAlert": "*"}}}, "do": [{"when": {"anchorVisible": "svc.state.open:global"}, "do": [{"type": "click", "target": "svc.state.open:global", "wait": 3}]}, {"type": "click", "target": "svc.state.delete:global", "wait": 3}, {"type": "click", "target": "pane.save", "optional": true}]}
+      - {"when": {"anchorVisible": "svc.state.open:partitioned"}, "do": [{"type": "click", "target": "svc.state.open:partitioned", "wait": 3}]}
+
+  - id: multi
+    title: Write every partition
+    anchor: [proc.editor, pane.save]
+    text: |
+      `writeLastAlert` reads the global state through `lastAlertGet()`, which now wants a partition key. Open **writeLastAlert** (**{{label:svc.tab.implement}}** tab, under **Procedures**; Vantiq's page calls it *writeEngineStatus* here) and replace its text with:
+
+      ```vail
+      package com.vantiq.enginetutorial
+      multi partition PROCEDURE EngineMonitor.writeLastAlert()
+
+      var alertStates = lastAlert
+      if (alertStates) {
+          for (alertState in alertStates) {
+              UPSERT com.vantiq.enginetutorial.EngineLastAlert(alertState.value)
+          }
+      }
+      ```
+
+      Save the service. Two things changed: `multi partition` in the header, and the state read directly. A multi partition procedure sees every partition's state, and when it is scheduled it runs on every partition.
+    verify:
+      - resource: { kind: procedures, id: com.vantiq.enginetutorial.EngineMonitor.writeLastAlert, expect: { script: { matches: ["multi\\s+partition", "EngineLastAlert"] }, vailErrors: "!" } }
+    hints:
+      - "The whole procedure:\n```vail\npackage com.vantiq.enginetutorial\nmulti partition PROCEDURE EngineMonitor.writeLastAlert()\n\nvar alertStates = lastAlert\nif (alertStates) {\n    for (alertState in alertStates) {\n        UPSERT com.vantiq.enginetutorial.EngineLastAlert(alertState.value)\n    }\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "com.vantiq.enginetutorial.EngineMonitor.writeLastAlert"}
+      - {"type": "fill", "target": "proc.editor", "value": "package com.vantiq.enginetutorial\nmulti partition PROCEDURE EngineMonitor.writeLastAlert()\n\nvar alertStates = lastAlert\nif (alertStates) {\n    for (alertState in alertStates) {\n        UPSERT com.vantiq.enginetutorial.EngineLastAlert(alertState.value)\n    }\n}\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: confirm
+    title: Check the result
+    anchor: [svc.state.partitionKey, "svc.state.view:partitioned", typePane.showRecords]
+    text: |
+      The sensors keep feeding the partitioned version now.
+      1. Open **EngineLastAlert** ▸ **{{label:typePane.showRecords}}** with *Auto Refresh* every 5 seconds. Within a minute the scheduled procedure writes the latest state of every engine again (the records pane's *Delete All* clears the old ones first, if you like).
+      2. On the service's **{{label:svc.impl.state}}**, view `lastAlert` under **Partitioned State Type** with **lastAlertGet**: it now asks for a **{{label:svc.state.partitionKey}}**. Enter `0123456789`.
+
+      You get something like `{"systemId": "0123456789", "lastAlert": "Your engine is overheating: …", "temperature": 215, "speed": 40}`. Running **lastAlertGet** with the partition key `0123456789` shows the same.
+
+      Keep the database for what must last, and the rest in service state: the less an application leans on the database, the faster it runs and the better it scales.
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.enginetutorial.EngineLastAlert"}
+      - {"type": "click", "target": "typePane.showRecords", "wait": 4}
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.enginetutorial.EngineMonitor"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 4}
+      - {"when": {"anchorVisible": "svc.state.open:partitioned"}, "do": [{"type": "click", "target": "svc.state.open:partitioned", "wait": 3}]}
+      - {"type": "click", "target": "svc.state.view:partitioned", "wait": 3}
+      - {"type": "fill", "target": "svc.state.getter", "value": "lastAlertGet", "wait": 3}
+      - {"type": "fill", "target": "svc.state.partitionKey", "value": "0123456789", "wait": 3}
+      - {"type": "click", "target": "svc.state.refresh", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The state viewer reads engine 0123456789's last alert…"}

@@ -1,0 +1,161 @@
+id: tgf-stream
+title: Stream the answer
+minutes: 16
+summary: A GenAI procedure that returns a String Sequence, and a VAIL procedure that logs each token as it arrives.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Parts 2 (Formatting Output) and 4 (Streaming Results) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. In this section: the GenAI procedure
+  streamFromLLM of ${learnerPkg}.TutorialFormats (Input, then LLM with ${learnerPkg}.Gpt), first with the default return type (one String), then with Return Type String and Sequence (GenAI Builder toolbar ▸ Properties,
+  the box next to Return Type). Executed in the IDE, a sequence shows as an array of tokens. The public VAIL procedure ${learnerPkg}.TutorialFormats.logLLMStream(prompt String) reads it with
+  EXECUTE ${learnerPkg}.TutorialFormats.streamFromLLM(prompt) as token { log.info("{}", [token]) }; Test ▸ Logs ▸ Run Query shows one message per token, their timestamps in bursts while the model writes.
+  Without the GenAI Builder: io.vantiq.ai.LLM.submitPromptAsSequence and io.vantiq.ai.SemanticSearch.answerQuestionAsSequence; in a client: executeStreamed; over REST: the stream parameter of an EXECUTE, whose chunks
+  are HTTP buffers rather than single tokens. LLM ${learnerPkg}.Gpt with the learner's own OpenAI key.
+steps:
+  - id: new
+    title: "One more GenAI procedure"
+    anchor: ["dialog.newGenAI.create", "svc.gab.public", "svc.tab.implement"]
+    text: |
+      A long answer takes a while, and a person waiting for it likes to see it appear word by word. Models can deliver their answer in pieces, called *tokens*, while they write it: **streaming**.
+
+      In `TutorialFormats`, **{{label:svc.tab.implement}}** tab, add a public GenAI procedure named `streamFromLLM`.
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM"}}
+      - {"anchorVisible": "veh.task:Input"}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM"}}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.TutorialFormats"}, {"type": "click", "target": "svc.tab.implement", "wait": 5}, {"type": "click", "target": "svc.impl.gab.add"}, {"type": "click", "target": "ctx.newAIProc", "wait": 3}, {"type": "fill", "target": "dialog.newGenAI.name", "value": "streamFromLLM", "wait": 3}, {"type": "click", "target": "dialog.newGenAI.create", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Input"}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM"}]}
+
+  - id: llm
+    title: "Just a model"
+    anchor: ["pane.save", "veh.task:LLM", "veh.palette:LLM", "veh.task:Input"]
+    text: |
+      Drag **LLM** onto *Input* and name it `LLM`, with **llm** `${learnerPkg}.Gpt`. Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["LLM"], "enableAuditing": false}, "LLM": {"component": "io.vantiq.ai.components.LLM", "configuration": {"llm": "${learnerPkg}.Gpt", "outputType": "String"}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM", "expect": {"vailErrors": "!", "assembly.Input.children": {"contains": "LLM"}, "assembly.LLM.configuration.llm": {"matches": "^${learnerPkg}\\.Gpt2?$"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:streamFromLLM"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:LLM"}}, "do": [{"type": "click", "target": "veh.task:Input", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "LLM", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "LLM"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:LLM", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:llm", "value": "${learnerPkg}.Gpt", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run-whole
+    title: "All at once"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute it with the String *Write a sonnet about blueberries.* After a few seconds the whole poem arrives as one String.
+    proof:
+      - {"run": "${learnerPkg}.TutorialFormats.streamFromLLM", "with": {"input": "Write a sonnet about blueberries."}, "answers": ["Blue berries"], "gives": "^Blue berries$"}
+    hints:
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in the task `LLM`."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:streamFromLLM"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Write a sonnet about blueberries.", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+
+  - id: sequence
+    title: "A String Sequence"
+    anchor: ["pane.save", "gab.returnShape", "gab.returnType", "gab.properties"]
+    text: |
+      Click **{{label:gab.properties}}** in the toolbar. Set **{{label:gab.returnType}}** to *String*, then click the box next to it, which says *{{label:gab.returnShape}}*, and choose **{{label:ctx.returnSequence}}**. Save the service.
+
+      A procedure that returns a *sequence* hands on each piece as soon as it has it, instead of collecting them first.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM", "set": {"returnType": {"type": "String", "multi": false, "sequence": true}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM", "expect": {"vailErrors": "!", "returnType.type": "String", "returnType.sequence": true}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:streamFromLLM"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM"}]}
+      - {"type": "click", "target": "gab.properties", "wait": 5}
+      - {"type": "fill", "target": "gab.returnType", "value": "String", "wait": 3}
+      - {"type": "click", "target": "gab.returnShape", "wait": 3}
+      - {"type": "click", "target": "ctx.returnSequence", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run-tokens
+    title: "Token by token"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute it again with the same input. Now the result is an array: `"In"`, `" fields"`, `" where"`, … the tokens of the poem, one after the other, with their spaces and line breaks. The Execute dialog collects them; a caller can use each one as it comes.
+    proof:
+      - {"run": "${learnerPkg}.TutorialFormats.streamFromLLM", "with": {"input": "Write a sonnet about blueberries."}, "answers": ["Blue berries"], "gives": "^\\["}
+    hints:
+      - "One String again? The return type has to be *String* with *Sequence* next to it, and the service saved."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:streamFromLLM"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:streamFromLLM"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Write a sonnet about blueberries.", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+
+  - id: vail
+    title: "Read the stream in VAIL"
+    anchor: ["pane.save", "proc.editor", "svc.impl.procedures.add", "svc.tab.implement"]
+    text: |
+      In `TutorialFormats`, **{{label:svc.tab.implement}}** tab, click the **+** next to *Procedures* ▸ *Public* ▸ **{{label:ctx.addProcImpl}}**, replace the template with this, and save:
+
+      ```vail
+      package ${learnerPkg}
+      stateless PROCEDURE TutorialFormats.logLLMStream(prompt String)
+
+      EXECUTE ${learnerPkg}.TutorialFormats.streamFromLLM(prompt) as token {
+          log.info("{}", [token])
+      }
+      ```
+
+      `EXECUTE … as token { … }` runs the block once for every piece of the sequence, as soon as it arrives.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.TutorialFormats.logLLMStream", "expect": {"vailErrors": "!", "script": {"matches": ["EXECUTE", "streamFromLLM", "as\\s+token", "log\\.info"]}}}}
+    hints:
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nstateless PROCEDURE TutorialFormats.logLLMStream(prompt String)\n\nEXECUTE ${learnerPkg}.TutorialFormats.streamFromLLM(prompt) as token {\n    log.info(\"{}\", [token])\n}\n```"
+    demo:
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.TutorialFormats.logLLMStream"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.TutorialFormats.logLLMStream"}, {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nstateless PROCEDURE TutorialFormats.logLLMStream(prompt String)\n\nEXECUTE ${learnerPkg}.TutorialFormats.streamFromLLM(prompt) as token {\n    log.info(\"{}\", [token])\n}\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.TutorialFormats.logLLMStream"}}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.TutorialFormats"}, {"type": "click", "target": "svc.tab.implement", "wait": 5}, {"type": "click", "target": "svc.impl.procedures.add"}, {"type": "click", "target": "ctx.addProcImpl", "wait": 3}, {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nstateless PROCEDURE TutorialFormats.logLLMStream(prompt String)\n\nEXECUTE ${learnerPkg}.TutorialFormats.streamFromLLM(prompt) as token {\n    log.info(\"{}\", [token])\n}\n", "wait": 4}, {"type": "click", "target": "pane.save"}]}
+
+  - id: log
+    title: "Run it"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "svc.iface.execute", "svc.iface.proc:logLLMStream", "svc.tab.interface"]
+    text: |
+      On the **{{label:svc.tab.interface}}** tab, click `logLLMStream` under *Procedures* and **{{label:svc.iface.execute}}**. As **prompt**, write *Write a sonnet about blueberries.*, and execute. It returns nothing: its work is in the log.
+    proof:
+      - {"run": "${learnerPkg}.TutorialFormats.logLLMStream", "with": {"prompt": "Write a sonnet about blueberries."}, "answers": ["Blue berries"], "gives": "^(null|)$"}
+    verify:
+      - {"clicked": "dialog.execute.run"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.TutorialFormats"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.iface.proc:logLLMStream"}}, "do": [{"type": "click", "target": "svc.iface.procedures"}]}
+      - {"type": "click", "target": "svc.iface.proc:logLLMStream", "wait": 3}
+      - {"type": "click", "target": "svc.iface.execute", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:prompt", "value": "Write a sonnet about blueberries.", "optional": true, "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:prompt", "value": "Write a sonnet about blueberries.", "optional": true}
+      - {"type": "click", "target": "dialog.execute.run"}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+
+  - id: logs
+    title: "The tokens in the log"
+    anchor: ["logs.runQuery", "nav.test.logs", "nav.test"]
+    text: |
+      Choose **{{label:nav.test}} ▸ {{label:nav.test.logs}}** and click **{{label:logs.runQuery}}**: one message per token.
+
+      Look at the timestamps. They are not evenly spaced, as they would be for a list that is simply walked through: they come in bursts, a few tokens within a millisecond or two, then a short gap. That is the model writing, and your procedure handling every token the moment it arrives.
+    demo:
+      - {"type": "click", "target": "nav.test.logs"}
+      - {"type": "click", "target": "logs.runQuery", "wait": 8}
+
+  - id: callers
+    title: "Who else can stream"
+    text: |
+      - Without the GenAI Builder, `io.vantiq.ai.LLM.submitPromptAsSequence` and `io.vantiq.ai.SemanticSearch.answerQuestionAsSequence` stream with Vantiq's built-in algorithms.
+      - A client reads a sequence with `executeStreamed`, and a **Conversation** widget can show a GenAI procedure's answer as it grows.
+      - Over REST, an EXECUTE with the `stream` parameter answers in chunks. Those are HTTP buffers, filled before they are sent, so a chunk holds several tokens.

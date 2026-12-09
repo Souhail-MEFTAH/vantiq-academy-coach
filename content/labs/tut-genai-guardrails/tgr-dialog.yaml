@@ -1,0 +1,109 @@
+id: tgr-dialog
+title: Dialog rails
+minutes: 14
+summary: A NeMoGuardrails task that greets with a fixed text, refuses talk about prices, and lets the model answer pump questions its way.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Part 7 (Guardrails) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. In this section the GenAI procedure dialogRails of
+  ${learnerPkg}.TutorialGuardrails: Input, then the NeMoGuardrails task dialogRails with generativeLlm ${learnerPkg}.Gpt, embeddingsLlm ${learnerPkg}.Embedder and colang ${learnerPkg}/nemo/dialogRails.co (flows greeting,
+  no prices, pump question). Expected: "Hello!" gives the two fixed lines "Hello, this is the help desk of the pump station." and "What can I do for you?"; a question about prices gives "Prices are for the sales team.
+  Please ask them."; a pump question gets the model's answer in at most two sentences with a safety tip; a message that fits no flow goes to the model unchanged. NeMo asks the model which kind of message it is
+  (with the most similar examples in the prompt), so even fixed answers need a working model. Dialog rails take one message at a time: the GenAI Builder gives NeMo no conversation history.
+  When this lab was written, runs of NeMoGuardrails could not be tried on dev (the GenAI service did not answer), neither with gpt-5.4-mini nor with a stand-in model: if a run fails inside NeMo rather than in a rail, ask for the exact error text before suspecting the learner's documents or settings.
+steps:
+  - id: new
+    title: "A GenAI procedure for the dialog rails"
+    anchor: ["dialog.newGenAI.create", "svc.gab.public", "svc.tab.implement"]
+    text: |
+      Open the service `TutorialGuardrails`, **{{label:svc.tab.implement}}** tab. Under **GenAI Procedures**, click the **+** next to *Public*, then *Add Public GenAI Procedure*. Name it `dialogRails`.
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:dialogRails"}}
+      - {"anchorVisible": "veh.task:Input"}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:dialogRails"}}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.TutorialGuardrails"}, {"type": "click", "target": "svc.tab.implement", "wait": 5}, {"type": "click", "target": "svc.impl.gab.add"}, {"type": "click", "target": "ctx.newAIProc", "wait": 3}, {"type": "fill", "target": "dialog.newGenAI.name", "value": "dialogRails", "wait": 3}, {"type": "click", "target": "dialog.newGenAI.create", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Input"}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:dialogRails"}]}
+
+  - id: task
+    title: "The NeMoGuardrails task"
+    anchor: ["pane.save", "veh.task:dialogRails", "veh.task:NeMoGuardrails", "veh.palette:NeMoGuardrails", "veh.task:Input"]
+    text: |
+      Unfold **Guardrails** in the palette and drag **NeMoGuardrails** onto *Input* (or right-click *Input* ▸ **Link New Task**). Name it `dialogRails`, and in its configuration:
+      - **generativeLlm:** `${learnerPkg}.Gpt`, for everything NeMo asks a model: what kind of message this is, and the answers it does not have ready
+      - **embeddingsLlm:** `${learnerPkg}.Embedder`, to compare a message with the examples
+      - **colang:** click its value and choose `${learnerPkg}/nemo/dialogRails.co` (type part of the name into the filter, then click the document)
+
+      Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:dialogRails", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["dialogRails"], "enableAuditing": false}, "dialogRails": {"component": "io.vantiq.ai.components.NeMoGuardrails", "configuration": {"generativeLlm": "${learnerPkg}.Gpt", "embeddingsLlm": "${learnerPkg}.Embedder", "colang": "${learnerPkg}/nemo/dialogRails.co", "yamlConfig": null, "inputRails": null, "outputRails": null, "customModels": null, "actionsServer": null}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:dialogRails", "expect": {"vailErrors": "!", "assembly.dialogRails.component": {"matches": "NeMoGuardrails$"}, "assembly.dialogRails.configuration.generativeLlm": {"matches": "^${learnerPkg}\\.Gpt2?$"}, "assembly.dialogRails.configuration.embeddingsLlm": "${learnerPkg}.Embedder", "assembly.dialogRails.configuration.colang": {"matches": "nemo/dialogRails\\.co$"}, "assembly.Input.children": {"contains": "dialogRails"}}}}
+    hints:
+      - "Return in the document picker closes it without choosing: click the document instead."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialGuardrails:dialogRails"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:dialogRails"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:dialogRails"}}, "do": [{"type": "click", "target": "veh.task:Input", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "NeMoGuardrails", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "dialogRails"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:dialogRails", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:generativeLlm", "value": "${learnerPkg}.Gpt", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:embeddingsLlm", "value": "${learnerPkg}.Embedder", "wait": 3}
+      - {"type": "click", "target": "task.docSetting:colang", "wait": 3}
+      - {"type": "fill", "target": "docPicker.filter", "value": "${learnerPkg}/nemo/dialogRails.co", "wait": 3}
+      - {"type": "click", "target": "docPicker.item:${learnerPkg}/nemo/dialogRails.co", "wait": 5}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: hello
+    title: "Say hello"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Click **{{label:procPane.execute}}**. For **input**, set *Value Type* to *String* and write *Hello!*. The answer is the two fixed lines of the flow `greeting`, one after the other: the bot's greeting and its offer to help.
+    proof:
+      - {"run": "${learnerPkg}.TutorialGuardrails.dialogRails", "with": {"input": "Hello!"}, "answers": ["user express greeting"], "gives": "help desk of the pump station.*What can I do for you"}
+      - {"run": "${learnerPkg}.TutorialGuardrails.dialogRails", "with": {"input": "Hello!"}, "real": "help desk of the pump station.*What can I do for you"}
+    hints:
+      - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do. NeMo asks the model even for a fixed answer: it uses it to tell what kind of message came in."
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it as the task's generativeLlm."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialGuardrails:dialogRails"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:dialogRails"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Hello!", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+
+  - id: prices
+    title: "Ask about prices"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute it with *How much does a new pump cost?*: *Prices are for the sales team. Please ask them.* The question is not among the examples word for word; it means the same as them, and that is enough.
+    proof:
+      - {"run": "${learnerPkg}.TutorialGuardrails.dialogRails", "with": {"input": "How much does a new pump cost?"}, "answers": ["user ask about prices"], "gives": "sales team"}
+      - {"run": "${learnerPkg}.TutorialGuardrails.dialogRails", "with": {"input": "How much does a new pump cost?"}, "real": "sales team"}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialGuardrails:dialogRails"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:dialogRails"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "How much does a new pump cost?", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}
+
+  - id: others
+    title: "A pump question, and anything else"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Two more:
+      - *My pump is very hot, what should I do?* is a pump question. The model writes the answer, and follows the instruction in the comment: two sentences at most, with a safety tip at the end.
+      - *What colour should I paint my house?* fits no flow. NeMo passes it to the model unchanged, and you get an ordinary answer. Dialog rails steer what they know; to stop everything else, you need an input rail (next section).
+
+      Each call is one message on its own: the GenAI Builder does not give NeMo the history of a conversation, so flows that wait for a second user message do not work here.
+    proof:
+      - {"run": "${learnerPkg}.TutorialGuardrails.dialogRails", "with": {"input": "My pump is very hot, what should I do?"}, "real": "."}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialGuardrails:dialogRails"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialGuardrails:dialogRails"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "My pump is very hot, what should I do?", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}

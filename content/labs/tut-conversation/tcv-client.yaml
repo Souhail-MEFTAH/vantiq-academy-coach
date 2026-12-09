@@ -1,0 +1,103 @@
+id: tcv-client
+title: "The chat window"
+minutes: 15
+summary: "A data stream of the answers, a Conversation widget over the whole page, and a line of code for running it in the IDE."
+sources: ["vantiq://kr/ai/context/conversationtutorial.md", "vantiq://kr/client/context/cbref.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's Conversation Widget tutorial (https://dev.vantiq.com/docs/system/tutorials/conversationtutorial/index.html, KB vantiq://kr/ai/context/conversationtutorial.md) in the learner's package ${learnerPkg} instead of com.vantiq, with the learner's own LLM ${learnerPkg}.Gpt (lab 'Your own OpenAI key') instead of MyLLM: schema type ${learnerPkg}.MyType (myEntityId String); service ${learnerPkg}.MyService with the entity role myEntityId of type MyType; inbound Launch (schema MyType) with a handler LogStream and EstablishCollaboration (Establish existing collaboration or create new collaboration, entityId event.myEntityId, roleName myEntityId) then Notify (title \"Test Conversation Widget\", users Expression [Context.username()], client ${learnerPkg}.MyClient); outbound Response; inbound Prompt with EstablishCollaboration (the same), SubmitPrompt (llm ${learnerPkg}.Gpt, prompt event.prompt, useConversation), Transformation (collaborationId = event.collaborationId, transformInPlace) and PublishToService (Response). Mobile client ${learnerPkg}.MyClient (template MobileEmpty): data stream AIResponse (On Service Event, MyService/Response), a Conversation widget (Title, Service MyService, Inbound Event Prompt, Data Stream AIResponse) and the Start page's Layout Type Single. How myEntityId reaches the Prompt event: a client opened from the notification runs inside that collaboration; the widget reads it with MyService.ActiveCollabsGetById, which puts each entity role at the top of the collaboration, and adds to every Prompt event the collaborationId and, for each entity role R, the entity's property R (role myEntityId, entity {myEntityId: \"AAA\"}: \"AAA\"). That is why the role and the property have the same name. Run in the IDE, the client is in no collaboration, so the widget's On Send Request sets extra.obj.myEntityId = \"AAA\" itself; on the phone the widget overwrites it with the collaboration's. SubmitPrompt keeps the event's properties and adds llmResponse, which the widget shows. On the phone the widget shows only Response events with its collaboration's collaborationId (the Prompt event already carries it; the Transformation keeps it explicit); in the IDE it shows all of them. The questions asked in the IDE and on the phone for AAA share one conversation, so the phone shows the earlier ones. The tutorial's other way, a public GenAI procedure the widget calls in one step, is in the lab 'A conversation in a collaboration' (genai-builder-4). Do it adds tasks through a task's right-click menu and drags the widget itself."
+steps:
+  - id: stream
+    title: "A data stream of the answers"
+    anchor: ["dialog.stream.name", "cb.tree:Data Streams", "cb.editTab"]
+    text: |
+      Open `MyClient`. On the **{{label:cb.editTab}}** tab, right-click **Data Streams** ▸ **{{label:ctx.addServiceEventStream}}**:
+      - **{{label:dialog.stream.name}}:** `AIResponse`
+      - **{{label:dialog.stream.service}}:** `${learnerPkg}.MyService`, **{{label:dialog.stream.event}}:** `Response`
+
+      Click **{{label:dialog.stream.save}}**, and save the client.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.MyClient", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "mobile", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"v": 1, "uuid": "9cfbc349-6553-5eb0-ac59-b365417a095d", "name": "AIResponse", "type": 8, "updateInterval": 60, "maxRecords": 100, "isInsertOp": false, "isUpdateOp": false, "isDeleteOp": false, "advancedWhereClause": null, "property": null, "sortByProperty": null, "sortDescending": false, "dataObjectName": null, "pauseAtStartup": false, "service": "${learnerPkg}.MyService", "serviceEventName": "Response", "dataTypeList": []}]}, "views": {"Start": {"bodyChildren": [], "footerChildren": [], "hasFooter": false, "layoutType": "mobile", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "themeName": "light", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.MyClient", "expect": {"models.dataStreams[name=AIResponse].service": "${learnerPkg}.MyService", "models.dataStreams[name=AIResponse].serviceEventName": "Response"}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.MyClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.MyClient", "expect": {"models.dataStreams[name=AIResponse]": "*"}}}}, "do": [{"type": "click", "target": "cb.tree:Data Streams", "right": true, "wait": 3}, {"type": "click", "target": "ctx.addServiceEventStream", "wait": 3}, {"type": "fill", "target": "dialog.stream.name", "value": "AIResponse", "wait": 3}, {"type": "fill", "target": "dialog.stream.service", "value": "${learnerPkg}.MyService", "wait": 3}, {"type": "fill", "target": "dialog.stream.event", "value": "Response", "wait": 3}, {"type": "click", "target": "dialog.stream.save", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: widget
+    title: "The Conversation widget"
+    anchor: ["cb.palette.conversation", "cb.palette.group", "cb.prop.specific", "cb.addTab", "pane.save"]
+    text: |
+      On the **{{label:cb.addTab}}** tab, at the bottom of **{{label:cb.palette.group}}**, drag **{{label:cb.palette.conversation}}** onto the page (where does not matter). Select it; under **Specific**:
+      - **Title:** `Test Conversation Widget`
+      - **Service:** `${learnerPkg}.MyService`
+      - **Inbound Event:** `Prompt`
+
+      and under **Data**, **Data Stream:** `AIResponse`. Save the client.
+
+      Questions go out as Prompt events of the service, answers come back through the data stream. (The widget can instead call a public GenAI procedure, in one step and without a data stream; the last section says more.)
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.MyClient", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "mobile", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"v": 1, "uuid": "9cfbc349-6553-5eb0-ac59-b365417a095d", "name": "AIResponse", "type": 8, "updateInterval": 60, "maxRecords": 100, "isInsertOp": false, "isUpdateOp": false, "isDeleteOp": false, "advancedWhereClause": null, "property": null, "sortByProperty": null, "sortDescending": false, "dataObjectName": null, "pauseAtStartup": false, "service": "${learnerPkg}.MyService", "serviceEventName": "Response", "dataTypeList": []}]}, "views": {"Start": {"bodyChildren": [{"type": "Conversation", "name": "Conversation1", "uuid": "47ba4b17-eae7-5762-8da3-1efa8e3878ca", "v": 19, "CSSClass": "vantiqChat", "borderColor": "Default", "borderThickness": 1, "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "title": "Test Conversation Widget", "serviceName": "${learnerPkg}.MyService", "inboundServiceEventName": "Prompt", "dataStreamUUID": "9cfbc349-6553-5eb0-ac59-b365417a095d"}], "footerChildren": [], "hasFooter": false, "layoutType": "mobile", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "themeName": "light", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.MyClient", "expect": {"views.Start.bodyChildren[type=Conversation].serviceName": "${learnerPkg}.MyService", "views.Start.bodyChildren[type=Conversation].inboundServiceEventName": "Prompt", "views.Start.bodyChildren[type=Conversation].dataStreamUUID": "*"}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.MyClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.MyClient", "expect": {"views.Start.bodyChildren[type=Conversation]": "*"}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Conversation", "to": "cb.canvas", "dy": -40, "wait": 5}]}
+      - {"type": "click", "target": "cb.newest:Conversation", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Title"}}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Title", "value": "Test Conversation Widget", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Service", "value": "${learnerPkg}.MyService", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Inbound Event", "value": "Prompt", "wait": 4}
+      - {"when": {"not": {"anchorVisible": "cb.prop:Data Stream"}}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "AIResponse", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: single
+    title: "The whole page for the chat"
+    anchor: ["cb.tree:Start", "cb.editTab"]
+    text: |
+      On the **{{label:cb.editTab}}** tab, right-click the page **Start** ▸ **{{label:ctx.editPageProps}}**, choose the layout type **{{label:dialog.page.single}}**, **{{label:dialog.page.ok}}**, and save the client. *Single* gives the whole page to its one widget.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.MyClient", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "mobile", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"v": 1, "uuid": "9cfbc349-6553-5eb0-ac59-b365417a095d", "name": "AIResponse", "type": 8, "updateInterval": 60, "maxRecords": 100, "isInsertOp": false, "isUpdateOp": false, "isDeleteOp": false, "advancedWhereClause": null, "property": null, "sortByProperty": null, "sortDescending": false, "dataObjectName": null, "pauseAtStartup": false, "service": "${learnerPkg}.MyService", "serviceEventName": "Response", "dataTypeList": []}]}, "views": {"Start": {"bodyChildren": [{"type": "Conversation", "name": "Conversation1", "uuid": "47ba4b17-eae7-5762-8da3-1efa8e3878ca", "v": 19, "CSSClass": "vantiqChat", "borderColor": "Default", "borderThickness": 1, "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "title": "Test Conversation Widget", "serviceName": "${learnerPkg}.MyService", "inboundServiceEventName": "Prompt", "dataStreamUUID": "9cfbc349-6553-5eb0-ac59-b365417a095d"}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "themeName": "light", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.MyClient", "expect": {"views.Start.layoutType": "single"}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.MyClient"}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.MyClient", "expect": {"views.Start.layoutType": "single"}}}}, "do": [{"type": "click", "target": "cb.tree:Start", "right": true, "wait": 4}, {"type": "click", "target": "ctx.editPageProps", "wait": 3}, {"type": "click", "target": "dialog.page.single", "wait": 3}, {"type": "click", "target": "dialog.page.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: entity
+    title: "Which conversation, in the IDE"
+    anchor: ["cb.code", "pane.save", "cb.editTab"]
+    text: |
+      How does the Prompt handler learn `myEntityId`? On the phone, the client is opened by the notification, inside the collaboration. The widget then adds to every question the collaboration's id and, for each entity role, the entity's property of the same name: role `myEntityId`, its entity's `myEntityId`. That is why role and property share a name.
+
+      Run in the IDE, the client is in no collaboration, so it says itself which one it means. Select the widget, and under **Event** click the link next to **On Send Request**. Write this between the line with *function* and the last `}`, click **{{label:cb.code.save}}**, and save the client:
+
+      ```javascript
+      // In the IDE the client runs in no collaboration: say which one the question belongs to.
+      // On the phone the widget puts in the myEntityId of the collaboration that opened the client instead.
+      extra.obj.myEntityId = "AAA";
+      ```
+
+      `extra.obj` is the event about to be published. On the phone the widget sets `myEntityId` after this code, from the collaboration.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.MyClient", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "mobile", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"widgets": {"Conversation1": {"onSendRequestCallback": "// In the IDE the client runs in no collaboration: say which one the question belongs to.\n// On the phone the widget puts in the myEntityId of the collaboration that opened the client instead.\nextra.obj.myEntityId = \"AAA\";\n"}}}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"v": 1, "uuid": "9cfbc349-6553-5eb0-ac59-b365417a095d", "name": "AIResponse", "type": 8, "updateInterval": 60, "maxRecords": 100, "isInsertOp": false, "isUpdateOp": false, "isDeleteOp": false, "advancedWhereClause": null, "property": null, "sortByProperty": null, "sortDescending": false, "dataObjectName": null, "pauseAtStartup": false, "service": "${learnerPkg}.MyService", "serviceEventName": "Response", "dataTypeList": []}]}, "views": {"Start": {"bodyChildren": [{"type": "Conversation", "name": "Conversation1", "uuid": "47ba4b17-eae7-5762-8da3-1efa8e3878ca", "v": 19, "CSSClass": "vantiqChat", "borderColor": "Default", "borderThickness": 1, "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "title": "Test Conversation Widget", "serviceName": "${learnerPkg}.MyService", "inboundServiceEventName": "Prompt", "dataStreamUUID": "9cfbc349-6553-5eb0-ac59-b365417a095d"}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "themeName": "light", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.MyClient", "expect": {"controllers.page.Start.widgets": {"matches": "onSendRequestCallback.{0,200}myEntityId"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.MyClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.newest:Conversation", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "cb.propLink:On Send Request"}}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 3}]}
+      - {"type": "click", "target": "cb.propLink:On Send Request", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "// In the IDE the client runs in no collaboration: say which one the question belongs to.\n// On the phone the widget puts in the myEntityId of the collaboration that opened the client instead.\nextra.obj.myEntityId = \"AAA\";\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+    hints:
+      - "The whole handler:\n```javascript\n// In the IDE the client runs in no collaboration: say which one the question belongs to.\n// On the phone the widget puts in the myEntityId of the collaboration that opened the client instead.\nextra.obj.myEntityId = \"AAA\";\n```"

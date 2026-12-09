@@ -1,0 +1,9 @@
+title: "GenAI Builder: output formats and streaming"
+summary: "Shape what a GenAI procedure returns: JSON, a Boolean, or a stream of tokens that VAIL reads while the model is still writing."
+needs: [openai-key]
+sections:
+  - tgf-setup
+  - tgf-json
+  - tgf-forte
+  - tgf-boolean
+  - tgf-stream

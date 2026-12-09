@@ -1,0 +1,144 @@
+id: tca-loop
+title: "One first responder at a time"
+minutes: 20
+summary: "Notify the nearest first responder, wait a minute, take the message back if nobody answered, and try the next one."
+sources: ["vantiq://kr/service/context/advancedcollaborations.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's tutorial Advanced Collaborations (https://dev.vantiq.com/docs/system/tutorials/advancedcollaborations/index.html, KB vantiq://kr/service/context/advancedcollaborations.md) on the service of the lab 'Collaboration: a heart-rate monitor that asks for help' (tut-collaboration), all in the learner's package ${learnerPkg}: service HeartRate, handler ${learnerPkg}.HeartRate.MonitorReading, procedures HeartRate.generateHeartRate and answerAsMe(value). It adds the standard type ${learnerPkg}.FirstResponder (name, username, location) with three records whose username is the learner's own user id ${userId}, so every notification reaches the learner; FindResponders (Recommend, candidateType FirstResponder, returnProperty recommendedResponders, default recommender) between GetPatient and NotifyFirstResponder; LoopWhile (whileTrue to NotifyFirstResponder, counterProperty counter); NotifyFirstResponder to recommendedResponders[counter].username; AwaitResponse (Delay 1 minute, on NotifyFirstResponder's event); GetPayloadId (GetCollaboration taskName NotifyFirstResponder: payloadId and responses); NoResponse (Filter !event.responses); RetractMsg (Procedure system.Notification.retractPayload, payloadId event.payloadId: after NoResponse, as in Vantiq's finished project; the tutorial's text drops it onto GetPayloadId). The loop's path runs from whileTrue to its leaf (RetractMsg); a filter in it that drops the event also checks the loop again. Collaborator role firstResponder; AssignCollaborator (Assign collaborator firstResponder) on NotifyFirstResponder's response; the loop condition adds ${learnerPkg}.HeartRate.ActiveCollabsGetById(collaborationId, \"firstResponder\") == null (collaborationId is a variable of the generated rule; the full service name is safest); GetFirstResponder (onceFalse, taskName firstResponder, returnProperty firstResponder), NoResponder (event.firstResponder == null), CollabFailed (CollaborationStatus failed); TrackResponder (Track, users [event.username], update event) to GetPatientLocation (GetCollaboration taskName patient, returnProperty patient), ResponderArrived (Filter geoDistance(event.location, event.patient.location) < 50) and CollabComplete. VAIL in 1.45 stops at the first true part of || (tested), but the lab's conditions do not depend on it. Without a phone: answerAsMe(1) answers the patient with help, answerAsMe(0) accepts as the first responder, and ${learnerPkg}.arriveAsMe() publishes the update event that TrackResponder would send on, {username, collaborationId, location: the patient's}, to /${learnerPkg}.HeartRate.MonitorReading/tasks/TrackResponder/update USING {rootEventId: the collaboration's id}. (The phone's positions arrive on .../TrackResponder/update/trigger as {username: [user], collaborationId, location}; the generated rule passes them on only for a user in ArsActiveTrack, and system.LocationTracking.setLocationTracking deletes that record again when the push to the user's devices fails with io.vantiq.streams.push.bad.usernames, so the procedure goes past the trigger.) The failure run takes about 4.5 minutes (90 s for the patient, then 1 minute per responder). If the collaboration completes before AwaitResponse's minute is over, GetPayloadId logs an error that the collaboration is not active: expected. Do it adds tasks through a task's right-click menu (Link New Task, Link Existing Task, Insert Task on a line, Delete Link)."
+steps:
+  - id: loop
+    title: "A loop over the list"
+    anchor: ["veh.task:LoopWhile", "veh.palette:LoopWhile", "veh.task:FindResponders"]
+    text: |
+      Open the handler if it is not in front: **{{label:svc.tab.implement}}** tab of `HeartRate`, **Event Handlers ▸ {{label:svc.impl.publicEH}}** ▸ **MonitorReading**.
+
+      From **Flow Control**, drag a **LoopWhile** onto the line between **FindResponders** and **NotifyFirstResponder**; asked for the downstream event, choose **whileTrue**. Keep its name `LoopWhile` and configure:
+      - **condition:** `counter < length(event.recommendedResponders)`
+      - **counterProperty:** `counter`
+
+      LoopWhile is the handler's *while* loop: as long as the condition holds, it sends the event down its **whileTrue** branch again, with `event.counter` 0, 1, 2…
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.LoopWhile.pattern": "LoopWhile", "tasks.LoopWhile.configuration.whileTrueStreams": {"contains": "NotifyFirstResponder"}, "tasks.FindResponders.configuration.childStreams": {"contains": "LoopWhile"}, "tasks.LoopWhile.configuration.condition": {"matches": ["counter", "recommendedResponders"]}, "tasks.LoopWhile.configuration.counterProperty": "counter"}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:LoopWhile"}}, "do": [{"when": {"anchorVisible": "veh.link:FindResponders/NotifyFirstResponder"}, "do": [{"type": "click", "target": "veh.link:FindResponders/NotifyFirstResponder", "right": true, "wait": 5}, {"type": "click", "target": "ctx.deleteLink", "wait": 3}]}, {"type": "click", "target": "veh.task:FindResponders", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "LoopWhile", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "LoopWhile"}, {"type": "click", "target": "dialog.newTask.ok", "wait": 3}, {"type": "click", "target": "veh.task:LoopWhile", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}, {"type": "fill", "target": "dialog.linkTask.name", "value": "NotifyFirstResponder", "wait": 3}, {"type": "fill", "target": "dialog.linkTask.event", "value": "whileTrue", "wait": 3}, {"type": "click", "target": "dialog.linkTask.ok"}]}
+      - {"type": "click", "target": "veh.task:LoopWhile", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:condition", "value": "counter < length(event.recommendedResponders)", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:counterProperty", "value": "counter", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: notify
+    title: "Notify the responder of this round"
+    anchor: ["veh.task:NotifyFirstResponder"]
+    text: |
+      Click **NotifyFirstResponder** and change its configuration:
+      - **body:** `event.recommendedResponders[event.counter].name + ": Are you available to assist " + event.name + "?"`
+      - **users:** *Expression*, `[event.recommendedResponders[event.counter].username]`
+
+      `event.counter` picks this round's first responder from the list.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.NotifyFirstResponder.configuration.body": {"matches": "recommendedResponders\\[event\\.counter\\]\\.name"}, "tasks.NotifyFirstResponder.configuration.users": {"matches": "recommendedResponders\\[event\\.counter\\]\\.username"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"type": "click", "target": "veh.task:NotifyFirstResponder", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:body", "value": "event.recommendedResponders[event.counter].name + \": Are you available to assist \" + event.name + \"?\"", "wait": 3}
+      - {"type": "click", "target": "task.setting:users", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "[event.recommendedResponders[event.counter].username]", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: wait
+    title: "Wait a minute"
+    anchor: ["veh.task:AwaitResponse", "veh.task:Delay", "veh.palette:Delay", "veh.task:NotifyFirstResponder"]
+    text: |
+      From **Flow Control**, drag a **Delay** onto **NotifyFirstResponder**, downstream event **event**, and name it `AwaitResponse`, with **delay** `1 minute`.
+
+      It hangs directly on the task, not on a triangle: it belongs to the loop's path, which runs from **whileTrue** along the direct lines to the last task. Answers (*response*) come in on their own and are not part of the loop.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.AwaitResponse.pattern": "Delay", "tasks.AwaitResponse.configuration.delay": {"matches": "1 minute"}, "tasks.NotifyFirstResponder.configuration.childStreams": {"contains": "AwaitResponse"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:AwaitResponse"}}, "do": [{"type": "click", "target": "veh.task:NotifyFirstResponder", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Delay", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "AwaitResponse"}, {"type": "fill", "target": "dialog.newTask.upstream", "value": "event", "wait": 3}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:AwaitResponse", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:delay", "value": "1 minute", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: payload
+    title: "What came of the notification"
+    anchor: ["veh.task:GetPayloadId", "veh.task:GetCollaboration", "veh.palette:GetCollaboration", "veh.task:AwaitResponse"]
+    text: |
+      From **Collaboration**, drag a **GetCollaboration** onto **AwaitResponse**, name it `GetPayloadId`, and set **taskName** to `NotifyFirstResponder`. It returns what the collaboration knows of that task: the `payloadId` of the message it sent, and the `responses` it got.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.GetPayloadId.pattern": "GetCollaboration", "tasks.GetPayloadId.configuration.taskName": "NotifyFirstResponder", "tasks.AwaitResponse.configuration.childStreams": {"contains": "GetPayloadId"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:GetPayloadId"}}, "do": [{"type": "click", "target": "veh.task:AwaitResponse", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "GetCollaboration", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "GetPayloadId"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:GetPayloadId", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:taskName", "value": "NotifyFirstResponder", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: noresponse
+    title: "Only if nobody answered"
+    anchor: ["veh.task:NoResponse", "veh.task:Filter", "veh.palette:Filter", "veh.task:GetPayloadId"]
+    text: |
+      Drag a **Filter** onto **GetPayloadId** and name it `NoResponse`, with the condition (*VAIL Conditional Expression*):
+
+      ```vail
+      !event.responses
+      ```
+
+      It holds when there is no list of responses, or an empty one. When it drops the event (someone answered), the loop is checked again, and ends once a first responder is assigned (next section).
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.NoResponse.pattern": "Filter", "tasks.NoResponse.configuration.condition": {"matches": "responses"}, "tasks.GetPayloadId.configuration.childStreams": {"contains": "NoResponse"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:NoResponse"}}, "do": [{"type": "click", "target": "veh.task:GetPayloadId", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "NoResponse"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:NoResponse", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "!event.responses", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+    hints:
+      - "The tutorial writes `event.responses == null || event.responses.size() == 0`. VAIL on 1.45 stops at the first part that is true, so it works as well; `!event.responses` needs no such rule: in VAIL, a missing value and an empty list both count as false."
+
+  - id: retract
+    title: "Take the message back"
+    anchor: ["veh.task:RetractMsg", "veh.task:Procedure", "veh.palette:Procedure", "veh.task:NoResponse"]
+    text: |
+      Drag a **Procedure** (**Actions**) onto **NoResponse** and name it `RetractMsg`:
+      - **procedure:** `system.Notification.retractPayload`
+      - **parameters:** click the value: **payloadId** `event.payloadId`; leave **exclusionList** empty, then **{{label:dialog.procParams.ok}}**
+
+      The message disappears from that first responder's phone before the next one is asked. (In the palette the same task is under *Services ▸ Notification ▸ retractPayload*. The tutorial drops it onto **GetPayloadId**; it belongs after **NoResponse**, as in Vantiq's finished project, or it would take the message back from someone who answered.)
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.RetractMsg.pattern": "Procedure", "tasks.RetractMsg.configuration.procedure": {"matches": "retractPayload"}, "tasks.RetractMsg.configuration.parameters": {"matches": "payloadId"}, "tasks.NoResponse.configuration.childStreams": {"contains": "RetractMsg"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:RetractMsg"}}, "do": [{"type": "click", "target": "veh.task:NoResponse", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Procedure", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "RetractMsg"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:RetractMsg", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:procedure", "value": "system.Notification.retractPayload", "wait": 4}
+      - {"type": "click", "target": "task.setting:parameters", "wait": 3}
+      - {"type": "fill", "target": "dialog.procParams.value:payloadId", "value": "event.payloadId", "wait": 4}
+      - {"type": "click", "target": "dialog.procParams.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: "Save the service"
+    anchor: "pane.save"
+    text: |
+      Save the service with **{{label:pane.save}}**.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.HeartRate", "eventTypeName": "MonitorReading", "parentStreams": [], "childStreams": ["isUnusualHeartRate"]}}, "isUnusualHeartRate": {"name": "isUnusualHeartRate", "pattern": "Filter", "configuration": {"condition": "event.heartRate < 40 OR event.heartRate > 200", "parentStreams": ["EventStream"], "childStreams": ["AssignPatient"]}}, "AssignPatient": {"name": "AssignPatient", "pattern": "Assign", "configuration": {"roleType": "entity", "roleName": "patient", "parentStreams": ["isUnusualHeartRate"], "childStreams": ["NotifyPatient"]}}, "NotifyPatient": {"name": "NotifyPatient", "pattern": "Notify", "configuration": {"title": "\"Heart Rate Alert\"", "body": "\"An unusual heart rate (\" + event.heartRate + \") has been detected\"", "users": "[event.patientId]", "clientName": "${learnerPkg}.PatientResponse", "maxResponseTime": "90 seconds", "parentStreams": ["AssignPatient"], "responseStreams": ["OK", "HelpNeeded"], "responseTimeoutStreams": ["GetPatient"]}}, "OK": {"name": "OK", "pattern": "Filter", "configuration": {"condition": "event.submitValue == 0", "parentStreams": ["NotifyPatient:response"], "childStreams": ["PatientOK"]}}, "PatientOK": {"name": "PatientOK", "pattern": "CloseCollaboration", "configuration": {"status": "completed", "parentStreams": ["OK"]}}, "HelpNeeded": {"name": "HelpNeeded", "pattern": "Filter", "configuration": {"condition": "event.submitValue == 1", "parentStreams": ["NotifyPatient:response"], "childStreams": ["GetPatient"]}}, "GetPatient": {"name": "GetPatient", "pattern": "GetCollaboration", "configuration": {"taskName": "patient", "returnBehavior": "Use Return Value as Outbound event", "parentStreams": ["HelpNeeded", "NotifyPatient:responseTimeout"], "childStreams": ["FindResponders"]}}, "NotifyFirstResponder": {"name": "NotifyFirstResponder", "pattern": "Notify", "configuration": {"title": "event.name + \" Heart Rate Alert (\" + event.heartRate + \")\"", "body": "event.recommendedResponders[event.counter].name + \": Are you available to assist \" + event.name + \"?\"", "users": "[event.recommendedResponders[event.counter].username]", "clientName": "${learnerPkg}.FirstResponderResponse", "parentStreams": ["LoopWhile:whileTrue"], "responseStreams": ["CollabComplete"], "childStreams": ["AwaitResponse"]}}, "CollabComplete": {"name": "CollabComplete", "pattern": "CloseCollaboration", "configuration": {"status": "completed", "parentStreams": ["NotifyFirstResponder:response"]}}, "FindResponders": {"name": "FindResponders", "pattern": "Recommend", "configuration": {"candidateType": "${learnerPkg}.FirstResponder", "returnBehavior": "Attach Return Value to returnProperty", "returnProperty": "recommendedResponders", "matchDirectives": {"excludeProperties": [], "maxDistance": 20040000, "maxRecommendations": 10}, "parentStreams": ["GetPatient"], "childStreams": ["LoopWhile"]}}, "LoopWhile": {"name": "LoopWhile", "pattern": "LoopWhile", "configuration": {"condition": "counter < length(event.recommendedResponders)", "counterProperty": "counter", "parentStreams": ["FindResponders"], "whileTrueStreams": ["NotifyFirstResponder"]}}, "AwaitResponse": {"name": "AwaitResponse", "pattern": "Delay", "configuration": {"delay": "1 minute", "parentStreams": ["NotifyFirstResponder"], "childStreams": ["GetPayloadId"]}}, "GetPayloadId": {"name": "GetPayloadId", "pattern": "GetCollaboration", "configuration": {"taskName": "NotifyFirstResponder", "returnBehavior": "Use Return Value as Outbound event", "parentStreams": ["AwaitResponse"], "childStreams": ["NoResponse"]}}, "NoResponse": {"name": "NoResponse", "pattern": "Filter", "configuration": {"condition": "!event.responses", "parentStreams": ["GetPayloadId"], "childStreams": ["RetractMsg"]}}, "RetractMsg": {"name": "RetractMsg", "pattern": "Procedure", "configuration": {"procedure": "system.Notification.retractPayload", "parameters": {"payloadId": "event.payloadId"}, "returnBehavior": "Use Return Value as Outbound event", "parentStreams": ["NoResponse"]}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"vailErrors": "!", "assembly.LoopWhile.configuration.whileTrueStreams": {"contains": "NotifyFirstResponder"}, "assembly.NotifyFirstResponder.configuration.users": {"matches": "recommendedResponders"}, "assembly.NotifyFirstResponder.configuration.childStreams": {"contains": "AwaitResponse"}, "assembly.AwaitResponse.configuration.childStreams": {"contains": "GetPayloadId"}, "assembly.GetPayloadId.configuration.childStreams": {"contains": "NoResponse"}, "assembly.NoResponse.configuration.childStreams": {"contains": "RetractMsg"}, "assembly.RetractMsg.configuration.procedure": {"matches": "retractPayload"}}}}
+    demo:
+      - {"type": "click", "target": "pane.save", "optional": true}

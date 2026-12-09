@@ -1,0 +1,88 @@
+id: dbg-trace
+title: Trace two runs
+minutes: 8
+summary: Switch on tracing for the rule, then add two records so that it runs twice, once without triggering.
+sources:
+  - vantiq://kr/vail/context/debugtutorial.md
+  - vantiq://kr/vail/context/144_PROC_L1_1.6_TraceAutopsy.txt
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's Autopsy Debugger tutorial (${server}/docs/system/tutorials/debugtutorial/index.html), in the learner's
+  package: standard type ${learnerPkg}.TutorialExampleType (age and weight, Integer) and rule ${learnerPkg}.TutorialExampleRule, which
+  runs on every insert into the type, but triggers only for age > 5 (its WHERE comes before the WHEN), sets ageStatus, selects all
+  records into allPeople and computes averageWeight. Tracing (the rule's debugging toolbar, Save) writes the shared debug configuration
+  ~SnapshotTracing of the namespace and stops by itself after two hours. The two records are age 4 / weight 40 (does not trigger) and
+  age 35 / weight 175 (triggers). The tutorial shows the weights only in its pictures; the testing lab's expected average (126.25)
+  needs exactly 175. Records are added with Add New Record in the type's pane (the tutorial's Show > Add Record does the same).
+steps:
+  - id: tracing
+    title: Switch on tracing
+    anchor: [rulePane.tracing, rulePane.debugToolbar, nav.add.rule]
+    text: |
+      Normally a rule runs as fast as it can and leaves nothing behind. With **tracing** on it writes down every statement it runs, and each run becomes an **autopsy** you can step through afterwards, forwards and backwards.
+
+      Open the rule (**{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.rule}}**, then `${learnerPkg}.TutorialExampleRule`). Click the double arrow at the right end of its toolbar: a second toolbar appears. Tick **{{label:rulePane.tracing}}** and **{{label:pane.save}}**.
+
+      Tracing costs time on every run, so it switches itself off after two hours. Leave it on for now.
+    verify:
+      - resource: { kind: debugconfigs, id: "~SnapshotTracing", expect: { resources: { contains: "/rules/${learnerPkg}.TutorialExampleRule" }, enabled: true } }
+    demo:
+      - { type: click, target: nav.add.rule }
+      - { type: fill, target: dialog.addResource.search, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - { type: click, target: "dialog.addResource.item:${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - when: { not: { anchorVisible: rulePane.tracing } }
+        do: [{ type: click, target: rulePane.debugToolbar, wait: 5 }]
+      - { type: fill, target: rulePane.tracing, value: "true", wait: 3 }
+      - { type: click, target: pane.save }
+    hints:
+      - "No Tracing box? Click the double arrow at the right end of the rule's toolbar. It is not there while the rule has unsaved changes: save first."
+      - "A warning sign next to Tracing means tracing is on already for the whole namespace or through another configuration (Test > Debug Configurations)."
+
+  - id: child
+    title: A record that does not trigger the rule
+    anchor: [record.insert, typePane.addRecord]
+    text: |
+      The rule runs on every record added to the type. Open `${learnerPkg}.TutorialExampleType`, click **{{label:typePane.addRecord}}** and enter:
+      - **age:** `4`
+      - **weight:** `40`
+
+      Then **{{label:record.insert}}**.
+    verify:
+      - records: { type: "${learnerPkg}.TutorialExampleType", where: { age: 4, weight: 40 } }
+    demo:
+      - when: { not: { records: { type: "${learnerPkg}.TutorialExampleType", where: { age: 4, weight: 40 } } } }
+        do:
+          - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.TutorialExampleType"}
+          - {"type": "click", "target": "typePane.addRecord", "wait": 3}
+          - {"type": "fill", "target": "record.field:age", "value": "4", "wait": 5}
+          - {"type": "fill", "target": "record.field:weight", "value": "40"}
+          - {"type": "click", "target": "record.insert"}
+
+  - id: adult
+    title: A record that does
+    anchor: [record.insert, typePane.addRecord]
+    text: |
+      And a second one, with exactly these values (the testing lab works out its expected average from them):
+      - **age:** `35`
+      - **weight:** `175`
+
+      **{{label:record.insert}}**.
+    verify:
+      - records: { type: "${learnerPkg}.TutorialExampleType", where: { age: 35, weight: 175 } }
+    demo:
+      - when: { not: { records: { type: "${learnerPkg}.TutorialExampleType", where: { age: 35, weight: 175 } } } }
+        do:
+          - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.TutorialExampleType"}
+          - {"type": "click", "target": "typePane.addRecord", "wait": 3}
+          - {"type": "fill", "target": "record.field:age", "value": "35", "wait": 5}
+          - {"type": "fill", "target": "record.field:weight", "value": "175"}
+          - {"type": "click", "target": "record.insert"}
+
+  - id: look
+    title: Two records, two runs
+    anchor: typePane.showRecords
+    text: |
+      **{{label:typePane.showRecords}}** in the type's pane lists the two records. Each insert ran the rule once, with tracing on: there are two autopsies now. The next section opens them.
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.TutorialExampleType"}
+      - {"type": "click", "target": "typePane.showRecords", "wait": 3}

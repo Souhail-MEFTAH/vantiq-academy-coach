@@ -1,0 +1,9 @@
+title: "Client Components: a progress bar and a sensor gauge"
+summary: Build two client components, a progress bar that clients drive through a function and a gauge whose data stream each client chooses, and use them in clients of your own.
+sections:
+  - cc-progress-make
+  - cc-progress-code
+  - cc-progress-use
+  - cc-sensor-make
+  - cc-sensor-use
+  - cc-sensor-mqtt

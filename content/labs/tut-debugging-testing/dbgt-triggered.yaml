@@ -1,0 +1,191 @@
+id: dbgt-triggered
+title: Test the run that triggers
+minutes: 14
+summary: A test made from the green autopsy, with known records around it, that expects the rule to publish Adult and 126.25.
+sources:
+  - vantiq://kr/test/context/testdebugtutorial.md
+  - vantiq://kr/test/context/tests.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Testing the Debugging Tutorial (${server}/docs/system/tutorials/testdebugtutorial/index.html), on
+  the learner's work of the Debugging lab. ${learnerPkg}.insertTutorialExampleType (setup) deletes every TutorialExampleType record
+  under weight 300 and inserts 10/60, 20/120, 30/150; ${learnerPkg}.deleteTutorialExampleType (cleanup) deletes those under 300. The
+  test ${learnerPkg}.TutorialExampleRule0 is made with Create Test in the Autopsy Debugger of the triggered autopsy: its input is the
+  INSERT of {age: 35, weight: 175}. The rule then selects four records: (60 + 120 + 150 + 175) / 4 = 126.25 (VAIL divides integers
+  exactly), so the expected output on the topic /${learnerPkg}/people/results is {ageStatus: Adult, averageWeight: 126.25}. Another
+  weight in the autopsy gives another average. A test run records every error in the namespace during the run as a failure (someone
+  else's error): run again. Only one test run at a time per namespace.
+reset:
+  - { kind: tests, id: "${learnerPkg}.TutorialExampleRule0" }
+  - { kind: procedures, id: "${learnerPkg}.insertTutorialExampleType" }
+  - { kind: procedures, id: "${learnerPkg}.deleteTutorialExampleType" }
+steps:
+  - id: setup
+    title: The setup
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      The rule averages the weights of *all* records of the type. For a test to know the answer in advance, it has to know the records. A **setup** procedure, run before the test, makes sure of that. **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure**, this text, save:
+
+      ```vail
+      // Setup of the TutorialExampleRule tests: three people of known weight, and nobody else under 300.
+      package ${learnerPkg}
+
+      PROCEDURE insertTutorialExampleType()
+
+      DELETE ${learnerPkg}.TutorialExampleType WHERE weight < 300
+      INSERT ${learnerPkg}.TutorialExampleType(age: 10, weight: 60)
+      INSERT ${learnerPkg}.TutorialExampleType(age: 20, weight: 120)
+      INSERT ${learnerPkg}.TutorialExampleType(age: 30, weight: 150)
+      ```
+
+      It also removes your two records of the Debugging lab; the autopsies stay.
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.insertTutorialExampleType", expect: { vailErrors: "!", script: { matches: ["delete\\s+${learnerPkg}\\.TutorialExampleType\\s+where\\s+weight\\s*<\\s*300", "weight\\s*:\\s*60", "weight\\s*:\\s*120", "weight\\s*:\\s*150"] } } }
+    hints:
+      - |
+        The complete procedure:
+        ```vail
+        // Setup of the TutorialExampleRule tests: three people of known weight, and nobody else under 300.
+        package ${learnerPkg}
+
+        PROCEDURE insertTutorialExampleType()
+
+        DELETE ${learnerPkg}.TutorialExampleType WHERE weight < 300
+        INSERT ${learnerPkg}.TutorialExampleType(age: 10, weight: 60)
+        INSERT ${learnerPkg}.TutorialExampleType(age: 20, weight: 120)
+        INSERT ${learnerPkg}.TutorialExampleType(age: 30, weight: 150)
+        ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.insertTutorialExampleType"}}}, "do": [{"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}]}
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.insertTutorialExampleType"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.insertTutorialExampleType"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "// Setup of the TutorialExampleRule tests: three people of known weight, and nobody else under 300.\npackage ${learnerPkg}\n\nPROCEDURE insertTutorialExampleType()\n\nDELETE ${learnerPkg}.TutorialExampleType WHERE weight < 300\nINSERT ${learnerPkg}.TutorialExampleType(age: 10, weight: 60)\nINSERT ${learnerPkg}.TutorialExampleType(age: 20, weight: 120)\nINSERT ${learnerPkg}.TutorialExampleType(age: 30, weight: 150)\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: cleanup
+    title: The cleanup
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      And the **cleanup**, run after the test whether it passed or not:
+
+      ```vail
+      // Cleanup of the TutorialExampleRule tests.
+      package ${learnerPkg}
+
+      PROCEDURE deleteTutorialExampleType()
+
+      DELETE ${learnerPkg}.TutorialExampleType WHERE weight < 300
+      ```
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.deleteTutorialExampleType", expect: { vailErrors: "!", script: { matches: "delete\\s+${learnerPkg}\\.TutorialExampleType\\s+where\\s+weight\\s*<\\s*300" } } }
+    hints:
+      - |
+        The complete procedure:
+        ```vail
+        // Cleanup of the TutorialExampleRule tests.
+        package ${learnerPkg}
+
+        PROCEDURE deleteTutorialExampleType()
+
+        DELETE ${learnerPkg}.TutorialExampleType WHERE weight < 300
+        ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.deleteTutorialExampleType"}}}, "do": [{"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}]}
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.deleteTutorialExampleType"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.deleteTutorialExampleType"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "// Cleanup of the TutorialExampleRule tests.\npackage ${learnerPkg}\n\nPROCEDURE deleteTutorialExampleType()\n\nDELETE ${learnerPkg}.TutorialExampleType WHERE weight < 300\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: create
+    title: A test from the green autopsy
+    anchor: [autopsy.createTest, autopsyList.triggered, nav.test.autopsies]
+    text: |
+      **{{label:nav.test}} ▸ {{label:nav.test.autopsies}}**, **{{label:autopsyQuery.name}}** `${learnerPkg}.TutorialExampleRule`, **{{label:autopsyQuery.run}}**, and open the autopsy with the green check. On the right, `t` shows age 35 and weight 175.
+
+      Click **{{label:autopsy.createTest}}** at the top right:
+      - **{{label:dialog.createTest.name}}:** `TutorialExampleRule0`
+      - **{{label:dialog.createTest.package}}:** `${learnerPkg}`
+
+      **{{label:dialog.createTest.ok}}**. The test opens; its **{{label:svc.test.inputsTab}}** tab has one input, the insert of that record, as it happened.
+    proof:
+      - {"kind": "tests", "id": "${learnerPkg}.TutorialExampleRule0", "set": {"resource": "/rules/${learnerPkg}.TutorialExampleRule", "description": "Test for TutorialExampleRule", "timeout": "30 seconds", "saveNamespace": true, "runPolicies": [{"type": "manual"}], "outputs": [], "inputs": [{"inputNum": 0, "resource": "types", "resourceId": "${learnerPkg}.TutorialExampleType", "op": "INSERT", "eventObj": {"age": 35, "weight": 175}, "delay": "1 second"}]}}
+    verify:
+      - resource: { kind: tests, id: "${learnerPkg}.TutorialExampleRule0", expect: { resource: { matches: "/rules/${learnerPkg}\\.TutorialExampleRule$" }, inputs: { matches: ["INSERT", "\"age\":35", "\"weight\":175"] } } }
+    demo:
+      - when: { not: { resource: { kind: tests, id: "${learnerPkg}.TutorialExampleRule0" } } }
+        do:
+          - { type: click, target: nav.test.autopsies }
+          - when: { not: { anchorVisible: autopsyQuery.name } }
+            do:
+              - { type: click, target: pane.back, optional: true, wait: 3 }
+              - { type: click, target: pane.back, optional: true, wait: 2 }
+          - { type: fill, target: autopsyQuery.name, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+          - { type: click, target: autopsyQuery.run }
+          - { type: click, target: autopsyList.triggered, wait: 5 }
+          - { type: click, target: autopsy.createTest, wait: 5 }
+          - { type: fill, target: dialog.createTest.name, value: TutorialExampleRule0, wait: 4 }
+          - { type: fill, target: dialog.createTest.package, value: "${learnerPkg}" }
+          - { type: click, target: dialog.createTest.ok, wait: 3 }
+    hints:
+      - "The input shows another weight than 175? Then the expected average below does not fit. Delete this test, make the autopsies again with 35 / 175 (first section), and start over."
+
+  - id: expect
+    title: What must come out, and what runs around it
+    anchor: [pane.save, testPane.cleanup, testPane.setup, svc.test.addOutput, svc.test.outputsTab]
+    text: |
+      In the test's pane (**{{label:nav.test}} ▸ {{label:nav.test.tests}}** lists it):
+      1. **{{label:svc.test.outputsTab}}**, **{{label:svc.test.addOutput}}**: **{{label:dialog.testOutput.resource}}** *topics*, **{{label:dialog.testOutput.resourceId}}** `/${learnerPkg}/people/results`, and as the expected object:
+         ```json
+         {"ageStatus": "Adult", "averageWeight": 126.25}
+         ```
+      2. **{{label:testPane.generalTab}}**: **{{label:testPane.setup}}** `${learnerPkg}.insertTutorialExampleType`, **{{label:testPane.cleanup}}** `${learnerPkg}.deleteTutorialExampleType`.
+
+      **{{label:pane.save}}**. Why 126.25: the setup leaves 60, 120 and 150; the test inserts the autopsy's record, 175; the rule averages all four, (60 + 120 + 150 + 175) / 4.
+    proof:
+      - {"kind": "tests", "id": "${learnerPkg}.TutorialExampleRule0", "set": {"setup": "${learnerPkg}.insertTutorialExampleType", "cleanup": "${learnerPkg}.deleteTutorialExampleType", "outputs": [{"outputNum": 0, "resource": "topics", "resourceId": "/${learnerPkg}/people/results", "op": null, "eventObj": {"ageStatus": "Adult", "averageWeight": 126.25}, "missing": false, "validationMethod": "Event Object"}]}}
+    verify:
+      - resource:
+          kind: tests
+          id: "${learnerPkg}.TutorialExampleRule0"
+          expect:
+            outputs: { matches: ["/${learnerPkg}/people/results", "126\\.25", "Adult"] }
+            setup: { matches: "^${learnerPkg}\\.insertTutorialExampleType$" }
+            cleanup: { matches: "^${learnerPkg}\\.deleteTutorialExampleType$" }
+    demo:
+      - { type: click, target: nav.test.tests }
+      - { type: fill, target: testsList.filter, value: "${learnerPkg}.TutorialExampleRule0", wait: 5 }
+      - { type: click, target: "testsList.item:${learnerPkg}.TutorialExampleRule0", wait: 5 }
+      - { type: click, target: svc.test.outputsTab, wait: 5 }
+      - { type: click, target: svc.test.addOutput, wait: 3 }
+      - { type: fill, target: dialog.testOutput.resource, value: topics, wait: 3 }
+      - { type: fill, target: dialog.testOutput.resourceId, value: "/${learnerPkg}/people/results", wait: 3 }
+      - { type: click, target: dialog.testOutput.event, wait: 3 }
+      - { type: fill, target: dialog.object.editor, value: "{\"ageStatus\": \"Adult\", \"averageWeight\": 126.25}", wait: 3 }
+      - { type: click, target: dialog.object.ok, wait: 3 }
+      - { type: click, target: dialog.testOutput.ok, wait: 3 }
+      - { type: click, target: testPane.generalTab, wait: 3 }
+      - { type: fill, target: testPane.setup, value: "${learnerPkg}.insertTutorialExampleType", wait: 3 }
+      - { type: fill, target: testPane.cleanup, value: "${learnerPkg}.deleteTutorialExampleType" }
+      - { type: click, target: pane.save }
+
+  - id: run
+    title: Run it
+    anchor: [testPane.run, testPane.history]
+    text: |
+      Click **{{label:testPane.history}}** first, so you see the run arrive, then **{{label:testPane.run}}** in the test's pane, and confirm. (The rule's pane can run it too: pick `TutorialExampleRule0` in the list next to its run button.)
+
+      A green check after a few seconds: the rule published *Adult* and 126.25.
+    outcome: false
+    verify:
+      - records: { type: system.testreports, where: { name: "${learnerPkg}.TutorialExampleRule0", failures: [] } }
+    demo:
+      - { type: click, target: nav.test.tests }
+      - { type: fill, target: testsList.filter, value: "${learnerPkg}.TutorialExampleRule0", wait: 5 }
+      - { type: click, target: "testsList.item:${learnerPkg}.TutorialExampleRule0", wait: 5 }
+      - { type: click, target: testPane.run, wait: 4 }
+      - { type: click, target: dialog.confirm.accept, wait: 3 }
+      - { type: pause, seconds: 10, text: "The test runs…" }
+      - { type: click, target: testPane.history, wait: 3 }
+    hints:
+      - "Red, Expected output was not received: did the rule get its PUBLISH (first section), with the topic written in full? Does the topic in the output match it exactly?"
+      - "Red, with an error of something that is not yours: a test run counts every error in the namespace while it runs. Run it again."

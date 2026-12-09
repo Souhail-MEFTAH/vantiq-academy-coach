@@ -1,0 +1,145 @@
+id: tcat-detect
+title: Detect an overheating machine
+minutes: 20
+summary: "A service in the subscriber's namespace splits the readings by machine and notices when a temperature crosses 100."
+sources: [vantiq://kr/catalog/context/eventbroker.md, vantiq://kr/service/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs with the learner's own namespaces ${learnerTag}_TCatalog, ${learnerTag}_Publisher and
+  ${learnerTag}_Subscriber. In ${learnerTag}_Subscriber the service ${learnerPkg}.maint.OverheatDetector (the tutorial's
+  machine.maint.OverheatDetector) gets the service visual event handler OverheatMonitor (Implement tab, + next to Event Handlers ▸ Service,
+  Add Service Visual Event Handler). It starts with an unconfigured Initiate task, renamed TempStream and configured with inboundResource
+  topics and inboundResourceId /machine/temp (the schema ${learnerPkg}.MachineData fills itself in); then SplitByMachineId (SplitByGroup,
+  groupBy event.machineId) and DetectOverheat (Threshold, condition event.temperature > 100, direction true). Do it adds tasks with
+  right-click ▸ Link New Task instead of dragging them from the palette. A Threshold passes an event on only when the condition changes:
+  from false to true with direction true. The readings are 0 to 100, so none crosses by itself; a reading published by hand on the
+  topic /machine/temp (topic pane, Publish) does, once per machine, until a normal reading arms it again. The first reading a machine
+  ever sends never crosses (it sets the starting state).
+reset:
+  - { kind: collaborationtypes, id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor" }
+  - { kind: services, id: "${learnerPkg}.maint.OverheatDetector" }
+steps:
+  - id: service
+    title: The service OverheatDetector
+    anchor: [dialog.newService.name, dialog.addResource.new, nav.add.service]
+    text: |
+      In `${learnerTag}_Subscriber`, open **{{label:nav.add}} ▸ {{label:nav.add.service}}** and click **+ New Service**. Name it `OverheatDetector` in the package `${learnerPkg}.maint`, leave **{{label:dialog.newService.agent}}** off, and create it.
+
+      This service will notice when a machine overheats, report it back through the catalog and record it.
+    verify:
+      - resource: { kind: services, id: "${learnerPkg}.maint.OverheatDetector", ns: "${learnerTag}_Subscriber" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Subscriber"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Subscriber", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Subscriber", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"type": "click", "target": "nav.add.service"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newService.name", "value": "OverheatDetector"}
+      - {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}.maint"}
+      - {"type": "click", "target": "dialog.newService.create"}
+
+  - id: handler
+    title: An event handler for the readings
+    anchor: [dialog.newVeh.name, ctx.newServiceHandler, svc.impl.serviceEvents.add, svc.tab.implement]
+    text: |
+      On the service's **{{label:svc.tab.implement}}** tab, under *Event Handlers*, click the **+** next to **Service** and choose **{{label:ctx.newServiceHandler}}**. Name it `OverheatMonitor` and create it.
+
+      The new handler starts with one orange task, **Initiate**: a stream of events that does not know yet where its events come from.
+    verify:
+      - handler: { id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor" }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.maint.OverheatDetector"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.serviceEvents.add"}
+      - {"type": "click", "target": "ctx.newServiceHandler", "wait": 3}
+      - {"type": "fill", "target": "dialog.newVeh.name", "value": "OverheatMonitor", "wait": 4}
+      - {"type": "click", "target": "dialog.newVeh.create"}
+
+  - id: stream
+    title: Listen to /machine/temp
+    anchor: ["veh.task:TempStream", "veh.task:Initiate"]
+    text: |
+      Click the **Initiate** task and rename it `TempStream` in the property pane. Next to **Configuration**, use **{{label:task.config}}**:
+      - **inboundResource:** `topics`
+      - **inboundResourceId:** `/machine/temp` (pick it from the list next to the field)
+
+      The **schema** fills itself in with `${learnerPkg}.MachineData`: the event type in the catalog has that schema, and subscribing copied the type here. OK, and save the service. The task turns yellow: it is a stream of topic events now.
+
+      The magnifying glass next to *inboundResourceId* would also have let you subscribe to an event type of the catalog right here.
+    verify:
+      - handler: { id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor", expect: { tasks.TempStream.configuration.inboundResource: topics, tasks.TempStream.configuration.inboundResourceId: /machine/temp } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.maint.OverheatDetector.OverheatMonitor"}
+      - {"when": {"anchorVisible": "veh.task:Initiate"}, "do": [{"type": "click", "target": "veh.task:Initiate", "wait": 5}, {"type": "fill", "target": "task.name", "value": "TempStream", "wait": 4}]}
+      - {"type": "click", "target": "veh.task:TempStream", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:inboundResource", "value": "topics", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:inboundResourceId", "value": "/machine/temp", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:schema", "value": "${learnerPkg}.MachineData", "wait": 3, "optional": true}
+      - {"type": "click", "target": "task.settings.ok"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: split
+    title: One stream per machine
+    anchor: ["veh.task:SplitByMachineId", "veh.task:SplitByGroup", "veh.palette:SplitByGroup", "veh.task:TempStream"]
+    text: |
+      From **Flow Control**, drag a **SplitByGroup** onto **TempStream**. Name it `SplitByMachineId` and set **groupBy** to `event.machineId` (the arrow next to the field lists the event's properties).
+
+      Everything after it now works per machine: a reading of Machine1 is never compared with one of Machine2.
+    verify:
+      - handler: { id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor", expect: { tasks.TempStream.configuration.childStreams: { contains: SplitByMachineId }, tasks.SplitByMachineId.pattern: SplitByGroup, tasks.SplitByMachineId.configuration.groupBy: { matches: "machineId" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.maint.OverheatDetector.OverheatMonitor"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SplitByMachineId"}}, "do": [{"type": "click", "target": "veh.task:TempStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "SplitByGroup", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SplitByMachineId"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:SplitByMachineId", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:groupBy", "value": "event.machineId", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: threshold
+    title: Detect the crossing
+    anchor: ["veh.task:DetectOverheat", "veh.task:Threshold", "veh.palette:Threshold", "veh.task:SplitByMachineId"]
+    text: |
+      From **Filters**, drag a **Threshold** onto **SplitByMachineId** and name it `DetectOverheat`:
+      - **condition:** `event.temperature > 100`, as a *VAIL Conditional Expression*
+      - **direction:** `true`
+
+      A Threshold passes an event on only when its condition changes. With *direction* `true`, only when the temperature was 100 or less and now is above. Save the service.
+    verify:
+      - handler: { id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor", expect: { tasks.SplitByMachineId.configuration.childStreams: { contains: DetectOverheat }, tasks.DetectOverheat.pattern: Threshold, tasks.DetectOverheat.configuration.condition: { matches: "temperature\\s*>\\s*100" }, tasks.DetectOverheat.configuration.direction: "true" } }
+      - saved: "services/${learnerPkg}.maint.OverheatDetector"
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor", ns: "${learnerTag}_Subscriber", expect: { assembly.DetectOverheat.pattern: Threshold, assembly.DetectOverheat.configuration.condition: { matches: "temperature" }, assembly.SplitByMachineId.configuration.groupBy: { matches: "machineId" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.maint.OverheatDetector.OverheatMonitor"}
+      - {"when": {"not": {"anchorVisible": "veh.task:DetectOverheat"}}, "do": [{"type": "click", "target": "veh.task:SplitByMachineId", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Threshold", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "DetectOverheat"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:DetectOverheat", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.temperature > 100", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "fill", "target": "task.settingField:direction", "value": "true", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: test
+    title: Make a machine overheat
+    anchor: [topicPane.publish, topicPane.message, "dialog.addResource.item:/machine/temp", nav.add.topic]
+    text: |
+      The readings never go above 100, so **DetectOverheat** stays at 0. Send one that does, by hand: choose **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.topic}}**, click `/machine/temp`, and replace the message under **{{label:topicPane.message}}** with:
+
+      ```json
+      {"machineId": "Machine1", "temperature": 150, "timestamp": "2026-12-08T10:00:00Z"}
+      ```
+
+      Click **{{label:topicPane.publish}}**. The counter on **DetectOverheat** shows 1. Change `Machine1` to `Machine2` and publish again: 2. The event did not come through the catalog, but on this topic it looks just like one that did.
+
+      Publish Machine1 at 150 twice in a row and the second one is not counted: a Threshold reacts to a crossing, and Machine1 has to send a normal reading in between (one comes every five seconds).
+    demo:
+      - {"type": "click", "target": "nav.add.topic"}
+      - {"type": "click", "target": "dialog.addResource.item:/machine/temp", "wait": 5}
+      - {"type": "fill", "target": "topicPane.message", "value": "{\"machineId\": \"Machine1\", \"temperature\": 150, \"timestamp\": \"2026-12-08T10:00:00Z\"}", "wait": 5}
+      - {"type": "click", "target": "topicPane.publish", "wait": 3}
+      - {"type": "fill", "target": "topicPane.message", "value": "{\"machineId\": \"Machine2\", \"temperature\": 150, \"timestamp\": \"2026-12-08T10:00:00Z\"}", "wait": 3}
+      - {"type": "click", "target": "topicPane.publish", "wait": 3}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.maint.OverheatDetector.OverheatMonitor"}
+    hints:
+      - "The counter stays at 0? Save the service first: the handler only runs once it is saved. And a machine's very first reading never crosses: it sets where the Threshold starts."

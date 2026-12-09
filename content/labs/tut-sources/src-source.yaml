@@ -1,0 +1,130 @@
+id: src-source
+title: A REMOTE source for the weather
+minutes: 12
+summary: A source that asks OpenWeatherMap for the weather every 15 seconds, with the key from the secret; then a look at what comes in.
+sources:
+  - vantiq://kr/source/context/sourcetutorial.md
+  - vantiq://kr/source/context/remote.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's Sources tutorial (${server}/docs/system/tutorials/sourcetutorial/index.html), in the learner's own
+  package. The secret ${learnerPkg}.OpenWeatherKey holds the learner's own free OpenWeatherMap key: never ask for it, never repeat
+  anything that looks like one. The REMOTE source ${learnerPkg}.weather polls https://api.openweathermap.org/data/2.5/weather every
+  15 seconds with the Request Default query parameters lat 37.91, lon -122.07 and APPID "@secrets(${learnerPkg}.OpenWeatherKey)".
+  The standard type ${learnerPkg}.weatherReading (location and zipCode required; tempF, tempK and windSpeed Real) holds one record,
+  Walnut Creek, 94598. The rule ${learnerPkg}.weatherReading updates the record whose location equals the reading's name.
+  OpenWeatherMap answers 401 to a key that is wrong or not active yet (a new key can take up to two hours). A source reads its
+  secrets when it starts: after the secret changes, switch the source off and on again (Keep Active, Save). Changes to the
+  tutorial: the key goes into the secret before the source exists, so it never appears in the source; one zip code (94598); the
+  source is switched on again before the rule should store data, and off at the end; the rule also fills tempF and windSpeed;
+  everything is in the learner's package.
+reset:
+  - { kind: sources, id: "${learnerPkg}.weather" }
+steps:
+  - id: new
+    title: A new source
+    anchor: [sourcePane.type, sourcePane.name, dialog.addResource.new, nav.add.source]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.source}}**, then **+ {{label:dialog.addResource.new}}**, and fill in:
+      - **{{label:sourcePane.name}}:** `weather`
+      - **{{label:sourcePane.package}}:** `${learnerPkg}`
+      - **{{label:sourcePane.type}}:** *REMOTE*, for a service that answers HTTP requests (MQTT, Kafka and the others are for brokers that push messages)
+
+      Do not save yet: the address comes next.
+    verify:
+      - filled: sourcePane.name
+      - anchorVisible: sourcePane.propertiesTab
+    demo:
+      - when: { not: { resource: { kind: sources, id: "${learnerPkg}.weather" } } }
+        do:
+          - { type: click, target: nav.add.source }
+          - { type: click, target: dialog.addResource.new, wait: 5 }
+          - { type: fill, target: sourcePane.name, value: weather, wait: 5 }
+          - { type: fill, target: sourcePane.package, value: "${learnerPkg}" }
+          - { type: fill, target: sourcePane.type, value: REMOTE }
+
+  - id: config
+    title: Where to ask, how often, and with which key
+    anchor: [sourcePane.queryParams, sourcePane.requestGroup, sourcePane.pollingInterval, sourcePane.pollingGroup, sourcePane.uri, sourcePane.propertiesTab]
+    text: |
+      On the **{{label:sourcePane.propertiesTab}}** tab:
+      1. **{{label:sourcePane.uri}}:** `https://api.openweathermap.org/data/2.5/weather`
+      2. Unfold **{{label:sourcePane.pollingGroup}}**: **{{label:sourcePane.pollingInterval}}** `15`, **{{label:sourcePane.pollingContentType}}** `application/json`
+      3. Unfold **{{label:sourcePane.requestGroup}}** and click the value next to **{{label:sourcePane.queryParams}}**. Enter this JSON and click **{{label:dialog.object.ok}}**:
+         ```json
+         {"lat": "37.91", "lon": "-122.07", "APPID": "@secrets(${learnerPkg}.OpenWeatherKey)"}
+         ```
+      4. **{{label:sourcePane.keepActive}}** stays ticked.
+
+      Then **{{label:pane.save}}**.
+
+      Every request now asks for the weather at these coordinates, and `@secrets(…)` puts your key in when the source starts. The source itself only knows the secret's name.
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.weather", "set": {"type": "REMOTE", "active": true, "config": {"uri": "https://api.openweathermap.org/data/2.5/weather", "pollingInterval": 15, "query": {"contentType": "application/json"}, "requestDefaults": {"query": {"lat": "37.91", "lon": "-122.07", "APPID": "@secrets(${learnerPkg}.OpenWeatherKey)"}}}}}
+    verify:
+      - resource:
+          kind: sources
+          id: "${learnerPkg}.weather"
+          expect:
+            type: REMOTE
+            config.uri: { matches: "api\\.openweathermap\\.org/data/2\\.5/weather" }
+            config.pollingInterval: 15
+            config.requestDefaults.query.lat: { matches: "^37\\.91$" }
+            config.requestDefaults.query.lon: { matches: "^-122\\.07$" }
+            config.requestDefaults.query.APPID: { matches: "^@secrets\\(${learnerPkg}\\.OpenWeatherKey\\)$" }
+            active: true
+    demo:
+      - { type: click, target: sourcePane.propertiesTab, wait: 5 }
+      - { type: fill, target: sourcePane.uri, value: "https://api.openweathermap.org/data/2.5/weather", wait: 3 }
+      - when: { not: { anchorVisible: sourcePane.pollingInterval } }
+        do: [{ type: click, target: sourcePane.pollingGroup, wait: 3 }]
+      - { type: fill, target: sourcePane.pollingInterval, value: "15", wait: 3 }
+      - { type: fill, target: sourcePane.pollingContentType, value: application/json, wait: 3 }
+      - when: { not: { anchorVisible: sourcePane.queryParams } }
+        do: [{ type: click, target: sourcePane.requestGroup, wait: 3 }]
+      - { type: click, target: sourcePane.queryParams, wait: 3 }
+      - { type: fill, target: dialog.object.editor, value: "{\"lat\": \"37.91\", \"lon\": \"-122.07\", \"APPID\": \"@secrets(${learnerPkg}.OpenWeatherKey)\"}", wait: 3 }
+      - { type: click, target: dialog.object.ok, wait: 3 }
+      - { type: fill, target: sourcePane.keepActive, value: "true" }
+      - { type: click, target: pane.save }
+    hints:
+      - "The JSON editor's OK stays grey until the text is valid JSON: keep the double quotes, also around @secrets(…)."
+      - "The key itself never goes into the source. If your OpenWeatherMap key is not in the secret yet, go back to the first section; the source starts anyway and gets 401 answers until it is."
+
+  - id: receipt
+    title: See what comes in
+    anchor: [sourcePane.reading, sourcePane.testReceipt]
+    text: |
+      Click **{{label:sourcePane.testReceipt}}** at the top of the source's pane. Within 15 seconds a reading appears; click it. It is OpenWeatherMap's answer, as JSON:
+      - `main.temp`: the temperature in Kelvin (293 K is 20 °C)
+      - `wind.speed`: the wind in meters per second
+      - `name`: the place these coordinates belong to, *Walnut Creek*. Remember it: the rule will look for a record with exactly this name.
+
+      Nothing comes? **{{label:nav.test}} ▸ {{label:nav.test.errors}}** shows why. *401* means OpenWeatherMap does not accept the key yet: a new key can take up to two hours, and a key you put into the secret after the source started needs the source switched off and on again.
+
+      Go back to the source with the arrow at the left of the pane's title.
+    demo:
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.weather"}
+      - {"type": "click", "target": "sourcePane.testReceipt", "wait": 5}
+      - {"type": "click", "target": "sourcePane.reading", "wait": 30, "optional": true}
+
+  - id: off
+    title: Pause it for now
+    anchor: [sourcePane.keepActive, sourcePane.propertiesTab]
+    text: |
+      Nothing keeps the readings yet, and each one is a call on your key. On the **{{label:sourcePane.propertiesTab}}** tab, untick **{{label:sourcePane.keepActive}}** and **{{label:pane.save}}**.
+
+      You switch it on again once a rule stores what comes in. (The tutorial forgets that, and then waits for data that never arrives.)
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.weather", "set": {"active": false}}
+    verify:
+      - resource: { kind: sources, id: "${learnerPkg}.weather", expect: { active: false } }
+    demo:
+      - when: { not: { anchorVisible: sourcePane.propertiesTab } }
+        do:
+          - { type: click, target: pane.back, optional: true }
+          - { type: click, target: pane.back, optional: true, wait: 2 }
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.weather"}
+      - { type: click, target: sourcePane.propertiesTab, wait: 5 }
+      - { type: fill, target: sourcePane.keepActive, value: "false", wait: 3 }
+      - { type: click, target: pane.save, optional: true }

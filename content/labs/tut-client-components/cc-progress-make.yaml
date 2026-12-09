@@ -1,0 +1,127 @@
+id: cc-progress-make
+title: "A component that holds a progress bar"
+minutes: 12
+summary: "A progress bar script of your own, and a new client component with one HTML widget to draw it in."
+sources: ["vantiq://kr/client/context/clientcomponenttutorial.md", "vantiq://kr/client/context/ccug.md", "vantiq://kr/client/context/142_CliCom_L3_3.2_ConfigureConsume.txt"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's documentation tutorial Client Components (${server}/docs/system/tutorials/clientcomponenttutorial/index.html),
+  with everything in the learner's package ${learnerPkg}: the document ${learnerPkg}/progressbar.js, a small progress bar script written for
+  this lab instead of the third-party progressbar.js the tutorial downloads (it offers new ProgressBar.Line(selector or element, {strokeWidth,
+  color, trailColor, duration}), bar.animate(value 0 to 1, {duration}), bar.set(value), bar.value(), bar.destroy()); the component
+  ProgressComponent (HTML widget ProgressHolder holding <div id="progressDiv"></div>, JavaScript asset ../../docs/${learnerPkg}/progressbar.js,
+  configuration properties progressBar (JSON, hidden) and setProgress (JavaScript Call-in Function with the parameter value), code in On
+  Component Start); the client ProgressDemo (the component named Progress, an Integer input As Slider whose On Change calls setProgress); the
+  component SensorComponent (client data object sensor with n Real, On Client Event data stream SampleSensor, a Gauge titled Sensor Readings
+  with Minimum to Title, Data Stream and Data Stream Property exposed); the client SensorDemo (the same data object, the component named
+  SensorGauge titled My Sensor, an Inline button SampleButton labelled Sensor Sample, the On Source Event data stream SensorSource); the MQTT
+  source Sensor (tcp://public.vantiq.com:1883, topic com.vantiq.sensor.sample, readings once a second like {"id": "4", "ts": 1796795743376,
+  "vl": 0.36}, vl a voltage from 0 to 2.5; checked live on 2026-12-08). A component placed in a client is named after its full name with the dots turned into underscores (my_name_ProgressComponent), so
+  the lab gives it a short name of its own; inside a component's own code client.getWidget finds its widgets by the names they have in the
+  component. A call-in function receives (client, configuration, its parameters); a client calls it as widget.configuration.setProgress(v).
+  Exposed widget properties show in the client under Specific and are read by their label: widget.configuration["Data Stream"].
+  Everything is done in the Client Builder; Do it drags widgets and components itself.
+reset:
+  - {"kind": "clients", "id": "${learnerPkg}.ProgressComponent"}
+  - {"kind": "documents", "id": "${learnerPkg}/progressbar.js"}
+steps:
+  - id: project
+    title: "Open a project of yours"
+    anchor: "nav.projects"
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `ClientComponentsLab`).
+    verify:
+      - {"projectOpen": true}
+      - {"not": {"projectOpen": "VantiqAcademy"}}
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "ClientComponentsLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: script
+    title: "A progress bar script"
+    text: |
+      A client component is a group of widgets, with their data streams and code, that other clients use like a single widget. The first one shows a progress bar.
+
+      Vantiq's tutorial downloads a third-party library for the bar. This lab uses a small script of its own instead, written for the lab, with the two calls the component needs:
+      - `new ProgressBar.Line("#anId", { strokeWidth: 5 })` draws an empty bar into the element with that id
+      - `bar.animate(0.75, { duration: 100 })` moves it to 75 %
+
+      Let the coach create it as the document `${learnerPkg}/progressbar.js`.
+    provide:
+      - {"kind": "documents", "id": "${learnerPkg}/progressbar.js", "create": {"fileType": "text/javascript", "content": "/*\n * progressbar.js: a small progress bar for the Vantiq Coach lab \"Client Components\".\n * Written for the lab, without any library. Use it as you like.\n *\n *   var bar = new ProgressBar.Line(\"#someDiv\", { strokeWidth: 5 });\n *   bar.animate(0.75, { duration: 100 });   // move to 75 % in 100 ms\n *   bar.set(0.5);                           // jump to 50 %\n *   bar.value();                            // 0.5\n *   bar.destroy();                          // take the bar away again\n *\n * Options: strokeWidth (the bar's height in pixels, 4), color (\"#4385f4\"), trailColor (\"#e6e8ee\"),\n * duration (300 ms, for animate without a duration of its own).\n */\n(function (root) {\n    \"use strict\";\n\n    function clamp(v) {\n        v = Number(v);\n        return isNaN(v) ? 0 : Math.max(0, Math.min(1, v));\n    }\n\n    function Line(container, options) {\n        var host = typeof container === \"string\" ? document.querySelector(container) : container;\n        if (!host) {\n            throw new Error(\"ProgressBar.Line: nothing matches \" + container);\n        }\n        options = options || {};\n        this.duration = options.duration >= 0 ? options.duration : 300;\n        this.current = 0;\n        this.track = document.createElement(\"div\");\n        this.track.style.cssText = \"position:relative;width:100%;overflow:hidden;border-radius:999px;\";\n        this.track.style.height = (options.strokeWidth || 4) + \"px\";\n        this.track.style.background = options.trailColor || \"#e6e8ee\";\n        this.bar = document.createElement(\"div\");\n        this.bar.style.cssText = \"height:100%;width:0;border-radius:inherit;\";\n        this.bar.style.background = options.color || \"#4385f4\";\n        this.track.appendChild(this.bar);\n        host.appendChild(this.track);\n    }\n\n    Line.prototype.animate = function (progress, opts) {\n        var ms = opts && opts.duration >= 0 ? opts.duration : this.duration;\n        this.current = clamp(progress);\n        this.bar.style.transition = \"width \" + ms + \"ms ease-out\";\n        this.bar.style.width = this.current * 100 + \"%\";\n    };\n\n    Line.prototype.set = function (progress) {\n        this.animate(progress, { duration: 0 });\n    };\n\n    Line.prototype.value = function () {\n        return this.current;\n    };\n\n    Line.prototype.destroy = function () {\n        if (this.track.parentNode) {\n            this.track.parentNode.removeChild(this.track);\n        }\n    };\n\n    root.ProgressBar = { Line: Line };\n})(window);\n"}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/progressbar.js"}}
+
+  - id: component
+    title: "A new component"
+    anchor: ["dialog.newClient.create", "dialog.addResource.newComponent", "nav.add.client", "nav.add"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}** and click **{{label:dialog.addResource.newComponent}}**, not *New Client*. Name it `ProgressComponent`, package `${learnerPkg}`, and click **{{label:dialog.newClient.create}}**.
+
+      It opens in the Client Builder, like a client. On the **{{label:cb.editTab}}** tab the tree says *Component* where a client says *Client*, and its page holds one layout: whatever you drop goes into it.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "set": {"isComponent": true, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "ProgressComponent", "uuid": "5c0c0c0c-0000-4000-8000-000000000010", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"configurationProperties": []}, "children": []}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": [], "originalWidgetName": "ProgressComponent"}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"isComponent": true}}}
+    demo:
+      - {"type": "click", "target": "nav.add.client"}
+      - {"type": "click", "target": "dialog.addResource.newComponent"}
+      - {"type": "fill", "target": "dialog.newClient.name", "value": "ProgressComponent"}
+      - {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newClient.create"}
+
+  - id: html
+    title: "An HTML widget to hold the bar"
+    anchor: ["cb.palette.entry:HTML", "cb.palette.group", "pane.save", "cb.addTab"]
+    text: |
+      On the **{{label:cb.addTab}}** tab, unfold **{{label:cb.palette.group}}** and drag an **HTML** widget onto the page. Click it: its properties open at the right. Under **Common**, set **Name** to `ProgressHolder`, and save the component.
+
+      Vantiq's tutorial finds this widget by the name the IDE gives it, `StaticHtml1`. That name can come out differently; a name you choose stays right.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "set": {"isComponent": true, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "ProgressComponent", "uuid": "5c0c0c0c-0000-4000-8000-000000000010", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"configurationProperties": []}, "children": [{"type": "StaticHtml", "name": "ProgressHolder", "uuid": "5c0c0c0c-0000-4000-8000-000000000011", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 200, "h": 300, "html": "Default for the HTML Viewer widget"}]}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": [], "originalWidgetName": "ProgressComponent"}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"views": {"matches": ["\"type\":\"StaticHtml\"", "\"name\":\"ProgressHolder\""]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressComponent"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"views": {"matches": "\"type\":\"StaticHtml\""}}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:HTML", "to": "cb.canvas", "dx": 0, "dy": 0, "wait": 5}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"views": {"matches": "\"name\":\"ProgressHolder\""}}}}}, "do": [{"type": "click", "target": "cb.newest:StaticHtml", "wait": 5}, {"when": {"anchorVisible": "cb.propGroupFolded:Common"}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "ProgressHolder", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: content
+    title: "Its HTML and its size"
+    anchor: ["dialog.markdown.ok", "dialog.markdown.editor", "cb.propLink:HTML", "cb.htmlRaw", "pane.save"]
+    text: |
+      With `ProgressHolder` selected, under **Specific**, tick **{{label:cb.htmlRaw}}** next to **HTML**: you then edit the HTML itself instead of formatted text. Click the link next to **HTML** and replace the text with:
+
+      ```html
+      <div id="progressDiv"></div>
+      ```
+
+      Click **{{label:dialog.markdown.ok}}**. Under **Layout**, set **Height** to `10` and **Width** to `150`, and save the component. The bar will be drawn into this `div`.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "set": {"isComponent": true, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "ProgressComponent", "uuid": "5c0c0c0c-0000-4000-8000-000000000010", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"configurationProperties": []}, "children": [{"type": "StaticHtml", "name": "ProgressHolder", "uuid": "5c0c0c0c-0000-4000-8000-000000000011", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 150, "h": 10, "html": "<div id=\"progressDiv\"></div>"}]}], "footerChildren": [], "hasFooter": false, "layoutType": "single", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": [], "originalWidgetName": "ProgressComponent"}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressComponent", "expect": {"views": {"matches": ["progressDiv"]}}}}
+    hints:
+      - "No editor for the HTML itself, but a text editor with formatting buttons? Close it, tick Raw next to HTML first, and click the link again."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressComponent"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"when": {"anchorVisible": "cb.widget:ProgressHolder"}, "do": [{"type": "click", "target": "cb.widget:ProgressHolder", "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.widget:ProgressHolder"}}, "do": [{"type": "click", "target": "cb.newest:StaticHtml", "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.htmlRaw", "value": "true", "wait": 3}
+      - {"type": "click", "target": "cb.propLink:HTML", "wait": 3}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "<div id=\"progressDiv\"></div>", "wait": 4}
+      - {"type": "click", "target": "dialog.markdown.ok", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Layout"}, "do": [{"type": "click", "target": "cb.propGroup:Layout", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Height", "value": "10", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Width", "value": "150", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

@@ -1,0 +1,17 @@
+title: "System Modeler: capture requirements before you build"
+summary: Event-storm a city's pothole reporting process on a System Model of your own, then carry its requirements into a Design Model.
+videos:
+  - youtube: "Jk0NSagVVCk"
+    title: "Capturing Business Requirements"
+    seconds: 167
+    uri: "vantiq://kr/designmodel/context/145_SysMod_L1_1.1_BusReq.txt"
+  - youtube: "RbJ0751RpfA"
+    title: "System Model"
+    seconds: 240
+    uri: "vantiq://kr/designmodel/context/145_SysMod_L1_1.2_SysMod.txt"
+    text: |
+      Look out for how a model starts (an Actor who gives a Command), and for the green dot that draws a line between two notes.
+sections:
+  - sm-project
+  - sm-session
+  - sm-design

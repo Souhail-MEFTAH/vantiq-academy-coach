@@ -1,0 +1,103 @@
+id: dbgt-publish
+title: Let the rule show its result
+minutes: 7
+summary: A rule returns nothing, so a test has nothing to compare. One PUBLISH makes its result an event a test can wait for.
+sources:
+  - vantiq://kr/test/context/testdebugtutorial.md
+  - vantiq://kr/test/context/tests.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Testing the Debugging Tutorial (${server}/docs/system/tutorials/testdebugtutorial/index.html), on
+  the learner's work of the Debugging lab: type ${learnerPkg}.TutorialExampleType, rule ${learnerPkg}.TutorialExampleRule and its two
+  autopsies (records 4/40, not triggered, and 35/175, triggered; ArsRuleSnapshot records kept a month). The rule gets
+  PUBLISH {ageStatus: ageStatus, averageWeight: averageWeight} TO TOPIC "/${learnerPkg}/people/results". Inside a package an
+  unqualified topic such as the tutorial's "/people/results" is silently prefixed with the package, so the lab writes the full name,
+  which the tests then name too (and learners of one namespace do not hear each other's results). If the autopsies are gone: tracing
+  on in the rule's debugging toolbar (Save), delete the two records, add them again (Add New Record in the type's pane), tracing off.
+reset: []
+steps:
+  - id: project
+    title: Open the project of the Debugging lab
+    anchor: nav.projects
+    text: |
+      This lab tests what you built in the Debugging lab, following Vantiq's [Testing the Debugging Tutorial](${server}/docs/system/tutorials/testdebugtutorial/index.html). Open the project you used there (`DebuggingLab`, if the coach made it) from **{{label:nav.projects}}**. Any project of yours works too; *Do it* makes an empty one called `DebuggingTestingLab`.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "DebuggingTestingLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: publish
+    title: Publish the result
+    anchor: [pane.save, proc.editor, nav.add.rule]
+    text: |
+      A unit test feeds in events and waits for events to come out. A procedure's return value is one; a rule returns nothing. So the rule has to send its result somewhere.
+
+      Open `${learnerPkg}.TutorialExampleRule` (**{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.rule}}**), add this line at its very end, and **{{label:pane.save}}**:
+
+      ```vail
+      PUBLISH {ageStatus: ageStatus, averageWeight: averageWeight} TO TOPIC "/${learnerPkg}/people/results"
+      ```
+
+      The tutorial publishes to `/people/results`. Inside your package that name would quietly become `/${learnerPkg}/people/results` anyway; written in full, it is clear which topic the tests must listen to.
+    verify:
+      - resource:
+          kind: rules
+          id: "${learnerPkg}.TutorialExampleRule"
+          expect:
+            source: { matches: "publish\\s*\\{\\s*ageStatus\\s*:\\s*ageStatus\\s*,\\s*averageWeight\\s*:\\s*averageWeight\\s*\\}\\s*to\\s+topic\\s+\"/${learnerPkg}/people/results\"" }
+    demo:
+      - { type: click, target: nav.add.rule }
+      - { type: fill, target: dialog.addResource.search, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - { type: click, target: "dialog.addResource.item:${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - { type: fill, target: proc.editor, value: "\nPUBLISH {ageStatus: ageStatus, averageWeight: averageWeight} TO TOPIC \"/${learnerPkg}/people/results\"\n", append: true, wait: 5 }
+      - { type: click, target: pane.save }
+
+  - id: autopsies
+    title: The two autopsies are still there
+    anchor: [autopsyList.triggered, autopsyQuery.run, nav.test.autopsies]
+    text: |
+      The tests are made from the two autopsies of the Debugging lab. **{{label:nav.test}} ▸ {{label:nav.test.autopsies}}**, **{{label:autopsyQuery.name}}** `${learnerPkg}.TutorialExampleRule`, **{{label:autopsyQuery.run}}**: one with a green check (age 35, weight 175), one with a red sign (age 4).
+
+      Gone? Make them again: in the rule's debugging toolbar tick **{{label:rulePane.tracing}}** and save, add the two records to the type once more (4 / 40 and 35 / 175, exactly), then untick **{{label:rulePane.tracing}}** and save. *Do it* does that when they are missing.
+    verify:
+      - records: { type: ArsRuleSnapshot, where: { name: "${learnerPkg}.TutorialExampleRule", sequenceId: 0, "evaluationResult.condition": true } }
+      - records: { type: ArsRuleSnapshot, where: { name: "${learnerPkg}.TutorialExampleRule", sequenceId: 0, "evaluationResult.condition": false } }
+    demo:
+      - when: { not: { records: { type: ArsRuleSnapshot, where: { name: "${learnerPkg}.TutorialExampleRule", sequenceId: 0 } } } }
+        do:
+          - { type: click, target: nav.add.rule }
+          - { type: fill, target: dialog.addResource.search, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+          - { type: click, target: "dialog.addResource.item:${learnerPkg}.TutorialExampleRule", wait: 5 }
+          - when: { not: { anchorVisible: rulePane.tracing } }
+            do: [{ type: click, target: rulePane.debugToolbar, wait: 5 }]
+          - { type: fill, target: rulePane.tracing, value: "true", wait: 3 }
+          - { type: click, target: pane.save }
+          - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.TutorialExampleType"}
+          - {"type": "click", "target": "typePane.addRecord", "wait": 3}
+          - {"type": "fill", "target": "record.field:age", "value": "4", "wait": 5}
+          - {"type": "fill", "target": "record.field:weight", "value": "40"}
+          - {"type": "click", "target": "record.insert"}
+          - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.TutorialExampleType"}
+          - {"type": "click", "target": "typePane.addRecord", "wait": 3}
+          - {"type": "fill", "target": "record.field:age", "value": "35", "wait": 5}
+          - {"type": "fill", "target": "record.field:weight", "value": "175"}
+          - {"type": "click", "target": "record.insert"}
+          - { type: click, target: nav.add.rule }
+          - { type: fill, target: dialog.addResource.search, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+          - { type: click, target: "dialog.addResource.item:${learnerPkg}.TutorialExampleRule", wait: 5 }
+          - { type: fill, target: rulePane.tracing, value: "false", wait: 3 }
+          - { type: click, target: pane.save, optional: true }
+      - { type: click, target: nav.test.autopsies }
+      - when: { not: { anchorVisible: autopsyQuery.name } }
+        do:
+          - { type: click, target: pane.back, optional: true, wait: 3 }
+          - { type: click, target: pane.back, optional: true, wait: 2 }
+      - { type: fill, target: autopsyQuery.name, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - { type: click, target: autopsyQuery.run }

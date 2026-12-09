@@ -1,0 +1,75 @@
+id: tasm-config
+title: What consumers may configure
+minutes: 20
+summary: "Three configuration properties: the client's theme, whether the built-in weather source runs, and the App Component that decides."
+sources: [vantiq://kr/catalog/context/assemblytutorial.md, vantiq://kr/catalog/context/142_Assembly_L1_1.3_ConfigureAssemblies.txt, vantiq://kr/catalog/context/assemblies.md]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Assemblies; the author's side is ${learnerTag}_Publisher, project WeatherEmergencyProject, resources in
+  ${learnerPkg}. A configuration property says what a consumer may set and where each value goes (Usage ▸ Add Reference: a resource and one
+  of its properties). Here: clientTheme (Client Theme, default Light) → client ResidentNotificationSystem, options.themeName;
+  useBuiltInSource (Boolean, default true) → source weather, active; detectDangerousWeather (App Component, default
+  ${learnerPkg}.isDangerousWeather) → the event handler DetectWeatherEmergency.WeatherEvents, "Component Used by Task isDangerousWeather"
+  (stored as assembly.isDangerousWeather.pattern; the tutorial's task is com_vantiq_weatherEmergencies_isDangerousWeather, the name the
+  IDE gives a component task, while the provided handler calls it isDangerousWeather). A component that replaces another must have the
+  same configuration properties and downstream events. Each Add saves the assembly; if Save then asks whether to overwrite your own
+  changes, choose to leave them unchanged: they are saved already.
+steps:
+  - id: theme
+    title: The client's theme
+    anchor: [asm.newProperty, asm.tab.configuration]
+    text: |
+      On the Assembly pane's **{{label:asm.tab.configuration}}** tab, click **{{label:asm.newProperty}}**:
+      - **{{label:asm.prop.name}}:** `clientTheme`
+      - **{{label:asm.prop.description}}:** `The theme applied to the ResidentNotificationSystem client`
+      - **{{label:asm.prop.type}}:** *Client Theme*, **{{label:asm.prop.defaultItem}}:** *Light*
+
+      Under *Usage*, **{{label:asm.prop.addReference}}**: resource *Client*, `${learnerPkg}.ResidentNotificationSystem`, property `options.themeName`. Click **{{label:asm.prop.add}}**.
+
+      A consumer can now give the client a theme that matches their branding.
+    verify:
+      - resource: { kind: projects, id: WeatherEmergencyProject, ns: "${learnerTag}_Publisher", expect: { configurationProperties.clientTheme: "*", configurationMappings.clientTheme: { matches: "themeName" } } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.tab.configuration"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}
+      - {"type": "click", "target": "asm.tab.configuration", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "WeatherEmergencyProject", "ns": "${learnerTag}_Publisher", "expect": {"configurationProperties.clientTheme": "*"}}}}, "do": [{"type": "click", "target": "asm.newProperty", "wait": 3}, {"type": "fill", "target": "asm.prop.name", "value": "clientTheme", "wait": 3}, {"type": "fill", "target": "asm.prop.description", "value": "The theme applied to the ResidentNotificationSystem client"}, {"type": "fill", "target": "asm.prop.type", "value": "Client Theme", "wait": 2}, {"type": "fill", "target": "asm.prop.defaultItem", "value": "Light", "wait": 2, "optional": true}, {"type": "click", "target": "asm.prop.addReference", "wait": 3}, {"type": "fill", "target": "asm.prop.refResource", "value": "clients", "wait": 3}, {"type": "fill", "target": "asm.prop.refId", "value": "${learnerPkg}.ResidentNotificationSystem", "wait": 3}, {"type": "fill", "target": "asm.prop.refProperty", "value": "options.themeName", "wait": 3}, {"type": "click", "target": "asm.prop.add", "wait": 5}]}
+
+  - id: source
+    title: The built-in source, on or off
+    anchor: [asm.newProperty, asm.tab.configuration]
+    text: |
+      **{{label:asm.newProperty}}** again:
+      - **{{label:asm.prop.name}}:** `useBuiltInSource`
+      - **{{label:asm.prop.description}}:** `Whether the source weather runs`
+      - **{{label:asm.prop.type}}:** *Boolean*, **{{label:asm.prop.default}}** ticked: the source runs unless a consumer says otherwise
+
+      **{{label:asm.prop.addReference}}**: resource *Source*, `${learnerPkg}.weather`, property `active`. **{{label:asm.prop.add}}**.
+
+      A consumer who has events of their own can switch the weather feed off and send theirs to the assembly instead.
+    verify:
+      - resource: { kind: projects, id: WeatherEmergencyProject, ns: "${learnerTag}_Publisher", expect: { configurationProperties.useBuiltInSource.type: Boolean, configurationMappings.useBuiltInSource: { matches: "\"active\"" } } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.tab.configuration"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}
+      - {"type": "click", "target": "asm.tab.configuration", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "WeatherEmergencyProject", "ns": "${learnerTag}_Publisher", "expect": {"configurationProperties.useBuiltInSource": "*"}}}}, "do": [{"type": "click", "target": "asm.newProperty", "wait": 3}, {"type": "fill", "target": "asm.prop.name", "value": "useBuiltInSource", "wait": 3}, {"type": "fill", "target": "asm.prop.description", "value": "Whether the source weather runs"}, {"type": "fill", "target": "asm.prop.type", "value": "Boolean", "wait": 2}, {"type": "fill", "target": "asm.prop.default", "value": "true", "wait": 2}, {"type": "click", "target": "asm.prop.addReference", "wait": 3}, {"type": "fill", "target": "asm.prop.refResource", "value": "sources", "wait": 3}, {"type": "fill", "target": "asm.prop.refId", "value": "${learnerPkg}.weather", "wait": 3}, {"type": "fill", "target": "asm.prop.refProperty", "value": "active", "wait": 3}, {"type": "click", "target": "asm.prop.add", "wait": 5}]}
+
+  - id: component
+    title: The decision, replaceable
+    anchor: [asm.newProperty, asm.tab.configuration]
+    text: |
+      And a third:
+      - **{{label:asm.prop.name}}:** `detectDangerousWeather`
+      - **{{label:asm.prop.description}}:** `Component that decides whether to warn or to evacuate. Its downstream events WarnResidents and EvacuationRequired must emit a weather message.`
+      - **{{label:asm.prop.type}}:** *App Component*, **{{label:asm.prop.defaultItem}}:** `${learnerPkg}.isDangerousWeather`, the one the handler uses now
+
+      **{{label:asm.prop.addReference}}**: resource *App*, `${learnerPkg}.DetectWeatherEmergency.WeatherEvents`, property *Component Used by Task isDangerousWeather*. **{{label:asm.prop.add}}**.
+
+      A consumer can now put a component of their own in place of `isDangerousWeather`, with their own conditions for a warning and an evacuation. It must have the same configuration properties and downstream events as the one it replaces.
+    verify:
+      - resource: { kind: projects, id: WeatherEmergencyProject, ns: "${learnerTag}_Publisher", expect: { configurationProperties.detectDangerousWeather.type: AppComponent, configurationMappings.detectDangerousWeather: { matches: "isDangerousWeather\\.pattern" } } }
+    hints:
+      - "The tutorial's task is called com_vantiq_weatherEmergencies_isDangerousWeather: the IDE names a component's task after the component. In the application the coach provided it is called isDangerousWeather."
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.tab.configuration"}}, "do": [{"type": "click", "target": "nav.show.assembly", "wait": 4}]}
+      - {"type": "click", "target": "asm.tab.configuration", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "projects", "id": "WeatherEmergencyProject", "ns": "${learnerTag}_Publisher", "expect": {"configurationProperties.detectDangerousWeather": "*"}}}}, "do": [{"type": "click", "target": "asm.newProperty", "wait": 3}, {"type": "fill", "target": "asm.prop.name", "value": "detectDangerousWeather", "wait": 3}, {"type": "fill", "target": "asm.prop.description", "value": "Component that decides whether to warn or to evacuate. Its downstream events WarnResidents and EvacuationRequired must emit a weather message."}, {"type": "fill", "target": "asm.prop.type", "value": "App Component", "wait": 2}, {"type": "fill", "target": "asm.prop.defaultItem", "value": "${learnerPkg}.isDangerousWeather", "wait": 2}, {"type": "click", "target": "asm.prop.addReference", "wait": 3}, {"type": "fill", "target": "asm.prop.refResource", "value": "collaborationtypes", "wait": 3}, {"type": "fill", "target": "asm.prop.refId", "value": "${learnerPkg}.DetectWeatherEmergency.WeatherEvents", "wait": 3}, {"type": "fill", "target": "asm.prop.refProperty", "value": "assembly.isDangerousWeather.pattern", "wait": 3}, {"type": "click", "target": "asm.prop.add", "wait": 5}]}

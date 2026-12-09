@@ -1,0 +1,141 @@
+id: cc-sensor-mqtt
+title: "Real readings over MQTT"
+minutes: 15
+summary: "An MQTT source with sample readings, and the same gauge component fed from it, without changing the component."
+sources: ["vantiq://kr/client/context/clientcomponenttutorial.md", "vantiq://kr/client/context/ccug.md", "vantiq://kr/client/context/142_CliCom_L3_3.2_ConfigureConsume.txt", "vantiq://kr/source/manifest.txt"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's documentation tutorial Client Components (${server}/docs/system/tutorials/clientcomponenttutorial/index.html),
+  with everything in the learner's package ${learnerPkg}: the document ${learnerPkg}/progressbar.js, a small progress bar script written for
+  this lab instead of the third-party progressbar.js the tutorial downloads (it offers new ProgressBar.Line(selector or element, {strokeWidth,
+  color, trailColor, duration}), bar.animate(value 0 to 1, {duration}), bar.set(value), bar.value(), bar.destroy()); the component
+  ProgressComponent (HTML widget ProgressHolder holding <div id="progressDiv"></div>, JavaScript asset ../../docs/${learnerPkg}/progressbar.js,
+  configuration properties progressBar (JSON, hidden) and setProgress (JavaScript Call-in Function with the parameter value), code in On
+  Component Start); the client ProgressDemo (the component named Progress, an Integer input As Slider whose On Change calls setProgress); the
+  component SensorComponent (client data object sensor with n Real, On Client Event data stream SampleSensor, a Gauge titled Sensor Readings
+  with Minimum to Title, Data Stream and Data Stream Property exposed); the client SensorDemo (the same data object, the component named
+  SensorGauge titled My Sensor, an Inline button SampleButton labelled Sensor Sample, the On Source Event data stream SensorSource); the MQTT
+  source Sensor (tcp://public.vantiq.com:1883, topic com.vantiq.sensor.sample, readings once a second like {"id": "4", "ts": 1796795743376,
+  "vl": 0.36}, vl a voltage from 0 to 2.5; checked live on 2026-12-08). A component placed in a client is named after its full name with the dots turned into underscores (my_name_ProgressComponent), so
+  the lab gives it a short name of its own; inside a component's own code client.getWidget finds its widgets by the names they have in the
+  component. A call-in function receives (client, configuration, its parameters); a client calls it as widget.configuration.setProgress(v).
+  Exposed widget properties show in the client under Specific and are read by their label: widget.configuration["Data Stream"].
+  Everything is done in the Client Builder; Do it drags widgets and components itself.
+reset:
+  - {"kind": "sources", "id": "${learnerPkg}.Sensor"}
+steps:
+  - id: source
+    title: "An MQTT source with sample readings"
+    anchor: ["sourcePane.name", "dialog.addResource.new", "nav.add.source"]
+    text: |
+      Vantiq runs a public MQTT broker that sends sample sensor readings. Open **{{label:nav.add}} ▸ {{label:nav.add.source}}**, click **{{label:dialog.addResource.new}}**, and fill in:
+      1. **{{label:sourcePane.name}}** `Sensor`, **{{label:sourcePane.package}}** `${learnerPkg}`, **{{label:sourcePane.type}}** *MQTT*
+      2. on the **{{label:sourcePane.serverUriTab}}** tab, **{{label:sourcePane.addServerUri}}**: `tcp://public.vantiq.com:1883`
+      3. on the **{{label:sourcePane.topicTab}}** tab, **{{label:sourcePane.addTopic}}**: `com.vantiq.sensor.sample`
+
+      Then **{{label:pane.save}}**.
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.Sensor", "set": {"type": "MQTT", "active": true, "config": {"contentType": "application/json", "serverURIs": ["tcp://public.vantiq.com:1883"], "topics": ["com.vantiq.sensor.sample"]}}}
+    verify:
+      - {"resource": {"kind": "sources", "id": "${learnerPkg}.Sensor", "expect": {"type": "MQTT", "config": {"matches": ["public\\.vantiq\\.com:1883", "com\\.vantiq\\.sensor\\.sample"]}}}}
+    demo:
+      - {"type": "click", "target": "nav.add.source"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "sourcePane.name", "value": "Sensor"}
+      - {"type": "fill", "target": "sourcePane.package", "value": "${learnerPkg}"}
+      - {"type": "fill", "target": "sourcePane.type", "value": "MQTT"}
+      - {"type": "click", "target": "sourcePane.addServerUri"}
+      - {"type": "fill", "target": "dialog.serverUri.value", "value": "tcp://public.vantiq.com:1883"}
+      - {"type": "click", "target": "dialog.serverUri.ok"}
+      - {"type": "click", "target": "sourcePane.addTopic"}
+      - {"type": "fill", "target": "dialog.topic.value", "value": "com.vantiq.sensor.sample"}
+      - {"type": "click", "target": "dialog.topic.ok"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: look
+    title: "Look at the readings"
+    anchor: "sourcePane.testReceipt"
+    text: |
+      Click **{{label:sourcePane.testReceipt}}** at the top left of the source's pane. A reading arrives every second, from one of a few sample sensors: `id` (the sensor), `ts` (the time, in milliseconds) and `vl`, a voltage between 0 and 2.5. Close the view when you have seen a few.
+
+      If nothing arrives within half a minute, the sample feed is quiet: the rest of the lab still works, the gauge just does not move.
+    demo:
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.Sensor"}
+      - {"type": "click", "target": "sourcePane.testReceipt", "wait": 5}
+      - {"type": "pause", "seconds": 8, "text": "Readings arrive once a second."}
+
+  - id: stream
+    title: "A data stream from the source"
+    anchor: ["dialog.stream.save", "dialog.stream.source", "cb.tree:Data Streams", "cb.editTab"]
+    text: |
+      Open `SensorDemo`. On the **{{label:cb.editTab}}** tab, right-click **Data Streams** ▸ **{{label:ctx.addSourceEventStream}}**:
+      - **{{label:dialog.stream.name}}** `SensorSource`
+      - **{{label:dialog.stream.source}}** `${learnerPkg}.Sensor`
+
+      Click **{{label:dialog.stream.save}}** and save the client.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"widgets": {"SampleButton": {"onClick": "// Pretend that the sensor read 50.\nclient.data.sensor.n = 50.0;\nvar gauge = client.getWidget(\"SensorGauge\");\nif (gauge) {\n    // Whatever data stream this client gave the gauge: send the reading there.\n    var stream = gauge.configuration[\"Data Stream\"];\n    if (stream) {\n        client.sendClientEvent(stream, client.data.sensor);\n    }\n}"}}}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {"sensor": {"type": "TypedObject", "defaultLabel": "sensor", "typedObject": {"properties": {"n": {"type": "Real", "defaultLabel": "n", "defaultValue": 0}}}}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"v": 1, "uuid": "5c0c0c0c-0000-4000-8000-000000000033", "name": "${learnerPkg}.SensorComponent:SampleSensor", "type": 5, "dataObjectName": "client.data.sensor", "pauseAtStartup": false, "dataTypeList": []}, {"v": 1, "uuid": "5c0c0c0c-0000-4000-8000-000000000041", "name": "SensorSource", "type": 3, "source": "${learnerPkg}.Sensor", "pauseAtStartup": false, "dataTypeList": []}]}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "SensorGauge", "uuid": "5c0c0c0c-0000-4000-8000-000000000040", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.SensorComponent", "componentConfiguration": {"originalWidgetName": "SensorComponent", "configurationProperties": [{"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "minimum", "propertyLabel": "Minimum", "propertyType": 37, "description": null, "hidden": false, "defaultValue": 0}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "lowZones", "propertyLabel": "Low Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "0:70"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "medZones", "propertyLabel": "Medium Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "70:90"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "hiZones", "propertyLabel": "High Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "90:100"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "maximum", "propertyLabel": "Maximum", "propertyType": 37, "description": null, "hidden": false, "defaultValue": 100}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "title", "propertyLabel": "Title", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "My Sensor"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "dataStreamUUID", "propertyLabel": "Data Stream", "propertyType": 14, "description": null, "hidden": false, "defaultValue": "5c0c0c0c-0000-4000-8000-000000000031"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "propertyName", "propertyLabel": "Data Stream Property", "propertyType": 16, "description": null, "hidden": false, "defaultValue": "n"}]}, "children": [{"type": "Gauge", "name": "Gauge1_41526", "uuid": "5c0c0c0c-0000-4000-8000-000000000032", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 130, "h": 130, "dataStreamUUID": "5c0c0c0c-0000-4000-8000-000000000033", "dataStreamProperty": "n", "minimum": 0, "maximum": 100, "lowZones": "0:70", "mediumZones": "70:90", "highZones": "90:100", "title": "My Sensor"}], "componentSuffix": "_41526", "x": 40, "y": 40}, {"type": "Button", "name": "SampleButton", "uuid": "5c0c0c0c-0000-4000-8000-000000000042", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 220, "buttonLabel": "Sensor Sample", "submitValue": 100}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"models.dataStreams[name=SensorSource]": {"matches": "${learnerPkg}\\.Sensor"}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SensorDemo"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"models.dataStreams[name=SensorSource]": "*"}}}}, "do": [{"type": "click", "target": "cb.tree:Data Streams", "right": true, "wait": 3}, {"type": "click", "target": "ctx.addSourceEventStream", "wait": 3}, {"type": "fill", "target": "dialog.stream.name", "value": "SensorSource", "wait": 3}, {"type": "fill", "target": "dialog.stream.source", "value": "${learnerPkg}.Sensor", "wait": 3}, {"type": "click", "target": "dialog.stream.save", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: retarget
+    title: "Point the gauge at it"
+    anchor: ["cb.prop:Data Stream", "pane.save"]
+    text: |
+      Click `SensorGauge` and set its exposed properties under **Specific**:
+      - **Low Range Zones** `0:1.5`, **Medium Range Zones** `1.5:2.0`, **High Range Zones** `2.0:3.0`
+      - **Maximum** `3` (a whole number)
+      - **Data Stream** `SensorSource`, then **Data Stream Property** `vl`
+
+      Save the client. The component itself did not change: this client gave it another data stream.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"widgets": {"SampleButton": {"onClick": "// Pretend that the sensor read 50.\nclient.data.sensor.n = 50.0;\nvar gauge = client.getWidget(\"SensorGauge\");\nif (gauge) {\n    // Whatever data stream this client gave the gauge: send the reading there.\n    var stream = gauge.configuration[\"Data Stream\"];\n    if (stream) {\n        client.sendClientEvent(stream, client.data.sensor);\n    }\n}"}}}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {"sensor": {"type": "TypedObject", "defaultLabel": "sensor", "typedObject": {"properties": {"n": {"type": "Real", "defaultLabel": "n", "defaultValue": 0}}}}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"v": 1, "uuid": "5c0c0c0c-0000-4000-8000-000000000033", "name": "${learnerPkg}.SensorComponent:SampleSensor", "type": 5, "dataObjectName": "client.data.sensor", "pauseAtStartup": false, "dataTypeList": []}, {"v": 1, "uuid": "5c0c0c0c-0000-4000-8000-000000000041", "name": "SensorSource", "type": 3, "source": "${learnerPkg}.Sensor", "pauseAtStartup": false, "dataTypeList": []}]}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "SensorGauge", "uuid": "5c0c0c0c-0000-4000-8000-000000000040", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.SensorComponent", "componentConfiguration": {"originalWidgetName": "SensorComponent", "configurationProperties": [{"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "minimum", "propertyLabel": "Minimum", "propertyType": 37, "description": null, "hidden": false, "defaultValue": 0}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "lowZones", "propertyLabel": "Low Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "0:1.5"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "medZones", "propertyLabel": "Medium Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "1.5:2.0"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "hiZones", "propertyLabel": "High Range Zones", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "2.0:3.0"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "maximum", "propertyLabel": "Maximum", "propertyType": 37, "description": null, "hidden": false, "defaultValue": 3}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "title", "propertyLabel": "Title", "propertyType": 50, "description": null, "hidden": false, "defaultValue": "My Sensor"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "dataStreamUUID", "propertyLabel": "Data Stream", "propertyType": 14, "description": null, "hidden": false, "defaultValue": "5c0c0c0c-0000-4000-8000-000000000041"}, {"type": 0, "widgetName": "Gauge1", "widgetType": "Gauge", "propertyName": "propertyName", "propertyLabel": "Data Stream Property", "propertyType": 16, "description": null, "hidden": false, "defaultValue": "vl"}]}, "children": [{"type": "Gauge", "name": "Gauge1_41526", "uuid": "5c0c0c0c-0000-4000-8000-000000000032", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 130, "h": 130, "dataStreamUUID": "5c0c0c0c-0000-4000-8000-000000000041", "dataStreamProperty": "vl", "minimum": 0, "maximum": 3, "lowZones": "0:1.5", "mediumZones": "1.5:2.0", "highZones": "2.0:3.0", "title": "My Sensor"}], "componentSuffix": "_41526", "x": 40, "y": 40}, {"type": "Button", "name": "SampleButton", "uuid": "5c0c0c0c-0000-4000-8000-000000000042", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 220, "buttonLabel": "Sensor Sample", "submitValue": 100}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.SensorDemo", "expect": {"views": {"matches": ["0:1\\.5", "1\\.5:2\\.0", "2\\.0:3\\.0", "\"vl\""]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SensorDemo"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"when": {"anchorVisible": "cb.widget:SensorGauge"}, "do": [{"type": "click", "target": "cb.widget:SensorGauge", "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.widget:SensorGauge"}}, "do": [{"type": "click", "target": "cb.placedComponent:SensorComponent", "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Low Range Zones", "value": "0:1.5", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Medium Range Zones", "value": "1.5:2.0", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:High Range Zones", "value": "2.0:3.0", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Maximum", "value": "3", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "SensorSource", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream Property", "value": "vl", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: "Real readings"
+    anchor: "pane.run"
+    text: |
+      Click **{{label:pane.run}}**: *My Sensor* now moves once a second with the voltage from the broker. Click **{{label:pane.stop}}** when you have seen it.
+
+      The same component shows test values in one client and live readings in another: each client decides where its data comes from.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.SensorDemo"}
+      - {"when": {"not": {"anchorVisible": "pane.stop"}}, "do": [{"type": "click", "target": "pane.run", "wait": 3}]}
+      - {"type": "pause", "seconds": 8, "text": "The gauge follows the readings."}
+
+  - id: off
+    title: "Switch the source off"
+    anchor: ["sourcePane.keepActive", "sourcePane.propertiesTab"]
+    text: |
+      Everyone who does this tutorial uses the same broker. Open the source `Sensor`, untick **{{label:sourcePane.keepActive}}** on its **{{label:sourcePane.propertiesTab}}** tab (or click the *Keep Active* tick at the top right of its pane) and save it. Tick it again whenever you want readings.
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.Sensor", "set": {"active": false}}
+    verify:
+      - {"resource": {"kind": "sources", "id": "${learnerPkg}.Sensor", "expect": {"active": false}}}
+    demo:
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.Sensor"}
+      - {"type": "click", "target": "sourcePane.propertiesTab", "wait": 3}
+      - {"type": "fill", "target": "sourcePane.keepActive", "value": "false", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

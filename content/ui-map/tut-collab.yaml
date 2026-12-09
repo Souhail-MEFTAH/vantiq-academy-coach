@@ -1,0 +1,49 @@
+# Anchors of the labs tut-collaboration, tut-collaboration-advanced and tut-conversation (the Introduction to Collaboration,
+# Advanced Collaborations and Conversation Widget tutorials). Derived from the 1.45 IDE's templates and main-min.js; see
+# docs/AUTHORING.md, "The UI map".
+anchors:
+  # ----- event handler canvas: Link Existing Task, a Procedure task's parameters -----
+  dialog.linkTask.event:
+    find: [{ ngModel: model.config.eventName, inModal: LinkEventPopupController.js }]
+    label: Downstream Event
+    about: >-
+      Link Existing Task, from a task with several outputs: which of them leads to the linked task (response, responseTimeout,
+      whileTrue, onceFalse…). Shown only for such tasks.
+    optional: true
+  dialog.procParams.value:
+    find: [{ ngModel: "k .expression", rowOf: "$1", inModal: EditProcedureParametersPopupController.js }]
+    about: >-
+      A Procedure task's parameters (its configuration ▸ parameters): the VAIL expression of one parameter of the procedure, by the
+      parameter's name (payloadId of system.Notification.retractPayload)
+  dialog.procParams.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditProcedureParametersPopupController.js }]
+    label: OK
+
+  # ----- a service's Implement tab ▸ State ▸ Collaboration State Properties -----
+  svc.impl.showCollabs:
+    find: [{ css: "td.spLabel > a[vn-click='onViewActiveCollaborations()']", within: "@activePane" }]
+    label: Show all active Collaborations
+    about: >-
+      Under State ▸ Collaboration State Properties (unfold it first: svc.impl.collabState); lists the service's collaborations that
+      are active, and with another query the ended ones too. Each opens with its entity, collaborators and a log of its tasks.
+
+  # ----- Client Builder: a data stream of a service's outbound event -----
+  ctx.addServiceEventStream:
+    find: [{ ctxKey: addOnSET }]
+    label: Add 'On Service Event'
+    about: Right-click Data Streams on the Client Builder's Edit tab ▸ a data stream of a service's outbound event (dialog.stream.service, dialog.stream.event)
+
+  # ----- a service's Interface tab: publish a test event to the selected inbound event -----
+  svc.iface.publishOpen:
+    find: [{ css: "table[vn-click='onExpandPublishSection()']", within: "@activePane" }]
+    label: Publish
+    about: Unfolds Publish under a selected inbound event on a service's Interface tab; shown only while it is folded
+    optional: true
+  svc.iface.publishMessage:
+    find: [{ css: "[id^='CMPublishMessage'] .CodeMirror", within: "@activePane" }]
+    label: the event
+    about: The JSON editor of Publish (an inbound event on a service's Interface tab); it starts with an empty event of the event's schema
+  svc.iface.publishSend:
+    find: [{ vnClick: "onPublishMessageClicked()", within: "@activePane" }]
+    label: Publish
+    about: Publishes the event in the editor to the selected inbound event, as if a client had sent it

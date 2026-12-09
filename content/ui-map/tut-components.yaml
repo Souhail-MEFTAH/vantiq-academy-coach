@@ -1,0 +1,140 @@
+# Anchors for the tutorial labs tut-client-components, tut-open-inference and tut-admin (2026-12-08).
+# Derived from the 1.45 IDE's templates and main-min.js (cached copies of dev.vantiq.com); see the report of that date.
+anchors:
+  # ----- Client Builder: a component's widgets and properties -----
+  cb.htmlRaw:
+    find: [{ css: "input[id^='clientDetail_editRaw']", within: "@activePane" }]
+    label: Raw
+    about: The Raw tick box next to the HTML property of a selected HTML widget; ticked, the link opens the HTML itself instead of a formatting editor
+  cb.expose:
+    find: [{ css: "[vn-click='onExposeParameter(p.overAllIndex)']", rowOf: "$1", within: "@activePane" }]
+    label: "+"
+    about: In a client component, the small + (Expose Property) at the right of a property of the selected widget, by the property's label; makes it a configuration property that each client using the component can set
+  ctx.editDataObject:
+    find: [{ ctxKey: editDataObject }]
+    label: Edit Client Data Object...
+    about: Right-click Client (or Component) in the Edit tab's tree ▸ the data object editor of client.data
+  ctx.addSourceEventStream:
+    find: [{ ctxKey: addOnSE }]
+    label: Add 'On Source Event'
+    about: Right-click Data Streams ▸ a data stream fed by the messages of a source
+
+  # ----- dialog: Edit Data Stream -----
+  dialog.stream.source:
+    find: [{ ngModel: model.selectedSourceName, inModal: EditDataStreamPopupController.js }]
+    label: Source
+    about: The source of an On Source Event data stream, by its full name
+
+  # ----- dialog: Edit Component Properties (EditClientPropertiesController with a component) -----
+  dialog.clientProps.basicTab:
+    find: [{ id: basicTab, inModal: EditClientPropertiesController.js }]
+    label: Basic
+  dialog.clientProps.eventsTab:
+    find: [{ id: eventsTab, inModal: EditClientPropertiesController.js }]
+    label: Events
+  dialog.clientProps.customProps:
+    find: [{ vnClick: "model.showBasicCustomOptions = true", inModal: EditClientPropertiesController.js }]
+    label: Custom Properties
+    about: The folded Custom Properties section of the Basic tab (Custom Code, Custom Assets, code fragments); a click unfolds it
+    optional: true
+  dialog.clientProps.assets:
+    find: [{ vnClick: "onEditAssets()", inModal: EditClientPropertiesController.js }]
+    label: Custom Assets
+    about: The link under Custom Assets (None or Click to Edit); opens the CSS, JavaScript, offline and document assets
+  dialog.clientProps.onComponentStart:
+    find: [{ vnClick: "onEditJavaScript('onComponentStart')", inModal: EditClientPropertiesController.js }]
+    label: On Component Start
+    about: Events tab of a component, the link under On Component Start; opens the code editor
+  dialog.clientProps.propHidden:
+    find: [{ ngModel: p.hidden, inModal: EditClientPropertiesController.js, last: true }]
+    label: Hidden
+    about: Configuration tab, the Hidden tick box of the property added last; a hidden property is not shown to the clients that use the component
+  dialog.clientProps.propParams:
+    find: [{ vnClick: "onEditPropertyClicked($index, true)", inModal: EditClientPropertiesController.js, last: true }]
+    label: Add JavaScript function parameters
+    about: Configuration tab, the </> icon of the last JavaScript function property; its parameters, separated by commas
+  dialog.clientProps.propDescription:
+    find: [{ vnClick: "onEditPropertyClicked($index, false)", inModal: EditClientPropertiesController.js, last: true }]
+    label: Description
+    about: Configuration tab, the pencil of the property added last; its description
+  dialog.clientProps.propCode:
+    find: [{ vnClick: "onEditJSCallIn(p)", inModal: EditClientPropertiesController.js, last: true }]
+    label: Click to Edit
+    about: Configuration tab, the link under Default of the last JavaScript Call-in Function; opens its code
+  dialog.propDetail.text:
+    find: [{ ngModel: model.description, inModal: ComponentPropertyDetailPopup.js }]
+    label: Parameters
+    about: The text of a configuration property's parameters (comma-separated) or description
+  dialog.propDetail.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: ComponentPropertyDetailPopup.js }]
+    label: OK
+
+  # ----- dialog: Edit Custom Assets -----
+  dialog.assets.jsTab:
+    find: [{ id: javaScriptTab, inModal: EditAssetsPopupController.js }]
+    label: JavaScript Assets
+  dialog.assets.addJs:
+    find: [{ vnClick: "onInsertJSAssetClicked(-1)", inModal: EditAssetsPopupController.js }]
+    label: Add an Asset
+    about: JavaScript Assets tab; adds a row for the address of a script (a document is ../../docs/<name>)
+  dialog.assets.jsUrl:
+    find: [{ ngModel: "model.jsAssets[$index].url", inModal: EditAssetsPopupController.js, last: true }]
+    label: URL
+    about: The address of the JavaScript asset in the row added last
+  dialog.assets.ok:
+    find: [{ vnClick: "onOkClicked()", inModal: EditAssetsPopupController.js }]
+    label: OK
+
+  # ----- dialog: Edit JavaScript (component events and call-in functions) -----
+  dialog.js.editor:
+    find: [{ id: CMeditJavaScript, inModal: EditJavaScriptController.js }]
+    label: the code
+    about: The code editor (Monaco) of the Edit JavaScript dialog; the coach types only the function's body
+  dialog.js.save:
+    find: [{ vnClick: "onOkClicked()", inModal: EditJavaScriptController.js }]
+    label: Save
+
+  # ----- Source pane -----
+  sourcePane.rawJson:
+    find: [{ ngModel: model.rawEditMode, within: "@activePane" }]
+    parent: sourcePane.propertiesTab
+    label: Edit Config as JSON
+    about: Properties tab of a source; shows the whole configuration as JSON to edit (requestDefaults and other keys without a field)
+  sourcePane.rawJsonEditor:
+    find: [{ css: "[id^='CMRawConfig'] .CodeMirror", within: "@activePane" }]
+    label: JSON Configuration
+    about: The JSON editor of a source's configuration, shown while Edit Config as JSON is ticked
+
+  # ----- Show menu -----
+  nav.show.documents:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onDocuments()", within: "#showBtnBtnList" }]
+    parent: nav.show
+    label: Documents
+    about: The documents of the namespace (upload, view, download)
+
+  # ----- users, namespaces and authorizations (shown, never changed by Do it) -----
+  nav.admin.users:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onUsers()", within: "#adminBtnBtnList" }]
+    parent: nav.admin
+    label: Users
+    about: The users of the namespace; an organization administrator adds users there (with an invitation)
+  nav.admin.pendingInvites:
+    find: [{ vnClick: MODELOSCOPE.menuController.onPendingInvites() }]
+    parent: nav.admin
+    label: Pending Invites
+    about: In the Advanced submenu of Administer; invitations sent from this namespace that nobody has accepted yet
+  nsList.item:
+    find: [{ css: "#ShowNamespacesTable a[vn-click^='onSelectNamespace']", named: "$1", within: "@activePane" }]
+    about: A namespace in the list of Administer ▸ Namespaces, by its name; a click opens its properties
+  nsPane.manageAuth:
+    find: [{ vnClick: "onManageAuthorizationsClicked()", within: "@activePane" }]
+    label: Manage Authorizations
+    about: In the properties of an existing namespace; lists who may use it, with what privileges
+    optional: true
+  dialog.authUsers.invite:
+    find: [{ vnClick: "onInviteUserClicked()", inModal: EditNamespaceAuthorizedUsersController.js }]
+    label: Authorize User
+    about: Sends an invitation to use the namespace (never clicked by the coach)
+  dialog.authUsers.finished:
+    find: [{ vnClick: "onCancelClicked()", inModal: EditNamespaceAuthorizedUsersController.js }]
+    label: Finished

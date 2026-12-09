@@ -1,0 +1,105 @@
+id: tdep-app
+title: The store and the factory
+minutes: 15
+summary: "The tutorial's inventory application in your project: a store that sells, a factory that refills it, and a client to place orders."
+sources: [vantiq://kr/deployment/context/deploymentuser.md, vantiq://kr/deployment/context/136_Deploy_L1_1.4_Deploy.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Deployment. The tutorial imports its project (Projects ▸ Import ▸ Tutorials ▸ Deployment Tutorial, package
+  com.vantiq.ims); the coach provides the same application in the learner's package ${learnerPkg}, in the project
+  ${learnerTag}DeploymentTutorial: the standard type Store (storeId, productCount), the schema type Order (storeId, orderAmount), the
+  service StoreService (inbound events orderProduct and shipToStore) and FactoryService (inbound event requestMoreProducts), and the client
+  StoreClient (Order 1 and Order 10 buttons). The tutorial's VAIL event handlers are visual handlers here that call the procedures
+  StoreService.takeOrder, StoreService.receiveProducts and FactoryService.shipOrder, which hold the tutorial's code: below 50 products the
+  store asks the factory for the difference to 100 (PUBLISH to FactoryService/requestMoreProducts), and the factory ships them (PUBLISH to
+  StoreService/shipToStore); both PUBLISH statements end with a commented-out PROCESSED BY that {{section:tdep-split}} takes in. The client
+  reads the first Store record, so the learner adds myStore with 100 products. The tutorial's alert() is client.infoDialog here.
+reset:
+  - { kind: clients, id: "${learnerPkg}.StoreClient" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.StoreService.orderProduct" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.StoreService.shipToStore" }
+  - { kind: collaborationtypes, id: "${learnerPkg}.FactoryService.requestMoreProducts" }
+  - { kind: procedures, id: "${learnerPkg}.StoreService.takeOrder" }
+  - { kind: procedures, id: "${learnerPkg}.StoreService.receiveProducts" }
+  - { kind: procedures, id: "${learnerPkg}.FactoryService.shipOrder" }
+  - { kind: services, id: "${learnerPkg}.StoreService" }
+  - { kind: services, id: "${learnerPkg}.FactoryService" }
+  - { kind: types, id: "${learnerPkg}.Store" }
+  - { kind: types, id: "${learnerPkg}.Order" }
+steps:
+  - id: data
+    title: Get the application
+    text: |
+      The tutorial imports its application from Vantiq's tutorials. Let the coach put it into `${learnerTag}DeploymentTutorial` instead, in your package `${learnerPkg}`:
+      - the type `Store`, the stock of each store, and the schema `Order`
+      - the service `StoreService`: an order (`orderProduct`) takes products from the stock; below 50 it asks the factory for more
+      - the service `FactoryService`: a request (`requestMoreProducts`) is answered with a delivery to the store (`shipToStore`)
+      - the client `StoreClient`, a store's order terminal
+
+      The tutorial writes the two services' event handlers in VAIL. Here each handler hands its event to a procedure of its service with the same code: `takeOrder`, `receiveProducts`, `shipOrder`.
+    provide:
+      - {"kind": "types", "id": "${learnerPkg}.Order", "create": {"role": "schema", "properties": {"orderAmount": {"type": "Integer", "required": true}, "storeId": {"type": "String", "required": true}}}}
+      - {"kind": "types", "id": "${learnerPkg}.Store", "create": {"role": "standard", "naturalKey": ["storeId"], "indexes": [{"keys": ["storeId"], "options": {"unique": true}}], "properties": {"storeId": {"type": "String", "required": true}, "productCount": {"type": "Integer"}}}}
+      - {"kind": "services", "id": "${learnerPkg}.StoreService", "create": {"active": true, "replicationFactor": 1, "interface": [{"name": "takeOrder", "parameters": [{"name": "event", "type": "Object", "multi": false, "required": false}]}, {"name": "receiveProducts", "parameters": [{"name": "event", "type": "Object", "multi": false, "required": false}]}], "eventTypes": {"orderProduct": {"direction": "INBOUND", "description": "An order from the store's client", "eventSchema": "${learnerPkg}.Order", "implementingResource": "/collaborationtypes/${learnerPkg}.StoreService.orderProduct/OrderStream"}, "shipToStore": {"direction": "INBOUND", "description": "Products the factory sends", "eventSchema": "${learnerPkg}.Order", "implementingResource": "/collaborationtypes/${learnerPkg}.StoreService.shipToStore/ShipStream"}}}}
+      - {"kind": "services", "id": "${learnerPkg}.FactoryService", "create": {"active": true, "replicationFactor": 1, "interface": [{"name": "shipOrder", "parameters": [{"name": "event", "type": "Object", "multi": false, "required": false}]}], "eventTypes": {"requestMoreProducts": {"direction": "INBOUND", "description": "A store asks for more products", "eventSchema": "${learnerPkg}.Order", "implementingResource": "/collaborationtypes/${learnerPkg}.FactoryService.requestMoreProducts/RequestStream"}}}}
+      - {"kind": "procedures", "id": "${learnerPkg}.StoreService.takeOrder", "create": {"script": "package ${learnerPkg}\n// An order from the store's client: take the products from the stock, and ask the factory for more when fewer than 50 are left.\nPROCEDURE StoreService.takeOrder(event Object)\n\nvar theStore = SELECT ONE storeId, productCount FROM ${learnerPkg}.Store WHERE storeId == event.storeId\ntheStore.productCount = theStore.productCount - event.orderAmount\nUPSERT ${learnerPkg}.Store(storeId: theStore.storeId, productCount: theStore.productCount)\n\nif (theStore.productCount < 50) {\n    // ask the factory to deliver more products\n    var msg = {storeId: event.storeId, orderAmount: 100 - theStore.productCount}\n    PUBLISH msg TO SERVICE EVENT \"${learnerPkg}.FactoryService/requestMoreProducts\" // PROCESSED BY {\"ars_properties.type\":\"factory\"}\n}\n"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.StoreService.receiveProducts", "create": {"script": "package ${learnerPkg}\n// Products from the factory arrive: add them to the stock.\nPROCEDURE StoreService.receiveProducts(event Object)\n\nvar theStore = SELECT ONE storeId, productCount FROM ${learnerPkg}.Store WHERE storeId == event.storeId\ntheStore.productCount = theStore.productCount + event.orderAmount\nUPSERT ${learnerPkg}.Store(storeId: theStore.storeId, productCount: theStore.productCount)\nlog.info(\"{} more products received.\", [event.orderAmount])\n"}}
+      - {"kind": "procedures", "id": "${learnerPkg}.FactoryService.shipOrder", "create": {"script": "package ${learnerPkg}\n// The factory sends the products a store asked for.\nPROCEDURE FactoryService.shipOrder(event Object)\n\nPUBLISH event TO SERVICE EVENT \"${learnerPkg}.StoreService/shipToStore\" // PROCESSED BY {\"ars_properties.type\":\"store\"}\n"}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.StoreService.orderProduct", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.StoreService", "assembly": {"OrderStream": {"name": "OrderStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.StoreService", "eventTypeName": "orderProduct", "schema": "${learnerPkg}.Order", "parentStreams": [], "childStreams": ["TakeOrder"]}}, "TakeOrder": {"name": "TakeOrder", "pattern": "Procedure", "configuration": {"procedure": "${learnerPkg}.StoreService.takeOrder", "returnBehavior": "Ignore Return Value", "parentStreams": ["OrderStream"]}}}}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.StoreService.shipToStore", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.StoreService", "assembly": {"ShipStream": {"name": "ShipStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.StoreService", "eventTypeName": "shipToStore", "schema": "${learnerPkg}.Order", "parentStreams": [], "childStreams": ["ReceiveProducts"]}}, "ReceiveProducts": {"name": "ReceiveProducts", "pattern": "Procedure", "configuration": {"procedure": "${learnerPkg}.StoreService.receiveProducts", "returnBehavior": "Ignore Return Value", "parentStreams": ["ShipStream"]}}}}}
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.FactoryService.requestMoreProducts", "create": {"active": true, "isEventHandler": true, "boundService": "${learnerPkg}.FactoryService", "assembly": {"RequestStream": {"name": "RequestStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.FactoryService", "eventTypeName": "requestMoreProducts", "schema": "${learnerPkg}.Order", "parentStreams": [], "childStreams": ["ShipOrder"]}}, "ShipOrder": {"name": "ShipOrder", "pattern": "Procedure", "configuration": {"procedure": "${learnerPkg}.FactoryService.shipOrder", "returnBehavior": "Ignore Return Value", "parentStreams": ["RequestStream"]}}}}}
+      - {"kind": "clients", "id": "${learnerPkg}.StoreClient", "create": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {"storeChanged": {"onDataArrived": "if (data.storeId === client.data.storeId) {\n    if (data.productCount > client.data.productCount) {\n        client.infoDialog((data.productCount - client.data.productCount) + \" more products have arrived.\", \"Delivery\");\n    }\n    client.data.productCount = data.productCount;\n}\n"}}, "page": {"Start": {"onClientStart": "// Find this client's store: the first record of ${learnerPkg}.Store\nvar http = new Http();\nhttp.setVantiqUrlForResource(\"${learnerPkg}.Store\");\nhttp.setVantiqHeaders();\nhttp.select({}, function(response) {\n    if (response.length > 0) {\n        client.data.storeId = response[0].storeId;\n        client.data.productCount = response[0].productCount;\n    } else {\n        client.infoDialog(\"Please create a record of ${learnerPkg}.Store before running this client.\", \"No store\");\n    }\n}, function(errors) {\n    client.showHttpErrors(errors, \"Reading ${learnerPkg}.Store\");\n});\n", "widgets": {"Order1": {"onClick": "if (!client.data.storeId) {\n    client.infoDialog(\"Please create a record of ${learnerPkg}.Store before running this client.\", \"No store\");\n    return;\n}\n// An order: the inbound event orderProduct of the store's service\nclient.publishToServiceEvent({orderAmount: 1, storeId: client.data.storeId}, \"${learnerPkg}.StoreService\", \"orderProduct\", function(response) {});\n"}, "Order10": {"onClick": "if (!client.data.storeId) {\n    client.infoDialog(\"Please create a record of ${learnerPkg}.Store before running this client.\", \"No store\");\n    return;\n}\n// An order: the inbound event orderProduct of the store's service\nclient.publishToServiceEvent({orderAmount: 10, storeId: client.data.storeId}, \"${learnerPkg}.StoreService\", \"orderProduct\", function(response) {});\n"}}}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {"productCount": {"defaultLabel": "Product Count", "type": "Integer"}, "storeId": {"defaultLabel": "Store Id", "type": "String"}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"name": "storeChanged", "type": 1, "uuid": "c459b0d5-5d62-4f1b-80f2-e5cce9ff8b9e", "v": 1, "dataTypeList": [{"label": null, "type": "${learnerPkg}.Store"}], "isDeleteOp": false, "isInsertOp": false, "isUpdateOp": true, "maxRecords": 0, "pauseAtStartup": false, "property": null, "sortByProperty": null, "sortDescending": false, "updateInterval": 60, "advancedWhereClause": null, "dataObjectName": null}]}, "views": {"Start": {"bodyChildren": [{"v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "type": "VerticalLayout", "name": "Terminal", "uuid": "9754c0c8-0293-4bb9-a134-a67ae44f5683", "innerMargin": 20, "backgroundColor": "default", "children": [{"v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "type": "StaticText", "name": "Title", "uuid": "558d9b5f-af80-467f-ad8b-b6e371895d13", "text": "Store Order Terminal", "fontSize": 20, "fontFamily": "inherit", "fontStyle": "normal", "fontWeight": "normal", "backgroundColor": "transparent"}, {"v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "type": "InputString", "name": "StoreId", "uuid": "b8c07de7-9be4-47c6-89e1-ca7be369de0e", "binding": "client.data.storeId", "isReadOnly": true, "label": "Store Id", "labelAlign": "center", "optional": true, "placeholder": "", "defaultValue": ""}, {"v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "type": "InputString", "name": "ProductCount", "uuid": "3046ba84-de1e-431e-8f00-f56c83682e82", "binding": "client.data.productCount", "isReadOnly": true, "label": "Products Count", "labelAlign": "center", "optional": true, "placeholder": "", "defaultValue": ""}, {"v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "type": "Button", "name": "Order1", "uuid": "e251f803-c35c-4d5a-882f-2912db15c8e3", "buttonLabel": "Order 1", "submitValue": 100}, {"v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "type": "Button", "name": "Order10", "uuid": "fc29bd37-cb2c-4653-b97a-e1f4e7020b50", "buttonLabel": "Order 10", "submitValue": 100}]}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.StoreClient", ns: "${coachNs}" }
+      - resource: { kind: procedures, id: "${learnerPkg}.StoreService.takeOrder", ns: "${coachNs}", expect: { vailErrors: "!" } }
+      - resource: { kind: procedures, id: "${learnerPkg}.FactoryService.shipOrder", ns: "${coachNs}", expect: { vailErrors: "!" } }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.FactoryService.requestMoreProducts", ns: "${coachNs}" }
+
+  - id: read
+    title: Where the store asks the factory
+    anchor: proc.editor
+    text: |
+      Open `StoreService.takeOrder` (in `StoreService`, **{{label:svc.tab.implement}}** tab, under *Procedures*). After taking the order from the stock, it asks for more below 50 products:
+
+      `PUBLISH msg TO SERVICE EVENT "${learnerPkg}.FactoryService/requestMoreProducts" // PROCESSED BY {"ars_properties.type":"factory"}`
+
+      `FactoryService.shipOrder` answers the same way, towards the store. The `//` turns `PROCESSED BY` into a comment: for now everything runs in this namespace. At the end of the lab you take the comments away, and the store and the factory run in namespaces of their own.
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.StoreService.takeOrder"}
+
+  - id: record
+    title: A store with 100 products
+    anchor: [record.insert, typePane.addRecord]
+    text: |
+      Open the type `Store` and click **{{label:typePane.addRecord}}**: `storeId` **myStore**, `productCount` **100**, and **{{label:record.insert}}**. **{{label:typePane.showRecords}}** lists it.
+
+      The client works on the first store it finds.
+    verify:
+      - records: { type: "${learnerPkg}.Store", where: { storeId: myStore }, ns: "${coachNs}" }
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.Store"}
+      - {"type": "click", "target": "typePane.addRecord", "wait": 4}
+      - {"type": "fill", "target": "record.field:storeId", "value": "myStore", "wait": 4}
+      - {"type": "fill", "target": "record.field:productCount", "value": "100"}
+      - {"type": "click", "target": "record.insert", "wait": 3}
+
+  - id: run
+    title: Order until the factory delivers
+    anchor: ["run.button:Order10", pane.run]
+    text: |
+      Open `StoreClient` and click **{{label:pane.run}}**. Click **Order 1** and **Order 10** until fewer than 50 products are left. A few seconds later a message says that more products have arrived, and the count is back at 100: the store asked, the factory delivered.
+
+      Stop the client with **{{label:pane.stop}}**. So far all of it runs in `${coachNs}`.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.StoreClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop", "wait": 3}]}
+      - {"type": "click", "target": "pane.run", "wait": 6}
+      - {"type": "click", "target": "run.button:Order10", "wait": 6}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "pause", "seconds": 6, "text": "The factory delivers…"}
+    hints:
+      - "The client says there is no store? Add the record myStore (previous step), then run the client again."

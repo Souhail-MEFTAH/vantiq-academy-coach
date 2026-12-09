@@ -1,0 +1,100 @@
+id: tgf-json
+title: Ask for JSON
+minutes: 10
+summary: A prompt that asks for JSON, and an LLM task that turns the answer into an object.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Parts 2 (Formatting Output) and 4 (Streaming Results) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. Service ${learnerPkg}.TutorialFormats with the
+  GenAI procedures simpleRag (provided: question, then context (SemanticIndex, contentOnly) and prompt (PromptFromTemplate with the document ${learnerPkg}/ragPrompt.txt), then LLM), workedAtForte and streamFromLLM.
+  In this section the prompt task of simpleRag uses ${learnerPkg}/ragPromptJson.txt, which asks for a JSON document with the keys answer and question, and the LLM task's outputType is Json, which parses the answer
+  into an object. Other output types: String (default), Boolean, DateTime, CSV, Numbered List, Markdown List, Token Count, None; outputTypeSchema shapes Json into a type.
+  LLM ${learnerPkg}.Gpt with the learner's own OpenAI key.
+steps:
+  - id: prompt-doc
+    title: "Ask for JSON in the prompt"
+    anchor: ["docEdit.save", "docs.name:${learnerPkg}/ragPromptJson.txt", "nav.show"]
+    text: |
+      A model writes whatever its prompt asks for. Open the list with **{{label:nav.show}} ▸ Documents**, and click `${learnerPkg}/ragPromptJson.txt`. Add a last line:
+
+      `Format the response as a JSON document with an answer key containing the answer and a question key containing the question.`
+
+      Then **{{label:docEdit.save}}**.
+    proof:
+      - {"kind": "documents", "id": "${learnerPkg}/ragPromptJson.txt", "set": {"fileType": "text/plain", "content": "Answer the question based only on the following context:\n{context}\nQuestion: {question}\nFormat the response as a JSON document with an answer key containing the answer and a question key containing the question.\n"}}
+    verify:
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/ragPromptJson.txt", "expect": {"contentSize": {"matches": "^(1[3-9][0-9]|[2-9][0-9]{2}|[0-9]{4,})$"}}}}
+    hints:
+      - "The document should read:\n```text\nAnswer the question based only on the following context:\n{context}\nQuestion: {question}\nFormat the response as a JSON document with an answer key containing the answer and a question key containing the question.\n```"
+    demo:
+      - {"type": "openResource", "resource": "documents", "id": "${learnerPkg}/ragPromptJson.txt"}
+      - {"type": "click", "target": "docs.name:${learnerPkg}/ragPromptJson.txt", "wait": 5}
+      - {"type": "fill", "target": "docEdit.editor", "value": "Answer the question based only on the following context:\n{context}\nQuestion: {question}\nFormat the response as a JSON document with an answer key containing the answer and a question key containing the question.\n", "wait": 5}
+      - {"type": "click", "target": "docEdit.save", "wait": 3}
+
+  - id: prompt-task
+    title: "Use that prompt"
+    anchor: ["veh.task:prompt", "svc.gab.public"]
+    text: |
+      Open `simpleRag` again, click the task `prompt` and **Click to Edit** next to **Configuration**. Click the value of **promptTemplate**: keep *Template Document* and choose `${learnerPkg}/ragPromptJson.txt`. **OK**, **OK**.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.TutorialFormats:simpleRag", "expect": {"tasks.prompt.configuration.promptTemplate": {"matches": "ragPromptJson\\.txt"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:simpleRag"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:simpleRag"}]}
+      - {"type": "click", "target": "veh.task:prompt", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:promptTemplate", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Template Document", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "${learnerPkg}/ragPromptJson.txt", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: output-type
+    title: "An object, not a text"
+    anchor: ["pane.save", "veh.task:LLM"]
+    text: |
+      The model now writes JSON, but as text. Edit the configuration of the task `LLM` and set **outputType** to *Json*: the task parses the answer and hands on an object. Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:simpleRag", "set": {"isComponent": false, "isPrivate": false, "assembly": {"question": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["context", "prompt"], "enableAuditing": false}, "context": {"component": "io.vantiq.ai.components.SemanticIndex", "configuration": {"semanticIndex": {"type": "semanticindexes", "value": "${learnerPkg}.TutorialIndex"}, "contentOnly": true}, "children": ["prompt"], "enableAuditing": false}, "prompt": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "documents", "value": "${learnerPkg}/ragPromptJson.txt"}}, "children": ["LLM"], "enableAuditing": false}, "LLM": {"component": "io.vantiq.ai.components.LLM", "configuration": {"llm": "${learnerPkg}.Gpt", "outputType": "Json"}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:simpleRag", "expect": {"vailErrors": "!", "assembly.prompt.configuration.promptTemplate": {"matches": "ragPromptJson\\.txt"}, "assembly.LLM.configuration.outputType": "Json"}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:simpleRag"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:simpleRag"}]}
+      - {"type": "click", "target": "veh.task:LLM", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:outputType", "value": "Json", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: "Ask for honey"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `simpleRag` with the String *What likes honey?*. This time the result is an object:
+
+      ```json
+      { "question": "What likes honey?", "answer": "Bears" }
+      ```
+
+      A caller can now read `result.answer` instead of picking words out of a sentence.
+    proof:
+      - {"run": "${learnerPkg}.TutorialFormats.simpleRag", "with": {"input": "What likes honey?"}, "answers": ["{\"question\": \"What likes honey?\", \"answer\": \"Bears\"}"], "gives": "\"answer\":\"Bears\""}
+      - {"run": "${learnerPkg}.TutorialFormats.simpleRag", "with": {"input": "What likes honey?"}, "real": "\"answer\":\"Bears"}
+    hints:
+      - "Text that looks like JSON but comes back as one String in quotes? The task's outputType is still *String*, or the service was not saved."
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in the task `LLM`."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:simpleRag"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:simpleRag"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "What likes honey?", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}
+
+  - id: more
+    title: "Other formats"
+    text: |
+      **outputType** has more choices: *Boolean*, *DateTime*, *CSV*, *Numbered List*, *Markdown List*, *Token Count* and *None*. The documentation of the LLM component says what each one makes of the answer. With *Json*, **outputTypeSchema** can name a type that the object is shaped into.
+
+      The prompt and the output type work together: the prompt asks for the shape, the output type parses it. Either one alone is not enough.

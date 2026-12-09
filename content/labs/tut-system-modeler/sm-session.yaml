@@ -1,0 +1,221 @@
+id: sm-session
+title: Run a modeling session
+minutes: 15
+summary: Add the resident, the command, and the events and reactions of the pothole process, link them in the order things happen, and save the model.
+sources:
+  - vantiq://kr/designmodel/context/systemmod.md
+  - vantiq://kr/designmodel/context/145_SysMod_L1_1.2_SysMod.txt
+requires:
+  project: true
+  developer: true
+reset:
+  - { kind: systemmodels, id: "${learnerTag}Pothole" }
+coachNote: >
+  The learner builds the System Model ${learnerTag}Pothole (project ${learnerTag}Pothole) of Vantiq's System Modeler tutorial
+  (${server}/docs/system/tutorials/systemmod/index.html), for 1.45: the Actor the wizard made is renamed Resident (1.44 started with a
+  Command note named after the project, which the tutorial renames PotholeReporter); Command PotholeReporter; Events Report Received,
+  Fix Order Issued, Status Updated; Reactions Store Report, Notify Team, Update Status, Notify Reporter. Lines: Resident →
+  PotholeReporter → Report Received → Store Report → Fix Order Issued → Notify Team → Update Status, and Status Updated → Notify Reporter
+  on its own. Lines the IDE allows: Actor → Command or Issue; Command → Event, Aggregate or Issue; Event → Reaction, External System,
+  Read Model, Actor or Issue; Reaction → Event, Reaction, Command, External System or Issue; Issue → anything. Double-click a note for
+  Label and Description (OK); select a note and drag the green dot in its middle onto another one for a line; select a line and press
+  the Delete key (or the toolbar's Delete) to remove it; right-click a note to change its kind. Do it drops the notes; where it cannot
+  rename a note (a double-click) or draw a line (dragging the green dot), it leaves a callout on the note for the learner. The last
+  step reads the saved model: Save in the pane's title bar.
+steps:
+  - id: rules
+    title: Which note is which
+    text: |
+      Each kind of note has its colour and its job:
+      - **Actor**: a person who starts something (the resident).
+      - **Command**: what that person asks the system to do (report a pothole).
+      - **Event**: something that has happened, named in the past tense (*Report Received*).
+      - **Reaction**: what the business does about an event (*Store Report*).
+      - **External System**, **Issue** (an open question), **Aggregate**, **Read Model**: not needed today.
+
+      A line says what follows what. The IDE only draws the lines Event Storming allows: an actor gives commands, a command causes events, an event triggers reactions, a reaction causes more events or reactions. If a line refuses to appear, check the kinds of the two notes. A note of the wrong kind can be changed: right-click it.
+
+  - id: resident
+    title: The resident
+    anchor: ["sm.note:Resident", "sm.note:${learnerTag}Pothole", sm.canvas]
+    text: |
+      Double-click the Actor **${learnerTag}Pothole**. In the dialog, change **{{label:dialog.smNote.label}}** to `Resident` and, if you like, give it a **{{label:dialog.smNote.description}}** such as *A resident of the city who sees a pothole*: it shows as a tooltip on the note. Click **{{label:dialog.smNote.ok}}**.
+    verify:
+      - anchorVisible: "sm.note:Resident"
+    demo:
+      - &open
+        when: { not: { anchorVisible: sm.canvas } }
+        do:
+          - { type: click, target: nav.add.systemModel }
+          - { type: click, target: "dialog.addResource.item:${learnerTag}Pothole", wait: 5 }
+      # Do it renames a note with a double-click, and finds a dropped note by its English default label (Actor-1, Event-1…):
+      # in another language, or where the double-click does not reach the IDE, the last group hands the note over with a callout.
+      - when: { anchorVisible: "sm.note:${learnerTag}Pothole" }
+        do:
+          - { type: click, target: "sm.note:${learnerTag}Pothole", double: true }
+          - { type: fill, target: dialog.smNote.label, value: Resident, optional: true, wait: 3 }
+          - { type: fill, target: dialog.smNote.description, value: "A resident of the city who sees a pothole.", optional: true }
+          - { type: click, target: dialog.smNote.ok, optional: true }
+      # A model made again after a reset starts empty: put the actor in first.
+      - when: { not: { any: [{ anchorVisible: "sm.note:Resident" }, { anchorVisible: "sm.note:${learnerTag}Pothole" }] } }
+        do:
+          - { when: { not: { anchorVisible: "sm.note:Actor-1" } }, do: [{ type: drag, target: "sm.palette:actor", to: sm.canvas, dx: -240, dy: -100, wait: 8 }] }
+          - when: { anchorVisible: "sm.note:Actor-1" }
+            do:
+              - { type: click, target: "sm.note:Actor-1", double: true, wait: 3 }
+              - { type: fill, target: dialog.smNote.label, value: Resident, optional: true, wait: 3 }
+              - { type: click, target: dialog.smNote.ok, optional: true }
+      - when: { not: { anchorVisible: "sm.note:Resident" } }
+        do:
+          - { type: callout, target: "sm.newest:reaction", text: "Double-click this note, change its Label to Resident and click OK." }
+    hints:
+      - "No Actor on the canvas (a model made again after a reset starts empty): drag an **Actor** from the palette onto the canvas first, then double-click it."
+
+  - id: reporter
+    title: The command
+    anchor: ["sm.command:PotholeReporter", "sm.newest:command", "sm.palette:command"]
+    text: |
+      The resident reports the pothole with an app on their phone: that is a **Command**. Drag a **Command** note onto the canvas, double-click it and label it `PotholeReporter`.
+
+      Then draw the line: click **Resident** to select it and drag the small **green dot** in its middle onto **PotholeReporter**. A line with an arrow joins them.
+    verify:
+      - anchorVisible: "sm.command:PotholeReporter"
+    demo:
+      - *open
+      - {"when": {"not": {"anchorVisible": "sm.note:PotholeReporter"}}, "do": [{"when": {"not": {"anchorVisible": "sm.note:Command-1"}}, "do": [{"type": "drag", "target": "sm.palette:command", "to": "sm.canvas", "dx": -100, "dy": -100, "wait": 8}]}, {"when": {"anchorVisible": "sm.note:Command-1"}, "do": [{"type": "click", "target": "sm.note:Command-1", "double": true, "wait": 3}, {"type": "fill", "target": "dialog.smNote.label", "value": "PotholeReporter", "optional": true, "wait": 3}, {"type": "click", "target": "dialog.smNote.ok", "optional": true}]}]}
+      - {"when": {"anchorVisible": "sm.note:PotholeReporter"}, "do": [{"type": "click", "target": "sm.note:Resident"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:PotholeReporter", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "sm.note:PotholeReporter"}}, "do": [{"type": "callout", "target": "sm.newest:command", "text": "Double-click this note, label it PotholeReporter and click OK. Then select Resident and drag its green dot onto it."}]}
+    hints:
+      - "The green dot only shows on the selected note. Press on it, keep the mouse button down, and let go over the other note."
+
+  - id: received
+    title: The first event
+    anchor: ["sm.event:Report Received", "sm.newest:event", "sm.palette:event"]
+    text: |
+      When the report reaches the city, something has **happened**: an Event. Drag an **Event** note onto the canvas, label it `Report Received`, and draw a line from **PotholeReporter** to it.
+    verify:
+      - anchorVisible: "sm.event:Report Received"
+    demo:
+      - *open
+      - {"when": {"not": {"anchorVisible": "sm.note:Report Received"}}, "do": [{"when": {"not": {"anchorVisible": "sm.note:Event-1"}}, "do": [{"type": "drag", "target": "sm.palette:event", "to": "sm.canvas", "dx": 40, "dy": -100, "wait": 8}]}, {"when": {"anchorVisible": "sm.note:Event-1"}, "do": [{"type": "click", "target": "sm.note:Event-1", "double": true, "wait": 3}, {"type": "fill", "target": "dialog.smNote.label", "value": "Report Received", "optional": true, "wait": 3}, {"type": "click", "target": "dialog.smNote.ok", "optional": true}]}]}
+      - {"when": {"anchorVisible": "sm.note:Report Received"}, "do": [{"type": "click", "target": "sm.note:PotholeReporter"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Report Received", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "sm.note:Report Received"}}, "do": [{"type": "callout", "target": "sm.newest:event", "text": "Double-click this note, label it Report Received and click OK. Then select PotholeReporter and drag its green dot onto it."}]}
+
+  - id: store
+    title: Store the report
+    anchor: ["sm.reaction:Store Report", "sm.newest:reaction", "sm.palette:reaction"]
+    text: |
+      The city reacts by recording the pothole in its database: a **Reaction**. Drag a **Reaction** note onto the canvas, label it `Store Report`, and draw a line from **Report Received** to it.
+    verify:
+      - anchorVisible: "sm.reaction:Store Report"
+    demo:
+      - *open
+      - {"when": {"not": {"anchorVisible": "sm.note:Store Report"}}, "do": [{"when": {"not": {"anchorVisible": "sm.note:Reaction-1"}}, "do": [{"type": "drag", "target": "sm.palette:reaction", "to": "sm.canvas", "dx": 180, "dy": -100, "wait": 8}]}, {"when": {"anchorVisible": "sm.note:Reaction-1"}, "do": [{"type": "click", "target": "sm.note:Reaction-1", "double": true, "wait": 3}, {"type": "fill", "target": "dialog.smNote.label", "value": "Store Report", "optional": true, "wait": 3}, {"type": "click", "target": "dialog.smNote.ok", "optional": true}]}]}
+      - {"when": {"anchorVisible": "sm.note:Store Report"}, "do": [{"type": "click", "target": "sm.note:Report Received"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Store Report", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "sm.note:Store Report"}}, "do": [{"type": "callout", "target": "sm.newest:reaction", "text": "Double-click this note, label it Store Report and click OK. Then select Report Received and drag its green dot onto it."}]}
+
+  - id: team
+    title: Tell the repair team
+    anchor: ["sm.reaction:Notify Team", "sm.event:Fix Order Issued", "sm.newest:event", "sm.palette:event"]
+    text: |
+      Storing the report issues a fix order, and the repair team is told about it. Add two notes:
+      1. An **Event** `Fix Order Issued`, with a line from **Store Report** to it.
+      2. A **Reaction** `Notify Team`, with a line from **Fix Order Issued** to it.
+    verify:
+      - anchorVisible: "sm.event:Fix Order Issued"
+      - anchorVisible: "sm.reaction:Notify Team"
+    demo:
+      - *open
+      - {"when": {"not": {"anchorVisible": "sm.note:Fix Order Issued"}}, "do": [{"when": {"not": {"anchorVisible": "sm.note:Event-1"}}, "do": [{"type": "drag", "target": "sm.palette:event", "to": "sm.canvas", "dx": 180, "dy": -10, "wait": 8}]}, {"when": {"anchorVisible": "sm.note:Event-1"}, "do": [{"type": "click", "target": "sm.note:Event-1", "double": true, "wait": 3}, {"type": "fill", "target": "dialog.smNote.label", "value": "Fix Order Issued", "optional": true, "wait": 3}, {"type": "click", "target": "dialog.smNote.ok", "optional": true}]}]}
+      - {"when": {"anchorVisible": "sm.note:Fix Order Issued"}, "do": [{"type": "click", "target": "sm.note:Store Report"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Fix Order Issued", "wait": 3}]}
+      - {"when": {"anchorVisible": "sm.note:Fix Order Issued", "not": {"anchorVisible": "sm.note:Notify Team"}}, "do": [{"when": {"not": {"anchorVisible": "sm.note:Reaction-1"}}, "do": [{"type": "drag", "target": "sm.palette:reaction", "to": "sm.canvas", "dx": 40, "dy": -10, "wait": 8}]}, {"when": {"anchorVisible": "sm.note:Reaction-1"}, "do": [{"type": "click", "target": "sm.note:Reaction-1", "double": true, "wait": 3}, {"type": "fill", "target": "dialog.smNote.label", "value": "Notify Team", "optional": true, "wait": 3}, {"type": "click", "target": "dialog.smNote.ok", "optional": true}]}]}
+      - {"when": {"anchorVisible": "sm.note:Notify Team"}, "do": [{"type": "click", "target": "sm.note:Fix Order Issued"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Notify Team", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "sm.note:Fix Order Issued"}}, "do": [{"type": "callout", "target": "sm.newest:event", "text": "Double-click this note, label it Fix Order Issued and click OK. Then select Store Report and drag its green dot onto it."}]}
+      - {"when": {"anchorVisible": "sm.note:Fix Order Issued", "not": {"anchorVisible": "sm.note:Notify Team"}}, "do": [{"type": "callout", "target": "sm.newest:reaction", "text": "Double-click this note, label it Notify Team and click OK. Then select Fix Order Issued and drag its green dot onto it."}]}
+
+  - id: update
+    title: The team updates the status
+    anchor: ["sm.reaction:Update Status", "sm.newest:reaction", "sm.palette:reaction"]
+    text: |
+      Once the team has been told, a worker updates the pothole's status as the repair goes on. Add a **Reaction** `Update Status`, with a line from **Notify Team** to it.
+
+      The first chain now runs from the resident to the worker.
+    verify:
+      - anchorVisible: "sm.reaction:Update Status"
+    demo:
+      - *open
+      - {"when": {"not": {"anchorVisible": "sm.note:Update Status"}}, "do": [{"when": {"not": {"anchorVisible": "sm.note:Reaction-1"}}, "do": [{"type": "drag", "target": "sm.palette:reaction", "to": "sm.canvas", "dx": -100, "dy": -10, "wait": 8}]}, {"when": {"anchorVisible": "sm.note:Reaction-1"}, "do": [{"type": "click", "target": "sm.note:Reaction-1", "double": true, "wait": 3}, {"type": "fill", "target": "dialog.smNote.label", "value": "Update Status", "optional": true, "wait": 3}, {"type": "click", "target": "dialog.smNote.ok", "optional": true}]}]}
+      - {"when": {"anchorVisible": "sm.note:Update Status"}, "do": [{"type": "click", "target": "sm.note:Notify Team"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Update Status", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "sm.note:Update Status"}}, "do": [{"type": "callout", "target": "sm.newest:reaction", "text": "Double-click this note, label it Update Status and click OK. Then select Notify Team and drag its green dot onto it."}]}
+
+  - id: reporter-told
+    title: Tell the resident
+    anchor: ["sm.reaction:Notify Reporter", "sm.event:Status Updated", "sm.newest:event", "sm.palette:event"]
+    text: |
+      Whenever the status changes, the resident who reported the pothole hears about it. Add two more notes, below the others:
+      1. An **Event** `Status Updated`.
+      2. A **Reaction** `Notify Reporter`, with a line from **Status Updated** to it.
+
+      They stay apart from the first chain: a session collects what happens first and joins the pieces later.
+    verify:
+      - anchorVisible: "sm.event:Status Updated"
+      - anchorVisible: "sm.reaction:Notify Reporter"
+    demo:
+      - *open
+      - {"when": {"not": {"anchorVisible": "sm.note:Status Updated"}}, "do": [{"when": {"not": {"anchorVisible": "sm.note:Event-1"}}, "do": [{"type": "drag", "target": "sm.palette:event", "to": "sm.canvas", "dx": 40, "dy": 80, "wait": 8}]}, {"when": {"anchorVisible": "sm.note:Event-1"}, "do": [{"type": "click", "target": "sm.note:Event-1", "double": true, "wait": 3}, {"type": "fill", "target": "dialog.smNote.label", "value": "Status Updated", "optional": true, "wait": 3}, {"type": "click", "target": "dialog.smNote.ok", "optional": true}]}]}
+      - {"when": {"anchorVisible": "sm.note:Status Updated", "not": {"anchorVisible": "sm.note:Notify Reporter"}}, "do": [{"when": {"not": {"anchorVisible": "sm.note:Reaction-1"}}, "do": [{"type": "drag", "target": "sm.palette:reaction", "to": "sm.canvas", "dx": 180, "dy": 80, "wait": 8}]}, {"when": {"anchorVisible": "sm.note:Reaction-1"}, "do": [{"type": "click", "target": "sm.note:Reaction-1", "double": true, "wait": 3}, {"type": "fill", "target": "dialog.smNote.label", "value": "Notify Reporter", "optional": true, "wait": 3}, {"type": "click", "target": "dialog.smNote.ok", "optional": true}]}]}
+      - {"when": {"anchorVisible": "sm.note:Notify Reporter"}, "do": [{"type": "click", "target": "sm.note:Status Updated"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Notify Reporter", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "sm.note:Status Updated"}}, "do": [{"type": "callout", "target": "sm.newest:event", "text": "Double-click this note, label it Status Updated and click OK."}]}
+      - {"when": {"anchorVisible": "sm.note:Status Updated", "not": {"anchorVisible": "sm.note:Notify Reporter"}}, "do": [{"type": "callout", "target": "sm.newest:reaction", "text": "Double-click this note, label it Notify Reporter and click OK. Then select Status Updated and drag its green dot onto it."}]}
+
+  - id: save
+    title: Save the model
+    anchor: [pane.save, sm.canvas]
+    text: |
+      Check the lines against this list, then click **{{label:pane.save}}** in the title bar of the System Model pane:
+      - Resident → PotholeReporter → Report Received → Store Report → Fix Order Issued → Notify Team → Update Status
+      - Status Updated → Notify Reporter
+
+      A wrong line: click it and press the Delete key, then draw it again. The check reads the saved model from the server.
+    verify:
+      - resource:
+          kind: systemmodels
+          id: "${learnerTag}Pothole"
+          expect:
+            "contents.objects[label=Resident].type": 80
+            "contents.objects[label=PotholeReporter].type": 26
+            "contents.objects[label=Report Received].type": 24
+            "contents.objects[label=Store Report].type": 25
+            "contents.objects[label=Fix Order Issued].type": 24
+            "contents.objects[label=Notify Team].type": 25
+            "contents.objects[label=Update Status].type": 25
+            "contents.objects[label=Status Updated].type": 24
+            "contents.objects[label=Notify Reporter].type": 25
+            # Each line, by the labels of its two notes: the uuid of each, then a link from the first to the second
+            # (in either order of keys and of objects and links).
+            contents:
+              matches:
+                - '^(?=[\s\S]*?\{(?=[^{}]*"label":"Resident")[^{}]*?"uuid":"([^"]+)")(?=[\s\S]*?\{(?=[^{}]*"label":"PotholeReporter")[^{}]*?"uuid":"([^"]+)")[\s\S]*?"from":"\1","to":"\2"'
+                - '^(?=[\s\S]*?\{(?=[^{}]*"label":"PotholeReporter")[^{}]*?"uuid":"([^"]+)")(?=[\s\S]*?\{(?=[^{}]*"label":"Report Received")[^{}]*?"uuid":"([^"]+)")[\s\S]*?"from":"\1","to":"\2"'
+                - '^(?=[\s\S]*?\{(?=[^{}]*"label":"Report Received")[^{}]*?"uuid":"([^"]+)")(?=[\s\S]*?\{(?=[^{}]*"label":"Store Report")[^{}]*?"uuid":"([^"]+)")[\s\S]*?"from":"\1","to":"\2"'
+                - '^(?=[\s\S]*?\{(?=[^{}]*"label":"Store Report")[^{}]*?"uuid":"([^"]+)")(?=[\s\S]*?\{(?=[^{}]*"label":"Fix Order Issued")[^{}]*?"uuid":"([^"]+)")[\s\S]*?"from":"\1","to":"\2"'
+                - '^(?=[\s\S]*?\{(?=[^{}]*"label":"Fix Order Issued")[^{}]*?"uuid":"([^"]+)")(?=[\s\S]*?\{(?=[^{}]*"label":"Notify Team")[^{}]*?"uuid":"([^"]+)")[\s\S]*?"from":"\1","to":"\2"'
+                - '^(?=[\s\S]*?\{(?=[^{}]*"label":"Notify Team")[^{}]*?"uuid":"([^"]+)")(?=[\s\S]*?\{(?=[^{}]*"label":"Update Status")[^{}]*?"uuid":"([^"]+)")[\s\S]*?"from":"\1","to":"\2"'
+                - '^(?=[\s\S]*?\{(?=[^{}]*"label":"Status Updated")[^{}]*?"uuid":"([^"]+)")(?=[\s\S]*?\{(?=[^{}]*"label":"Notify Reporter")[^{}]*?"uuid":"([^"]+)")[\s\S]*?"from":"\1","to":"\2"'
+    demo:
+      - *open
+      # Draws any line that is still missing (the IDE leaves a line that is there alone), then saves.
+      - when: { anchorVisible: "sm.note:Notify Reporter" }
+        doOnly: true
+        do: [{"type": "click", "target": "sm.note:Resident"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:PotholeReporter", "wait": 3}, {"type": "click", "target": "sm.note:PotholeReporter"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Report Received", "wait": 3}, {"type": "click", "target": "sm.note:Report Received"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Store Report", "wait": 3}, {"type": "click", "target": "sm.note:Store Report"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Fix Order Issued", "wait": 3}, {"type": "click", "target": "sm.note:Fix Order Issued"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Notify Team", "wait": 3}, {"type": "click", "target": "sm.note:Notify Team"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Update Status", "wait": 3}, {"type": "click", "target": "sm.note:Status Updated"}, {"type": "drag", "target": "sm.connectHandle", "to": "sm.note:Notify Reporter", "wait": 3}]
+      - { type: click, target: pane.save, optional: true }
+    hints:
+      - "The check names the notes by their labels: compare them letter by letter (*Report Received*, not *Report received*), and their kinds by colour. A note of the wrong kind: right-click it and change it."
+      - A line drawn the wrong way round counts as missing. Delete it (click it, then the Delete key) and draw it from the note that comes first.
+
+  - id: share
+    title: Model together
+    text: |
+      A System Model is meant to be built by a group: the business experts and the developers, in one session. Everyone who opens **${learnerTag}Pothole** in this namespace sees each change as it is made; the people icon at the top right of the pane counts the editors and lists them.
+
+      To group notes that share a vocabulary, select them and click **Create Story** in the toolbar: a grey box gathers them (a *bounded context* in Event Storming).

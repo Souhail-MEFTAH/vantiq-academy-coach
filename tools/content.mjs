@@ -42,9 +42,30 @@ function videoLesson(labId, videos) {
   };
 }
 
+/**
+ * The UI map: content/ui-map/ide.yaml (`ide`, `anchors`) plus the anchors of every other file there (a file per group of
+ * labs keeps authors of different labs out of each other's way). An anchor defined twice is a problem for `err`.
+ */
+export function loadUiMap(err = () => undefined) {
+  const dir = path.join(CONTENT, 'ui-map');
+  const doc = readYaml('ui-map', 'ide.yaml');
+  const from = Object.fromEntries(Object.keys(doc.anchors || {}).map((k) => [k, 'ide.yaml']));
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.yaml') && x !== 'ide.yaml').sort()) {
+    const extra = readYaml('ui-map', f)?.anchors || {};
+    for (const [k, a] of Object.entries(extra)) {
+      if (from[k]) err(`ui-map ${k}`, `defined in ${from[k]} and again in ${f}`);
+      else {
+        doc.anchors[k] = a;
+        from[k] = f;
+      }
+    }
+  }
+  return doc;
+}
+
 /** Problems go to `err(where, message)`; the caller decides whether they stop anything. */
 export function loadContent(err = () => undefined) {
-  const { courses = [] } = readYaml('courses.yaml');
+  const { start = [], paths = [], courses = [] } = readYaml('courses.yaml');
   const labs = [];
   const lessons = [];
   const solutions = {};
@@ -52,6 +73,19 @@ export function loadContent(err = () => undefined) {
   const listed = courses.flatMap((c) => c.labs || []);
   for (const c of courses) if (!c.id || !c.title || !c.labs?.length) err('courses.yaml', 'a course needs id, title and labs');
   for (const id of new Set(listed)) if (listed.indexOf(id) !== listed.lastIndexOf(id)) err('courses.yaml', `lab ${id} is listed twice`);
+  // The home screen: the start courses, a category per path (its courses in order), then the other courses by group.
+  if (!paths.length) err('courses.yaml', 'paths: at least one training path');
+  const courseIds = new Set(courses.map((c) => c.id));
+  for (const id of start) if (!courseIds.has(id)) err('courses.yaml', `start: unknown course ${id}`);
+  for (const p of paths) {
+    const where = `path ${p.id || '?'}`;
+    if (!/^[a-z][a-z0-9-]*$/.test(p.id || '') || !p.title || !p.summary || !p.courses?.length) err(where, 'a path needs id (lower case), title, summary and courses');
+    if (paths.filter((x) => x.id === p.id).length > 1) err(where, 'two paths have this id');
+    for (const k of Object.keys(p)) if (!['id', 'title', 'summary', 'courses'].includes(k)) err(where, `unknown key "${k}"`);
+    const all = p.courses || [];
+    for (const id of all) if (!courseIds.has(id)) err(where, `unknown course ${id}`);
+    for (const id of new Set(all)) if (all.indexOf(id) !== all.lastIndexOf(id)) err(where, `course ${id} is listed twice`);
+  }
 
   const folders = fs.readdirSync(path.join(CONTENT, 'labs')).filter((d) => fs.statSync(path.join(CONTENT, 'labs', d)).isDirectory());
   for (const d of folders) if (!listed.includes(d)) err(`lab ${d}`, 'is not listed in courses.yaml');
@@ -59,6 +93,10 @@ export function loadContent(err = () => undefined) {
     const where = `lab ${id}`;
     if (!folders.includes(id)) {
       err(where, `no folder content/labs/${id}`);
+      continue;
+    }
+    if (!fs.existsSync(path.join(CONTENT, 'labs', id, 'lab.yaml'))) {
+      err(where, 'no lab.yaml');
       continue;
     }
     const { videos = [], ...rest } = readYaml('labs', id, 'lab.yaml');
@@ -111,5 +149,5 @@ export function loadContent(err = () => undefined) {
     if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, x]) => [k, expand(x, l)]));
     return value;
   };
-  return { courses, labs, lessons: lessons.map((l) => expand(l, l)), solutions, videoCodes };
+  return { start, paths, courses, labs, lessons: lessons.map((l) => expand(l, l)), solutions, videoCodes };
 }

@@ -1,0 +1,233 @@
+id: srct-query
+title: Mock a query to the source
+minutes: 15
+summary: A procedure that asks the source for the weather, a unit test made from a mocked run of it, and the source off again.
+sources:
+  - vantiq://kr/test/context/testsourcetutorial.md
+  - vantiq://kr/test/context/tests.md
+  - vantiq://kr/source/context/remote.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Testing the Source Tutorial (${server}/docs/system/tutorials/testsourcetutorial/index.html), on the
+  learner's work of the Sources lab. ${learnerPkg}.weathertest.querySourceAndInsert asks the source ${learnerPkg}.weather (SELECT FROM
+  SOURCE), inserts a weatherReading with the reading's name and temperature and zip code 94598, and returns the name. SELECT FROM SOURCE
+  needs the source on (Keep Active), mocked or not; a mocked source does not poll. Create Unit Test (Execute dialog) runs the procedure
+  first and keeps what it returned as the expected return value: with the mocking on (createWeatherData run by hand) that is
+  "My Address"; without it, the real place, and then the test fails later. deleteWeatherData run by hand stops the mocking and removes the
+  My Address records. The test ${learnerPkg}.weathertest.querySourceAndInsert0 expects an INSERT {location: My Address, tempK: 75,
+  zipCode: 94598}. On 1.45 such a test fails with "The package name 'my' is a simple name" when the procedure's package has only two
+  parts, hence ${learnerPkg}.weathertest. While the source is on and not mocked it polls OpenWeatherMap with the learner's key; a 401
+  error during a test run fails the run (key not active yet): run again. At the end the source goes off again.
+reset:
+  - { kind: tests, id: "${learnerPkg}.weathertest.querySourceAndInsert0" }
+  - { kind: testsuites, id: "${learnerPkg}.weathertest.querySourceAndInsert_UnitTestSuite" }
+  - { kind: procedures, id: "${learnerPkg}.weathertest.querySourceAndInsert" }
+steps:
+  - id: proc
+    title: A procedure that asks the source
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      A source is not only for polling: a procedure can ask it whenever it likes. **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure**, replace the text with this and save:
+
+      ```vail
+      // Asks the source for the weather now, and stores it as a reading of zip code 94598.
+      package ${learnerPkg}.weathertest
+
+      PROCEDURE querySourceAndInsert()
+
+      var readings = SELECT FROM SOURCE ${learnerPkg}.weather
+      var reading = readings[0]
+      INSERT ${learnerPkg}.weatherReading(tempK: reading.main.temp, location: reading.name, zipCode: "94598")
+      return reading.name
+      ```
+
+      `SELECT FROM SOURCE` sends one request with the source's Request Default Properties, your key included, and returns the answers as a list. The procedure returns the place's name, so a test can check that too. (The tutorial's version writes `zipCode = "94598"` among the `:`: VAIL accepts both, but one style reads better.)
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.weathertest.querySourceAndInsert", expect: { vailErrors: "!", script: { matches: ["select\\s+from\\s+source\\s+${learnerPkg}\\.weather\\b", "insert\\s+${learnerPkg}\\.weatherReading", "return\\s+reading\\.name"] } } }
+    hints:
+      - |
+        The complete procedure:
+        ```vail
+        // Asks the source for the weather now, and stores it as a reading of zip code 94598.
+        package ${learnerPkg}.weathertest
+
+        PROCEDURE querySourceAndInsert()
+
+        var readings = SELECT FROM SOURCE ${learnerPkg}.weather
+        var reading = readings[0]
+        INSERT ${learnerPkg}.weatherReading(tempK: reading.main.temp, location: reading.name, zipCode: "94598")
+        return reading.name
+        ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.weathertest.querySourceAndInsert"}}}, "do": [{"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}]}
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.weathertest.querySourceAndInsert"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.weathertest.querySourceAndInsert"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "// Asks the source for the weather now, and stores it as a reading of zip code 94598.\npackage ${learnerPkg}.weathertest\n\nPROCEDURE querySourceAndInsert()\n\nvar readings = SELECT FROM SOURCE ${learnerPkg}.weather\nvar reading = readings[0]\nINSERT ${learnerPkg}.weatherReading(tempK: reading.main.temp, location: reading.name, zipCode: \"94598\")\nreturn reading.name\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: on
+    title: Switch the source on
+    anchor: [sourcePane.keepActive, sourcePane.propertiesTab]
+    text: |
+      `SELECT FROM SOURCE` needs the source on, mocked or not. Open the source `weather`, tick **{{label:sourcePane.keepActive}}** on its **{{label:sourcePane.propertiesTab}}** tab and **{{label:pane.save}}**.
+
+      Until the mocking starts it polls OpenWeatherMap again; you switch it off at the end of this section.
+    outcome: false
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.weather", "set": {"active": true}}
+    verify:
+      - resource: { kind: sources, id: "${learnerPkg}.weather", expect: { active: true } }
+    demo:
+      - when: { not: { anchorVisible: sourcePane.propertiesTab } }
+        do:
+          - { type: click, target: pane.back, optional: true }
+          - { type: click, target: pane.back, optional: true, wait: 2 }
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.weather"}
+      - { type: click, target: sourcePane.propertiesTab, wait: 5 }
+      - { type: fill, target: sourcePane.keepActive, value: "true", wait: 3 }
+      - { type: click, target: pane.save, optional: true }
+
+  - id: mock
+    title: Start the mocking by hand
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      The quickest way to a test of a procedure is a run of it, which the IDE turns into a test: it keeps what the run returned as the expected value. That run must already get the mock's answer, not today's weather.
+
+      So first run the setup by hand: open `${learnerPkg}.weathertest.createWeatherData`, click the round arrow at the top left of its editor and **{{label:dialog.execute.run}}**. Your source is mocked now, and a *My Address* record is there.
+    outcome: false
+    proof:
+      - {"run": "${learnerPkg}.weathertest.createWeatherData", "gives": "My Address"}
+    verify:
+      - resource: { kind: sources, id: "${learnerPkg}.weather", expect: { mockMode: true } }
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.weathertest.createWeatherData"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 10}
+
+  - id: make
+    title: Turn a run into a test
+    anchor: [dialog.execute.makeTest, procPane.execute]
+    text: |
+      Open `${learnerPkg}.weathertest.querySourceAndInsert`, click the round arrow, and this time **{{label:dialog.execute.makeTest}}**:
+      - **{{label:dialog.createTest.name}}:** `querySourceAndInsert0`
+      - **{{label:dialog.createTest.package}}:** `${learnerPkg}.weathertest`
+
+      **{{label:dialog.createTest.ok}}**. The IDE ran the procedure first: mocked, it returned *My Address*, which is now the test's expected return value (on the test's **{{label:svc.test.inputsTab}}** tab). The tutorial clears that value instead, so the test ignores it; here it is right, so it stays.
+    proof:
+      - {"kind": "tests", "id": "${learnerPkg}.weathertest.querySourceAndInsert0", "set": {"resource": "/procedures/${learnerPkg}.weathertest.querySourceAndInsert", "description": "Test for Procedure ${learnerPkg}.weathertest.querySourceAndInsert", "timeout": "30 seconds", "saveNamespace": true, "runPolicies": [{"type": "manual"}], "outputs": [], "inputs": [{"inputNum": 0, "resource": "procedures", "resourceId": "${learnerPkg}.weathertest.querySourceAndInsert", "eventObj": [], "returnValue": "My Address"}]}}
+    verify:
+      - resource: { kind: tests, id: "${learnerPkg}.weathertest.querySourceAndInsert0", expect: { inputs: { matches: ["querySourceAndInsert", "My Address"] } } }
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.weathertest.querySourceAndInsert"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.makeTest", "wait": 3}
+      - {"type": "fill", "target": "dialog.createTest.name", "value": "querySourceAndInsert0", "wait": 6}
+      - {"type": "fill", "target": "dialog.createTest.package", "value": "${learnerPkg}.weathertest"}
+      - {"type": "click", "target": "dialog.createTest.ok", "wait": 3}
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok", "wait": 3}]}
+    hints:
+      - "Did the expected return value become Walnut Creek? The source was not mocked during that run. Run createWeatherData, then make the test again, or change the value on the test's Inputs tab (pencil of the input, then Click to Edit)."
+      - "The source is not currently active: switch it on first (the step before), mocking or not."
+
+  - id: unmock
+    title: Stop the mocking again
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      Run the cleanup by hand the same way: open `${learnerPkg}.weathertest.deleteWeatherData`, round arrow, **{{label:dialog.execute.run}}**. The mocking ends and the two *My Address* records of these runs are gone. From now on the test does all of this by itself.
+    outcome: false
+    proof:
+      - {"run": "${learnerPkg}.weathertest.deleteWeatherData", "gives": "weather"}
+    verify:
+      - resource: { kind: sources, id: "${learnerPkg}.weather", expect: { mockMode: false } }
+      - records: { type: "${learnerPkg}.weatherReading", where: { location: "My Address" }, max: 0 }
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.weathertest.deleteWeatherData"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 10}
+
+  - id: expect
+    title: What must come out, and what runs around it
+    anchor: [pane.save, testPane.cleanup, testPane.setup, svc.test.addOutput, svc.test.outputsTab]
+    text: |
+      In the pane of `querySourceAndInsert0`:
+      1. On **{{label:svc.test.outputsTab}}**, **{{label:svc.test.addOutput}}**: **{{label:dialog.testOutput.resource}}** *types*, **{{label:dialog.testOutput.resourceId}}** `${learnerPkg}.weatherReading`, **{{label:dialog.testOutput.op}}** *INSERT*, and as the expected object:
+         ```json
+         {"location": "My Address", "tempK": 75, "zipCode": "94598"}
+         ```
+      2. On **{{label:testPane.generalTab}}**: **{{label:testPane.setup}}** `${learnerPkg}.weathertest.createWeatherData`, **{{label:testPane.cleanup}}** `${learnerPkg}.weathertest.deleteWeatherData`.
+
+      Then **{{label:pane.save}}**. The 75 can only come from your mock: a test that passes proves the procedure used the source's answer.
+    proof:
+      - {"kind": "tests", "id": "${learnerPkg}.weathertest.querySourceAndInsert0", "set": {"setup": "${learnerPkg}.weathertest.createWeatherData", "cleanup": "${learnerPkg}.weathertest.deleteWeatherData", "outputs": [{"outputNum": 0, "resource": "types", "resourceId": "${learnerPkg}.weatherReading", "op": "INSERT", "eventObj": {"location": "My Address", "tempK": 75, "zipCode": "94598"}, "missing": false, "validationMethod": "Event Object"}]}}
+    verify:
+      - resource:
+          kind: tests
+          id: "${learnerPkg}.weathertest.querySourceAndInsert0"
+          expect:
+            outputs: { matches: ["INSERT", "${learnerPkg}\\.weatherReading", "\"tempK\"\\s*:\\s*75\\b", "My Address"] }
+            setup: { matches: "^${learnerPkg}\\.weathertest\\.createWeatherData$" }
+            cleanup: { matches: "^${learnerPkg}\\.weathertest\\.deleteWeatherData$" }
+    demo:
+      - { type: click, target: nav.test.tests }
+      - { type: fill, target: testsList.filter, value: "${learnerPkg}.weathertest.querySourceAndInsert0", wait: 5 }
+      - { type: click, target: "testsList.item:${learnerPkg}.weathertest.querySourceAndInsert0", wait: 5 }
+      - { type: click, target: svc.test.outputsTab, wait: 5 }
+      - { type: click, target: svc.test.addOutput, wait: 3 }
+      - { type: fill, target: dialog.testOutput.resource, value: types, wait: 3 }
+      - { type: fill, target: dialog.testOutput.resourceId, value: "${learnerPkg}.weatherReading", wait: 3 }
+      - { type: fill, target: dialog.testOutput.op, value: INSERT }
+      - { type: click, target: dialog.testOutput.event, wait: 3 }
+      - { type: fill, target: dialog.object.editor, value: "{\"location\": \"My Address\", \"tempK\": 75, \"zipCode\": \"94598\"}", wait: 3 }
+      - { type: click, target: dialog.object.ok, wait: 3 }
+      - { type: click, target: dialog.testOutput.ok, wait: 3 }
+      - { type: click, target: testPane.generalTab, wait: 3 }
+      - { type: fill, target: testPane.setup, value: "${learnerPkg}.weathertest.createWeatherData", wait: 3 }
+      - { type: fill, target: testPane.cleanup, value: "${learnerPkg}.weathertest.deleteWeatherData" }
+      - { type: click, target: pane.save }
+
+  - id: run
+    title: Run it
+    anchor: [testPane.run, testPane.history]
+    text: |
+      **{{label:testPane.run}}**, confirm, and look at **{{label:testPane.history}}**: a green check after a few seconds. The setup mocked the source, the procedure got *My Address* and 75 from your mock, inserted them, and the cleanup removed them and ended the mocking.
+    outcome: false
+    verify:
+      - records: { type: system.testreports, where: { name: "${learnerPkg}.weathertest.querySourceAndInsert0", failures: [] } }
+    demo:
+      - { type: click, target: nav.test.tests }
+      - { type: fill, target: testsList.filter, value: "${learnerPkg}.weathertest.querySourceAndInsert0", wait: 5 }
+      - { type: click, target: "testsList.item:${learnerPkg}.weathertest.querySourceAndInsert0", wait: 5 }
+      - { type: click, target: testPane.run, wait: 4 }
+      - { type: click, target: dialog.confirm.accept, wait: 3 }
+      - { type: pause, seconds: 10, text: "The test runs…" }
+      - { type: click, target: testPane.history, wait: 3 }
+    hints:
+      - "Red, with \"The source … is not currently active\": switch the source on (Keep Active) and run it again."
+      - "Red, with a 401 error of your source: OpenWeatherMap refused a poll during the run (the key is not active yet). Run it again; the mocked part does not need the key."
+      - "Red, with \"The package name 'my' is a simple name\": the procedure is in a package of two parts. On 1.45 a test that runs a procedure needs it in a package of at least three, such as ${learnerPkg}.weathertest."
+
+  - id: off
+    title: Switch the source off
+    anchor: [sourcePane.keepActive, sourcePane.propertiesTab]
+    text: |
+      The tests do not need the source on, except the one that queries it while it runs. Untick **{{label:sourcePane.keepActive}}** and **{{label:pane.save}}**, so it does not poll OpenWeatherMap with your key any longer.
+
+      Both tests and their procedures stay: run them again after every change to the rule or the procedure. The IDE also keeps a suite of each rule's and procedure's unit tests (`${learnerPkg}.weatherReading_UnitTestSuite`), which the rule's pane can run at once.
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.weather", "set": {"active": false}}
+    verify:
+      - resource: { kind: sources, id: "${learnerPkg}.weather", expect: { active: false } }
+    demo:
+      - when: { not: { anchorVisible: sourcePane.propertiesTab } }
+        do:
+          - { type: click, target: pane.back, optional: true }
+          - { type: click, target: pane.back, optional: true, wait: 2 }
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.weather"}
+      - { type: click, target: sourcePane.propertiesTab, wait: 5 }
+      - { type: fill, target: sourcePane.keepActive, value: "false", wait: 3 }
+      - { type: click, target: pane.save, optional: true }

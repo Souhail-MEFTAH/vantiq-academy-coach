@@ -1,0 +1,176 @@
+# UI map: anchors for the tutorial labs "Sources" (tut-sources), "Testing the Source" (tut-sources-testing), "Debugging"
+# (tut-debugging) and "Testing the Debugging" (tut-debugging-testing).
+# Derived from the 1.45 IDE's templates and main-min.js (dev.vantiq.com, 2026-12-05 build); never from visible text.
+anchors:
+  # ----- menus (ide/index.html); Add ▸ Advanced ▸ Rule and the New Rule dialog are in tut-distributed.yaml -----
+  nav.test.autopsies:
+    find: [{ vnClick: "MODELOSCOPE.menuController.onAutopsies()", within: "#testingBtnBtnList" }]
+    parent: nav.test
+    label: Autopsies
+    about: Opens the Autopsies query; Run Query lists the traced runs of rules and procedures
+
+  # ----- Add dialog (projectTemplates/addArtifactPopup.html) -----
+  dialog.addResource.search:
+    find: [{ id: globalsearch, inModal: AddArtifactPopupController.js }]
+    label: Filter by Name
+    about: The search box of the Add dialog; keeps the existing resources whose name contains the text
+
+  # ----- pane title bar (DashboardPane icons in main-min.js); the active switches pane.activeOn/Off are in tut-distributed.yaml -----
+  pane.back:
+    find: [{ id: paneBtnBackOn, within: "@activePane" }]
+    label: Go back
+    about: The left arrow at the start of a pane's title bar; from an opened autopsy back to the list, from a source's readings back to the source
+    optional: true
+  pane.addToProject:
+    find: [{ id: paneBtnAddtoPrj, within: "@activePane" }]
+    label: Add to Current Project
+    about: In the title bar of a resource that is not in the open project; until it is added, a rule's Create Test stays disabled
+    optional: true
+
+  # ----- source pane, Properties tab of a REMOTE source (sourceTemplates/sourceDetail.html) -----
+  sourcePane.keepActive:
+    find: [{ ngModel: arsSource.active, within: "@activePane" }]
+    parent: sourcePane.propertiesTab
+    label: Keep Active
+    about: Properties tab of a source; ticked and saved, the source runs (a REMOTE source with a polling interval polls); unticked, it is off
+  sourcePane.pollingGroup:
+    find: [{ css: "div[id^='disclosePP'][vn-click]", within: "@activePane" }]
+    parent: sourcePane.propertiesTab
+    label: Polling Properties
+    about: Unfolds the polling settings of a REMOTE source (this folded header is on screen only while they are folded)
+  sourcePane.pollingInterval:
+    find: [{ ngModel: arsSource.pollingInterval, within: "@activePane" }]
+    parent: sourcePane.propertiesTab
+    label: Polling Interval (secs)
+    about: How often a REMOTE source asks its server; 0 means never
+  sourcePane.pollingContentType:
+    find: [{ ngModel: arsSource.pollingParameters.contentType, within: "@activePane" }]
+    parent: sourcePane.propertiesTab
+    label: Content Type
+    about: Polling Properties of a REMOTE source; shown once the polling interval is not 0
+  sourcePane.requestGroup:
+    find: [{ css: "div[id^='discloseRD'][vn-click]", within: "@activePane" }]
+    parent: sourcePane.propertiesTab
+    label: Request Default Properties
+    about: Unfolds the defaults of every request of a REMOTE source (this folded header is on screen only while they are folded)
+  sourcePane.queryParams:
+    find: [{ id: requestQueryParams, within: "@activePane" }]
+    parent: sourcePane.propertiesTab
+    label: Query Parameters
+    about: Request Default Properties of a REMOTE source; a click opens a JSON editor (dialog.object.editor, then dialog.object.ok)
+
+  # ----- rule and procedure editor (ruleTemplates/genericRuleSubEditor.html) -----
+  rulePane.debugToolbar:
+    find: [{ id: debugControl, within: "@activePane" }]
+    label: Show VAIL debugging toolbar
+    about: The double arrow at the right end of a rule's or procedure's toolbar; shows or hides a second toolbar with Create Test, Tracing, Log Level and Autopsies
+  rulePane.tracing:
+    find: [{ ngModel: model.tracingStatus, within: "@activePane" }]
+    label: Tracing
+    about: In the debugging toolbar of a rule or procedure; ticked and saved, every run leaves an autopsy (for two hours, then tracing switches itself off)
+  rulePane.createTest:
+    find: [{ css: "[id^='createTest'] button[vn-click='onCreateTest()']", within: "@activePane" }]
+    label: Create Test
+    about: In the debugging toolbar of a rule; a unit test whose input is the rule's triggering event (disabled while the rule has unsaved changes or is not in the open project)
+  rulePane.autopsies:
+    find: [{ vnClick: "showAutopsies()", within: "@activePane" }]
+    label: Autopsies
+    about: In the debugging toolbar; the autopsies of this rule or procedure
+  rulePane.errors:
+    find: [{ vnClick: "showErrors()", within: "@activePane" }]
+    label: Errors
+    about: In the debugging toolbar; the errors of this rule or procedure
+
+  # ----- Test > Autopsies (debugTemplates/autopsyQuery.html, autopsyList.html, autopsyDetail.html) -----
+  autopsyQuery.name:
+    find: [{ ngModel: persist.containingString, within: "@activePane" }]
+    label: Name Containing
+    about: Autopsies query; only autopsies of resources whose name contains this text
+  autopsyQuery.run:
+    find: [{ vnClick: "onRunQueryClicked()", within: "@activePane" }]
+    label: Run Query
+  autopsyQuery.deleteAll:
+    find: [{ vnClick: "onDeleteMatchingClicked()", within: "@activePane" }]
+    label: Delete All
+    about: Autopsies query; deletes every autopsy the query matches (fill Name Containing first), after a Yes
+  autopsyList.triggered:
+    find: [{ css: "#ShowAutopsiesTable tr:has(span.icon-ok[style*='068a09']) a[vn-click='onSelectAutopsy(autopsy._id)']", within: "@activePane" }]
+    label: the triggered run
+    about: The first autopsy in the list whose rule ran (green check under Triggered?); a click opens it in the Autopsy Debugger
+  autopsyList.untriggered:
+    find: [{ css: "#ShowAutopsiesTable tr:has(span.icon-ban-circle) a[vn-click='onSelectAutopsy(autopsy._id)']", within: "@activePane" }]
+    label: the run that did not trigger
+    about: The first autopsy in the list whose rule did not run (red sign under Triggered?); a click opens it
+  autopsy.start:
+    find: [{ css: "img[id^='ResetBeginBtn']", within: "@activePane" }]
+    label: Reset to Start
+    about: Autopsy Debugger; back to the first step (stops at breakpoints on the way)
+  autopsy.back:
+    find: [{ css: "img[id^='PrevStepBtn']", within: "@activePane" }]
+    label: Go Backward
+    about: Autopsy Debugger; one statement back
+  autopsy.forward:
+    find: [{ css: "img[id^='NextStepBtn']", within: "@activePane" }]
+    label: Go Forward
+    about: Autopsy Debugger; one statement forward
+  autopsy.end:
+    find: [{ css: "img[id^='ResetEndBtn']", within: "@activePane" }]
+    label: Reset to End
+    about: Autopsy Debugger; to Execution Completed, or to the next breakpoint
+  autopsy.breakpoint:
+    find: [{ css: "td.asStmtIcon[vn-click='onStatementClicked($index)']", rowOf: "$1", within: "@activePane" }]
+    about: Autopsy Debugger; the star left of a statement, by the statement's first word ("for" finds "for (person IN allPeople)"); a click sets or clears a breakpoint
+  autopsy.createTest:
+    find: [{ vnClick: "onCreateTestFromAutopsyClicked()", within: "@activePane" }]
+    label: Create Test
+    about: Autopsy Debugger; a unit test whose input is the event of this run
+
+  # ----- Test > Tests and Test Suites (testTemplates/testList.html, testSuiteList.html) and the panes of a test and a suite -----
+  testsList.filter:
+    find: [{ ngModel: pbc.pager.searchInput, within: "@activePane" }]
+    label: Filter
+    about: The search box above the list of Test > Tests or Test > Test Suites (cmn/templates/pagerHeader.html; these lists have id searchinput, others filterinput)
+  testsList.item:
+    find: [{ css: "#ShowTestTable a[vn-click='onSelectTest(arsTest._id)']", named: "$1", within: "@activePane" }]
+    about: A test in Test > Tests, by its full name; a click opens it
+  suitesList.item:
+    find: [{ css: "#ShowTestSuiteTable a[vn-click='onSelectTestSuite(arsTestSuite.name)']", named: "$1", within: "@activePane" }]
+    about: A test suite in Test > Test Suites, by its full name; a click opens it
+  testPane.generalTab:
+    find: [{ css: "a[id^='generalTab']", within: "@activePane" }]
+    label: General
+  testPane.setup:
+    find: [{ id: testSetupProcField, within: "@activePane" }]
+    parent: testPane.generalTab
+    label: Setup
+    about: A test's General tab; the procedure that runs before the test (puts in data, starts source mocking)
+  testPane.cleanup:
+    find: [{ id: testCleanupProcField, within: "@activePane" }]
+    parent: testPane.generalTab
+    label: Cleanup
+    about: A test's General tab; the procedure that runs after the test, passed or not
+  suitePane.testsTab:
+    find: [{ css: "a[id^='testsTab']", within: "@activePane" }]
+    label: Tests
+    about: The tests a test suite runs
+
+  # ----- Create Test (testTemplates/createTestPopupController.html) and Add Outputs (testTemplates/editTestOutput.html) -----
+  dialog.createTest.package:
+    find: [{ ngModel: model.packageName, inModal: CreateTestPopupController.js }]
+    label: Package
+  dialog.createTest.event:
+    find: [{ vnClick: "onEditEventObj($index)", inModal: CreateTestPopupController.js }]
+    label: Event Object
+    about: Create Test from a rule's pane; the pencil of the event that triggers the rule, which opens a JSON editor
+  dialog.testOutput.resourceId:
+    find: [{ ngModel: output.resourceId, inModal: EditTestOutputController.js }]
+    label: ResourceId
+    about: The type, topic or source of an expected output (a list for a type, a text field for a topic)
+  dialog.testOutput.op:
+    find: [{ id: operation, inModal: EditTestOutputController.js }]
+    label: Operation
+    about: For a type, the operation the output is (INSERT, UPDATE, DELETE)
+  dialog.testOutput.missing:
+    find: [{ ngModel: output.missing, inModal: EditTestOutputController.js }]
+    label: Missing?
+    about: Ticked, the test passes only when this output does not come before the timeout

@@ -1,0 +1,76 @@
+id: adm-devns
+title: "A developer namespace of your own"
+minutes: 10
+summary: "Make a developer namespace, see who may use it, visit it and come back."
+sources: ["vantiq://kr/administration/context/admin.md", "vantiq://kr/administration/context/namespaces.md", "vantiq://kr/administration/context/140_OrgAdmin_L1_1.2_NSAdmin.txt"]
+requires: { developer: true }
+coachNote: >
+  A reading lab after Vantiq's documentation tutorial User and Namespace Administration (${server}/docs/system/tutorials/admin/index.html) and the administrators' guide
+  (vantiq://kr/administration/context/namespaces.md). Users, privileges, invitations and authorizations are explained, never done: adding a
+  user needs organization administrator rights, and every Save of a new user or Send Invite sends a real invitation by email; never suggest
+  trying it on someone. Privileges: Admin; Developer (granted in the organization namespace, shown there as User (Developer): may create
+  developer namespaces and authorize existing users to them, may not create users, and is read-only in the organization namespace); User (read
+  only); Namespace Admin and User Admin (application namespaces only); Custom (profiles). Namespaces: organization (root, users and
+  organization-wide resources, no development), developer (a developer's own; no new users), application (a deployed application, made by an
+  organization administrator; its namespace admin may add users homed there but cannot make namespaces). Hands-on only: the developer
+  namespace ${learnerTag}_SensorDevelopment (the tutorial's SensorDevelopment; namespace names are unique on the whole server, so the learner's tag is in front), a look
+  at its Manage Authorizations (the learner is its administrator; Authorize User is never clicked), a visit (the IDE asks for a project:
+  Empty, SensorDev) and the way back to ${coachNs}, where the coach lives. Deleting the namespace is the learner's own decision and cannot be
+  undone (Administer ▸ Namespaces, the trash icon in its row).
+steps:
+  - id: create
+    title: "Make it"
+    anchor: ["nsPane.name", "nsList.add", "nav.admin.namespaces"]
+    text: |
+      As a developer you make your own namespaces. Choose **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}** and click **⊕ Namespace** above the list. Name it `${learnerTag}_SensorDevelopment` and save it (at the top right of the pane).
+
+      The tutorial calls it *SensorDevelopment*. Namespace names are unique on the whole server, so yours carries `${learnerTag}` in front.
+    verify:
+      - {"records": {"type": "system.namespaces", "where": {"namespace": "${learnerTag}_SensorDevelopment"}}}
+    hints:
+      - "Leave the other fields as they are: you become the administrator of the namespace you make."
+    demo:
+      - {"when": {"not": {"records": {"type": "system.namespaces", "where": {"namespace": "${learnerTag}_SensorDevelopment"}}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_SensorDevelopment", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}]}
+
+  - id: authorized
+    title: "Who may use it"
+    anchor: ["dialog.authUsers.finished", "nsPane.manageAuth", "nsList.item:${learnerTag}_SensorDevelopment", "nav.admin.namespaces"]
+    text: |
+      In **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, click `${learnerTag}_SensorDevelopment` in the list: its properties open. Click **{{label:nsPane.manageAuth}}**. The list shows who may use the namespace, with their privileges: you, as its administrator.
+
+      **{{label:dialog.authUsers.invite}}** would invite someone (the last section explains it): leave it. Close the list with **{{label:dialog.authUsers.finished}}**.
+    demo:
+      - {"type": "click", "target": "nav.admin.namespaces", "wait": 4}
+      - {"type": "click", "target": "nsList.item:${learnerTag}_SensorDevelopment", "wait": 5}
+      - {"type": "click", "target": "nsPane.manageAuth", "wait": 10}
+      - {"type": "pause", "seconds": 5, "text": "You are the namespace's administrator."}
+      - {"type": "click", "target": "dialog.authUsers.finished", "wait": 3}
+
+  - id: switch
+    title: "Go there"
+    anchor: "nav.namespace"
+    text: |
+      Click the namespace name at the top right of the IDE and choose `${learnerTag}_SensorDevelopment`. The IDE opens the new, empty namespace and asks for a project: choose **Empty** and name it `SensorDev`. The coach stays with you: this lab works there too.
+    verify:
+      - {"namespace": "${learnerTag}_SensorDevelopment"}
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_SensorDevelopment"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_SensorDevelopment", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_SensorDevelopment", "wait": 5}]}
+      - {"when": {"not": {"projectOpen": "SensorDev"}}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 12}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "SensorDev", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+
+  - id: back
+    title: "Back to your namespace"
+    anchor: "nav.namespace"
+    text: |
+      Nothing from `${coachNs}` is in `${learnerTag}_SensorDevelopment`: it starts empty. Switch back to `${coachNs}` the same way.
+    verify:
+      - {"namespace": "${coachNs}"}
+    demo:
+      - {"type": "click", "target": "nav.namespace", "wait": 3}
+      - {"type": "fill", "target": "dialog.namespace.filter", "value": "${coachNs}", "wait": 3}
+      - {"type": "click", "target": "dialog.namespace.pick:${coachNs}", "wait": 5}
+
+  - id: tidy
+    title: "Later: delete it"
+    optional: true
+    text: |
+      Keep `${learnerTag}_SensorDevelopment` as long as you like. When you no longer need it, delete it in **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}** with the trash icon in its row. Everything in it goes with it, and that cannot be undone.

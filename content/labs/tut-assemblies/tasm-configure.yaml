@@ -1,0 +1,74 @@
+id: tasm-configure
+title: Configure it and run it
+minutes: 10
+summary: "The assembly gets your component and the Cheetah theme, your readings start flowing, and the client warns about the air instead of the weather."
+sources: [vantiq://kr/catalog/context/assemblytutorial.md, vantiq://kr/catalog/context/142_Assembly_L1_1.4_ConsumeAssembly.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Assemblies (Part 3, Configuring the Assembly). In ${learnerTag}_Subscriber, on the installed assembly's
+  Configuration tab: detectDangerousWeather = ${learnerPkg}.aqi.isDangerousAirQuality, useBuiltInSource = false (from {{section:tasm-aqi}}),
+  clientTheme = Cheetah; Save. The consumer's values are stored as the assembly's configuration (assemblyconfigs) and applied to the
+  installed resources: the handler DetectWeatherEmergency.WeatherEvents now runs the learner's component, the client is orange. Then Keep
+  Active on for ${learnerPkg}.aqi.TransformAQIEvents (title bar), and AQI warnings (above 100) and evacuations (150 and more) appear in
+  ResidentNotificationSystem every ten seconds or so. Without changing a line of the assembly the consumer swapped its decision, rerouted
+  its events and rethemed its client. The MQTT sources keep receiving until they are switched off: the last, optional step says how.
+steps:
+  - id: configure
+    title: Your component, your theme
+    anchor: ["asm.override:detectDangerousWeather", "dialog.addResource.item:WeatherEmergencyProject", nav.add.assembly]
+    text: |
+      Open the installed assembly again (**{{label:nav.add}} ▸ {{label:nav.add.assembly}}**, `WeatherEmergencyProject`), and on its **{{label:asm.tab.configuration}}** tab set:
+      - `detectDangerousWeather`: `${learnerPkg}.aqi.isDangerousAirQuality`
+      - `useBuiltInSource`: *false* (it is already)
+      - `clientTheme`: *Cheetah*
+
+      Save the assembly. The handler inside it now runs your component, and its client gets your theme.
+    verify:
+      - any:
+          - records: { type: system.assemblyconfigs, where: { "configuration.detectDangerousWeather": "${learnerPkg}.aqi.isDangerousAirQuality" }, ns: "${learnerTag}_Subscriber" }
+          - resource: { kind: collaborationtypes, id: "${learnerPkg}.DetectWeatherEmergency.WeatherEvents", ns: "${learnerTag}_Subscriber", expect: { assembly.isDangerousWeather.pattern: "${learnerPkg}.aqi.isDangerousAirQuality" } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.override:detectDangerousWeather"}}, "do": [{"type": "click", "target": "nav.add.assembly"}, {"type": "click", "target": "dialog.addResource.item:WeatherEmergencyProject", "wait": 5}, {"type": "click", "target": "asm.tab.configuration", "wait": 4}]}
+      - {"type": "fill", "target": "asm.override:detectDangerousWeather", "value": "${learnerPkg}.aqi.isDangerousAirQuality", "wait": 4}
+      - {"type": "fill", "target": "asm.override:useBuiltInSource", "value": "boolean:false", "wait": 3}
+      - {"type": "fill", "target": "asm.override:clientTheme", "value": "Cheetah", "wait": 3}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"type": "pause", "seconds": 5, "text": "The configuration applies to the installed resources…"}
+
+  - id: activate
+    title: Let your readings flow
+    anchor: [pane.activeOn]
+    text: |
+      Open `TransformAQIEvents` and click **{{label:pane.activeOn}}** in its title bar, then save the service. The air quality readings now go to the assembly's `WeatherEvents`, and through your component.
+    verify:
+      - resource: { kind: services, id: "${learnerPkg}.aqi.TransformAQIEvents", ns: "${learnerTag}_Subscriber", expect: { active: true } }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.aqi.TransformAQIEvents.WeatherEvents", ns: "${learnerTag}_Subscriber", expect: { active: true } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.aqi.TransformAQIEvents"}
+      - {"when": {"anchorVisible": "pane.activeOn"}, "do": [{"type": "click", "target": "pane.activeOn", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: run
+    title: Air quality alerts
+    anchor: pane.run
+    text: |
+      Open `ResidentNotificationSystem` and click **{{label:pane.run}}**. Its background is orange now, the Cheetah theme, and within ten seconds or so air quality warnings arrive instead of weather warnings: *The AQI is …*.
+
+      You took an assembly that someone else wrote and, without changing a line of it, gave it your events, your decision and your look.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ResidentNotificationSystem"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop", "wait": 3}]}
+      - {"type": "click", "target": "pane.run", "wait": 5}
+      - {"type": "pause", "seconds": 15, "text": "Waiting for an air quality reading…"}
+    verify:
+      - clicked: pane.run
+    hints:
+      - "Still weather warnings? Check on the assembly's Configuration tab that detectDangerousWeather is your component and the assembly is saved. Only warnings shown: the client shows WarningEvent, as the tutorial's does; evacuations are the assembly's other outbound event."
+
+  - id: tidy
+    title: Quiet down
+    optional: true
+    text: |
+      The source `AQIReadings` here and the source `weather` in `${learnerTag}_Publisher` keep receiving a reading every ten seconds. When you are done, switch them off with **{{label:pane.activeOff}}** in their title bars (in `${learnerTag}_Publisher` the source is the author's: its `useBuiltInSource` is what consumers get by default).
+
+      To take the assembly out of the catalog, click the **X** on its General tab in `${learnerTag}_Publisher`. The three namespaces are deleted from `${coachNs}` in **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**; that cannot be undone.

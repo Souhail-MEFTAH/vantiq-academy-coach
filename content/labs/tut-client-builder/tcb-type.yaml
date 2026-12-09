@@ -1,0 +1,88 @@
+id: tcb-type
+title: "The invoice type"
+minutes: 8
+summary: "A standard type with six properties that keeps every invoice."
+sources: ["vantiq://kr/type/manifest.txt", "vantiq://kr/client/context/cbref.md"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Client Builder (${server}/docs/system/tutorials/client/index.html), in the learner's own package:
+  the standard type ${learnerPkg}.Invoice (amount Real required, description String, firstName String, ID String required,
+  lastName String required, timestamp DateTime) and the client ${learnerPkg}.Invoice (template BrowserEmpty). The page's data object
+  page.data.Invoice is a Typed Object of the type; Generate Widgets (the lightning bolt in its row of the Editing Data Object dialog)
+  puts a grid with a Text label and a bound input per property on the page, and the ID and timestamp widgets are deleted again. The
+  Inline buttons are named SubmitBtn and ResetBtn. The Timed Query data stream Invoice Queryable (every 15 s, 5 records, timestamp
+  descending) feeds a table; the client data object sumLastFive (a Typed Object with value, Real) and the On Client Event data stream
+  Invoice Sum feed a gauge (zones 0:700, 700:900, 900:1000, maximum 1000). Corrections to the tutorial: a type in a package needs its
+  full name in setVantiqUrlForResource ("${learnerPkg}.Invoice"); both versions of the Submit code insert page.data.Invoice.values; the
+  palette is on the Add tab, not the Edit tab; an empty Amount is caught (!amount, not amount === 0). Moving Last Name under First Name
+  is only for looks and left to the learner. The code of every code step is in its last hint. Widgets are dropped by Do it itself.
+reset:
+  - {"kind": "types", "id": "${learnerPkg}.Invoice"}
+steps:
+  - id: project
+    title: "Open a project of yours"
+    anchor: "nav.projects"
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `ClientBuilderLab`).
+    verify:
+      - {"projectOpen": true}
+      - {"not": {"projectOpen": "VantiqAcademy"}}
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "ClientBuilderLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: type
+    title: "Create the type"
+    anchor: ["dialog.newType.name", "dialog.addResource.new", "nav.add.type", "nav.add"]
+    text: |
+      The form keeps every invoice as a record, so it needs a **standard** type. Choose **{{label:nav.add}} ▸ {{label:nav.add.type}}**, click **{{label:dialog.addResource.new}}**, and fill in:
+      - **{{label:dialog.newType.name}}:** `Invoice`
+      - **{{label:dialog.newType.package}}:** `${learnerPkg}`
+      - **{{label:dialog.newType.role}}:** *standard*
+
+      Click **{{label:dialog.newType.create}}**. Vantiq saves the type at once and opens it in a pane.
+    verify:
+      - {"resource": {"kind": "types", "id": "${learnerPkg}.Invoice", "expect": {"role": "standard"}}}
+    hints:
+      - "A schema type only describes data; a standard type also stores records. The Description is optional."
+    proof:
+      - {"kind": "types", "id": "${learnerPkg}.Invoice", "set": {"role": "standard", "properties": {}}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Invoice"}}}, "do": [{"type": "click", "target": "nav.add.type"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newType.name", "value": "Invoice"}, {"type": "fill", "target": "dialog.newType.package", "value": "${learnerPkg}"}, {"type": "fill", "target": "dialog.newType.role", "value": "standard"}, {"type": "click", "target": "dialog.newType.create"}]}
+      - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.Invoice"}
+
+  - id: properties
+    title: "Six properties"
+    anchor: ["dialog.property.name", "typePane.addProperty", "typePane.propertiesTab"]
+    text: |
+      On the **{{label:typePane.propertiesTab}}** tab, click **{{label:typePane.addProperty}}** for each property, fill in its name and **{{label:dialog.property.type}}**, and click **{{label:dialog.property.ok}}**:
+      - `amount`: *Real*, tick **Required**. The total of the invoice.
+      - `description`: *String*. What was bought.
+      - `firstName`: *String*
+      - `ID`: *String*, tick **Required**. The invoice's own id (the client makes a new one for every invoice).
+      - `lastName`: *String*, tick **Required**
+      - `timestamp`: *DateTime*. When it was submitted.
+
+      Save the type with **{{label:pane.save}}**. The client will make `ID` and `timestamp` itself; the person who uses it enters the rest.
+    verify:
+      - {"resource": {"kind": "types", "id": "${learnerPkg}.Invoice", "expect": {"properties.amount.type": "Real", "properties.amount.required": true, "properties.description.type": "String", "properties.firstName.type": "String", "properties.ID.type": "String", "properties.ID.required": true, "properties.lastName.type": "String", "properties.lastName.required": true, "properties.timestamp.type": "DateTime"}}}
+    hints:
+      - "Names are case-sensitive: `ID` in capitals, `firstName` and `lastName` with a capital N, as the code later uses them."
+      - "The property dialog has **Create Another** too, which keeps it open for the next property."
+    proof:
+      - {"kind": "types", "id": "${learnerPkg}.Invoice", "set": {"role": "standard", "properties": {"amount": {"type": "Real", "required": true}, "description": {"type": "String"}, "firstName": {"type": "String"}, "ID": {"type": "String", "required": true}, "lastName": {"type": "String", "required": true}, "timestamp": {"type": "DateTime"}}}}
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.Invoice"}
+      - {"type": "click", "target": "typePane.propertiesTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Invoice", "expect": {"properties.amount": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.property.name", "value": "amount", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "Real"}, {"type": "fill", "target": "dialog.property.required", "value": "true"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Invoice", "expect": {"properties.description": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.property.name", "value": "description", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "String"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Invoice", "expect": {"properties.firstName": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.property.name", "value": "firstName", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "String"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Invoice", "expect": {"properties.ID": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.property.name", "value": "ID", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "String"}, {"type": "fill", "target": "dialog.property.required", "value": "true"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Invoice", "expect": {"properties.lastName": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.property.name", "value": "lastName", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "String"}, {"type": "fill", "target": "dialog.property.required", "value": "true"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.Invoice", "expect": {"properties.timestamp": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty", "wait": 3}, {"type": "fill", "target": "dialog.property.name", "value": "timestamp", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "DateTime"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}

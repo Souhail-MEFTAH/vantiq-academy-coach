@@ -8,7 +8,7 @@ A **course** holds **labs**. A lab is what the learner starts: a training video 
 
 | Path | What |
 |---|---|
-| `content/courses.yaml` | The home screen: courses, each with its labs in order |
+| `content/courses.yaml` | The home screen: the start courses, the training paths, and every course with its labs in order |
 | `content/labs/<lab>/lab.yaml` | A lab: title, summary, videos, order of its sections, shared project |
 | `content/labs/<lab>/<section id>.yaml` | One section per file |
 | `content/labs/<lab>/solution.json` | The finished state of each section, generated (see *Solutions*) |
@@ -42,11 +42,13 @@ Workflow: edit YAML, run `npm run build` (it validates every section against the
    ```
 
 2. Write each section (next chapter), and list its id under `sections`. A section takes 5 to 20 minutes.
-3. Add the lab's folder name to a course in `content/courses.yaml`. New course: an entry with `id`, `title` and `labs`.
+3. Add the lab's folder name to a course in `content/courses.yaml`. New course: an entry with `id`, `title`, `group` and `labs`, and its id in the `courses` of every path it belongs to. A course in no path shows in a category named after its `group` (today only *Tutorials*).
 4. If sections create resources, list them under `reset`. If co-pilot should be able to fix resources outside `${learnerPkg}`, list their names under `writes`.
 5. Build, check, deploy, walk it.
 
 **A video lesson** is a lab without `sections`: its videos are all of it, and it needs no `summary`.
+
+**The home screen** is folded categories: the `start` courses (Getting started, the OpenAI key) in a card of their own, then a category per training path (`paths`: `id`, `title`, a one-line `summary`, and all its `courses` in the order a learner takes them, the start ones included), then the courses of no path by `group` (Tutorials). A course may be in several paths; the short how-to videos are four courses (`videos-*`) placed in the paths they serve. The learner's path opens by itself: set with *Make this my path*, by `?path=<id>` on the page, or on its own when the learner starts a lab that only one path has. *Continue* and the lab after a finished one follow that path (`pathLabs`, `pathNext`, `labAfter` in `engine/labs.ts`, tested by `node tools/test-labs.mjs`). The build refuses an unknown course in `start` or a path, a course listed twice in a path, and a path without a summary.
 
 **Unlisted videos** play only with a code. Write `vimeo: "1226084149/207b25e728"` (number/code, as in the player's address after `h=`). The page can be read by anyone, so the build keeps codes out of it: they go to `dist/video-codes.json`, which the installer uploads as the document `coach/video-codes.json`. Only signed-in users of the namespace can read that. The build stops if a code would end up in the page. After adding one: `node tools/deploy.mjs doc coach/video-codes.json dist/video-codes.json application/json`.
 
@@ -130,6 +132,8 @@ Not every lab needs a shared project. For exercises on data, tests or a small cl
 - It may also create embedding LLMs, semantic indexes (their entries are the learner's step), and GenAI procedures (`kind: genaiflows`, id `<service>:<name>`). Never secrets.
 - For an exercise in VAIL use two steps: *write* (checks the procedure's `script` and `vailErrors: "!"`) and `<id>-run` (checks the records, or `clicked: dialog.execute.ok` when nothing changes). Put the complete solution into the last hint.
 - `node tools/own-labs.mjs [lab …]` proves such labs in the test namespace: it writes the provided material, uses the code of every last hint (VAIL, JavaScript, bash, WebSocket JSON; JavaScript that starts with `// On Click of NAME` becomes that widget's handler), and then the step's checks must hold, and must not have held before. Steps that only exist in the IDE are listed as not covered: walk those by hand.
+- More proofs: `{ kind: rules, id, set: { script } }` (or a last hint whose ```vail block is a `RULE`) saves a rule; `{ test: <full name> }` runs a test and waits for its report; `{ pause: <seconds> }` waits (a timeout that has to pass). A `{ kind: clients }` proof makes that client the one later JavaScript hints go into.
+- `--pkg my.<name>` proves in a package of its own, so that several labs can be proven at the same time (no package may begin with another's: `my.ctclient` and `my.ctfloor`, never `my.coachtest.x`). `--one-ns` reads every check in the test namespace whatever namespace it names (labs across namespaces; the other namespaces are the learner's to make).
 - `proof:` in a step tells that tool what the learner does in dialogs and what must come out. It is not part of the page. `{ kind, id, set }` writes a resource, `{ widget, of, set }` changes a widget of a client (and adds it when `set` has a `type` and there is none of that name), `{ skill, of, examples }` makes a procedure of an agent a skill, `{ entries, data }` fills a semantic index, `{ run, with, answers, gives }` runs a procedure (`gives` is a regular expression over the JSON; `keep: x` keeps the result for `{{x}}` in later ones), `{ publish, with, on, answers, hears }` publishes a service event and waits for another.
 - **No key is needed for that:** while something runs, the OpenAI models of the package are replaced by a stand-in (LangChain's `FakeListChatModel`) that says the first of `answers`. It cannot call tools. For that there is `--real`: it also runs the proofs that have `real` (a regular expression for what a real model should say) instead of `gives` or `hears`, with the OpenAI key in the secret `CoachTestOpenAIKey`. A person sets that secret in the IDE, and the answers cost a little. It is in `sm_Training_Playground`, so run `--real --main`: `--main` works there with the token of `.mcp.json`, in the same package `my.coachtest`. The tool also removes the collaborations of the package, which outlive their services.
 - **Agents in a lab.** Give every agent the learner's model in its *Advanced Agent Extension Options* (`https://vantiq.com/agents/requestDispatch`: `llm`), and an agent that a Discussion widget talks to *Discussion Creation* off (`https://vantiq.com/agents/discussion`: `creationDisabled: true`). With it on, the widget of 1.44.8 waits for the agent's discussion record, which only a client call to `onDiscussionInserted` delivers, and shows every answer inside "The General thread is in auto-create mode but the expected Discussion … never appeared". Name the agent and skill switches in plain text: `{{label:…}}` reads the label of another row for these checkboxes. Right after a procedure is added to a service, the first save of the service can drop a skill switch and its examples: say so in a hint. `{ skill, of, examples }` proves a skill; the stand-in model cannot drive an agent, so agent steps need `real` proofs.
@@ -281,6 +285,11 @@ More patterns (the Foundations labs use all of them; scratchpad helpers of 2026-
 - **GenAI Builder**: `link_new` works the same with `dialog.newAITask.*`; a Code Block setting opens `dialog.code.language` and `dialog.code.editor` (its OK compiles the code on the server, so Do it waits up to 12 s for the dialog to close). A new CodeBlock task opens its settings at once (the code is required). Enclosing tasks: click the first, `shift: true` on the others, `gab.enclose`, `ctx.encloseInConversation` (or Optional, Loop, Map, Repeat). A prompt's message list: `dialog.array.insertAt:<row from the end>` inserts above that row, then `dialog.array.msgType:<row>` (*placeholder*, *system*, *human*…) and `dialog.array.msgVariable:<row>`.
 - **Collaborations**: Implement ▸ `svc.impl.state`, `svc.impl.collabState`, `svc.impl.entityRoles` (dialog `dialog.entityRoles.*`), save; then `svc.impl.gsep` unfolds *Generate State/Entity Procedures* and `svc.impl.gsepRole:<role>` ticks a role, which writes its procedures at once.
 - **Handlers the Design Model made**: `openResource` of the handler opens its service and selects it on the Implement tab; a handler already on the canvas is left alone (unsaved tasks stay).
+- **Handlers in a service pane that shows another handler** (1.45 opens handlers inside their service): `openResource` brings the pane forward and selects the handler on the Implement tab.
+- **Lines from a task with several outputs**: `veh.link:<Task>/<Child>` also finds the line that leaves through one of the task's output nodes (Notify's *response*, LoopWhile's *whileTrue*): such a line starts at the output node, whose `parents` name the task.
+- **Double click**: `{ type: click, target: …, double: true }` (renaming a note on the System Modeler canvas). Drags also tell the elements they cross that the pointer entered and left (`mouseover`/`mouseout`, `mouseenter`/`mouseleave`): the System Modeler's link handle needs them.
+- **Lists whose words are the IDE's own**: `fill` with `#2` picks the second entry, in any language.
+- **Rules**: since 1.45 *+ New Rule* opens an editor with `RULE rule_name_here` at once (no name dialog); the rule's name and package come from its text. A step that makes a rule opens that editor (`nav.add.rule`, `dialog.addResource.new`), the next one fills `proc.editor` and saves (`tut-debugging` `dbg-setup`).
 - **Procedures declared first**: Interface tab `svc.iface.procedures.add`, `svc.iface.procName`, `svc.iface.newParam`, `svc.iface.paramName`/`paramType`/`paramRequired`, `svc.iface.procReturn` (and `procReturnMulti`); then Implement ▸ `svc.impl.unbound` ▸ `svc.impl.addProcDef:<name>` (a `rowAction`) and `proc.editor`.
 - **Client Builder**: `cb.palette.entry:<name>` (unfold its group first: `cb.palette.group`, `cb.palette.inputs`, `cb.palette.buttons`), then select the new widget with `cb.newest:<kind>` (`StaticText`, `Gauge`, `InputInteger`, `DynamicMapViewer`…) or a named one with `cb.widget:<name>`; properties `cb.prop:<label>` after unfolding `cb.propGroup:<group>` (Specific, Common, Label, Data, Event, Layout); editors behind a property `cb.propLink:<label>` (Columns, X-Axis Properties, On Click); page events `cb.event:<Page>/<Event>`. A renamed widget keeps its old element id for a while: it stays selected, so set the rest right away.
 
@@ -295,6 +304,8 @@ Unsaved work belongs to the learner. Do it never presses a button that throws it
 ## The UI map
 
 An anchor is a stable name for one IDE control. Sections, demos and the AI coach refer to controls only through anchors.
+
+The map is `content/ui-map/ide.yaml` plus every other `.yaml` file in that folder (`tut-clients.yaml`, `tut-data.yaml`…, one per group of labs, so that authors working at the same time do not edit one file). An anchor may be defined in one file only: the build says where it is defined twice. `node tools/drift.mjs` checks them all.
 
 ```yaml
 nav.add:
@@ -354,11 +365,14 @@ A lab with a shared `project` can give its sections a **solution**: the writes t
 
 `node tools/tutorial.mjs test [project]` proves it on a renamed copy (package `com.vantiq.goldentest`, project `GoldenTestProject`) in the namespace of `VANTIQ_INSTALL_TOKEN`, in about five minutes: every section fails before its solution and passes after it, applying twice changes nothing, every section can be set back to exactly where it started and done again, everything compiles, live data flows, and the broken states learners have really ended up in are noticed and repaired. It removes the copy afterwards. Run it after changing a tutorial section's checks, its solution or `engine/solutions.ts`, and for each new Vantiq release. Do not run it while someone has the IDE open in that namespace: the IDE asks whether to switch to the project that changed.
 
+The tutorial labs *App Components* and *Stateful Services* share a copy of the finished engine monitor (`EngineTutorialProject`, package `com.vantiq.enginetutorial`), so that they never change the `engine-monitor` lab's project. `node tools/engine-tutorial.mjs build` writes both labs' `solution.json` (and the provide block of `tac-copy.yaml`) from the engine monitor's end state and Vantiq's finished projects; run it again when `content/labs/engine-monitor/solution.json` changes, then `node tools/tutorial.mjs test EngineTutorialProject`.
+
 ## Testing
 
 - `npm run build`: content validation (unknown anchors, conditions, actions, duplicate ids, labs, sections, videos).
 - `node tools/check-lessons.mjs`: server checks against the namespace.
 - `node tools/own-labs.mjs`: the labs in the learner's own package, in the test namespace.
+- Walk every lab with **Do it** in the coach page (scratchpad `walk.js`, loaded into a hidden same-origin frame so that it survives IDE reloads). A step whose check passes is not proof that the right control was used: look at what was saved (a label on the footer's Submit instead of a new button passed a loose check once).
 - `node tools/drift.mjs`: anchors against the IDE build.
 - Walk the section in the coach page with both buttons: **Show me** (every highlight lands) and **Do it** (every demo runs). Then do it wrong on purpose, and check that the final verification stays pending.
 - Walk it once more with `?locale=ja` on the coach page URL: the framed IDE opens in Japanese for that tab only (nobody's settings change). Anchors never use text, so they should all still resolve; check that the step text shows the IDE's own labels.

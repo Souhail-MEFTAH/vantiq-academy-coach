@@ -93,6 +93,7 @@ export interface UiAction {
   wait?: number; // Show me: seconds to wait for the target to appear (e.g. the next live event), at most 30
   right?: boolean; // click: with the right button, to open a right-click menu (canvas tasks and nodes)
   shift?: boolean; // click: with Shift held, to add a canvas task to the selection (GenAI Builder: Enclose In…)
+  double?: boolean; // click: a double click (rename a note on the System Modeler canvas)
   append?: boolean; // fill: a code editor keeps its code and gets the value added at the end (unless it has it already)
   to?: string; // drag: the anchor to drop on (a palette entry is dragged there with the mouse)
   dx?: number; // drag: drop this many pixels right of the destination's center; click: click this far right of the target's center
@@ -189,8 +190,16 @@ export interface Lab {
 export interface Course {
   id: string;
   title: string;
-  group?: string; // heading on the home screen, shown where it changes
+  group?: string; // heading in search results; the category of a course that is in no path
   labs: string[];
+}
+
+/** A training path of the course portal (Server Developer, AI Developer...). Most learners follow one, so the home screen shows it alone. */
+export interface Path {
+  id: string;
+  title: string;
+  summary: string;
+  courses: string[]; // all of them, in the order a learner takes them (the start courses too)
 }
 
 export interface Content {
@@ -198,6 +207,8 @@ export interface Content {
   builtAt: string;
   ide: string;
   uiMap: UiMap;
+  start: string[]; // courses shown first, above the paths (Getting started, the OpenAI key)
+  paths: Path[];
   courses: Course[];
   labs: Lab[];
   lessons: Lesson[];

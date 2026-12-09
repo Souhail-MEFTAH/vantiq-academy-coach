@@ -1,0 +1,126 @@
+id: tcat-connect
+title: Connect the publisher and the subscriber
+minutes: 20
+summary: "A token for each namespace that connects, the two connections, and the overrides that let the publisher and the subscriber publish events."
+sources: [vantiq://kr/catalog/context/eventbroker.md, vantiq://kr/catalog/context/brokersecurity.md]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs with the learner's own namespaces ${learnerTag}_TCatalog (the catalog), ${learnerTag}_Publisher
+  and ${learnerTag}_Subscriber. A namespace connects to the catalog with an access token made in the catalog's Manage Catalog pane (New
+  Token, which opens the usual new access token dialog and copies the token to the clipboard). The tutorial makes one token, CatalogToken,
+  for both namespaces; since then a catalog token connects one namespace once, so the lab makes PublisherToken and SubscriberToken.
+  Tokens are the learner's: the coach never asks for, reads or types one. Connecting is Show ▸ Catalogs ▸ ⊕ Connect in the namespace
+  that connects (Connect to Catalog: the token, and the server's address). Overrides: Manage Catalog, Edit Permissions on the member's
+  row, Event Types + publish (the two lists' defaults), Add Override, Save. A new empty namespace opens the New Project wizard: the
+  publisher's project is MachineData, the subscriber's OverheatDetector, as in the tutorial.
+steps:
+  - id: token1
+    title: A token for the publisher
+    anchor: [dialog.newToken.create, dialog.newToken.name, catalogPane.newToken, nav.admin.catalog]
+    handOver: true
+    text: |
+      In `${learnerTag}_TCatalog`, in the **Manage Catalog** pane (**{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.catalog}}**), click **{{label:catalogPane.newToken}}**. Name the token `PublisherToken` and click **{{label:dialog.newToken.create}}**. The token is now on your clipboard: paste it somewhere for the next step.
+
+      The tutorial makes one *CatalogToken* for both namespaces. A catalog token now connects one namespace, once: you make a second one for the subscriber. A token is a key to your catalog: share it with nobody, the coach included.
+    verify:
+      - records: { type: system.tokens, where: { name: PublisherToken }, ns: "${learnerTag}_TCatalog" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_TCatalog"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_TCatalog", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_TCatalog", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"anchorVisible": "catalogPane.newToken"}}, "do": [{"type": "click", "target": "nav.admin.catalog", "wait": 5}]}
+      - {"type": "click", "target": "catalogPane.newToken", "wait": 4}
+      - {"type": "fill", "target": "dialog.newToken.name", "value": "PublisherToken", "wait": 4}
+      - {"type": "callout", "target": "dialog.newToken.create", "text": "Click Create: the token goes to your clipboard. Keep it for the next step. It is yours: the coach never sees or types it."}
+
+  - id: publisher
+    title: Go to the publisher's namespace
+    anchor: nav.namespace
+    text: |
+      Switch to `${learnerTag}_Publisher` (the namespace name at the top right of the IDE). When the IDE asks for a project, choose **{{label:dialog.newProject.empty}}** and call it `MachineData`: the tutorial keeps the publisher's work in a project of that name.
+    verify:
+      - namespace: "${learnerTag}_Publisher"
+      - projectOpen: MachineData
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Publisher"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Publisher", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Publisher", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "MachineData", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+
+  - id: connect1
+    title: Connect it to the catalog
+    anchor: [dialog.catalogConnect.token, dialog.catalogConnect.uri, catalogsList.add, nav.show.catalogs]
+    handOver: true
+    text: |
+      Choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}** and click **{{label:catalogsList.add}}** at the top of the pane. In the dialog:
+      - **{{label:dialog.catalogConnect.token}}:** paste `PublisherToken`
+      - **{{label:dialog.catalogConnect.uri}}:** `${server}`
+
+      Click **{{label:dialog.catalogConnect.ok}}**. Your catalog appears in the list; click it to see its event types and services (none yet).
+    verify:
+      - records: { type: system.catalogs, where: { host: { "$ne": true } }, ns: "${learnerTag}_Publisher" }
+    hints:
+      - "Connect refused the token? A token connects one namespace once, and only until it expires. Make a new one in Manage Catalog in ${learnerTag}_TCatalog."
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.catalogConnect.uri"}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.add", "wait": 4}]}
+      - {"type": "fill", "target": "dialog.catalogConnect.uri", "value": "${server}", "wait": 3}
+      - {"type": "callout", "target": "dialog.catalogConnect.token", "text": "Paste PublisherToken here, then click Connect. The token is yours: the coach never types it."}
+
+  - id: token2
+    title: A token for the subscriber
+    anchor: [dialog.newToken.create, dialog.newToken.name, catalogPane.newToken, nav.admin.catalog]
+    handOver: true
+    text: |
+      Switch back to `${learnerTag}_TCatalog`, open **Manage Catalog** again, and make a second token the same way: `SubscriberToken`, **{{label:dialog.newToken.create}}**. It replaces the first one on your clipboard.
+
+      The Manage Catalog pane now lists `${learnerTag}_Publisher` as a member.
+    verify:
+      - records: { type: system.tokens, where: { name: SubscriberToken }, ns: "${learnerTag}_TCatalog" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_TCatalog"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_TCatalog", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_TCatalog", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"anchorVisible": "catalogPane.newToken"}}, "do": [{"type": "click", "target": "nav.admin.catalog", "wait": 5}]}
+      - {"type": "click", "target": "catalogPane.newToken", "wait": 4}
+      - {"type": "fill", "target": "dialog.newToken.name", "value": "SubscriberToken", "wait": 4}
+      - {"type": "callout", "target": "dialog.newToken.create", "text": "Click Create: the token goes to your clipboard. It is yours: the coach never sees or types it."}
+
+  - id: subscriber
+    title: Go to the subscriber's namespace
+    anchor: nav.namespace
+    text: |
+      Switch to `${learnerTag}_Subscriber`. When the IDE asks for a project, choose **{{label:dialog.newProject.empty}}** and call it `OverheatDetector`.
+    verify:
+      - namespace: "${learnerTag}_Subscriber"
+      - projectOpen: OverheatDetector
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Subscriber"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Subscriber", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Subscriber", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "OverheatDetector", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+
+  - id: connect2
+    title: Connect it too
+    anchor: [dialog.catalogConnect.token, dialog.catalogConnect.uri, catalogsList.add, nav.show.catalogs]
+    handOver: true
+    text: |
+      As in the publisher: **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}**, **{{label:catalogsList.add}}**, paste `SubscriberToken`, keep `${server}` as the address, and **{{label:dialog.catalogConnect.ok}}**.
+
+      Both namespaces can now see the catalog's event types and services.
+    verify:
+      - records: { type: system.catalogs, where: { host: { "$ne": true } }, ns: "${learnerTag}_Subscriber" }
+    hints:
+      - "Connect refused the token? Make a new one in Manage Catalog in ${learnerTag}_TCatalog: each token connects one namespace once."
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.catalogConnect.uri"}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.add", "wait": 4}]}
+      - {"type": "fill", "target": "dialog.catalogConnect.uri", "value": "${server}", "wait": 3}
+      - {"type": "callout", "target": "dialog.catalogConnect.token", "text": "Paste SubscriberToken here, then click Connect. The token is yours: the coach never types it."}
+
+  - id: overrides
+    title: Let the two publish events
+    anchor: [dialog.catalogPerms.addOverride, "catalogPane.editPermissions:${learnerTag}_Publisher", catalogPane.permissions, nav.admin.catalog]
+    text: |
+      Both namespaces will publish events, which the catalog's defaults no longer allow. Switch back to `${learnerTag}_TCatalog` and open **Manage Catalog**. For `${learnerTag}_Publisher` and then for `${learnerTag}_Subscriber`:
+      1. **{{label:catalogPane.permissions}}** in its row
+      2. the two lists say *Event Types* and *publish*: click **{{label:dialog.catalogPerms.addOverride}}**
+      3. the new override is ticked: **{{label:dialog.catalogPerms.save}}**
+    verify:
+      - records: { type: system.catalogmembers, where: { namespace: "${learnerTag}_Publisher", "catalogPermissions.event.publish": true }, ns: "${learnerTag}_TCatalog" }
+      - records: { type: system.catalogmembers, where: { namespace: "${learnerTag}_Subscriber", "catalogPermissions.event.publish": true }, ns: "${learnerTag}_TCatalog" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_TCatalog"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_TCatalog", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_TCatalog", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"anchorVisible": "catalogPane.editPermissions:${learnerTag}_Publisher"}}, "do": [{"type": "click", "target": "nav.admin.catalog", "wait": 5}]}
+      - {"when": {"not": {"records": {"type": "system.catalogmembers", "where": {"namespace": "${learnerTag}_Publisher", "catalogPermissions.event.publish": true}, "ns": "${learnerTag}_TCatalog"}}}, "do": [{"type": "click", "target": "catalogPane.editPermissions:${learnerTag}_Publisher", "wait": 5}, {"type": "click", "target": "dialog.catalogPerms.addOverride", "wait": 3}, {"type": "fill", "target": "dialog.catalogPerms.eventPublish", "value": "true", "wait": 3}, {"type": "click", "target": "dialog.catalogPerms.save", "wait": 4}]}
+      - {"when": {"not": {"records": {"type": "system.catalogmembers", "where": {"namespace": "${learnerTag}_Subscriber", "catalogPermissions.event.publish": true}, "ns": "${learnerTag}_TCatalog"}}}, "do": [{"type": "click", "target": "catalogPane.editPermissions:${learnerTag}_Subscriber", "wait": 5}, {"type": "click", "target": "dialog.catalogPerms.addOverride", "wait": 3}, {"type": "fill", "target": "dialog.catalogPerms.eventPublish", "value": "true", "wait": 3}, {"type": "click", "target": "dialog.catalogPerms.save", "wait": 4}]}

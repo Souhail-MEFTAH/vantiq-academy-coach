@@ -1,0 +1,70 @@
+id: tdep-verify
+title: Deploy the split application
+minutes: 15
+summary: "Deploy again: the factory's resources go to one namespace and the store's to the other, and orders in the store are refilled by the factory over there."
+sources: [vantiq://kr/deployment/context/deploymentuser.md, vantiq://kr/deployment/context/136_Deploy_L1_1.4_Deploy.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Deployment (Part 3, steps 5 and 6). Deploy sends each partition to the nodes that match its constraint:
+  FactoryService (with its handler and procedure) to ${learnerTag}_Factory through ${learnerTag}_FactoryNode, StoreService, Store,
+  StoreClient and the newStore record to ${learnerTag}_Store; each target also gets a copy of the node it publishes to (the factory a node
+  ${learnerTag}_StoreNode, the store a node ${learnerTag}_FactoryNode), so that PROCESSED BY finds it there. Orders in the Store namespace's
+  StoreClient below 50 go to ${learnerTag}_Factory, which ships back. Nodes carry tokens: read them only as lists, never one by one.
+steps:
+  - id: deploy
+    title: Deploy, split
+    anchor: [deployPane.deploy, nav.admin.deployments]
+    text: |
+      In `${coachNs}`, on the deployment `${learnerTag}TestDeploy1`, click **{{label:deployPane.deploy}}** and confirm. The *Deploy Results* tab shows different resources going to each node: `FactoryService` to the factory's, `StoreService` with its type and client to the store's.
+    verify:
+      - resource: { kind: services, id: "${learnerPkg}.FactoryService", ns: "${learnerTag}_Factory" }
+      - not: { resource: { kind: services, id: "${learnerPkg}.StoreService", ns: "${learnerTag}_Factory" } }
+      - resource: { kind: services, id: "${learnerPkg}.StoreService", ns: "${learnerTag}_Store" }
+      - not: { resource: { kind: services, id: "${learnerPkg}.FactoryService", ns: "${learnerTag}_Store" } }
+      - records: { type: "${learnerPkg}.Store", where: { storeId: newStore }, ns: "${learnerTag}_Store" }
+    hints:
+      - "Everything still goes to both nodes? The partitions were not saved: open Show Partitions, check both partitions, save the project, and deploy again."
+    demo:
+      - {"when": {"not": {"anchorVisible": "deployPane.deploy"}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.item:${learnerTag}TestDeploy1", "wait": 4}]}
+      - {"type": "click", "target": "deployPane.deploy", "wait": 4}
+      - {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 3}]}
+      - {"type": "pause", "seconds": 25, "text": "Deploying node by node…"}
+
+  - id: factory
+    title: What the factory got
+    anchor: nav.namespace
+    text: |
+      Switch to `${learnerTag}_Factory` and open `${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1`. It holds `FactoryService` with its handler and procedure, and the type `Order`. The deployment also copied a node here, `${learnerTag}_StoreNode` (**{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.nodes}}**): it is how `PROCESSED BY {"ars_properties.type":"store"}` finds the store from here.
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Factory"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Factory", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Factory", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"projectOpen": "${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1", "wait": 8}]}]}]}
+      - {"type": "click", "target": "nav.admin.nodes", "wait": 4}
+
+  - id: store
+    title: Order in the store, refilled by the factory
+    anchor: ["run.button:Order10", pane.run, nav.namespace]
+    text: |
+      Switch to `${learnerTag}_Store`, open `${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1` and look around: `StoreService`, `Store` with the record **newStore** (101 products, from the parameter on the store's partition), `StoreClient`, and a node `${learnerTag}_FactoryNode`.
+
+      Run `StoreClient` and order until fewer than 50 products are left. More products arrive a few seconds later: the request went to `${learnerTag}_Factory`, and the factory's delivery came back. The application runs on two nodes now.
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Store"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Store", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Store", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"projectOpen": "${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1", "wait": 8}]}]}]}
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.StoreClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop", "wait": 3}]}
+      - {"type": "click", "target": "pane.run", "wait": 6}
+      - {"type": "click", "target": "run.button:Order10", "wait": 6}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "click", "target": "run.button:Order10", "wait": 3}
+      - {"type": "pause", "seconds": 8, "text": "The factory, in the other namespace, delivers…"}
+    hints:
+      - "No delivery? The node ${learnerTag}_FactoryNode in ${learnerTag}_Store needs a token that still works: check ${learnerTag}_FactoryNode in ${coachNs}, and the deploy results of the factory's node."
+
+  - id: tidy
+    title: Tidy up
+    optional: true
+    text: |
+      In `${coachNs}`, **{{label:deployPane.undeploy}}** the deployment when you are done. Delete `${learnerTag}_Factory` and `${learnerTag}_Store` in **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, then the nodes `${learnerTag}_FactoryNode` and `${learnerTag}_StoreNode`, the environment and the deployment, which only point to them. Deleting a namespace cannot be undone. The tokens die with their namespaces.

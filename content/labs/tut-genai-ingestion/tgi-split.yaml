@@ -1,0 +1,52 @@
+id: tgi-split
+title: Cut it into passages
+minutes: 8
+summary: A ParagraphSplitter keeps paragraphs together and cuts the handbook into passages of at most 1000 characters.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Part 5 (Content Ingestion) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. In this section a ParagraphSplitter task (palette group Document
+  Transformers) named ParagraphSplitter follows UnstructuredURL in loadFromUrl of ${learnerPkg}.TutorialIngestion, with chunk_size 1000 and chunk_overlap 50 (defaults 4000 and 200). It keeps paragraphs together and
+  splits only a paragraph longer than chunk_size; passages overlap only where a paragraph had to be cut. The handbook (about 3,200 characters, ten paragraphs of 300 to 450) comes out as a few passages, each with the
+  metadata of the document.
+steps:
+  - id: splitter
+    title: "A splitter"
+    anchor: ["pane.save", "veh.task:ParagraphSplitter", "veh.palette:ParagraphSplitter", "veh.task:UnstructuredURL"]
+    text: |
+      A whole handbook is too long for one passage: a search should find the paragraph about overheating, not everything. Unfold **Document Transformers** in the palette and drag **ParagraphSplitter** onto `UnstructuredURL`. Keep the name `ParagraphSplitter`, and in its configuration:
+      - **chunk_size:** `1000`
+      - **chunk_overlap:** `50`
+
+      Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["UnstructuredURL"], "enableAuditing": false}, "UnstructuredURL": {"component": "io.vantiq.ai.components.loaders.UnstructuredURL", "configuration": {}, "children": ["ParagraphSplitter"], "enableAuditing": false}, "ParagraphSplitter": {"component": "io.vantiq.ai.components.transformers.ParagraphSplitter", "configuration": {"chunk_size": 1000, "chunk_overlap": 50}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl", "expect": {"vailErrors": "!", "assembly.ParagraphSplitter.component": {"matches": "ParagraphSplitter$"}, "assembly.ParagraphSplitter.configuration.chunk_size": 1000, "assembly.ParagraphSplitter.configuration.chunk_overlap": 50, "assembly.UnstructuredURL.children": {"contains": "ParagraphSplitter"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:ParagraphSplitter"}}, "do": [{"type": "click", "target": "veh.task:UnstructuredURL", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "ParagraphSplitter", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "ParagraphSplitter"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:ParagraphSplitter", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:chunk_size", "value": "1000", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:chunk_overlap", "value": "50"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: "Passages"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute it again with the same address. Now the list has several Documents, each a few paragraphs long and none longer than 1000 characters, each with the metadata of the handbook.
+
+      The splitter keeps paragraphs together, because what stands in one paragraph usually belongs together. It cuts inside a paragraph only when the paragraph alone is longer than **chunk_size**, and only then do two passages share up to **chunk_overlap** characters. The other transformers in the palette cut by other rules: by Markdown headings, by HTML structure, by the syntax of source code.
+    proof:
+      - {"run": "${learnerPkg}.TutorialIngestion.loadFromUrl", "with": {"input": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt"}, "gives": "page_content.*page_content.*page_content"}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialIngestion:loadFromUrl"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "${server}/ui/docs/NS/${coachNs}/${learnerPkg}/pump-handbook.txt", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 30}

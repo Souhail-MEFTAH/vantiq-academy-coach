@@ -1,0 +1,65 @@
+id: dbgt-suite
+title: Run the suite, and clean up
+minutes: 6
+summary: The suite the IDE keeps for the rule runs both tests at once; then the autopsies of the Debugging lab go.
+sources:
+  - vantiq://kr/test/context/testdebugtutorial.md
+  - vantiq://kr/vail/context/debugtutorial.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorials Testing the Debugging Tutorial and, for the cleanup, the last part of the Autopsy Debugger
+  tutorial. Vantiq makes a suite <resource>_UnitTestSuite for every rule or procedure that has unit tests, here
+  ${learnerPkg}.TutorialExampleRule_UnitTestSuite (its list of tests stays empty: it runs all unit tests of the rule, whatever they are).
+  Test > Test Suites lists it; the rule's pane can also run it (Test Suite in the list next to its run button). The cleanup deletes the
+  autopsies with Delete All in Test > Autopsies, after Name Containing ${learnerPkg}.TutorialExampleRule; without that filter Delete All
+  would delete everyone's autopsies in the namespace, so the coach never presses it without the filter. The tests stay.
+steps:
+  - id: suite
+    title: Run both tests at once
+    anchor: [suitePane.run, "suitesList.item:${learnerPkg}.TutorialExampleRule_UnitTestSuite", nav.test.suites]
+    text: |
+      Choose **{{label:nav.test}} ▸ {{label:nav.test.suites}}** and open `${learnerPkg}.TutorialExampleRule_UnitTestSuite`. Nobody made it: Vantiq keeps such a suite for every rule and procedure with unit tests, and it always runs all of them. Its **{{label:suitePane.testsTab}}** tab shows your two.
+
+      Click **{{label:suitePane.run}}**, confirm, and open **{{label:testPane.history}}**. After a little over ten seconds (the second test's timeout) the run has a green check; open it to see each test's result.
+    outcome: false
+    verify:
+      - records: { type: system.testreports, where: { testSuiteName: "${learnerPkg}.TutorialExampleRule_UnitTestSuite", name: "${learnerPkg}.TutorialExampleRule0", failures: [] } }
+      - records: { type: system.testreports, where: { testSuiteName: "${learnerPkg}.TutorialExampleRule_UnitTestSuite", name: "${learnerPkg}.TutorialExampleRule1", failures: [] } }
+    demo:
+      - { type: click, target: nav.test.suites }
+      - { type: fill, target: testsList.filter, value: "${learnerPkg}.TutorialExampleRule_UnitTestSuite", wait: 5 }
+      - { type: click, target: "suitesList.item:${learnerPkg}.TutorialExampleRule_UnitTestSuite", wait: 5 }
+      - { type: click, target: suitePane.testsTab, optional: true, wait: 3 }
+      - { type: click, target: suitePane.run, wait: 4 }
+      - { type: click, target: dialog.confirm.accept, wait: 3 }
+      - { type: pause, seconds: 20, text: "The suite runs both tests…" }
+      - { type: click, target: testPane.history, wait: 3 }
+    hints:
+      - "Not in the list? Type part of its name into the filter above the list; Vantiq makes the suite when the rule's first unit test is saved."
+
+  - id: clean
+    title: Delete the autopsies
+    anchor: [autopsyQuery.deleteAll, autopsyQuery.name, nav.test.autopsies]
+    text: |
+      The tests now hold what the autopsies had to give. Autopsies pile up with every traced run, so delete the ones you no longer need (the last part of the Debugging tutorial):
+
+      **{{label:nav.test}} ▸ {{label:nav.test.autopsies}}**, **{{label:autopsyQuery.name}}** `${learnerPkg}.TutorialExampleRule`, **{{label:autopsyQuery.run}}** to see what will go, then **{{label:autopsyQuery.deleteAll}}** and confirm. Fill in the name first: without it, *Delete All* deletes the autopsies of everyone in the namespace.
+
+      (Single autopsies can also go with the tick box in front and the bin at the top right of the list.)
+    verify:
+      - records: { type: ArsRuleSnapshot, where: { name: "${learnerPkg}.TutorialExampleRule", sequenceId: 0 }, max: 0 }
+      - records: { type: system.testreports, where: { name: "${learnerPkg}.TutorialExampleRule1", failures: [] } }
+    demo:
+      - { type: click, target: nav.test.autopsies }
+      - when: { not: { anchorVisible: autopsyQuery.name } }
+        do:
+          - { type: click, target: pane.back, optional: true, wait: 3 }
+          - { type: click, target: pane.back, optional: true, wait: 2 }
+      - { type: fill, target: autopsyQuery.name, value: "${learnerPkg}.TutorialExampleRule", wait: 5 }
+      - { type: click, target: autopsyQuery.run, wait: 3 }
+      - when: { not: { anchorVisible: autopsyQuery.name } }
+        do:
+          - { type: click, target: pane.back, wait: 3 }
+      - { type: fill, target: autopsyQuery.name, value: "${learnerPkg}.TutorialExampleRule", wait: 3 }
+      - { type: click, target: autopsyQuery.deleteAll, wait: 3 }
+      - { type: click, target: dialog.confirm.accept, wait: 3, optional: true }

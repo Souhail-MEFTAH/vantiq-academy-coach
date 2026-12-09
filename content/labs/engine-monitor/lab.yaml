@@ -26,4 +26,5 @@ sections:
   - t1-6c-ingest-handlers
   - t1-7-schema-types
   - t1-8-dashboard
+  - t1-9-integration-test
   - t1-9-next

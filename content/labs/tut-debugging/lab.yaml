@@ -1,0 +1,13 @@
+title: "Debugging: trace a rule and read its autopsies"
+summary: Turn on tracing for a small rule, let it run twice, and step through what it did in the Autopsy Debugger.
+videos:
+  - vimeo: "1226085133/4db16e7647"
+    title: "Tracing & Autopsies"
+    seconds: 187
+    uri: "vantiq://kr/vail/context/144_PROC_L1_1.6_TraceAutopsy.txt"
+    text: |
+      Why Vantiq looks at code after it ran instead of stopping it while it runs. In this lab you trace a rule and step through two of its runs.
+sections:
+  - dbg-setup
+  - dbg-trace
+  - dbg-autopsy

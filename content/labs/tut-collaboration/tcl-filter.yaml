@@ -1,0 +1,109 @@
+id: tcl-filter
+title: "Unusual readings, and a way to make some"
+minutes: 12
+summary: "A filter that lets only dangerous heart rates through, and a procedure that publishes readings for testing."
+sources: ["vantiq://kr/service/context/introcollaboration.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's tutorial Introduction to Collaboration (https://dev.vantiq.com/docs/system/tutorials/introcollaboration/index.html, KB vantiq://kr/service/context/introcollaboration.md), with everything in the learner's package ${learnerPkg} instead of patient.monitoring: the service HeartRate with the inbound event MonitorReading (schema type ${learnerPkg}.MonitorReading: patientId, name String; heartRate Integer; location GeoJSON; the tutorial's New Type in the Event Schema list makes ${learnerPkg}.HeartRate.MonitorReading instead, also accepted) and its visual event handler ${learnerPkg}.HeartRate.MonitorReading. HeartRate.generateHeartRate(heartRate) publishes a reading whose patientId is Context.username(), the learner's own user id, so every notification of the lab goes to the learner. Tasks: isUnusualHeartRate (Filter event.heartRate < 40 OR event.heartRate > 200), AssignPatient (Assign, entity role patient: the first collaboration task starts a collaboration), NotifyPatient (Notify, users [event.patientId], placeholder client ${learnerPkg}.PatientResponse with buttons I'm OK = 0 and Please Send Help = 1, maxResponseTime 90 seconds), OK and HelpNeeded (Filters on event.submitValue 0 and 1 after NotifyPatient's response), PatientOK and CollabComplete (CloseCollaboration, status completed; Vantiq's 1.44 export stored them as CollaborationStatus, which the checks accept too), GetPatient (GetCollaboration, taskName patient: the event becomes the patient), NotifyFirstResponder (Notify, placeholder client ${learnerPkg}.FirstResponderResponse, button On my way to ${patient.name}! = 0) and NotifyPatient's responseTimeout linked to GetPatient. An answer to a notification is an event on /${learnerPkg}.HeartRate.MonitorReading/tasks/<task>/response/trigger with {username, values, submitValue, state: {collaborationId, rootEventId}}, both the collaboration's id; the procedure ${learnerPkg}.answerAsMe(value) publishes one for the notification that waits, so the lab can be finished without the Vantiq mobile app. An active collaboration lives in the service's state and is written to system.collaborations every 5 minutes and when it ends; State ▸ Collaboration State Properties ▸ Show all active Collaborations lists them. Do it adds tasks through a task's right-click menu (Link New Task, Link Existing Task) and drags the client's buttons itself."
+reset:
+  - {"kind": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate"}
+steps:
+  - id: filter
+    title: "Let only unusual readings through"
+    anchor: ["veh.task:isUnusualHeartRate", "veh.task:Filter", "veh.palette:Filter", "veh.task:EventStream"]
+    text: |
+      Open the handler if it is not in front: **{{label:svc.tab.implement}}** tab of `HeartRate`, **Event Handlers ▸ {{label:svc.impl.publicEH}}** ▸ **MonitorReading**.
+
+      From **Filters** in the palette, drag a **Filter** onto **EventStream**. Click the new task, rename it `isUnusualHeartRate` at the right, and click **{{label:task.config}}** next to **Configuration**. Click the value next to **condition**, choose *VAIL Conditional Expression* and enter:
+
+      ```vail
+      event.heartRate < 40 OR event.heartRate > 200
+      ```
+
+      Click **{{label:dialog.union.ok}}**, then **{{label:task.settings.ok}}**.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"tasks.isUnusualHeartRate.pattern": "Filter", "tasks.isUnusualHeartRate.configuration.condition": {"matches": ["heartRate", "40", "200"]}, "tasks.EventStream.configuration.childStreams": {"contains": "isUnusualHeartRate"}}}}
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}
+      - {"when": {"not": {"anchorVisible": "veh.task:isUnusualHeartRate"}}, "do": [{"type": "click", "target": "veh.task:EventStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "isUnusualHeartRate"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:isUnusualHeartRate", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.heartRate < 40 OR event.heartRate > 200", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: "Save the service"
+    anchor: "pane.save"
+    text: |
+      Save the service with **{{label:pane.save}}**. The handler is part of it and is saved with it.
+    proof:
+      - {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "set": {"active": true, "isEventHandler": true, "assembly": {"EventStream": {"name": "EventStream", "pattern": "EventStream", "configuration": {"inboundResource": "services", "inboundResourceId": "${learnerPkg}.HeartRate", "eventTypeName": "MonitorReading", "parentStreams": [], "childStreams": ["isUnusualHeartRate"]}}, "isUnusualHeartRate": {"name": "isUnusualHeartRate", "pattern": "Filter", "configuration": {"condition": "event.heartRate < 40 OR event.heartRate > 200", "parentStreams": ["EventStream"], "childStreams": []}}}}}
+    verify:
+      - {"saved": "services/${learnerPkg}.HeartRate"}
+      - {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading", "expect": {"vailErrors": "!", "assembly.isUnusualHeartRate.configuration.condition": {"matches": ["heartRate", "40", "200"]}, "assembly.EventStream.configuration.childStreams": {"contains": "isUnusualHeartRate"}}}}
+    demo:
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: procedure
+    title: "A procedure that makes readings"
+    anchor: ["proc.editor", "svc.impl.procedures", "svc.tab.implement"]
+    text: |
+      To test without a heart-rate monitor, write a procedure that publishes readings. On the **{{label:svc.tab.implement}}** tab of `HeartRate`, click the **+** next to **Procedures ▸ {{label:svc.impl.procedures}}** and choose **{{label:ctx.addProcImpl}}**. Replace the text with this and save the service:
+
+      ```vail
+      package ${learnerPkg}
+      PROCEDURE HeartRate.generateHeartRate(heartRate Integer)
+
+      // A reading of your own heart: you are the patient, so the notifications go to you.
+      var event = {
+          name: Context.preferredUsername(),
+          patientId: Context.username(),
+          heartRate: heartRate,
+          location: {
+              "type": "Point",
+              "coordinates": [-122.0651683957521, 37.90793522730274]
+          }
+      }
+
+      PUBLISH event TO SERVICE EVENT "${learnerPkg}.HeartRate/MonitorReading"
+      ```
+
+      The reading is yours: `Context.username()` is your user id, so the notifications of this lab go to you, and `Context.preferredUsername()` your name. The place is in Walnut Creek, California. Saving adds the procedure to the service's interface; a message says that the interface was repaired.
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate", "expect": {"vailErrors": "!"}}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.HeartRate", "expect": {"interface[name=generateHeartRate]": "*"}}}
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.HeartRate"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate"}}}, "do": [{"type": "click", "target": "svc.impl.procedures.add", "wait": 3}, {"type": "click", "target": "ctx.addProcImpl", "wait": 3}, {"type": "fill", "target": "proc.editor", "value": "package ${learnerPkg}\nPROCEDURE HeartRate.generateHeartRate(heartRate Integer)\n\n// A reading of your own heart: you are the patient, so the notifications go to you.\nvar event = {\n    name: Context.preferredUsername(),\n    patientId: Context.username(),\n    heartRate: heartRate,\n    location: {\n        \"type\": \"Point\",\n        \"coordinates\": [-122.0651683957521, 37.90793522730274]\n    }\n}\n\nPUBLISH event TO SERVICE EVENT \"${learnerPkg}.HeartRate/MonitorReading\"\n", "wait": 5}, {"type": "click", "target": "pane.save"}]}
+    hints:
+      - "It is a procedure of the service: its name is `HeartRate.generateHeartRate`, and `PUBLISH … TO SERVICE EVENT` names the service with its package."
+      - "The whole procedure:\n```vail\npackage ${learnerPkg}\nPROCEDURE HeartRate.generateHeartRate(heartRate Integer)\n\n// A reading of your own heart: you are the patient, so the notifications go to you.\nvar event = {\n    name: Context.preferredUsername(),\n    patientId: Context.username(),\n    heartRate: heartRate,\n    location: {\n        \"type\": \"Point\",\n        \"coordinates\": [-122.0651683957521, 37.90793522730274]\n    }\n}\n\nPUBLISH event TO SERVICE EVENT \"${learnerPkg}.HeartRate/MonitorReading\"\n```"
+
+  - id: try
+    title: "A normal reading and an unusual one"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Open `generateHeartRate` and click **{{label:procPane.execute}}**. Enter `100` for **heartRate**, click **{{label:dialog.execute.run}}**, then **{{label:dialog.execute.ok}}**. Open the handler again: **EventStream** has a badge, **isUnusualHeartRate** has none, because 100 is a normal heart rate.
+
+      Execute it once more with `30`: now both tasks have a badge. Nothing else happens yet, since no task follows the filter.
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:heartRate", "value": "100", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "A normal reading…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.HeartRate.generateHeartRate"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "task.settingField:heartRate", "value": "30", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "pause", "seconds": 3, "text": "An unusual reading…"}
+      - {"type": "click", "target": "dialog.execute.ok", "optional": true, "wait": 5}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.HeartRate.MonitorReading"}

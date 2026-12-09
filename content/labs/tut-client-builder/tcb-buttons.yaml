@@ -1,0 +1,197 @@
+id: tcb-buttons
+title: "Submit and Reset"
+minutes: 15
+summary: "Two buttons with code of their own: one stores the invoice over the REST interface, the other empties the form."
+sources: ["vantiq://kr/client/context/cbref.md"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Client Builder (${server}/docs/system/tutorials/client/index.html), in the learner's own package:
+  the standard type ${learnerPkg}.Invoice (amount Real required, description String, firstName String, ID String required,
+  lastName String required, timestamp DateTime) and the client ${learnerPkg}.Invoice (template BrowserEmpty). The page's data object
+  page.data.Invoice is a Typed Object of the type; Generate Widgets (the lightning bolt in its row of the Editing Data Object dialog)
+  puts a grid with a Text label and a bound input per property on the page, and the ID and timestamp widgets are deleted again. The
+  Inline buttons are named SubmitBtn and ResetBtn. The Timed Query data stream Invoice Queryable (every 15 s, 5 records, timestamp
+  descending) feeds a table; the client data object sumLastFive (a Typed Object with value, Real) and the On Client Event data stream
+  Invoice Sum feed a gauge (zones 0:700, 700:900, 900:1000, maximum 1000). Corrections to the tutorial: a type in a package needs its
+  full name in setVantiqUrlForResource ("${learnerPkg}.Invoice"); both versions of the Submit code insert page.data.Invoice.values; the
+  palette is on the Add tab, not the Edit tab; an empty Amount is caught (!amount, not amount === 0). Moving Last Name under First Name
+  is only for looks and left to the learner. The code of every code step is in its last hint. Widgets are dropped by Do it itself.
+steps:
+  - id: submit
+    title: "The Submit button"
+    anchor: ["cb.palette.button", "cb.palette.buttons", "pane.save", "cb.addTab"]
+    text: |
+      On the **{{label:cb.addTab}}** tab, unfold **Buttons** and drag an **Inline** button below the form. Select it and set:
+      - **Specific ▸ Button Label:** `Submit`
+      - **Common ▸ Name:** `SubmitBtn`
+      - **Event ▸ On Click:** click the link next to it. The code opens at the right; write this between the line with *function* and the last `}`:
+
+      ```javascript
+      // generateUUID makes a unique ID for the invoice
+      var generateUUID = function () {
+          // http://www.ietf.org/rfc/rfc4122.txt
+          var s = [];
+          var hexDigits = "0123456789abcdef";
+          for (var i = 0; i < 36; i++) {
+              s[i] = hexDigits.substr(Math.floor(Math.random() * 0x10), 1);
+          }
+          s[14] = "4";  // bits 12-15 of the time_hi_and_version field to 0010
+          s[19] = hexDigits.substr((s[19] & 0x3) | 0x8, 1);  // bits 6-7 of the clock_seq_hi_and_reserved to 01
+          s[8] = s[13] = s[18] = s[23] = "-";
+          return s.join("");
+      };
+
+      if (!page.data.Invoice.lastName || !page.data.Invoice.amount) {
+          client.errorDialog("Please enter Last Name and Amount values!");
+      } else {
+          // the code makes the timestamp and the ID of the invoice
+          page.data.Invoice.timestamp = new Date().toISOString();
+          page.data.Invoice.ID = generateUUID();
+
+          // a connection to the type: a type in a package needs its full name
+          var http = new Http();
+          http.setVantiqUrlForResource("${learnerPkg}.Invoice");
+          http.setVantiqHeaders();
+          http.insert(page.data.Invoice.values, null, function (response) {
+              client.infoDialog("Invoice " + page.data.Invoice.ID + " submitted.");
+          }, function (errors) {
+              client.errorDialog("Submit fails: " + JSON.stringify(errors));
+          });
+      }
+      ```
+
+      Click **{{label:cb.code.save}}** below the code, and save the client.
+
+      The code checks that a last name and an amount were entered, gives the invoice its ID and timestamp, and inserts the values of `page.data.Invoice` into your type over Vantiq's REST interface. A type in a package needs its full name there: `${learnerPkg}.Invoice`.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"controllers.page.Start.widgets.SubmitBtn.onClick": {"matches": ["setVantiqUrlForResource\\(\\s*\"${learnerPkg}\\.Invoice\"\\s*\\)", "insert\\(\\s*page\\.data\\.Invoice\\.values", "generateUUID"]}, "views.Start": {"matches": "\"buttonLabel\":\"Submit\""}}}}
+    hints:
+      - "`page.data.Invoice.values` is the plain object with the values of all its properties; that is what `insert` sends."
+      - "Without the package, `setVantiqUrlForResource(\"Invoice\")` looks for a type `Invoice` that does not exist, and Submit says so."
+      - |
+        The whole handler:
+        ```javascript
+        // On Click of SubmitBtn: store the invoice.
+        // generateUUID makes a unique ID for the invoice
+        var generateUUID = function () {
+            // http://www.ietf.org/rfc/rfc4122.txt
+            var s = [];
+            var hexDigits = "0123456789abcdef";
+            for (var i = 0; i < 36; i++) {
+                s[i] = hexDigits.substr(Math.floor(Math.random() * 0x10), 1);
+            }
+            s[14] = "4";  // bits 12-15 of the time_hi_and_version field to 0010
+            s[19] = hexDigits.substr((s[19] & 0x3) | 0x8, 1);  // bits 6-7 of the clock_seq_hi_and_reserved to 01
+            s[8] = s[13] = s[18] = s[23] = "-";
+            return s.join("");
+        };
+
+        if (!page.data.Invoice.lastName || !page.data.Invoice.amount) {
+            client.errorDialog("Please enter Last Name and Amount values!");
+        } else {
+            // the code makes the timestamp and the ID of the invoice
+            page.data.Invoice.timestamp = new Date().toISOString();
+            page.data.Invoice.ID = generateUUID();
+
+            // a connection to the type: a type in a package needs its full name
+            var http = new Http();
+            http.setVantiqUrlForResource("${learnerPkg}.Invoice");
+            http.setVantiqHeaders();
+            http.insert(page.data.Invoice.values, null, function (response) {
+                client.infoDialog("Invoice " + page.data.Invoice.ID + " submitted.");
+            }, function (errors) {
+                client.errorDialog("Submit fails: " + JSON.stringify(errors));
+            });
+        }
+        ```
+    proof:
+      - {"widget": "SubmitBtn", "of": "${learnerPkg}.Invoice", "set": {"type": "Button", "name": "SubmitBtn", "uuid": "85dfe9ee-0002-5cd2-ab84-bc0b376b1632", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "buttonLabel": "Submit", "submitValue": 100, "x": 10, "y": 330}}
+      - {"kind": "clients", "id": "${learnerPkg}.Invoice", "set": {"controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"widgets": {"SubmitBtn": {"onClick": "// generateUUID makes a unique ID for the invoice\nvar generateUUID = function () {\n    // http://www.ietf.org/rfc/rfc4122.txt\n    var s = [];\n    var hexDigits = \"0123456789abcdef\";\n    for (var i = 0; i < 36; i++) {\n        s[i] = hexDigits.substr(Math.floor(Math.random() * 0x10), 1);\n    }\n    s[14] = \"4\";  // bits 12-15 of the time_hi_and_version field to 0010\n    s[19] = hexDigits.substr((s[19] & 0x3) | 0x8, 1);  // bits 6-7 of the clock_seq_hi_and_reserved to 01\n    s[8] = s[13] = s[18] = s[23] = \"-\";\n    return s.join(\"\");\n};\n\nif (!page.data.Invoice.lastName || !page.data.Invoice.amount) {\n    client.errorDialog(\"Please enter Last Name and Amount values!\");\n} else {\n    // the code makes the timestamp and the ID of the invoice\n    page.data.Invoice.timestamp = new Date().toISOString();\n    page.data.Invoice.ID = generateUUID();\n\n    // a connection to the type: a type in a package needs its full name\n    var http = new Http();\n    http.setVantiqUrlForResource(\"${learnerPkg}.Invoice\");\n    http.setVantiqHeaders();\n    http.insert(page.data.Invoice.values, null, function (response) {\n        client.infoDialog(\"Invoice \" + page.data.Invoice.ID + \" submitted.\");\n    }, function (errors) {\n        client.errorDialog(\"Submit fails: \" + JSON.stringify(errors));\n    });\n}\n"}}}}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"any": [{"anchorVisible": "cb.widget:SubmitBtn"}, {"anchorVisible": "cb.first:Button"}]}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.buttons"}, "do": [{"type": "click", "target": "cb.palette.buttons", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Inline", "to": "cb.first:GridLayout", "dx": -60, "dy": 260, "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.widget:SubmitBtn"}, "do": [{"type": "click", "target": "cb.widget:SubmitBtn", "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.widget:SubmitBtn"}}, "do": [{"type": "click", "target": "cb.first:Button", "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Button Label", "value": "Submit", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Common"}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Name", "value": "SubmitBtn", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Event"}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 2}]}
+      - {"type": "click", "target": "cb.propLink:On Click", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "// generateUUID makes a unique ID for the invoice\nvar generateUUID = function () {\n    // http://www.ietf.org/rfc/rfc4122.txt\n    var s = [];\n    var hexDigits = \"0123456789abcdef\";\n    for (var i = 0; i < 36; i++) {\n        s[i] = hexDigits.substr(Math.floor(Math.random() * 0x10), 1);\n    }\n    s[14] = \"4\";  // bits 12-15 of the time_hi_and_version field to 0010\n    s[19] = hexDigits.substr((s[19] & 0x3) | 0x8, 1);  // bits 6-7 of the clock_seq_hi_and_reserved to 01\n    s[8] = s[13] = s[18] = s[23] = \"-\";\n    return s.join(\"\");\n};\n\nif (!page.data.Invoice.lastName || !page.data.Invoice.amount) {\n    client.errorDialog(\"Please enter Last Name and Amount values!\");\n} else {\n    // the code makes the timestamp and the ID of the invoice\n    page.data.Invoice.timestamp = new Date().toISOString();\n    page.data.Invoice.ID = generateUUID();\n\n    // a connection to the type: a type in a package needs its full name\n    var http = new Http();\n    http.setVantiqUrlForResource(\"${learnerPkg}.Invoice\");\n    http.setVantiqHeaders();\n    http.insert(page.data.Invoice.values, null, function (response) {\n        client.infoDialog(\"Invoice \" + page.data.Invoice.ID + \" submitted.\");\n    }, function (errors) {\n        client.errorDialog(\"Submit fails: \" + JSON.stringify(errors));\n    });\n}\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: reset
+    title: "The Reset Form button"
+    anchor: ["cb.palette.button", "cb.palette.buttons", "pane.save", "cb.addTab"]
+    text: |
+      Drag a second **Inline** button next to **Submit** and set:
+      - **Specific ▸ Button Label:** `Reset Form`
+      - **Common ▸ Name:** `ResetBtn`
+      - **Event ▸ On Click:**
+
+      ```javascript
+      page.data.Invoice.firstName = page.data.Invoice.lastName = page.data.Invoice.description = "";
+      page.data.Invoice.amount = null;
+      ```
+
+      Click **{{label:cb.code.save}}** below the code, and save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"controllers.page.Start.widgets.ResetBtn.onClick": {"matches": ["page\\.data\\.Invoice\\.amount\\s*=\\s*null", "page\\.data\\.Invoice\\.lastName"]}, "views.Start": {"matches": "\"buttonLabel\":\"Reset Form\""}}}}
+    hints:
+      - "The inputs show the data object, so emptying `page.data.Invoice` empties the form."
+      - |
+        The whole handler:
+        ```javascript
+        // On Click of ResetBtn: empty the form.
+        page.data.Invoice.firstName = page.data.Invoice.lastName = page.data.Invoice.description = "";
+        page.data.Invoice.amount = null;
+        ```
+    proof:
+      - {"widget": "ResetBtn", "of": "${learnerPkg}.Invoice", "set": {"type": "Button", "name": "ResetBtn", "uuid": "8c62e640-735d-5ba9-91b4-1bf713c570a0", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "buttonLabel": "Reset Form", "submitValue": 100, "x": 140, "y": 330}}
+      - {"kind": "clients", "id": "${learnerPkg}.Invoice", "set": {"controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"widgets": {"SubmitBtn": {"onClick": "// generateUUID makes a unique ID for the invoice\nvar generateUUID = function () {\n    // http://www.ietf.org/rfc/rfc4122.txt\n    var s = [];\n    var hexDigits = \"0123456789abcdef\";\n    for (var i = 0; i < 36; i++) {\n        s[i] = hexDigits.substr(Math.floor(Math.random() * 0x10), 1);\n    }\n    s[14] = \"4\";  // bits 12-15 of the time_hi_and_version field to 0010\n    s[19] = hexDigits.substr((s[19] & 0x3) | 0x8, 1);  // bits 6-7 of the clock_seq_hi_and_reserved to 01\n    s[8] = s[13] = s[18] = s[23] = \"-\";\n    return s.join(\"\");\n};\n\nif (!page.data.Invoice.lastName || !page.data.Invoice.amount) {\n    client.errorDialog(\"Please enter Last Name and Amount values!\");\n} else {\n    // the code makes the timestamp and the ID of the invoice\n    page.data.Invoice.timestamp = new Date().toISOString();\n    page.data.Invoice.ID = generateUUID();\n\n    // a connection to the type: a type in a package needs its full name\n    var http = new Http();\n    http.setVantiqUrlForResource(\"${learnerPkg}.Invoice\");\n    http.setVantiqHeaders();\n    http.insert(page.data.Invoice.values, null, function (response) {\n        client.infoDialog(\"Invoice \" + page.data.Invoice.ID + \" submitted.\");\n    }, function (errors) {\n        client.errorDialog(\"Submit fails: \" + JSON.stringify(errors));\n    });\n}\n"}, "ResetBtn": {"onClick": "page.data.Invoice.firstName = page.data.Invoice.lastName = page.data.Invoice.description = \"\";\npage.data.Invoice.amount = null;\n"}}}}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"any": [{"anchorVisible": "cb.widget:ResetBtn"}, {"anchorVisible": "cb.newest2:Button"}, {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"controllers.page.Start.widgets.ResetBtn": "*"}}}]}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.buttons"}, "do": [{"type": "click", "target": "cb.palette.buttons", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Inline", "to": "cb.first:GridLayout", "dx": 80, "dy": 260, "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.widget:ResetBtn"}, "do": [{"type": "click", "target": "cb.widget:ResetBtn", "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.widget:ResetBtn"}}, "do": [{"type": "click", "target": "cb.newest:Button", "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Button Label", "value": "Reset Form", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Common"}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Name", "value": "ResetBtn", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Event"}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 2}]}
+      - {"type": "click", "target": "cb.propLink:On Click", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "page.data.Invoice.firstName = page.data.Invoice.lastName = page.data.Invoice.description = \"\";\npage.data.Invoice.amount = null;\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: try
+    title: "Submit an invoice"
+    outcome: false
+    anchor: "pane.run"
+    text: |
+      Click **{{label:pane.run}}** at the top right of the pane. Enter an amount, a description and a name, and click **Submit**: a message gives the invoice's ID. **Reset Form** empties the form. **{{label:pane.stop}}** ends the run.
+
+      To see what was stored, open the type `Invoice` and click **{{label:typePane.showRecords}}**.
+
+      Then close the message and click **{{label:pane.stop}}**: the builder is needed again in the next section.
+    verify:
+      - {"records": {"type": "${learnerPkg}.Invoice", "min": 1}}
+    hints:
+      - "\"Submit fails\" with a 404 or \"not found\": the code names the type without its package."
+      - "Nothing happens on Submit? Open the browser's console: a mistake in the code stops it there."
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"when": {"not": {"anchorVisible": "pane.stop"}}, "do": [{"type": "click", "target": "pane.run", "wait": 3}, {"type": "pause", "seconds": 3, "text": "The client starts…"}]}
+      - {"type": "fill", "target": "run.inputOfKind:InputReal", "value": "250", "wait": 15}
+      - {"type": "fill", "target": "run.inputOfKind:InputString", "value": "Pump repair", "wait": 3}
+      - {"type": "fill", "target": "run.lastInputOfKind:InputString", "value": "Larsen", "wait": 3}
+      - {"type": "click", "target": "run.button:SubmitBtn", "wait": 3}
+      - {"type": "pause", "seconds": 4, "text": "The invoice goes to the database…"}
+      - {"type": "pause", "seconds": 3, "text": "Have a look…"}
+      - {"type": "click", "target": "dialog.info.ok", "optional": true, "wait": 3}
+      - {"type": "click", "target": "pane.stop", "optional": true}

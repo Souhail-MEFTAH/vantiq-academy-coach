@@ -1,0 +1,89 @@
+id: qs-access
+title: A project with Claude Code access
+minutes: 6
+summary: Create an AI Development project; its wizard makes the access token Claude Code uses, and shows the .mcp.json file to save on your computer.
+sources:
+  - vantiq://kr/gettingstarted/context/quickstart.md
+  - vantiq://kr/ai/context/mcpservers.md
+requires:
+  developer: true
+coachNote: >
+  The lab follows Vantiq's Quickstart tutorial (${server}/docs/system/tutorials/quickstart/index.html): the learner describes a
+  temperature alert app to Claude Code (Anthropic's command-line coding assistant) on their own computer, Claude Code builds it in
+  this namespace through Vantiq's VIA MCP server (${server}/mcp/io.vantiq.via.mcpServer), and the learner reviews and fixes it in the
+  IDE. Names: project ${learnerTag}TemperatureAlert, package ${learnerPkg}.tempalert, source TempMQTT, client Maintenance, service
+  TemperatureMonitorService, Design Model TemperatureAlertApp (the learner asks Claude for these; Claude may still choose others, and
+  names the event handler and its tasks itself). New Project ▸ AI Development ▸ name ▸ Continue: when the namespace has no access token
+  named ClaudeCode yet, the wizard asks for Single Namespace or Multi-Namespace, then creates the token (valid one year), shows the
+  .mcp.json text and copies it to the clipboard; when one exists, it only says "There is already a Claude Code Access Token in your
+  Namespace". The token is the learner's secret: never ask for it, never repeat it, and tell the learner not to paste it into the
+  chat. The coach cannot see the learner's computer or terminal: steps there are theirs to confirm.
+steps:
+  - id: about
+    title: How the pieces fit
+    text: |
+      **Claude Code** is Anthropic's AI coding assistant for the command line. In this lab you describe an application in one paragraph; Claude Code builds it in this namespace through Vantiq's **MCP server**, which lets an AI assistant read and write Vantiq resources. Then you review what it made in the IDE, fix what it assumed wrongly, and run it on live sensor readings.
+
+      You need **Developer** rights in this namespace, a computer where you can install Claude Code, and a Claude subscription (Pro, Max, Team or Enterprise) or an Anthropic Console account.
+
+  - id: project
+    title: Create the project
+    anchor: [dialog.newProject.singleNs, dialog.newProject.name, dialog.newProject.aiDev, dialog.newProject.add, nav.projects]
+    text: |
+      Choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**. In the wizard:
+      1. **{{label:dialog.newProject.add}}**: the project goes into this namespace.
+      2. **{{label:dialog.newProject.aiDev}}** as the kind of project.
+      3. **{{label:dialog.newProject.name}}:** `${learnerTag}TemperatureAlert`. Everyone in this namespace does this lab, so your name goes in front.
+      4. If the wizard asks *What Namespace access should be granted?*, choose **{{label:dialog.newProject.singleNs}}**: Claude Code may then work in this namespace only.
+
+      The last page, **Create Claude Code Access**, makes an **access token** for Claude Code. Stop there: the next step says what to do with it.
+    verify:
+      - modalOpen: NewProjectWizardController.js
+      # The last page is the only one without a Cancel button.
+      - not: { anchorVisible: dialog.newProject.cancel }
+    demo:
+      - { when: { not: { anchorVisible: dialog.newProject.add } }, do: [{ type: click, target: nav.projects.new }] }
+      - { type: click, target: dialog.newProject.add, wait: 5 }
+      - { type: click, target: dialog.newProject.continue }
+      - { type: click, target: dialog.newProject.aiDev, wait: 5 }
+      - { type: click, target: dialog.newProject.continue }
+      - { type: fill, target: dialog.newProject.name, value: "${learnerTag}TemperatureAlert", wait: 5 }
+      - { type: click, target: dialog.newProject.continue }
+      # Asked only when the namespace has no Claude Code token yet.
+      - { type: click, target: dialog.newProject.singleNs, optional: true, wait: 4 }
+      - { when: { anchorVisible: dialog.newProject.singleNs }, do: [{ type: click, target: dialog.newProject.continue }] }
+      - { type: callout, target: dialog.newProject.finish, text: "Save the text above as .mcp.json before you click this (next step)." }
+    hints:
+      - The first page of the wizard only appears when the namespace has projects already. Without it, the wizard starts at the kind of project.
+      - "The wizard says the name is taken: you made this project before. Cancel, open `${learnerTag}TemperatureAlert` from {{label:nav.projects}}, and go on with the next step's second paragraph to get an access token."
+
+  - id: mcp-json
+    title: Save the access on your computer
+    anchor: dialog.newProject.finish
+    text: |
+      If the dialog shows a block of JSON that starts with `{"mcpServers"`, that is your Claude Code configuration, and the IDE has also put it on your clipboard. On your computer, make an empty folder, for example `temperature-alert`, and save the text in it as a file named exactly `.mcp.json`. It contains your **access token**: keep it to yourself, never paste it into the coach's chat, and keep the file out of Git.
+
+      If it says instead *There is already a Claude Code Access Token in your Namespace*, a colleague made the namespace's token before you. Make one of your own: **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.accessTokens}}**, **⊕ {{label:tokensList.add}}**, name it `${learnerTag}Claude`, save, and copy its value from the list. Then write `.mcp.json` yourself, with your token in place of `YOUR-TOKEN`:
+
+      ```json
+      {
+        "mcpServers": {
+          "vantiq": {
+            "type": "http",
+            "url": "${server}/mcp/io.vantiq.via.mcpServer",
+            "headers": { "Authorization": "Bearer YOUR-TOKEN" }
+          }
+        }
+      }
+      ```
+
+      Then click **{{label:dialog.newProject.finish}}**: the IDE opens the project `${learnerTag}TemperatureAlert`.
+    verify:
+      - modalClosed: NewProjectWizardController.js
+      - projectOpen: "${learnerTag}TemperatureAlert"
+    demo:
+      - { type: callout, target: dialog.newProject.finish, text: "Save the .mcp.json text on your computer first, then click this." }
+    hints:
+      - "The clipboard may be empty when the wizard was clicked through by the coach: copy the text from the dialog instead (select it with the mouse)."
+      - "A file name that starts with a dot is hidden in Finder and Explorer. In a terminal, `ls -a` (macOS, Linux) or `dir /a` (Windows) shows it."
+      - "The project is already open, but you need a token: {{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.accessTokens}} makes one, as the second paragraph says."

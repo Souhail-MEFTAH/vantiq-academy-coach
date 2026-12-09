@@ -1,0 +1,132 @@
+id: tgf-setup
+title: A small RAG procedure
+minutes: 10
+summary: The index, the prompt and the procedure that Part 1 of the tutorial ends with, and two facts in the index.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+  - vantiq://kr/ai/context/145_GAB_L2_2.2_DocRetriev.txt
+requires: { developer: true }
+coachNote: >
+  The lab follows Parts 2 (Formatting Output) and 4 (Streaming Results) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. Service ${learnerPkg}.TutorialFormats with the
+  GenAI procedures simpleRag (provided: question, then context (SemanticIndex, contentOnly) and prompt (PromptFromTemplate with the document ${learnerPkg}/ragPrompt.txt), then LLM), workedAtForte (Input, questionTemplate
+  (PromptFromTemplate "Did ${subject} work at Forte?"), question (CodeBlock "return input.toString()"), context and prompt, LLM; Return Type Boolean; prompt ${learnerPkg}/ragPromptBoolean.txt) and streamFromLLM (Input, LLM;
+  Return Type String, Sequence), and the VAIL procedure logLLMStream, which reads the stream with EXECUTE … as token and logs every token. Semantic index ${learnerPkg}.TutorialIndex (embedding model
+  ${learnerPkg}.Embedder, huggingface/all-MiniLM-L6-v2, no key) with two Embedded entries: work (Marty worked at Forte) and nature (Bears like honey). LLM ${learnerPkg}.Gpt with the learner's own OpenAI key. On 1.45 a
+  PromptValue that goes into a task that wants a String is a compile error when the service is saved; the tutorial (written for an older release) says it fails when it runs. Do it adds tasks through a task's right-click
+  menu (Link New Task, Link Existing Task) and removes a line with its right-click Delete Link.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.TutorialFormats.logLLMStream" }
+  - { kind: genaiflows, id: "${learnerPkg}.TutorialFormats:streamFromLLM" }
+  - { kind: genaiflows, id: "${learnerPkg}.TutorialFormats:workedAtForte" }
+  - { kind: genaiflows, id: "${learnerPkg}.TutorialFormats:simpleRag" }
+  - { kind: services, id: "${learnerPkg}.TutorialFormats" }
+  - { kind: semanticindexes, id: "${learnerPkg}.TutorialIndex" }
+  - { kind: llms, id: "${learnerPkg}.Embedder" }
+  - { kind: documents, id: "${learnerPkg}/ragPrompt.txt" }
+  - { kind: documents, id: "${learnerPkg}/ragPromptJson.txt" }
+  - { kind: documents, id: "${learnerPkg}/ragPromptBoolean.txt" }
+steps:
+  - id: project
+    title: Open a project of yours
+    anchor: nav.projects
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `GenAIFormatsLab`).
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "GenAIFormatsLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: material
+    title: "Get the starting material"
+    text: |
+      This lab follows Parts 2 and 4 of Vantiq's *GenAI Builder Tutorial*: what a GenAI procedure returns, and how it can hand over its answer piece by piece. Part 1 of the tutorial ends with a small RAG procedure; let the coach create it in your package `${learnerPkg}`:
+      - the embedding model `Embedder` (`huggingface/all-MiniLM-L6-v2`), which runs on the Vantiq server and needs no key, and the semantic index `TutorialIndex`, still empty
+      - three prompt documents: `${learnerPkg}/ragPrompt.txt`, and two copies of it that you change later, `ragPromptJson.txt` and `ragPromptBoolean.txt`
+      - the service `TutorialFormats` with the GenAI procedure `simpleRag`
+
+      If you did another lab with `Embedder`, it is used as it is.
+    provide:
+      - {"kind": "llms", "id": "${learnerPkg}.Embedder", "create": {"type": "embedding", "modelName": "huggingface/all-MiniLM-L6-v2"}}
+      - {"kind": "semanticindexes", "id": "${learnerPkg}.TutorialIndex", "create": {"embeddingModel": "${learnerPkg}.Embedder", "defaultQAModel": "${learnerPkg}.Gpt", "defaultMinSimilarity": 0.6}}
+      - {"kind": "documents", "id": "${learnerPkg}/ragPrompt.txt", "create": {"fileType": "text/plain", "content": "Answer the question based only on the following context:\n{context}\nQuestion: {question}\n"}}
+      - {"kind": "documents", "id": "${learnerPkg}/ragPromptJson.txt", "create": {"fileType": "text/plain", "content": "Answer the question based only on the following context:\n{context}\nQuestion: {question}\n"}}
+      - {"kind": "documents", "id": "${learnerPkg}/ragPromptBoolean.txt", "create": {"fileType": "text/plain", "content": "Answer the question based only on the following context:\n{context}\nQuestion: {question}\n"}}
+      - {"kind": "services", "id": "${learnerPkg}.TutorialFormats", "create": {"active": true, "replicationFactor": 1, "eventTypes": {}, "internalEventHandlers": [], "interface": []}}
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:simpleRag", "create": {"isComponent": false, "isPrivate": false, "assembly": {"question": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["context", "prompt"], "enableAuditing": false}, "context": {"component": "io.vantiq.ai.components.SemanticIndex", "configuration": {"semanticIndex": {"type": "semanticindexes", "value": "${learnerPkg}.TutorialIndex"}, "contentOnly": true}, "children": ["prompt"], "enableAuditing": false}, "prompt": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "documents", "value": "${learnerPkg}/ragPrompt.txt"}}, "children": ["LLM"], "enableAuditing": false}, "LLM": {"component": "io.vantiq.ai.components.LLM", "configuration": {"llm": "${learnerPkg}.Gpt", "outputType": "String"}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "llms", "id": "${learnerPkg}.Embedder"}}
+      - {"resource": {"kind": "semanticindexes", "id": "${learnerPkg}.TutorialIndex"}}
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/ragPrompt.txt"}}
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/ragPromptJson.txt"}}
+      - {"resource": {"kind": "documents", "id": "${learnerPkg}/ragPromptBoolean.txt"}}
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.TutorialFormats"}}
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:simpleRag"}}
+
+  - id: entries
+    title: "Two facts for the index"
+    anchor: ["siEntry.content", "siEntry.type", "si.add"]
+    text: |
+      Open `${learnerPkg}.TutorialIndex` and click **+ {{label:si.add}}**:
+      - **Entry Type:** *Embedded* (the text itself, typed here)
+      - **Content:** `Marty worked at Forte`
+      - **Id:** `work`
+
+      Click **{{label:siEntry.create}}**. Add a second one the same way: **Content** `Bears like honey`, **Id** `nature`. Click **{{label:si.refresh}}** above the list until both say *loaded*.
+
+      The index finds a text by meaning. *Where did Marty work?* has few words in common with the first fact and still lands on it.
+    proof:
+      - {"entries": "${learnerPkg}.TutorialIndex", "data": [{"id": "work", "content": "Marty worked at Forte"}, {"id": "nature", "content": "Bears like honey"}]}
+    verify:
+      - {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.TutorialIndex", "status": "loaded"}, "min": 2}}
+    hints:
+      - "Still *loading* after a minute? Delete that entry with the bin at the end of its row and add it again under another id (`work2`): now and then an entry does not get going."
+    demo:
+      - {"type": "openResource", "resource": "semanticindexes", "id": "${learnerPkg}.TutorialIndex"}
+      - {"when": {"not": {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.TutorialIndex", "content": "Marty worked at Forte"}}}}, "do": [{"type": "click", "target": "si.add", "wait": 5}, {"type": "fill", "target": "siEntry.type", "value": "Embedded", "wait": 3}, {"type": "fill", "target": "siEntry.content", "value": "Marty worked at Forte", "wait": 3}, {"type": "fill", "target": "siEntry.id", "value": "work"}, {"type": "click", "target": "siEntry.create"}]}
+      - {"when": {"not": {"records": {"type": "ArsSemanticIndexEntry", "where": {"indexName": "${learnerPkg}.TutorialIndex", "content": "Bears like honey"}}}}, "do": [{"type": "click", "target": "si.add", "wait": 8}, {"type": "fill", "target": "siEntry.type", "value": "Embedded", "wait": 3}, {"type": "fill", "target": "siEntry.content", "value": "Bears like honey", "wait": 3}, {"type": "fill", "target": "siEntry.id", "value": "nature"}, {"type": "click", "target": "siEntry.create"}]}
+      - {"type": "pause", "seconds": 8, "text": "The index turns both texts into numbers…"}
+      - {"type": "click", "target": "si.refresh", "wait": 5}
+
+  - id: look
+    title: "Look at simpleRag"
+    anchor: ["veh.task:context", "svc.gab.public"]
+    text: |
+      Open the service `TutorialFormats`, **{{label:svc.tab.implement}}** tab, and click `simpleRag` under **GenAI Procedures**. Four tasks:
+      - `question` is the input: the question, a String.
+      - `context` (**SemanticIndex**) finds the entries that fit the question. With **contentOnly** ticked it returns their text as one String, not a list of documents with their metadata.
+      - `prompt` (**PromptFromTemplate**) fills the template in `ragPrompt.txt`, which has two gaps, `{context}` and `{question}`.
+      - `LLM` sends the prompt to `${learnerPkg}.Gpt`.
+
+      Why does `prompt` have two arrows coming in? A task with several parents gets one object, with a property for each parent, named after it: exactly `context` and `question`, the two gaps of the template.
+    verify:
+      - {"anchorVisible": "veh.task:context"}
+    demo:
+      - {"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:simpleRag"}
+
+  - id: run
+    title: "Ask it"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Click **{{label:procPane.execute}}** at the top left of the canvas. For **input**, set *Value Type* to *String* and write *Where did Marty work?*. The answer: *Marty worked at Forte.*
+
+      The answer is a String, the LLM task's default. The next sections change that.
+    proof:
+      - {"run": "${learnerPkg}.TutorialFormats.simpleRag", "with": {"input": "Where did Marty work?"}, "answers": ["Marty worked at Forte."], "gives": "^Marty worked at Forte\\.$"}
+      - {"run": "${learnerPkg}.TutorialFormats.simpleRag", "with": {"input": "Where did Marty work?"}, "real": "Forte"}
+    hints:
+      - "An error about the API key or the quota? The last step of *Your own OpenAI key* says what to do."
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in the task `LLM`."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:simpleRag"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:simpleRag"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Where did Marty work?", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}

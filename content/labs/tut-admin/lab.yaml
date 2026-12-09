@@ -1,0 +1,9 @@
+title: "User and namespace administration"
+summary: What namespaces, users and privileges are, and how administrators invite and authorize people. Hands-on, a developer namespace of your own, made, visited and left.
+sections:
+  - adm-concepts
+  - adm-users
+  - adm-devns
+  - adm-sharing
+# The learner makes this namespace during the lab; the coach stays open in it.
+namespaces: ["${learnerTag}_SensorDevelopment"]

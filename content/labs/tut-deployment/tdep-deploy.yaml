@@ -1,0 +1,87 @@
+id: tdep-deploy
+title: Deploy it whole
+minutes: 20
+summary: "A deployment of the project to the environment, with a store record as a parameter, deployed to both namespaces and run there."
+sources: [vantiq://kr/deployment/context/deploymentuser.md, vantiq://kr/deployment/context/136_Deploy_L1_1.3_Steps.txt, vantiq://kr/deployment/context/136_Deploy_L1_1.4_Deploy.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Deployment (Part 2). In ${coachNs}: the deployment ${learnerTag}TestDeploy1 (the tutorial's testDeploy1)
+  of the project ${learnerTag}DeploymentTutorial to the environment ${learnerTag}TutorialEnv. Without partitions everything is in the
+  partition default and goes to every node of the environment: the whole application to ${learnerTag}_Factory and to ${learnerTag}_Store.
+  Records do not travel with their type: the deployment parameter on default (Settings tab, New Parameter: resource Type,
+  ${learnerPkg}.Store, [{"storeId": "newStore", "productCount": 101}]) adds a store record on each node. Deploy copies the resources node by
+  node; the Deploy Results tab shows each. In each target namespace the copy is the project ${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1,
+  and StoreClient works there with newStore.
+steps:
+  - id: deployment
+    title: A deployment
+    anchor: [dialog.newDeployment.name, deployList.add, nav.admin.deployments]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.deploy}} ▸ {{label:nav.admin.deployments}}** and click **{{label:deployList.add}}**:
+      - **{{label:dialog.newDeployment.name}}:** `${learnerTag}TestDeploy1`
+      - **{{label:dialog.newDeployment.project}}:** `${learnerTag}DeploymentTutorial`
+      - **{{label:dialog.newDeployment.env}}:** `${learnerTag}TutorialEnv`
+
+      **{{label:dialog.newDeployment.ok}}**. On the deployment's *Environment* tab both nodes sit in one partition, **default**: every resource of the project goes to every node.
+    verify:
+      - resource: { kind: deployconfigs, id: "${learnerTag}TestDeploy1", ns: "${coachNs}", expect: { "": { matches: ["${learnerTag}TutorialEnv", "${learnerTag}DeploymentTutorial"] } } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "deployconfigs", "id": "${learnerTag}TestDeploy1", "ns": "${coachNs}"}}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.add", "wait": 4}, {"type": "fill", "target": "dialog.newDeployment.name", "value": "${learnerTag}TestDeploy1", "wait": 3}, {"type": "fill", "target": "dialog.newDeployment.project", "value": "${learnerTag}DeploymentTutorial", "wait": 3, "optional": true}, {"type": "fill", "target": "dialog.newDeployment.env", "value": "${learnerTag}TutorialEnv", "wait": 3}, {"type": "click", "target": "dialog.newDeployment.ok", "wait": 4}]}
+
+  - id: parameter
+    title: A store for each node
+    anchor: ["deployPane.newParam:Partition: default", deployList.add, nav.admin.deployments]
+    text: |
+      The type `Store` goes to the nodes with the deployment, but its records do not. A **parameter** brings data along. On the deployment's *Settings* tab, in the row of the partition **default**, click **⊕ New Parameter**: resource *Type*, `${learnerPkg}.Store`, and paste over the `[]`:
+
+      ```json
+      [
+          {
+              "storeId": "newStore",
+              "productCount": 101
+          }
+      ]
+      ```
+
+      OK, and save the deployment.
+    verify:
+      - resource: { kind: deployconfigs, id: "${learnerTag}TestDeploy1", ns: "${coachNs}", expect: { "": { matches: ["newStore", "Store"] } } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "deployPane.newParam:Partition: default"}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.item:${learnerTag}TestDeploy1", "wait": 4}]}
+      - {"type": "click", "target": "deployPane.newParam:Partition: default", "wait": 4}
+      - {"type": "fill", "target": "dialog.param.resource", "value": "Type", "wait": 3}
+      - {"type": "fill", "target": "dialog.param.type", "value": "${learnerPkg}.Store", "wait": 3}
+      - {"type": "fill", "target": "dialog.param.records", "value": "[\n    {\n        \"storeId\": \"newStore\",\n        \"productCount\": 101\n    }\n]", "wait": 3}
+      - {"type": "click", "target": "dialog.param.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: deploy
+    title: Deploy
+    anchor: [deployPane.deploy]
+    text: |
+      Click **{{label:deployPane.deploy}}** and confirm. On the *Deploy Results* tab the resources arrive node by node, each with a check mark. Click each node in the results tree: both show the same, because the whole project went to both.
+    verify:
+      - resource: { kind: services, id: "${learnerPkg}.StoreService", ns: "${learnerTag}_Factory" }
+      - resource: { kind: services, id: "${learnerPkg}.StoreService", ns: "${learnerTag}_Store" }
+      - records: { type: "${learnerPkg}.Store", where: { storeId: newStore }, ns: "${learnerTag}_Store" }
+    demo:
+      - {"when": {"not": {"anchorVisible": "deployPane.deploy"}}, "do": [{"type": "click", "target": "nav.admin.deployments", "wait": 4}, {"type": "click", "target": "deployList.item:${learnerTag}TestDeploy1", "wait": 4}]}
+      - {"type": "click", "target": "deployPane.deploy", "wait": 4}
+      - {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 3}]}
+      - {"type": "pause", "seconds": 25, "text": "Deploying node by node…"}
+    hints:
+      - "A node failed? Its token may be wrong or expired: open the node, paste a new token from that namespace, save, and deploy again."
+
+  - id: look
+    title: Run it in the store's namespace
+    anchor: [pane.run, nav.namespace]
+    text: |
+      Switch to `${learnerTag}_Store` and open the project the deployment made there, `${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1` (**{{label:nav.projects}}**, or *Manage Projects* when it is not listed). Run `StoreClient`: it shows **newStore** with 101 products, from the parameter, and ordering works as at home.
+
+      `${learnerTag}_Factory` has the very same copy. Each namespace runs the whole application on its own.
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Store"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Store", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Store", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"projectOpen": "${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}DeploymentTutorial_by_${learnerTag}TestDeploy1", "wait": 8}]}]}]}
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.StoreClient"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop", "wait": 3}]}
+      - {"type": "click", "target": "pane.run", "wait": 6}

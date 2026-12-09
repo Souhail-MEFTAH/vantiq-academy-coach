@@ -1,6 +1,33 @@
-# The home screen, top to bottom: courses, each with its labs in order. A lab is a folder in content/labs/ (its id).
-# Courses, titles and lectures follow the Vantiq Academy course portal (docs/CURRICULUM.md). `group` is a heading, shown
-# where it changes. See docs/AUTHORING.md, "Adding a lab".
+# The home screen, top to bottom: the `start` courses, then a category per training path (the portal's paths,
+# docs/CURRICULUM.md), then the courses of no path by their `group` (Tutorials). A path lists all its
+# courses in the order a learner takes them, the `start` ones too (they are shown once, above the paths); that order is
+# what Continue and "the next lab" follow for a learner on that path.
+start: [getting-started, openai-key]
+paths:
+  - id: server
+    title: Server Developer
+    summary: Services, VAIL, integration, testing and distributed deployment.
+    courses: [getting-started, openai-key, foundations, videos-platform, procedures, dml, rules, testing, vcs, veh-ai, integration, videos-services, components, server-practices, catalog, assemblies, deployment, edge]
+  - id: ui
+    title: UI Developer
+    summary: Clients and their layouts, launchable clients and dynamic content.
+    courses: [getting-started, openai-key, foundations, videos-platform, client-practices, client-layouts, videos-clients, launchable, dynamic-client, integration, vcs, catalog, assemblies]
+  - id: ai
+    title: AI Developer
+    summary: GenAI Builder, VAIL AI, agents, and AI in event handlers.
+    courses: [getting-started, openai-key, foundations, videos-platform, procedures, veh-ai, components, videos-ai, genai-builder, vail-ai, multi-agent, vcs]
+  - id: architect
+    title: Architect
+    summary: System models, and how to design Vantiq applications well.
+    courses: [getting-started, openai-key, foundations, videos-platform, system-model, server-practices]
+  - id: admin
+    title: Administrator
+    summary: Installing, running and administering Vantiq servers and namespaces.
+    courses: [getting-started, videos-platform, server-deployment, system-admin, org-admin, cli]
+
+# Every course, each with its labs in order. A lab is a folder in content/labs/ (its id). Courses, titles and lectures
+# follow the Vantiq Academy course portal (docs/CURRICULUM.md). `group` is the course's heading in search results, and
+# the category of a course that is in no path. See docs/AUTHORING.md, "Adding a lab".
 courses:
   - id: getting-started
     group: Start here
@@ -127,7 +154,56 @@ courses:
     group: Administrator
     title: "Vantiq Command Line Interface"
     labs: [cli]
-  - id: short-videos
-    group: More videos
-    title: "Short videos from Vantiq"
-    labs: [shorts-platform, shorts-services, shorts-clients, shorts-ai]
+  - id: tut-quickstart
+    group: Tutorials
+    title: "Quickstart: build with Claude Code"
+    labs: [tut-quickstart]
+  - id: tut-engine
+    group: Tutorials
+    title: "More on the engine monitor"
+    labs: [tut-app-components, tut-stateful-services]
+  - id: tut-clients
+    group: Tutorials
+    title: "Clients"
+    labs: [tut-client-builder, tut-client-components, tut-floor-plan]
+  - id: tut-collab
+    group: Tutorials
+    title: "Collaborations and conversations"
+    labs: [tut-collaboration, tut-collaboration-advanced, tut-conversation]
+  - id: tut-genai
+    group: Tutorials
+    title: "GenAI Builder in depth"
+    labs: [tut-genai-formats, tut-genai-ingestion, tut-genai-guardrails]
+  - id: tut-data
+    group: Tutorials
+    title: "Sources, rules and debugging"
+    labs: [tut-sources, tut-sources-testing, tut-debugging, tut-debugging-testing]
+  - id: tut-model
+    group: Tutorials
+    title: "System Modeler"
+    labs: [tut-system-modeler]
+  - id: tut-distributed
+    group: Tutorials
+    title: "Catalogs, assemblies and deployment"
+    labs: [tut-catalogs, tut-assemblies, tut-deployment]
+  - id: tut-ops
+    group: Tutorials
+    title: "Inference and administration"
+    labs: [tut-open-inference, tut-admin]
+  # Vantiq's short how-to videos, one course per topic, each in the paths it serves.
+  - id: videos-platform
+    group: Short videos
+    title: "Short videos: the platform"
+    labs: [shorts-platform]
+  - id: videos-services
+    group: Short videos
+    title: "Short videos: sources, services and VAIL"
+    labs: [shorts-services]
+  - id: videos-clients
+    group: Short videos
+    title: "Short videos: clients"
+    labs: [shorts-clients]
+  - id: videos-ai
+    group: Short videos
+    title: "Short videos: generative AI"
+    labs: [shorts-ai]

@@ -1,0 +1,13 @@
+title: "Assemblies: package an application for others to configure"
+summary: A weather alert application becomes an assembly with three settings of its own, goes into your catalog, and is installed elsewhere and turned into an air quality alert with its own events, its own decision and its own look.
+sections:
+  - tasm-setup
+  - tasm-convert
+  - tasm-config
+  - tasm-publish
+  - tasm-install
+  - tasm-aqi
+  - tasm-component
+  - tasm-configure
+# The namespaces of the lab Catalogs, which this lab uses again (the learner makes them there, or in the first section here).
+namespaces: ["${learnerTag}_TCatalog", "${learnerTag}_Publisher", "${learnerTag}_Subscriber"]

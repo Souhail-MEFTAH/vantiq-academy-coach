@@ -1,0 +1,94 @@
+id: tcat-report
+title: Report and record the overheating
+minutes: 15
+summary: "The overheating goes back to the catalog as /machine/overheat, and each one is stored in a type of its own."
+sources: [vantiq://kr/catalog/context/eventbroker.md]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs with the learner's own namespaces ${learnerTag}_TCatalog, ${learnerTag}_Publisher and
+  ${learnerTag}_Subscriber. In ${learnerTag}_Subscriber, the handler OverheatMonitor of ${learnerPkg}.maint.OverheatDetector gets two
+  tasks after DetectOverheat: PublishToCatalog (PublishToTopic: topic /local/machine/overheat, catalog = the learner's, event =
+  /machine/overheat), which registers the subscriber's namespace as a publisher of /machine/overheat when the service is saved (an extra
+  node appears below the task), and RecordOverheat (SaveToType into the standard type ${learnerPkg}.OverheatedMachine: machineId String,
+  temperature Integer, timestamp DateTime, hasBeenMaintenanced Boolean; the tutorial's OverheatedMachine). A namespace that subscribes
+  to a catalog's events may publish others: here the subscriber of /machine/temp becomes the publisher of /machine/overheat, which needs
+  the publish override it got in {{section:tcat-connect}}.
+reset:
+  - { kind: types, id: "${learnerPkg}.OverheatedMachine" }
+steps:
+  - id: publish
+    title: Back to the catalog
+    anchor: ["veh.task:PublishToCatalog", "veh.task:PublishToTopic", "veh.palette:PublishToTopic", "veh.task:DetectOverheat"]
+    text: |
+      In `${learnerTag}_Subscriber`, open the handler **OverheatMonitor** of `OverheatDetector` again. From **Actions**, drag a **PublishToTopic** onto **DetectOverheat**, name it `PublishToCatalog`, and configure it:
+      - **topic:** `/local/machine/overheat`
+      - **catalog:** your catalog
+      - **event:** `/machine/overheat`
+
+      Save the service. An extra node appears below **PublishToCatalog**: this namespace is now a publisher of `/machine/overheat`. Every event that reaches the task goes to the local topic `/local/machine/overheat`, and from there to every subscriber of `/machine/overheat`.
+    verify:
+      - handler: { id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor", expect: { tasks.DetectOverheat.configuration.childStreams: { contains: PublishToCatalog }, tasks.PublishToCatalog.pattern: PublishToTopic, tasks.PublishToCatalog.configuration.topic: { matches: "/local/machine/overheat" }, tasks.PublishToCatalog.configuration.event: { matches: "/machine/overheat" } } }
+      - saved: "services/${learnerPkg}.maint.OverheatDetector"
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor", ns: "${learnerTag}_Subscriber", expect: { assembly.PublishToCatalog.pattern: PublishToTopic, assembly.PublishToCatalog.configuration.event: { matches: "/machine/overheat" } } }
+    hints:
+      - "The catalog's name in the list starts with the server's name; yours ends with ${learnerTag}_TCatalog."
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.maint.OverheatDetector.OverheatMonitor"}
+      - {"when": {"not": {"anchorVisible": "veh.task:PublishToCatalog"}}, "do": [{"type": "click", "target": "veh.task:DetectOverheat", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "PublishToTopic", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "PublishToCatalog"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:PublishToCatalog", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:topic", "value": "/local/machine/overheat", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:catalog", "value": "${learnerTag}_TCatalog", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:event", "value": "/machine/overheat", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: type
+    title: A type for the overheated machines
+    anchor: [dialog.newType.name, dialog.addResource.new, nav.add.type]
+    text: |
+      Each overheating should be kept, to see later how often a machine overheats. Open **{{label:nav.add}} ▸ {{label:nav.add.type}}**, **+ New Type**: `OverheatedMachine` in the package `${learnerPkg}`, role **standard**. Give it four properties and save:
+      - `machineId` (*String*)
+      - `temperature` (*Integer*)
+      - `timestamp` (*DateTime*)
+      - `hasBeenMaintenanced` (*Boolean*): whether the machine was serviced since it last overheated
+    verify:
+      - resource:
+          kind: types
+          id: "${learnerPkg}.OverheatedMachine"
+          ns: "${learnerTag}_Subscriber"
+          expect:
+            role: standard
+            properties.machineId.type: String
+            properties.temperature.type: Integer
+            properties.timestamp.type: DateTime
+            properties.hasBeenMaintenanced.type: Boolean
+    demo:
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.OverheatedMachine"}}}, "do": [{"type": "click", "target": "nav.add.type"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newType.name", "value": "OverheatedMachine"}, {"type": "fill", "target": "dialog.newType.package", "value": "${learnerPkg}"}, {"type": "fill", "target": "dialog.newType.role", "value": "standard"}, {"type": "click", "target": "dialog.newType.create", "wait": 5}]}
+      - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.OverheatedMachine"}
+      - {"type": "click", "target": "typePane.propertiesTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.OverheatedMachine", "expect": {"properties.machineId": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "machineId", "wait": 3}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.OverheatedMachine", "expect": {"properties.temperature": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "temperature", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "Integer"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.OverheatedMachine", "expect": {"properties.timestamp": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "timestamp", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "DateTime"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.OverheatedMachine", "expect": {"properties.hasBeenMaintenanced": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "hasBeenMaintenanced", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "Boolean"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: record
+    title: Record every overheating
+    anchor: ["veh.task:RecordOverheat", "veh.task:SaveToType", "veh.palette:SaveToType", "veh.task:DetectOverheat"]
+    text: |
+      Back in **OverheatMonitor**, drag a **SaveToType** (from **Actions**) onto **DetectOverheat** as well, name it `RecordOverheat`, and choose `${learnerPkg}.OverheatedMachine` as its **type**. Save the service.
+
+      **DetectOverheat** now has two tasks after it: each overheating is reported and recorded.
+    verify:
+      - handler: { id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor", expect: { tasks.DetectOverheat.configuration.childStreams: { contains: RecordOverheat }, tasks.RecordOverheat.pattern: SaveToType, tasks.RecordOverheat.configuration.type: "${learnerPkg}.OverheatedMachine" } }
+      - saved: "services/${learnerPkg}.maint.OverheatDetector"
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.maint.OverheatDetector.OverheatMonitor", ns: "${learnerTag}_Subscriber", expect: { assembly.RecordOverheat.pattern: SaveToType, assembly.RecordOverheat.configuration.type: "${learnerPkg}.OverheatedMachine" } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.maint.OverheatDetector.OverheatMonitor"}
+      - {"when": {"not": {"anchorVisible": "veh.task:RecordOverheat"}}, "do": [{"type": "click", "target": "veh.task:DetectOverheat", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "SaveToType", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "RecordOverheat"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:RecordOverheat", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:type", "value": "${learnerPkg}.OverheatedMachine", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

@@ -1,0 +1,103 @@
+id: tcat-roundtrip
+title: The round trip
+minutes: 15
+summary: "Hot readings from the publisher go through the subscriber's detector, come back as overheatings, and ask the catalog's service; then the readings stop."
+sources: [vantiq://kr/catalog/context/eventbroker.md, vantiq://kr/test/manifest.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs with the learner's own namespaces ${learnerTag}_TCatalog, ${learnerTag}_Publisher and
+  ${learnerTag}_Subscriber. The event generator ${learnerPkg}.GenBadEvents (the tutorial's GenBadEvents, provided by the coach) publishes three
+  readings of Machine1 above 100 to /${learnerPkg}/machine/temp/event in ${learnerTag}_Publisher. The tutorial sends them 1 second apart; the lab sends
+  them 6 seconds apart, so that a normal reading of the rule (every 5 seconds) arms the Threshold again in between and each hot reading is
+  one overheating; it picks temperatures from a few whole numbers above 100 (the tutorial: a random range 101 to 200) because they are
+  stored in an Integer property. The path: ${learnerTag}_Subscriber's OverheatMonitor detects each one, records it in
+  ${learnerPkg}.OverheatedMachine and publishes /machine/overheat; ${learnerTag}_Publisher's OverheatHandler receives it and calls
+  doesMachineNeedMaint, which runs in ${learnerTag}_Subscriber and is true from the fourth recorded overheating of the week on; only then does
+  the event reach maintenanceCollab. The scheduled event ${learnerPkg}.RandomTempGenerator fires every 5 seconds for ever: the last step
+  switches it off (its Active? box, then Save).
+reset:
+  - { kind: eventgenerators, id: "${learnerPkg}.GenBadEvents" }
+steps:
+  - id: schema
+    title: Give the readings' topic a schema
+    anchor: [topicPane.messageType, topicPane.convert, "dialog.addResource.item:/${learnerPkg}/machine/temp/event", nav.add.topic]
+    text: |
+      An event generator publishes only to a stored topic with a schema. In `${learnerTag}_Publisher`, open the topic: **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.topic}}**, `/${learnerPkg}/machine/temp/event`. If its pane offers **{{label:topicPane.convert}}**, click it: so far the topic only existed because the rule publishes to it. Set **{{label:topicPane.messageType}}** to `${learnerPkg}.MachineData` (it arrived here with your subscription to `/machine/overheat`) and save.
+    verify:
+      - records: { type: system.topics, where: { name: "/${learnerPkg}/machine/temp/event", messageType: "${learnerPkg}.MachineData" }, ns: "${learnerTag}_Publisher" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Publisher"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Publisher", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Publisher", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"anchorVisible": "topicPane.messageType"}}, "do": [{"type": "click", "target": "nav.add.topic"}, {"type": "click", "target": "dialog.addResource.item:/${learnerPkg}/machine/temp/event", "wait": 5}]}
+      - {"when": {"anchorVisible": "topicPane.convert"}, "do": [{"type": "click", "target": "topicPane.convert", "wait": 4}, {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}]}
+      - {"type": "fill", "target": "topicPane.messageType", "value": "${learnerPkg}.MachineData", "wait": 4}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: generator
+    title: Get a generator of hot readings
+    anchor: [genPane.start, nav.test.generators]
+    text: |
+      In `${learnerTag}_Publisher`, with the project `MachineData` open, let the coach make the event generator `GenBadEvents` (in `${learnerPkg}`): it publishes three readings of `Machine1`, each above 100, to `/${learnerPkg}/machine/temp/event`.
+
+      The tutorial sends them one second apart. Here they come six seconds apart: in between, the rule sends a normal reading of Machine1, so the Threshold is armed again and each hot reading counts as an overheating.
+    provide:
+      - {"kind": "topics", "id": "/${learnerPkg}/machine/temp/event", "create": {"messageType": "${learnerPkg}.MachineData", "isReliable": false, "autoUnwind": false}}
+      - {"kind": "eventgenerators", "id": "${learnerPkg}.GenBadEvents", "create": {"events": [{"resource": "/topics/${learnerPkg}/machine/temp/event", "op": null, "interval": 6000, "iterations": 3, "duration": null, "schema": null, "ruleList": [{"name": "machineId", "rule": {"value": "Machine1"}}, {"name": "temperature", "rule": {"randomSet": [120, 145, 160, 185, 199]}}, {"name": "timestamp", "rule": {"NOW": null}}]}]}}
+    verify:
+      - resource: { kind: eventgenerators, id: "${learnerPkg}.GenBadEvents", ns: "${learnerTag}_Publisher" }
+    hints:
+      - "Make one by hand instead: Test ▸ Event Generators, + New Event Generator, then a generator with the resource Topics, /${learnerPkg}/machine/temp/event, 3 iterations, an interval of 6 seconds, machineId constant Machine1, temperature from 101 to 200, timestamp the current time."
+
+  - id: run1
+    title: Run it
+    anchor: [genPane.start, nav.test.generators]
+    outcome: false
+    text: |
+      Open `GenBadEvents` (**{{label:nav.test}} ▸ {{label:nav.test.generators}}**) and click **{{label:genPane.start}}**. It takes about 15 seconds.
+
+      Follow the readings: in `${learnerTag}_Subscriber`, **DetectOverheat** in *OverheatMonitor* counts three more, and three records land in `OverheatedMachine`. Back here in `${learnerTag}_Publisher`, *OverheatHandler* receives three overheatings; they stop at **machineNeedsMaintenance**, because Machine1 has not overheated more than three times this week.
+    verify:
+      - records: { type: "${learnerPkg}.OverheatedMachine", where: { machineId: Machine1 }, min: 3, ns: "${learnerTag}_Subscriber" }
+    demo:
+      - {"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.GenBadEvents"}
+      - {"type": "click", "target": "genPane.start", "wait": 5}
+      - {"type": "pause", "seconds": 20, "text": "Three hot readings, six seconds apart…"}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.overheat.OverheatService.OverheatHandler"}
+    hints:
+      - "Fewer than three records? Check in ${learnerTag}_Subscriber that OverheatMonitor is saved with RecordOverheat after DetectOverheat, and that the readings still arrive there (topic /machine/temp)."
+
+  - id: run2
+    title: Once more
+    anchor: [genPane.start, nav.test.generators]
+    outcome: false
+    text: |
+      Run `GenBadEvents` again. The fourth overheating of Machine1 goes all the way: `doesMachineNeedMaint` answers *true*, and the counter on **maintenanceCollab** in *OverheatHandler* goes up. Where a repair would start, the event arrives on `/start/maintenanceCollab`.
+
+      What you built: a reading made in `${learnerTag}_Publisher` went to `${learnerTag}_Subscriber`, came back as an overheating, and asked a service that lives over there whether to start a repair. The catalog in `${learnerTag}_TCatalog` only introduced them.
+    verify:
+      - records: { type: "${learnerPkg}.OverheatedMachine", where: { machineId: Machine1 }, min: 4, ns: "${learnerTag}_Subscriber" }
+    demo:
+      - {"type": "openResource", "resource": "eventgenerators", "id": "${learnerPkg}.GenBadEvents"}
+      - {"type": "click", "target": "genPane.start", "wait": 5}
+      - {"type": "pause", "seconds": 20, "text": "Three more hot readings…"}
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.overheat.OverheatService.OverheatHandler"}
+
+  - id: stop
+    title: Stop the readings
+    anchor: [schedPane.active, "dialog.addResource.item:${learnerPkg}.RandomTempGenerator", nav.add.scheduledEvent]
+    text: |
+      `RandomTempGenerator` would publish every five seconds for ever. Open it (**{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.scheduledEvent}}**, then `${learnerPkg}.RandomTempGenerator`), untick **{{label:schedPane.active}}**, and save. The readings stop; tick it again whenever you want them back.
+    verify:
+      - resource: { kind: scheduledevents, id: "${learnerPkg}.RandomTempGenerator", ns: "${learnerTag}_Publisher", expect: { active: false } }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Publisher"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Publisher", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Publisher", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"anchorVisible": "schedPane.active"}}, "do": [{"type": "click", "target": "nav.add.scheduledEvent"}, {"type": "click", "target": "dialog.addResource.item:${learnerPkg}.RandomTempGenerator", "wait": 5}]}
+      - {"type": "fill", "target": "schedPane.active", "value": "false", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: tidy
+    title: Keep or tidy up
+    optional: true
+    text: |
+      The lab *Assemblies* uses these three namespaces and their catalog again: keep them if you go on.
+
+      Otherwise, delete `${learnerTag}_Publisher`, `${learnerTag}_Subscriber` and `${learnerTag}_TCatalog` in **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}**, from `${coachNs}`. Deleting a namespace cannot be undone.

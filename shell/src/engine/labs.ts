@@ -3,7 +3,7 @@
  * of its sections (`Lesson` in the code). A lab's videos are a section of their own: they come first and do not count
  * towards the lab being done, so someone who already knows the material can go straight to the hands-on part.
  */
-import type { Condition, Content, DemoItem, Lab, Lesson } from '../types';
+import type { Condition, Content, DemoItem, Lab, Lesson, Path } from '../types';
 import type { LessonProgress } from './lesson';
 
 type Progress = Record<string, LessonProgress>;
@@ -71,9 +71,21 @@ export function currentLab(c: Content, progress: Progress): Lab | null {
   return started.sort((a, b) => b.s.touched - a.s.touched)[0]?.lab || null;
 }
 
-/** The first unfinished lab after this one, in course order. */
-export function labAfter(c: Content, lab: Lab, progress: Progress): Lab | null {
-  return c.labs.slice(c.labs.indexOf(lab) + 1).find((x) => !labState(c, x, progress).finished) || null;
+/** The first unfinished lab after this one: in the learner's path when it has the lab, else in course order. */
+export function labAfter(c: Content, lab: Lab, progress: Progress, order: Lab[] = c.labs): Lab | null {
+  const list = order.includes(lab) ? order : c.labs;
+  return list.slice(list.indexOf(lab) + 1).find((x) => !labState(c, x, progress).finished) || null;
+}
+
+/** The labs of a path, course by course in its order; each lab once. */
+export function pathLabs(c: Content, path: Path): Lab[] {
+  const ids = path.courses.flatMap((id) => c.courses.find((x) => x.id === id)?.labs || []);
+  return [...new Set(ids)].map((id) => c.labs.find((x) => x.id === id)).filter((x): x is Lab => !!x);
+}
+
+/** Where Continue goes on a path: the unfinished lab the learner worked in last (in the path or not), else the path's first unfinished lab. */
+export function pathNext(c: Content, path: Path, progress: Progress): Lab | null {
+  return currentLab(c, progress) || pathLabs(c, path).find((lab) => !labState(c, lab, progress).finished) || null;
 }
 
 /**

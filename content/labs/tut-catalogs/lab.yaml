@@ -1,0 +1,15 @@
+title: "Catalogs: share events and services between namespaces"
+summary: Three namespaces of your own, a catalog that introduces them, machine temperatures published in one and watched in another, and an overheating machine reported back with a service the catalog shares.
+sections:
+  - tcat-setup
+  - tcat-connect
+  - tcat-events
+  - tcat-publish
+  - tcat-subscribe
+  - tcat-detect
+  - tcat-report
+  - tcat-service
+  - tcat-react
+  - tcat-roundtrip
+# The learner makes these namespaces during the lab; the coach stays open in them. Names of namespaces are unique on the whole server.
+namespaces: ["${learnerTag}_TCatalog", "${learnerTag}_Publisher", "${learnerTag}_Subscriber"]

@@ -1,0 +1,68 @@
+id: tcv-test
+title: "Talk to it"
+minutes: 12
+summary: "Ask two questions in the IDE, see the collaboration that keeps them, and go on on your phone."
+sources: ["vantiq://kr/ai/context/conversationtutorial.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's Conversation Widget tutorial (https://dev.vantiq.com/docs/system/tutorials/conversationtutorial/index.html, KB vantiq://kr/ai/context/conversationtutorial.md) in the learner's package ${learnerPkg} instead of com.vantiq, with the learner's own LLM ${learnerPkg}.Gpt (lab 'Your own OpenAI key') instead of MyLLM: schema type ${learnerPkg}.MyType (myEntityId String); service ${learnerPkg}.MyService with the entity role myEntityId of type MyType; inbound Launch (schema MyType) with a handler LogStream and EstablishCollaboration (Establish existing collaboration or create new collaboration, entityId event.myEntityId, roleName myEntityId) then Notify (title \"Test Conversation Widget\", users Expression [Context.username()], client ${learnerPkg}.MyClient); outbound Response; inbound Prompt with EstablishCollaboration (the same), SubmitPrompt (llm ${learnerPkg}.Gpt, prompt event.prompt, useConversation), Transformation (collaborationId = event.collaborationId, transformInPlace) and PublishToService (Response). Mobile client ${learnerPkg}.MyClient (template MobileEmpty): data stream AIResponse (On Service Event, MyService/Response), a Conversation widget (Title, Service MyService, Inbound Event Prompt, Data Stream AIResponse) and the Start page's Layout Type Single. How myEntityId reaches the Prompt event: a client opened from the notification runs inside that collaboration; the widget reads it with MyService.ActiveCollabsGetById, which puts each entity role at the top of the collaboration, and adds to every Prompt event the collaborationId and, for each entity role R, the entity's property R (role myEntityId, entity {myEntityId: \"AAA\"}: \"AAA\"). That is why the role and the property have the same name. Run in the IDE, the client is in no collaboration, so the widget's On Send Request sets extra.obj.myEntityId = \"AAA\" itself; on the phone the widget overwrites it with the collaboration's. SubmitPrompt keeps the event's properties and adds llmResponse, which the widget shows. On the phone the widget shows only Response events with its collaboration's collaborationId (the Prompt event already carries it; the Transformation keeps it explicit); in the IDE it shows all of them. The questions asked in the IDE and on the phone for AAA share one conversation, so the phone shows the earlier ones. The tutorial's other way, a public GenAI procedure the widget calls in one step, is in the lab 'A conversation in a collaboration' (genai-builder-4). Do it adds tasks through a task's right-click menu and drags the widget itself."
+steps:
+  - id: ide
+    title: "Two questions, one conversation"
+    anchor: ["pane.run"]
+    text: |
+      Click **{{label:pane.run}}** at the top of `MyClient`'s pane. Ask *What is the capital of California?*, and then *What about Nevada?* The second question only makes sense after the first one: the model answers it because it gets the conversation so far.
+
+      Stop the client with the same button when you are done. No answer at all? Right after the service was saved, the client may have missed it: run it once more.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.MyClient"}
+      - {"when": {"not": {"anchorVisible": "pane.stop"}}, "do": [{"type": "click", "target": "pane.run", "wait": 3}]}
+      - {"type": "callout", "text": "The client runs in its pane: ask your two questions in the chat window, then stop it with the same button."}
+    hints:
+      - "Still the old answer or an error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers the GenAI service keeps the copy of an LLM it loaded first. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it as the **llm** of **SubmitPrompt** in the handler Prompt."
+
+  - id: case
+    title: "Where the conversation lives"
+    anchor: ["svc.impl.showCollabs", "svc.impl.collabState", "svc.impl.state", "svc.tab.implement"]
+    text: |
+      Open `MyService`, **{{label:svc.tab.implement}}** tab, **{{label:svc.impl.state}}** ▸ **{{label:svc.impl.collabState}}** ▸ **{{label:svc.impl.showCollabs}}**. There is one, with the entity *AAA*: **EstablishCollaboration** started it with the first question and found it with the second. Its conversation holds both questions and both answers.
+
+      An active collaboration lives in the service's state; the service writes it to the database every five minutes and when it ends.
+    proof:
+      - {"publish": "${learnerPkg}.MyService/Prompt", "with": {"prompt": "What is the capital of California?", "myEntityId": "coachtest"}, "on": "${learnerPkg}.MyService/Response", "answers": ["Sacramento."], "hears": "\"llmResponse\":\"Sacramento"}
+      - {"publish": "${learnerPkg}.MyService/Prompt", "with": {"prompt": "What about Nevada?", "myEntityId": "coachtest"}, "on": "${learnerPkg}.MyService/Response", "answers": ["Carson City."], "hears": "\"llmResponse\":\"Carson City"}
+      - {"run": "${learnerPkg}.MyService.ActiveCollabsGetActive", "with": {}, "gives": "\"myEntityId\".*coachtest"}
+      - {"publish": "${learnerPkg}.MyService/Prompt", "with": {"prompt": "What is the capital of California?", "myEntityId": "coachreal"}, "on": "${learnerPkg}.MyService/Response", "real": "llmResponse[^}]*Sacramento"}
+      - {"publish": "${learnerPkg}.MyService/Prompt", "with": {"prompt": "What about Nevada?", "myEntityId": "coachreal"}, "on": "${learnerPkg}.MyService/Response", "real": "llmResponse[^}]*Carson City"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.MyService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "svc.impl.showCollabs"}}, "do": [{"type": "click", "target": "svc.impl.collabState", "wait": 3}]}
+      - {"type": "click", "target": "svc.impl.showCollabs", "wait": 3}
+
+  - id: phone
+    title: "On your phone"
+    anchor: ["svc.iface.publishSend", "svc.iface.publishOpen", "svc.iface.event:Launch", "svc.tab.interface"]
+    text: |
+      With the **Vantiq** app on your phone, signed in with this server, account and namespace: on the **{{label:svc.tab.interface}}** tab of `MyService`, select the inbound event **Launch**, unfold **{{label:svc.iface.publishOpen}}**, enter
+
+      ```json
+      { "myEntityId": "AAA" }
+      ```
+
+      and click **{{label:svc.iface.publishSend}}**. The **Launch** handler finds the collaboration *AAA* and notifies you. Open the notification in the app's inbox: `MyClient` starts inside that collaboration, with the conversation you began in the IDE. Ask *And Oregon?*
+
+      Another `myEntityId` would start another collaboration, with a conversation of its own: one per user, in a real application. No phone? Then this step is for reading.
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.MyService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.iface.event:Launch"}}, "do": [{"type": "click", "target": "svc.iface.inbound"}]}
+      - {"type": "click", "target": "svc.iface.event:Launch", "wait": 3}
+      - {"when": {"anchorVisible": "svc.iface.publishOpen"}, "do": [{"type": "click", "target": "svc.iface.publishOpen", "wait": 3}]}
+      - {"type": "fill", "target": "svc.iface.publishMessage", "value": "{ \"myEntityId\": \"AAA\" }", "wait": 4}
+      - {"type": "click", "target": "svc.iface.publishSend", "wait": 3}
+
+  - id: other
+    title: "The other way"
+    text: |
+      The tutorial mentions a second way to connect the widget: a public **GenAI procedure** of the service, set as the widget's **Procedure**. The widget then calls it with each question and shows what it returns, in one step, without an inbound event, a handler or a data stream. The collaboration and its conversation are then up to the client and the procedure: the lab *A conversation in a collaboration* builds exactly that.

@@ -1,0 +1,170 @@
+id: tss-store
+title: Write the state to the database now and then
+minutes: 15
+summary: A type for the last alert of each engine, a procedure that writes the state into it, and a schedule that runs it every minute.
+sources:
+  - vantiq://kr/service/context/statefulservices.md
+  - vantiq://kr/service/context/servicestatemgmt.md
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.enginetutorial.*"]
+coachNote: >
+  The lab follows Vantiq's tutorial "Using Services to Store State Efficiently" (docs/system/tutorials/statefulservices),
+  Part 2, in project EngineTutorialProject, package com.vantiq.enginetutorial. The service EngineMonitor keeps the last
+  alert in its state property lastAlert (made by the task SaveAlertMessage of the App Component FilterAndDiagnose). Here
+  the learner makes the standard type com.vantiq.enginetutorial.EngineLastAlert (systemId String, lastAlert String,
+  temperature Integer, speed Integer; a unique index and the natural key on systemId), the public procedure
+  EngineMonitor.writeLastAlert, which upserts lastAlertGet() into it, and a schedule that runs it every minute. Unlike the
+  page, the type comes before the procedure, so the procedure compiles at once. A schedule starts once any procedure of
+  the service has run. A record appears only after an alert (a temperature of 210 or more) while the sources are on.
+steps:
+  - id: type
+    title: Create the type EngineLastAlert
+    anchor: [dialog.property.name, typePane.addProperty, dialog.newType.name, nav.add.type]
+    text: |
+      In memory is fast, but now and then the last alert should be stored for good. First the type that holds it: **{{label:nav.add}} ▸ {{label:nav.add.type}}**, **+ New Type**:
+      - **{{label:dialog.newType.name}}:** `EngineLastAlert`
+      - **{{label:dialog.newType.package}}:** `com.vantiq.enginetutorial`
+      - **{{label:dialog.newType.descriptionBox}}:** click the box, write `Last engine alert written periodically by the EngineMonitor Service` and click **OK**
+      - **{{label:dialog.newType.role}}:** *standard*
+
+      Click **{{label:dialog.newType.create}}**. On the **{{label:typePane.propertiesTab}}** tab, add four properties with **{{label:typePane.addProperty}}**: `systemId` (*String*), `lastAlert` (*String*), `temperature` (*Integer*) and `speed` (*Integer*). Save the type.
+    verify:
+      - resource:
+          kind: types
+          id: com.vantiq.enginetutorial.EngineLastAlert
+          expect:
+            role: standard
+            properties.systemId.type: String
+            properties.lastAlert.type: String
+            properties.temperature.type: Integer
+            properties.speed.type: Integer
+    demo:
+      - when: { not: { resource: { kind: types, id: com.vantiq.enginetutorial.EngineLastAlert } } }
+        do:
+          - { type: click, target: nav.add.type }
+          - { type: click, target: dialog.addResource.new }
+          - { type: fill, target: dialog.newType.name, value: EngineLastAlert }
+          - { type: fill, target: dialog.newType.package, value: com.vantiq.enginetutorial }
+          # Since 1.45 the description is a Markdown box with its own dialog; before, a text field.
+          - { type: click, target: dialog.newType.descriptionBox, optional: true }
+          - { type: fill, target: dialog.markdown.editor, value: Last engine alert written periodically by the EngineMonitor Service, optional: true, wait: 3 }
+          - { type: click, target: dialog.markdown.ok, optional: true }
+          - { type: fill, target: dialog.newType.description, value: Last engine alert written periodically by the EngineMonitor Service, optional: true }
+          - { type: fill, target: dialog.newType.role, value: standard }
+          - { type: click, target: dialog.newType.create }
+      - when: { not: { paneOpen: com.vantiq.enginetutorial.EngineLastAlert } }
+        do: [{ type: openResource, resource: types, id: com.vantiq.enginetutorial.EngineLastAlert }]
+      - { type: click, target: typePane.propertiesTab }
+      - when: { not: { resource: { kind: types, id: com.vantiq.enginetutorial.EngineLastAlert, expect: { properties.systemId: "*" } } } }
+        do:
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: systemId }
+          - { type: fill, target: dialog.property.type, value: String }
+          - { type: click, target: dialog.property.ok }
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: lastAlert }
+          - { type: fill, target: dialog.property.type, value: String }
+          - { type: click, target: dialog.property.ok }
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: temperature }
+          - { type: fill, target: dialog.property.type, value: Integer }
+          - { type: click, target: dialog.property.ok }
+          - { type: click, target: typePane.addProperty }
+          - { type: fill, target: dialog.property.name, value: speed }
+          - { type: fill, target: dialog.property.type, value: Integer }
+          - { type: click, target: dialog.property.ok }
+          - { type: click, target: pane.save }
+
+  - id: key
+    title: One record per engine
+    anchor: [typePane.indexesTab]
+    text: |
+      1. **{{label:typePane.indexesTab}}** tab ▸ **{{label:typePane.addIndex}}**: choose `systemId` as the key, tick **{{label:dialog.index.unique}}** and click **{{label:dialog.index.ok}}**.
+      2. **{{label:typePane.naturalKeysTab}}** tab ▸ **{{label:typePane.editKeys}}** ▸ **{{label:dialog.naturalKey.add}}**: choose `systemId` and click **{{label:dialog.naturalKey.ok}}**.
+      3. Save the type.
+
+      The natural key is what an `UPSERT` uses to find the record to change: each engine keeps one record, the latest.
+    verify:
+      - resource: { kind: types, id: com.vantiq.enginetutorial.EngineLastAlert, expect: { naturalKey: { contains: systemId }, indexes: { matches: "systemId" } } }
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.enginetutorial.EngineLastAlert"}
+      - {"type": "click", "target": "typePane.indexesTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "com.vantiq.enginetutorial.EngineLastAlert", "expect": {"indexes": {"matches": "systemId"}}}}}, "do": [{"type": "click", "target": "typePane.addIndex", "wait": 3}, {"type": "fill", "target": "dialog.index.unique", "value": "true", "wait": 3}, {"type": "fill", "target": "dialog.index.property", "value": "systemId"}, {"type": "click", "target": "dialog.index.ok"}]}
+      - {"type": "click", "target": "typePane.naturalKeysTab", "wait": 3}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "com.vantiq.enginetutorial.EngineLastAlert", "expect": {"naturalKey": {"contains": "systemId"}}}}}, "do": [{"type": "click", "target": "typePane.editKeys", "wait": 3}, {"when": {"not": {"anchorVisible": "dialog.naturalKey.item"}}, "do": [{"type": "click", "target": "dialog.naturalKey.add", "wait": 3}]}, {"type": "fill", "target": "dialog.naturalKey.item", "value": "systemId", "wait": 3}, {"type": "click", "target": "dialog.naturalKey.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: write
+    title: A procedure that writes the state
+    anchor: [proc.editor, svc.impl.procedures.add, svc.tab.implement]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab of **EngineMonitor**, click the **+** next to **Procedures ▸ {{label:svc.impl.procedures}}** and choose *Add Public Procedure*. Replace the text in the editor with this procedure and save the service:
+
+      ```vail
+      package com.vantiq.enginetutorial
+      PROCEDURE EngineMonitor.writeLastAlert()
+
+      var alertState = EngineMonitor.lastAlertGet()
+      if (alertState) {
+          UPSERT com.vantiq.enginetutorial.EngineLastAlert(alertState)
+      }
+      ```
+
+      It reads the state with the generated `lastAlertGet()` and stores it. If the IDE says it added the procedure to the service's interface, click **{{label:dialog.info.ok}}**: a public procedure belongs there.
+
+      (Vantiq's page writes the procedure before the type, so it first shows a compile error. With the type there already, it compiles at once.)
+    verify:
+      - resource: { kind: procedures, id: com.vantiq.enginetutorial.EngineMonitor.writeLastAlert, expect: { script: { matches: "EngineLastAlert" }, vailErrors: "!" } }
+      - resource: { kind: services, id: com.vantiq.enginetutorial.EngineMonitor, expect: { "interface[name=writeLastAlert]": "*" } }
+    hints:
+      - "The whole procedure:\n```vail\npackage com.vantiq.enginetutorial\nPROCEDURE EngineMonitor.writeLastAlert()\n\nvar alertState = EngineMonitor.lastAlertGet()\nif (alertState) {\n    UPSERT com.vantiq.enginetutorial.EngineLastAlert(alertState)\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.enginetutorial.EngineMonitor"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "com.vantiq.enginetutorial.EngineMonitor.writeLastAlert"}}}, "do": [{"type": "click", "target": "svc.impl.procedures.add"}, {"type": "click", "target": "ctx.addProcImpl", "wait": 3}, {"type": "fill", "target": "proc.editor", "value": "package com.vantiq.enginetutorial\nPROCEDURE EngineMonitor.writeLastAlert()\n\nvar alertState = EngineMonitor.lastAlertGet()\nif (alertState) {\n    UPSERT com.vantiq.enginetutorial.EngineLastAlert(alertState)\n}\n", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "click", "target": "dialog.info.ok", "optional": true, "wait": 3}]}
+
+  - id: schedule
+    title: Run it every minute
+    anchor: ["svc.state.addSchedule:writeLastAlert", svc.state.schedules, svc.impl.state]
+    text: |
+      Still on the **{{label:svc.tab.implement}}** tab, click **{{label:svc.impl.state}}** at the top and unfold **{{label:svc.state.schedules}}**. It lists the procedures without required parameters. Click **Add Schedule** in the row of `writeLastAlert`, keep *1 minute*, and save the service.
+
+      One minute is for trying it out. In production, 10 minutes, an hour or a day is more like it: the database is written only that often, however many events come in.
+    verify:
+      - resource: { kind: services, id: com.vantiq.enginetutorial.EngineMonitor, expect: { scheduledProcedures.writeLastAlert: "*" } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.enginetutorial.EngineMonitor"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 4}
+      - {"when": {"anchorVisible": "svc.state.schedules"}, "do": [{"type": "click", "target": "svc.state.schedules", "wait": 3}]}
+      - {"when": {"anchorVisible": "svc.state.addSchedule:writeLastAlert"}, "do": [{"type": "click", "target": "svc.state.addSchedule:writeLastAlert", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: start
+    title: Start the schedule
+    anchor: [dialog.execute.ok, dialog.execute.run, procPane.execute]
+    text: |
+      A schedule is not active until a procedure of the service has run. Open **writeLastAlert** (**{{label:svc.tab.implement}}** tab, under **Procedures**), click **{{label:procPane.execute}}** at the top left of its editor, then **{{label:dialog.execute.run}}**. It returns nothing much yet; from now on it runs every minute by itself.
+    demo:
+      - {"type": "openResource", "resource": "procedures", "id": "com.vantiq.enginetutorial.EngineMonitor.writeLastAlert"}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 10}
+
+  - id: records
+    outcome: false # data, not a definition
+    title: Watch the database
+    anchor: typePane.showRecords
+    text: |
+      Open **EngineLastAlert** from **{{label:dock.projectContents}}** and click **{{label:typePane.showRecords}}**. In the records pane, tick *Auto Refresh*, set it to 5 seconds and click **OK**.
+
+      Within a minute or two a record appears: engine `0123456789`, its last alert, the temperature (215 or so) and the speed. The step ticks when the first record is there.
+    verify:
+      - records: { type: com.vantiq.enginetutorial.EngineLastAlert, min: 1 }
+    hints:
+      - No record after two minutes? An alert needs a temperature of 210 or more, and the sources of com.vantiq.enginetutorial must be on (Active Resource Control Center). Also check that writeLastAlert was run once, which starts its schedule.
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "com.vantiq.enginetutorial.EngineLastAlert"}
+      - {"type": "click", "target": "typePane.showRecords", "wait": 4}

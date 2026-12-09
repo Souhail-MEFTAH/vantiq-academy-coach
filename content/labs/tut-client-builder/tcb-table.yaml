@@ -1,0 +1,92 @@
+id: tcb-table
+title: "The last five invoices"
+minutes: 12
+summary: "A Timed Query data stream that reads the newest invoices every 15 seconds, and a table that shows them."
+sources: ["vantiq://kr/client/context/cbref.md"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Client Builder (${server}/docs/system/tutorials/client/index.html), in the learner's own package:
+  the standard type ${learnerPkg}.Invoice (amount Real required, description String, firstName String, ID String required,
+  lastName String required, timestamp DateTime) and the client ${learnerPkg}.Invoice (template BrowserEmpty). The page's data object
+  page.data.Invoice is a Typed Object of the type; Generate Widgets (the lightning bolt in its row of the Editing Data Object dialog)
+  puts a grid with a Text label and a bound input per property on the page, and the ID and timestamp widgets are deleted again. The
+  Inline buttons are named SubmitBtn and ResetBtn. The Timed Query data stream Invoice Queryable (every 15 s, 5 records, timestamp
+  descending) feeds a table; the client data object sumLastFive (a Typed Object with value, Real) and the On Client Event data stream
+  Invoice Sum feed a gauge (zones 0:700, 700:900, 900:1000, maximum 1000). Corrections to the tutorial: a type in a package needs its
+  full name in setVantiqUrlForResource ("${learnerPkg}.Invoice"); both versions of the Submit code insert page.data.Invoice.values; the
+  palette is on the Add tab, not the Edit tab; an empty Amount is caught (!amount, not amount === 0). Moving Last Name under First Name
+  is only for looks and left to the learner. The code of every code step is in its last hint. Widgets are dropped by Do it itself.
+steps:
+  - id: stream
+    title: "A data stream that asks every 15 seconds"
+    anchor: ["dialog.stream.save", "cb.dataStreams", "cb.editTab"]
+    text: |
+      A **data stream** brings data to widgets. On the **{{label:cb.editTab}}** tab, right-click **Data Streams** ▸ **{{label:ctx.addTimedQueryStream}}** and fill in:
+      - **{{label:dialog.stream.name}}:** `Invoice Queryable`
+      - **Data Type:** `${learnerPkg}.Invoice`
+      - **{{label:dialog.stream.interval}}:** `15`
+      - tick **{{label:dialog.stream.limit}}** and enter `5`
+      - **Sort By:** *timestamp*, and tick **{{label:dialog.stream.sortDescending}}**
+
+      Click **{{label:dialog.stream.save}}** and save the client. Every 15 seconds the client now reads the five newest invoices.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"models.dataStreams[name=Invoice Queryable]": {"matches": ["\"type\":4[,}]", "\"updateInterval\":\"?15\"?[,}]", "\"maxRecords\":\"?5\"?[,}]", "\"sortByProperty\":\"timestamp\"", "\"sortDescending\":true", "\\.Invoice\""]}}}}
+    hints:
+      - "**Sort By** appears once the limit is ticked."
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.Invoice", "set": {"models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"name": "Invoice Queryable", "type": 4, "uuid": "ac6611e7-fc1c-5a25-9c2f-209c72f628fb", "v": 1, "dataTypeList": [{"isSeries": false, "label": null, "type": "${learnerPkg}.Invoice"}], "updateInterval": 15, "maxRecords": 5, "sortByProperty": "timestamp", "sortDescending": true, "isInsertOp": false, "isUpdateOp": false, "isDeleteOp": false, "advancedWhereClause": null, "basicQueryElement": [], "dataObjectName": null, "property": null, "pauseAtStartup": false}]}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"models.dataStreams[name=Invoice Queryable]": "*"}}}}, "do": [{"type": "click", "target": "cb.tree:Data Streams", "right": true, "wait": 3}, {"type": "click", "target": "ctx.addTimedQueryStream", "wait": 3}, {"type": "fill", "target": "dialog.stream.name", "value": "Invoice Queryable", "wait": 3}, {"type": "fill", "target": "dialog.stream.type", "value": "${learnerPkg}.Invoice", "wait": 3}, {"type": "fill", "target": "dialog.stream.interval", "value": "15"}, {"type": "fill", "target": "dialog.stream.limit", "value": "true", "wait": 2}, {"type": "fill", "target": "dialog.stream.maxRecords", "value": "5", "wait": 3}, {"type": "fill", "target": "dialog.stream.sortBy", "value": "timestamp", "wait": 3}, {"type": "fill", "target": "dialog.stream.sortDescending", "value": "true"}, {"type": "click", "target": "dialog.stream.save"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: table
+    title: "A table of them"
+    anchor: ["cb.palette.group", "pane.save", "cb.addTab"]
+    text: |
+      On the **{{label:cb.addTab}}** tab, from **Data Display**, drag a **Table** to the right of the form. Select it and set:
+      - **Data ▸ Data Stream:** *Invoice Queryable*
+      - **Data ▸ Columns:** click the link, add all six properties with their arrows, and click **{{label:dialog.columns.ok}}**. A column's pencil changes its title, if you prefer *First Name* to *firstName*.
+      - **Data ▸ Clear on Data Arrival:** ticked, so that the table shows only the latest answer
+      - **Specific ▸ Show Paging:** not ticked; the table never has more than five rows
+
+      Save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"views.Start": {"matches": ["\"type\":\"DataTable\"", "\"columnDescriptors\":\\[[^\\]]*\"lastName\"", "\"clearOnDataArrive\":true", "\"showPaging\":false"]}}}}
+    hints:
+      - "Choosing the data stream again empties the columns: choose it first, then the columns."
+    proof:
+      - {"widget": "DataTable1", "of": "${learnerPkg}.Invoice", "set": {"type": "DataTable", "name": "DataTable1", "uuid": "2e0a397f-1282-570c-846d-be730fd589c8", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 300, "y": 0, "dataType": null, "operation": "insert", "dataStreamUUID": "ac6611e7-fc1c-5a25-9c2f-209c72f628fb", "dataStreamGroupedByFiltersString": "", "rowsPerPage": 5, "columnSort": false, "showPaging": false, "clearOnDataArrive": true, "columnDescriptors": [{"propertyName": "amount", "title": "amount", "dataType": "Real", "selected": false, "colorRules": null}, {"propertyName": "description", "title": "description", "dataType": "String", "selected": false, "colorRules": null}, {"propertyName": "firstName", "title": "firstName", "dataType": "String", "selected": false, "colorRules": null}, {"propertyName": "ID", "title": "ID", "dataType": "String", "selected": false, "colorRules": null}, {"propertyName": "lastName", "title": "lastName", "dataType": "String", "selected": false, "colorRules": null}, {"propertyName": "timestamp", "title": "timestamp", "dataType": "DateTime", "selected": false, "colorRules": null}]}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"anchorVisible": "cb.first:DataTable"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Table", "to": "cb.first:GridLayout", "dx": 420, "dy": -40, "wait": 5}]}
+      - {"type": "click", "target": "cb.first:DataTable", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Data"}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 2}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"views.Start": {"matches": "\"columnDescriptors\":\\[[^\\]]*\"lastName\""}}}}}, "do": [{"type": "fill", "target": "cb.prop:Data Stream", "value": "Invoice Queryable", "wait": 3}, {"type": "click", "target": "cb.propLink:Columns", "wait": 4}, {"type": "click", "target": "dialog.columns.use:ID", "wait": 3}, {"type": "click", "target": "dialog.columns.use:amount", "wait": 3}, {"type": "click", "target": "dialog.columns.use:description", "wait": 3}, {"type": "click", "target": "dialog.columns.use:firstName", "wait": 3}, {"type": "click", "target": "dialog.columns.use:lastName", "wait": 3}, {"type": "click", "target": "dialog.columns.use:timestamp", "wait": 3}, {"type": "click", "target": "dialog.columns.ok"}]}
+      - {"type": "fill", "target": "cb.prop:Clear on Data Arrival", "value": "true", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Show Paging", "value": "false", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: try
+    title: "Watch it fill"
+    anchor: "pane.run"
+    text: |
+      Run the client and submit two or three invoices. Within 15 seconds each one appears at the top of the table, and the sixth pushes the oldest out. **{{label:pane.stop}}** ends the run.
+
+      Then close the message and click **{{label:pane.stop}}**: the builder is needed again in the next section.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"when": {"not": {"anchorVisible": "pane.stop"}}, "do": [{"type": "click", "target": "pane.run", "wait": 3}, {"type": "pause", "seconds": 3, "text": "The client starts…"}]}
+      - {"type": "fill", "target": "run.inputOfKind:InputReal", "value": "480", "wait": 15}
+      - {"type": "fill", "target": "run.inputOfKind:InputString", "value": "Spare parts", "wait": 3}
+      - {"type": "fill", "target": "run.lastInputOfKind:InputString", "value": "Okafor", "wait": 3}
+      - {"type": "click", "target": "run.button:SubmitBtn", "wait": 3}
+      - {"type": "pause", "seconds": 16, "text": "The invoice goes to the database…"}
+      - {"type": "pause", "seconds": 3, "text": "Have a look…"}
+      - {"type": "click", "target": "dialog.info.ok", "optional": true, "wait": 3}
+      - {"type": "click", "target": "pane.stop", "optional": true}

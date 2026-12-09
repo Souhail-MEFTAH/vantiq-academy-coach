@@ -1,0 +1,60 @@
+# Anchors of the GenAI Builder tutorial labs (tut-genai-formats, tut-genai-ingestion, tut-genai-guardrails).
+# Derived from the 1.45 IDE's own files (templates and main-min.js of dev.vantiq.com, 2026-12-08), never from visible text.
+anchors:
+  # ----- GenAI Builder: the procedure's own properties -----
+  gab.properties:
+    find: [{ id: aiCompProperties, within: "@activePane" }]
+    label: Properties
+    about: GenAI Builder toolbar, at the right; shows the procedure's own properties (Name, Return Type, Is Private?) instead of a task's
+  gab.returnType:
+    find: [{ ngModel: model.returnType.type, within: "@activePane" }]
+    label: Return Type
+    about: The type a GenAI procedure returns (Any, String, Boolean, a type...); shown after Properties
+  gab.returnShape:
+    find: [{ css: "[id^='returnTypeCard']", within: "@activePane" }]
+    label: Scalar
+    about: The box next to Return Type that says Scalar, Array or Sequence; a click opens a menu of the three
+  ctx.returnSequence:
+    find: [{ ctxKey: SEQUENCE }]
+    label: Sequence
+    about: In the menu of the Return Type box, a procedure that returns its result in pieces as they come (a stream)
+  ctx.returnScalar:
+    find: [{ ctxKey: SCALAR }]
+    label: Scalar
+    about: In the menu of the Return Type box, a procedure that returns one value
+
+  # ----- task configuration and the Execute dialog -----
+  task.docSetting:
+    find: [{ css: "[vn-click^='onDocumentHelperClicked']", rowOf: "$1", inModal: EditTypedParametersPopupController.js }]
+    about: In a task's configuration, a setting that names a document (NeMoGuardrails' colang and yamlConfig), by the setting's name; a click opens the document picker
+  dialog.execute.paramObject:
+    find: [{ css: "a[vn-click='onLinkClicked($index)']", rowOf: "$1", inModal: EditUntypedParametersPopupController.js }]
+    about: In the Execute dialog of a GenAI procedure, the value of a parameter whose Value Type is Object (config), by name; a click opens a JSON editor
+
+  # ----- semantic index pane and its entries -----
+  siEntry.content:
+    find: [{ id: content, inModal: ManageSIEntryPopupController.js }]
+    label: Content
+    about: The text of a new semantic index entry of the type Embedded
+  si.refresh:
+    find: [{ css: "[id^='DashboardPane']:has(#defaultMinSimilarity) [vn-click='pbc.onRefreshClicked()']", within: "@activePane" }]
+    label: Refresh
+    about: Reloads the list of entries of the semantic index that is open (it does not refresh by itself)
+  si.deleteAll:
+    find: [{ css: "[id^='DashboardPane']:has(#defaultMinSimilarity) [id='paneBtnDeleteAll']", within: "@activePane" }]
+    label: Delete All
+    about: Removes every entry of the semantic index that is open (the IDE asks first); the index itself stays
+  dialog.confirmDelete.yes:
+    find: [{ css: ".modal-footer button.btn-primary", inModal: bootbox }]
+    label: "Yes"
+    about: The Yes of the IDE's question before it deletes (Delete All of a semantic index's entries)
+
+  # ----- Test > Logs -----
+  logs.runQuery:
+    find: [{ vnClick: "onRunQueryClicked()", within: "@activePane" }]
+    label: Run Query
+    about: Test ▸ Logs; lists the log messages that match the query (by default those of the last few minutes)
+  logs.containing:
+    find: [{ ngModel: persist.containingString, within: "@activePane" }]
+    label: Containing
+    about: Test ▸ Logs; only messages that contain this text

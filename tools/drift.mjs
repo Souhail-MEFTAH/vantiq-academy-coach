@@ -16,9 +16,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
 import * as v from './vantiq.mjs';
+import { loadUiMap } from './content.mjs';
 
 const base = (process.argv[2] || v.VANTIQ_URL || 'https://dev.vantiq.com').replace(/\/$/, '');
-const uiMap = yaml.load(fs.readFileSync(path.join(v.REPO_ROOT, 'content', 'ui-map', 'ide.yaml'), 'utf8'));
+const uiMap = loadUiMap((where, msg) => console.error(`${where}: ${msg}`));
 
 async function text(url) {
   const r = await fetch(url);

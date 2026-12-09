@@ -1,0 +1,109 @@
+id: tac-make
+title: Make the component
+minutes: 12
+summary: Copy a filter and its message into the App Component FilterAndDiagnose, name its parts, and choose what each user sets.
+sources:
+  - vantiq://kr/service/context/componenttutorial.md
+  - vantiq://kr/service/context/appcomponents.md
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.enginetutorial.*"]
+coachNote: >
+  The lab follows Vantiq's tutorial "App Components" (docs/system/tutorials/componenttutorial), Part 1, on a copy of the
+  finished engine monitor in project EngineTutorialProject, package com.vantiq.enginetutorial. The component is
+  com.vantiq.enginetutorial.FilterAndDiagnose (the page's has no package: the 1.45 dialog asks for one). In 1.45 the tasks
+  are chosen with the toolbar's Create Component button and a click on each task, not by shift-dragging as the page says.
+  A component has one connection point for its users, the downstream bubble: renamed Diagnosis, it is what their tasks
+  follow. Exposing a setting stores ${setting} in the task and adds it to the component's configuration properties.
+steps:
+  - id: open
+    title: Open the temperature handler
+    anchor: ["veh.task:NoAlert", svc.impl.public, svc.tab.implement]
+    text: |
+      Open **SensorReading1** of **EngineMonitor** again (**{{label:svc.tab.implement}}** tab, **Event Handlers ▸ {{label:svc.impl.public}}**). An App Component can be built from scratch, or copied from tasks of a saved handler: you copy **NoAlert** and **ClearAlert**.
+    verify:
+      - handler: { id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1 }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1 }
+
+  - id: select
+    title: Copy two tasks into a component
+    anchor: [veh.saveComponent, veh.newComponent]
+    text: |
+      Click **{{label:veh.newComponent}}** in the canvas toolbar, then click **NoAlert** and **ClearAlert**: they turn green. (Vantiq's page selects them by dragging with Shift held down.)
+
+      Click **{{label:veh.saveComponent}}** at the top right and fill in the dialog:
+      - **{{label:dialog.addComponent.name}}:** `FilterAndDiagnose`
+      - **{{label:dialog.addComponent.package}}:** `com.vantiq.enginetutorial`
+
+      Click **{{label:dialog.addComponent.ok}}**. The new component opens in a pane of its own, with an exact copy of the two tasks. The handler itself does not change.
+    verify:
+      - resource: { kind: collaborationtypes, id: com.vantiq.enginetutorial.FilterAndDiagnose, expect: { isComponent: true, assembly: { matches: ["Filter", "Transformation"] } } }
+    hints:
+      - The tasks must be saved in the handler before they can be copied. If the IDE says so, save the service first.
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"when": {"not": {"resource": {"kind": "collaborationtypes", "id": "com.vantiq.enginetutorial.FilterAndDiagnose"}}}, "do": [{"type": "click", "target": "veh.newComponent", "wait": 4}, {"type": "click", "target": "veh.task:NoAlert", "wait": 3}, {"type": "click", "target": "veh.task:ClearAlert"}, {"type": "click", "target": "veh.saveComponent", "wait": 3}, {"type": "fill", "target": "dialog.addComponent.name", "value": "FilterAndDiagnose", "wait": 4}, {"type": "fill", "target": "dialog.addComponent.package", "value": "com.vantiq.enginetutorial"}, {"type": "click", "target": "dialog.addComponent.ok", "wait": 5}]}
+
+  - id: rename
+    title: Name the parts
+    anchor: ["veh.task:Downstream", "veh.task:Diagnosis", "veh.task:NoAlert"]
+    text: |
+      In the component's pane, an oval bubble called **Downstream** hangs under the last task. It is the component's connection point: whoever uses the component links their next task to it. Inside, it is the same as following **ClearAlert**.
+
+      Click each of these, and change its **{{label:task.name}}** in the properties on the right:
+      1. the bubble **Downstream**: `Diagnosis`
+      2. **NoAlert**: `Diagnose`
+      3. **ClearAlert**: `AddDiagnosis`
+    verify:
+      - handler: { id: com.vantiq.enginetutorial.FilterAndDiagnose, expect: { tasks.Diagnose.pattern: Filter, tasks.AddDiagnosis.pattern: Transformation, tasks.NoAlert: "!", tasks.ClearAlert: "!" } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.FilterAndDiagnose"}
+      - {"when": {"anchorVisible": "veh.task:Downstream"}, "do": [{"type": "click", "target": "veh.task:Downstream", "wait": 5}, {"type": "fill", "target": "task.name", "value": "Diagnosis", "wait": 4}]}
+      - {"when": {"anchorVisible": "veh.task:NoAlert"}, "do": [{"type": "click", "target": "veh.task:NoAlert", "wait": 5}, {"type": "fill", "target": "task.name", "value": "Diagnose", "wait": 4}]}
+      - {"when": {"anchorVisible": "veh.task:ClearAlert"}, "do": [{"type": "click", "target": "veh.task:ClearAlert", "wait": 5}, {"type": "fill", "target": "task.name", "value": "AddDiagnosis", "wait": 4}]}
+
+  - id: expose
+    title: Let each user set the condition and the message
+    anchor: ["veh.task:Diagnose", "veh.task:AddDiagnosis"]
+    text: |
+      A user of the component sees one task and sets only what you **expose**. Here that is the filter's condition and the message.
+
+      1. Click **Diagnose**, then **{{label:task.config}}**. Click the small blue **+** at the right of **condition** (*Expose Property*), keep the name `condition` and click **{{label:dialog.exposeName.ok}}**, then **{{label:task.settings.ok}}**.
+      2. Do the same on **AddDiagnosis** for **transformation**, with the name `transformation`.
+
+      The settings now read `${condition}` and `${transformation}`: each use of the component fills them in.
+    verify:
+      - handler: { id: com.vantiq.enginetutorial.FilterAndDiagnose, expect: { tasks.Diagnose.configuration.condition: "${condition}", tasks.AddDiagnosis.configuration.transformation: "${transformation}" } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.FilterAndDiagnose"}
+      - {"when": {"not": {"handler": {"id": "com.vantiq.enginetutorial.FilterAndDiagnose", "expect": {"tasks.Diagnose.configuration.condition": "${condition}"}}}}, "do": [{"type": "click", "target": "veh.task:Diagnose", "wait": 5}, {"type": "click", "target": "task.config", "wait": 4}, {"type": "click", "target": "task.expose:condition", "wait": 3}, {"type": "fill", "target": "dialog.exposeName", "value": "condition", "wait": 3}, {"type": "click", "target": "dialog.exposeName.ok"}, {"type": "click", "target": "task.settings.ok", "wait": 3}]}
+      - {"when": {"not": {"handler": {"id": "com.vantiq.enginetutorial.FilterAndDiagnose", "expect": {"tasks.AddDiagnosis.configuration.transformation": "${transformation}"}}}}, "do": [{"type": "click", "target": "veh.task:AddDiagnosis", "wait": 5}, {"type": "click", "target": "task.config", "wait": 4}, {"type": "click", "target": "task.expose:transformation", "wait": 3}, {"type": "fill", "target": "dialog.exposeName", "value": "transformation", "wait": 3}, {"type": "click", "target": "dialog.exposeName.ok"}, {"type": "click", "target": "task.settings.ok", "wait": 3}]}
+
+  - id: save
+    title: Save the component
+    anchor: pane.save
+    text: |
+      Save the component with **{{label:pane.save}}**. It now appears in the palette of every event handler, under **Components**.
+    verify:
+      - saved: collaborationtypes/com.vantiq.enginetutorial.FilterAndDiagnose
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.enginetutorial.FilterAndDiagnose
+          expect:
+            isComponent: true
+            assembly.Diagnose.pattern: Filter
+            assembly.Diagnose.configuration.condition: "${condition}"
+            assembly.AddDiagnosis.pattern: Transformation
+            assembly.AddDiagnosis.configuration.transformation: "${transformation}"
+            assembly.NoAlert: "!"
+            assembly.ClearAlert: "!"
+            componentInterface.configurationProperties.condition: "*"
+            componentInterface.configurationProperties.transformation: "*"
+            componentInterface.events.Diagnosis: "*"
+    hints:
+      - "Checked after saving: the tasks Diagnose and AddDiagnosis, the bubble named Diagnosis, and condition and transformation exposed. If the bubble kept the name Downstream, click it and rename it."
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.FilterAndDiagnose"}
+      - { type: click, target: pane.save, optional: true }

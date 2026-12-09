@@ -1,0 +1,14 @@
+title: "Sources: weather from a REST API"
+summary: Poll OpenWeatherMap with a REMOTE source, keep your own key in a secret, and let a rule store the temperature of a city.
+videos:
+  - youtube: "cGVCnBtXK5Y"
+    title: "Creating a source"
+    seconds: 112
+    uri: "vantiq://kr/source/context/144_MV_SourceIntro.txt"
+    text: |
+      A short tour of the source pane. In this lab the source asks a web service for the weather every 15 seconds.
+sections:
+  - src-key
+  - src-source
+  - src-type
+  - src-rule

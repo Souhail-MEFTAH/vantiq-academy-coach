@@ -1,0 +1,111 @@
+id: tcat-service
+title: A service in the catalog
+minutes: 15
+summary: "A service that tells whether a machine needs maintenance, published to the catalog so that other namespaces can call it."
+sources: [vantiq://kr/catalog/context/eventbroker.md, vantiq://kr/catalog/context/145_Catalog_L2_2.2_SvcAssbly.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs with the learner's own namespaces ${learnerTag}_TCatalog, ${learnerTag}_Publisher and
+  ${learnerTag}_Subscriber. In ${learnerTag}_Subscriber the service ${learnerPkg}.maint.machineTemperatureService (description "Service to
+  keep track of machine status") declares doesMachineNeedMaint(machineDef ${learnerPkg}.MachineData): Boolean on its Interface tab,
+  gets its code from Implement ▸ Unbound Procedures ▸ right-click ▸ Add Procedure, and is published to the catalog (Interface tab,
+  General, the Publish arrow in the catalog's row). The procedure returns true when the machine overheated more than three times in the
+  past week and was not serviced since (OverheatedMachine records with hasBeenMaintenanced null). The tutorial's description says "three
+  times" while its code says > 3: the lab says "more than three times". Only public procedures are published; a namespace that
+  subscribes to the service gets a read-only copy, and its calls run here, in ${learnerTag}_Subscriber.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.maint.machineTemperatureService.doesMachineNeedMaint" }
+  - { kind: services, id: "${learnerPkg}.maint.machineTemperatureService" }
+steps:
+  - id: service
+    title: The service machineTemperatureService
+    anchor: [svc.description, dialog.newService.name, dialog.addResource.new, nav.add.service]
+    text: |
+      In `${learnerTag}_Subscriber`, open **{{label:nav.add}} ▸ {{label:nav.add.service}}**, **+ New Service**: `machineTemperatureService` in the package `${learnerPkg}.maint`. Create it.
+
+      On its **{{label:svc.tab.interface}}** tab, click **{{label:svc.description}}** and write `Service to keep track of machine status`. OK, and save.
+    verify:
+      - resource: { kind: services, id: "${learnerPkg}.maint.machineTemperatureService", ns: "${learnerTag}_Subscriber", expect: { description: { contains: machine status } } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.maint.machineTemperatureService"}}}, "do": [{"type": "click", "target": "nav.add.service"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newService.name", "value": "machineTemperatureService"}, {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}.maint"}, {"type": "click", "target": "dialog.newService.create", "wait": 5}]}
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.maint.machineTemperatureService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.iface.general", "wait": 3}
+      - {"type": "click", "target": "svc.description", "wait": 3}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "Service to keep track of machine status", "wait": 4}
+      - {"type": "click", "target": "dialog.markdown.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: declare
+    title: Declare doesMachineNeedMaint
+    anchor: [svc.iface.paramType, svc.iface.newParam, svc.iface.procName, svc.iface.procedures.add, svc.tab.interface]
+    text: |
+      Still on the **{{label:svc.tab.interface}}** tab, click the **+** next to **{{label:svc.iface.procedures}}**:
+      - **{{label:svc.iface.procName}}:** `doesMachineNeedMaint`
+      - **{{label:svc.iface.procReturn}}:** *Boolean*
+      - **{{label:svc.iface.newParam}}**: a parameter `machineDef` of the type `${learnerPkg}.MachineData`, *a machine descriptor*
+
+      Save the service. The procedure is declared; its code comes next.
+    verify:
+      - resource: { kind: services, id: "${learnerPkg}.maint.machineTemperatureService", ns: "${learnerTag}_Subscriber", expect: { "interface[name=doesMachineNeedMaint].returnType.type": Boolean, "interface[name=doesMachineNeedMaint].parameters": { matches: "machineDef" } } }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.maint.machineTemperatureService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"when": {"not": {"anchorVisible": "svc.iface.proc:doesMachineNeedMaint"}}, "do": [{"type": "click", "target": "svc.iface.procedures.add", "wait": 3}, {"type": "fill", "target": "svc.iface.procName", "value": "doesMachineNeedMaint", "wait": 3}, {"type": "fill", "target": "svc.iface.procReturn", "value": "Boolean"}, {"type": "click", "target": "svc.iface.newParam", "wait": 3}, {"type": "fill", "target": "svc.iface.paramName", "value": "machineDef", "wait": 3}, {"type": "fill", "target": "svc.iface.paramType", "value": "${learnerPkg}.MachineData"}]}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: code
+    title: Its code
+    anchor: [proc.editor, "svc.impl.addProcDef:doesMachineNeedMaint", svc.impl.unbound, svc.tab.implement]
+    text: |
+      On the **{{label:svc.tab.implement}}** tab, under **{{label:svc.impl.unbound}}**, right-click `doesMachineNeedMaint` and choose **Add Procedure**. Replace the text with this and save:
+
+      ```vail
+      // Returns true if a machine has overheated more than three times this week
+      package ${learnerPkg}.maint
+      PROCEDURE machineTemperatureService.doesMachineNeedMaint(machineDef ${learnerPkg}.MachineData): Boolean
+
+      var oneWeekAgo = now().minusMillis(1 week)
+      var overheatedMachines = SELECT * FROM ${learnerPkg}.OverheatedMachine WHERE timestamp > oneWeekAgo AND machineId == machineDef.machineId AND hasBeenMaintenanced == null
+      return overheatedMachines.size() > 3
+      ```
+
+      It counts the machine's overheatings of the past week that no maintenance followed. The comment above `package` becomes the procedure's description.
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.maint.machineTemperatureService.doesMachineNeedMaint", ns: "${learnerTag}_Subscriber", expect: { vailErrors: "!", script: { matches: ["OverheatedMachine", "hasBeenMaintenanced", "size\\(\\)\\s*>\\s*3"] } } }
+    hints:
+      - "The tutorial's description says three times; its code returns true from the fourth: the description here says more than three."
+      - |
+        The procedure:
+        ```vail
+        // Returns true if a machine has overheated more than three times this week
+        package ${learnerPkg}.maint
+        PROCEDURE machineTemperatureService.doesMachineNeedMaint(machineDef ${learnerPkg}.MachineData): Boolean
+
+        var oneWeekAgo = now().minusMillis(1 week)
+        var overheatedMachines = SELECT * FROM ${learnerPkg}.OverheatedMachine WHERE timestamp > oneWeekAgo AND machineId == machineDef.machineId AND hasBeenMaintenanced == null
+        return overheatedMachines.size() > 3
+        ```
+    proof:
+      - {"run": "${learnerPkg}.maint.machineTemperatureService.doesMachineNeedMaint", "with": {"machineDef": {"machineId": "Machine1", "temperature": 150, "timestamp": "2026-12-08T10:00:00Z"}}, "gives": "^false$"}
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.maint.machineTemperatureService"}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.maint.machineTemperatureService.doesMachineNeedMaint"}}}, "do": [{"type": "click", "target": "svc.tab.implement", "wait": 5}, {"when": {"not": {"anchorVisible": "svc.impl.addProcDef:doesMachineNeedMaint"}}, "do": [{"type": "click", "target": "svc.impl.unbound", "wait": 3}]}, {"type": "click", "target": "svc.impl.addProcDef:doesMachineNeedMaint", "wait": 5}]}
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.maint.machineTemperatureService.doesMachineNeedMaint"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.maint.machineTemperatureService.doesMachineNeedMaint"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "// Returns true if a machine has overheated more than three times this week\npackage ${learnerPkg}.maint\nPROCEDURE machineTemperatureService.doesMachineNeedMaint(machineDef ${learnerPkg}.MachineData): Boolean\n\nvar oneWeekAgo = now().minusMillis(1 week)\nvar overheatedMachines = SELECT * FROM ${learnerPkg}.OverheatedMachine WHERE timestamp > oneWeekAgo AND machineId == machineDef.machineId AND hasBeenMaintenanced == null\nreturn overheatedMachines.size() > 3\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: publish
+    title: Publish the service
+    anchor: [svc.iface.publish, svc.iface.general, svc.tab.interface]
+    text: |
+      On the service's **{{label:svc.tab.interface}}** tab, click **{{label:svc.iface.general}}**. Your catalog has a row with a **Publish** arrow: click it and confirm. The arrow turns into an **X**, which would take it back.
+
+      Every namespace connected to the catalog can now subscribe to `machineTemperatureService` and call `doesMachineNeedMaint`. The calls run here, where the service and the records are.
+    verify:
+      - records: { type: system.catalogs, where: { "requestedEntries.name": "${learnerPkg}.maint.machineTemperatureService" }, ns: "${learnerTag}_Subscriber" }
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.maint.machineTemperatureService"}
+      - {"type": "click", "target": "svc.tab.interface", "wait": 5}
+      - {"type": "click", "target": "svc.iface.general", "wait": 3}
+      - {"when": {"not": {"records": {"type": "system.catalogs", "where": {"requestedEntries.name": "${learnerPkg}.maint.machineTemperatureService"}, "ns": "${learnerTag}_Subscriber"}}}, "do": [{"type": "click", "target": "svc.iface.publish", "wait": 4}, {"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}

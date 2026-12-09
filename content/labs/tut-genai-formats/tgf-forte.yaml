@@ -1,0 +1,198 @@
+id: tgf-forte
+title: When the types do not fit
+minutes: 18
+summary: A prompt template builds the question for a search, the save says no, and a CodeBlock turns the prompt into a String.
+sources:
+  - https://dev.vantiq.com/docs/system/tutorials/genaibuilder/index.html
+requires: { developer: true }
+coachNote: >
+  The lab follows Parts 2 (Formatting Output) and 4 (Streaming Results) of Vantiq's GenAI Builder Tutorial (/docs/system/tutorials/genaibuilder/), in the learner's own package. In this section the learner builds the
+  GenAI procedure workedAtForte of ${learnerPkg}.TutorialFormats: Input, questionTemplate (PromptFromTemplate, Template "Did ${subject} work at Forte?"), first context (SemanticIndex on ${learnerPkg}.TutorialIndex,
+  contentOnly) right under it. Saving that is a compile error on 1.45: "The task 'context' expected an input value of type 'String', but was provided with a value of type 'langchain_core.PromptValue'." (the tutorial
+  says the run fails; 1.45 already refuses it when the service is saved). The fix: question (CodeBlock, VAIL "return input.toString()") between them: Link New Task from questionTemplate, Link Existing Task from question
+  to context, then Delete Link on the old line (offered only once context has two parents). Then prompt (PromptFromTemplate, Template Document ${learnerPkg}/ragPrompt.txt) under context, linked from question as well,
+  and LLM (${learnerPkg}.Gpt, outputType String) under prompt. With the input Marty the answer is "Yes." LLM ${learnerPkg}.Gpt with the learner's own OpenAI key.
+steps:
+  - id: new
+    title: "A new GenAI procedure"
+    anchor: ["dialog.newGenAI.create", "svc.gab.public", "svc.tab.implement"]
+    text: |
+      Open the service `TutorialFormats`, **{{label:svc.tab.implement}}** tab. Under **GenAI Procedures**, click the **+** next to *Public*, then *Add Public GenAI Procedure*. Name it `workedAtForte`.
+
+      It is to answer a yes-or-no question, *did this person work at Forte?*, from the index.
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}}
+      - {"anchorVisible": "veh.task:Input"}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.TutorialFormats"}, {"type": "click", "target": "svc.tab.implement", "wait": 5}, {"type": "click", "target": "svc.impl.gab.add"}, {"type": "click", "target": "ctx.newAIProc", "wait": 3}, {"type": "fill", "target": "dialog.newGenAI.name", "value": "workedAtForte", "wait": 3}, {"type": "click", "target": "dialog.newGenAI.create", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:Input"}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+
+  - id: template
+    title: "The question, from a template"
+    anchor: ["veh.task:questionTemplate", "veh.task:PromptFromTemplate", "veh.palette:PromptFromTemplate", "veh.task:Input"]
+    text: |
+      From **Resources**, drag **PromptFromTemplate** onto *Input* (or right-click *Input* ▸ **Link New Task**). Name it `questionTemplate`, and in its configuration:
+      - **promptTemplate:** *Template*, with the text `Did ${subject} work at Forte?`
+
+      The caller passes a name; the template makes a question of it.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte", "expect": {"tasks.questionTemplate.pattern": "PromptFromTemplate", "tasks.questionTemplate.configuration.promptTemplate": {"matches": "Forte"}, "tasks.Input.configuration.children": {"contains": "questionTemplate"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:questionTemplate"}}, "do": [{"type": "click", "target": "veh.task:Input", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "PromptFromTemplate", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "questionTemplate"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:questionTemplate", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:promptTemplate", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Template", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "Did ${subject} work at Forte?", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: context
+    title: "Search with it, and save"
+    anchor: ["pane.save", "veh.task:context", "veh.task:SemanticIndex", "veh.palette:SemanticIndex", "veh.task:questionTemplate"]
+    text: |
+      From **Resources**, drag **SemanticIndex** onto `questionTemplate` and name it `context`:
+      - **semanticIndex:** *Semantic Index*, `${learnerPkg}.TutorialIndex`
+      - **contentOnly:** ticked
+
+      Save the service. It is saved, but `context` turns red, and the list of errors below the canvas says:
+
+      *The task 'context' expected an input value of type 'String', but was provided with a value of type 'langchain_core.PromptValue'.*
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["questionTemplate"], "enableAuditing": false}, "questionTemplate": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "String", "value": "Did ${subject} work at Forte?"}}, "children": ["context"], "enableAuditing": false}, "context": {"component": "io.vantiq.ai.components.SemanticIndex", "configuration": {"semanticIndex": {"type": "semanticindexes", "value": "${learnerPkg}.TutorialIndex"}, "contentOnly": true}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "expect": {"assembly.context.component": {"matches": "SemanticIndex$"}, "assembly.context.configuration.semanticIndex": {"matches": "TutorialIndex"}, "assembly.questionTemplate.children": {"contains": "context"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:context"}}, "do": [{"type": "click", "target": "veh.task:questionTemplate", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "SemanticIndex", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "context"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:context", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:semanticIndex", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Semantic Index", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "${learnerPkg}.TutorialIndex", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "fill", "target": "task.settingField:contentOnly", "value": "true", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: why
+    title: "A prompt is not a String"
+    text: |
+      Every task declares what it takes and what it gives. **PromptFromTemplate** gives a *PromptValue*: a prompt ready for a model, with its messages. **SemanticIndex** wants a *String* to search with. They do not fit, and the GenAI Builder checks that when you save.
+
+      The tutorial was written for an older Vantiq release, where the same flow saved without complaint and failed only when it ran. Either way, the fix is a small piece of code that turns the prompt into a String.
+
+  - id: question
+    title: "A CodeBlock in between"
+    anchor: ["pane.save", "veh.task:question", "veh.task:CodeBlock", "veh.palette:CodeBlock", "veh.task:questionTemplate"]
+    text: |
+      From **Primitives**, drop a **CodeBlock** on the line between `questionTemplate` and `context`, name it `question`, with the VAIL code `return input.toString()`.
+
+      Without dragging, it takes three right-clicks:
+      1. On `questionTemplate` ▸ **Link New Task**: the CodeBlock `question`.
+      2. On `question` ▸ **Link Existing Task**: `context`.
+      3. On the line from `questionTemplate` to `context` ▸ **Delete Link**. The menu offers it only once `context` has a second line coming in.
+
+      Save the service: the error is gone.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["questionTemplate"], "enableAuditing": false}, "questionTemplate": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "String", "value": "Did ${subject} work at Forte?"}}, "children": ["question"], "enableAuditing": false}, "question": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return input.toString()"}}, "children": ["context"], "enableAuditing": false}, "context": {"component": "io.vantiq.ai.components.SemanticIndex", "configuration": {"semanticIndex": {"type": "semanticindexes", "value": "${learnerPkg}.TutorialIndex"}, "contentOnly": true}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "expect": {"vailErrors": "!", "assembly.question.configuration.codeBlock": {"matches": "toString"}, "assembly.question.children": {"contains": "context"}, "assembly.questionTemplate.children": {"matches": "^\\[\"question\"\\]$"}}}}
+    hints:
+      - "Delete Link is missing from the menu of the line? Link `question` to `context` first: a task with only one line coming in cannot lose it."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:question"}}, "do": [{"type": "click", "target": "veh.task:questionTemplate", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "CodeBlock", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "question"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:question", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:codeBlock", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.language", "value": "VAIL", "wait": 3}
+      - {"type": "fill", "target": "dialog.code.editor", "value": "return input.toString()", "wait": 4}
+      - {"type": "click", "target": "dialog.code.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte", "expect": {"tasks.question.configuration.children": {"contains": "context"}}}}}, "do": [{"type": "click", "target": "veh.task:question", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}, {"type": "fill", "target": "dialog.aiLink.child", "value": "context", "wait": 3}, {"type": "click", "target": "dialog.aiLink.ok"}]}
+      - {"when": {"anchorVisible": "veh.link:questionTemplate/context"}, "do": [{"type": "click", "target": "veh.link:questionTemplate/context", "right": true, "wait": 5}, {"type": "click", "target": "ctx.deleteLink", "wait": 3}]}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: try-search
+    title: "Try the search"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute `workedAtForte` with the String *Marty*. No model is asked yet: the result is what the index found for *Did Marty work at Forte?*, the text of the entry `work`.
+
+      Click `question` and unfold **View Task Input/Output** below its properties: in goes a PromptValue, out comes the String.
+    proof:
+      - {"run": "${learnerPkg}.TutorialFormats.workedAtForte", "with": {"input": "Marty"}, "gives": "Marty worked at Forte"}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Marty", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}
+
+  - id: prompt
+    title: "The prompt for the model"
+    anchor: ["veh.task:prompt", "veh.task:PromptFromTemplate", "veh.palette:PromptFromTemplate", "veh.task:context"]
+    text: |
+      Now the RAG part, as in `simpleRag`. Drag **PromptFromTemplate** onto `context` and name it `prompt`:
+      - **promptTemplate:** *Template Document*, `${learnerPkg}/ragPrompt.txt`
+
+      The template also needs the question: right-click `question` ▸ **Link Existing Task**, and choose `prompt`. Its two parents are `context` and `question`, the two gaps of the template.
+    verify:
+      - {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte", "expect": {"tasks.prompt.configuration.promptTemplate": {"matches": "ragPrompt\\.txt"}, "tasks.context.configuration.children": {"contains": "prompt"}, "tasks.question.configuration.children": {"contains": "prompt"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:prompt"}}, "do": [{"type": "click", "target": "veh.task:context", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "PromptFromTemplate", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "prompt"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:prompt", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:promptTemplate", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Template Document", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "${learnerPkg}/ragPrompt.txt", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte", "expect": {"tasks.question.configuration.children": {"contains": "prompt"}}}}}, "do": [{"type": "click", "target": "veh.task:question", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}, {"type": "fill", "target": "dialog.aiLink.child", "value": "prompt", "wait": 3}, {"type": "click", "target": "dialog.aiLink.ok"}]}
+
+  - id: llm
+    title: "The model"
+    anchor: ["pane.save", "veh.task:LLM", "veh.palette:LLM", "veh.task:prompt"]
+    text: |
+      Drag **LLM** onto `prompt` and name it `LLM`:
+      - **llm:** `${learnerPkg}.Gpt`
+      - **outputType:** *String*
+
+      Save the service.
+    proof:
+      - {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "set": {"isComponent": false, "isPrivate": false, "assembly": {"Input": {"component": "io.vantiq.ai.components.InitialInput", "configuration": {}, "children": ["questionTemplate"], "enableAuditing": false}, "questionTemplate": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "String", "value": "Did ${subject} work at Forte?"}}, "children": ["question"], "enableAuditing": false}, "question": {"component": "io.vantiq.ai.components.CodeBlock", "configuration": {"codeBlock": {"language": "VAIL", "code": "return input.toString()"}}, "children": ["context", "prompt"], "enableAuditing": false}, "context": {"component": "io.vantiq.ai.components.SemanticIndex", "configuration": {"semanticIndex": {"type": "semanticindexes", "value": "${learnerPkg}.TutorialIndex"}, "contentOnly": true}, "children": ["prompt"], "enableAuditing": false}, "prompt": {"component": "io.vantiq.ai.components.PromptFromTemplate", "configuration": {"promptTemplate": {"type": "documents", "value": "${learnerPkg}/ragPrompt.txt"}}, "children": ["LLM"], "enableAuditing": false}, "LLM": {"component": "io.vantiq.ai.components.LLM", "configuration": {"llm": "${learnerPkg}.Gpt", "outputType": "String"}, "children": [], "enableAuditing": false}}}}
+    verify:
+      - {"resource": {"kind": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte", "expect": {"vailErrors": "!", "assembly.question.children": {"contains": "prompt"}, "assembly.context.children": {"contains": "prompt"}, "assembly.prompt.configuration.promptTemplate": {"matches": "ragPrompt"}, "assembly.prompt.children": {"contains": "LLM"}, "assembly.LLM.configuration.llm": {"matches": "^${learnerPkg}\\.Gpt2?$"}}}}
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:LLM"}}, "do": [{"type": "click", "target": "veh.task:prompt", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newAITask.pattern", "value": "LLM", "wait": 4}, {"type": "fill", "target": "dialog.newAITask.name", "value": "LLM"}, {"type": "click", "target": "dialog.newAITask.ok"}]}
+      - {"type": "click", "target": "veh.task:LLM", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:llm", "value": "${learnerPkg}.Gpt", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:outputType", "value": "String"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: "Did Marty work at Forte?"
+    anchor: ["dialog.execute.ok", "dialog.execute.run", "procPane.execute"]
+    text: |
+      Execute it once more with *Marty*. The model answers in words, something like *Yes.*
+
+      Fine for a person, awkward for a program that wants to decide something. The next section makes the procedure return a real Boolean.
+    proof:
+      - {"run": "${learnerPkg}.TutorialFormats.workedAtForte", "with": {"input": "Marty"}, "answers": ["Yes."], "gives": "^Yes\\.$"}
+      - {"run": "${learnerPkg}.TutorialFormats.workedAtForte", "with": {"input": "Marty"}, "real": "yes"}
+    hints:
+      - "Still the old answer or error after you fixed your LLM `${learnerPkg}.Gpt` or its key? On some servers a GenAI procedure keeps the copy of the LLM it loaded the first time, and no save changes that, while the LLM Playground already uses the new one. Make a copy of the LLM named `${learnerPkg}.Gpt2` (the checks accept it) and choose it in the task `LLM`."
+    demo:
+      - {"when": {"not": {"handler": {"id": "${learnerPkg}.TutorialFormats:workedAtForte"}}}, "do": [{"type": "openResource", "resource": "genaiflows", "id": "${learnerPkg}.TutorialFormats:workedAtForte"}]}
+      - {"type": "click", "target": "procPane.execute", "wait": 5}
+      - {"type": "fill", "target": "dialog.execute.paramType:input", "value": "String", "wait": 4}
+      - {"type": "fill", "target": "dialog.execute.param:input", "value": "Marty", "wait": 3}
+      - {"type": "click", "target": "dialog.execute.run", "wait": 4}
+      - {"type": "click", "target": "dialog.execute.ok", "wait": 20}

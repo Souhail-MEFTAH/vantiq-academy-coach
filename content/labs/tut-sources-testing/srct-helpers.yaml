@@ -1,0 +1,188 @@
+id: srct-helpers
+title: What the tests need
+minutes: 10
+summary: Three small procedures that the tests run around themselves - one answers in place of OpenWeatherMap, one sets up, one cleans up.
+sources:
+  - vantiq://kr/test/context/testsourcetutorial.md
+  - vantiq://kr/test/context/tests.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Testing the Source Tutorial (${server}/docs/system/tutorials/testsourcetutorial/index.html), on the
+  learner's work of the Sources lab: rule ${learnerPkg}.weatherReading, type ${learnerPkg}.weatherReading, source ${learnerPkg}.weather.
+  Tests and their procedures are in the package ${learnerPkg}.weathertest: queryProcedureOverride (the mock answer: temp 75, name
+  "My Address"), createWeatherData (setup: Test.startSourceMocking of the learner's source with the override, and a record
+  My Address / 94598), deleteWeatherData (cleanup: deletes the My Address records, stops the mocking), querySourceAndInsert (SELECT FROM
+  SOURCE, INSERT, returns the place's name); tests weatherReading0 (input: a source event, output: UPDATE of the type) and
+  querySourceAndInsert0 (input: a run of the procedure, output: INSERT). Inside a package, the built-in service Test needs
+  `import service Test`. Why a package of its own: on 1.45 a unit test whose input runs a procedure fails with "The package name 'my'
+  is a simple name" when that procedure's package has only two parts (the test builds a helper rule in the package before the last two
+  name parts). Mocking is per source and the source is the learner's own, so others are not affected. SELECT FROM SOURCE needs the
+  source on (Keep Active) even while it is mocked; a mocked source does not poll. A test run records every error in the namespace
+  during the run as a failure (a 401 of the source, someone else's error): run it again. Only one test run at a time per namespace
+  ("another test run is still executing"): wait and run again. Test records use location "My Address" and zip 94598, and the cleanup
+  deletes them by location, so the Walnut Creek record stays.
+reset:
+  - { kind: procedures, id: "${learnerPkg}.weathertest.queryProcedureOverride" }
+  - { kind: procedures, id: "${learnerPkg}.weathertest.createWeatherData" }
+  - { kind: procedures, id: "${learnerPkg}.weathertest.deleteWeatherData" }
+steps:
+  - id: project
+    title: Open the project of the Sources lab
+    anchor: nav.projects
+    text: |
+      This lab tests what you built in the Sources lab, following Vantiq's [Testing the Source Tutorial](${server}/docs/system/tutorials/testsourcetutorial/index.html). Open the project you used there (`SourcesLab`, if the coach made it) from **{{label:nav.projects}}**. Any project of yours works too; *Do it* makes an empty one called `SourcesTestingLab`.
+    verify:
+      - projectOpen: true
+      - not: { projectOpen: VantiqAcademy }
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "SourcesTestingLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: plan
+    title: What you test, and what you need for it
+    text: |
+      A **unit test** feeds one rule or procedure a fixed input and compares what comes out. You write two:
+      - **weatherReading0** sends your rule a made-up reading and expects the UPDATE it makes.
+      - **querySourceAndInsert0** runs a procedure that asks the source for the weather, and expects the INSERT it makes.
+
+      Neither may depend on OpenWeatherMap's weather of the day, nor on records that happen to be there. So each test runs a **setup** procedure first and a **cleanup** procedure afterwards, and while it runs the source is **mocked**: a procedure of yours answers in its place.
+
+      Tests and their procedures go into a package of their own, `${learnerPkg}.weathertest`. (On Vantiq 1.45 a test that runs a procedure needs that procedure in a package of at least three parts.)
+
+  - id: override
+    title: The answer in place of OpenWeatherMap
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.procedure}} ▸ + New Procedure** opens an editor. Replace its text with this and save:
+
+      ```vail
+      // Answers in place of OpenWeatherMap while the source is mocked: always the same reading.
+      package ${learnerPkg}.weathertest
+
+      PROCEDURE queryProcedureOverride(queryDesc Object)
+
+      return {
+          "coord": {"lon": -122.07, "lat": 37.91},
+          "weather": [{"id": 800, "main": "Clear", "description": "clear sky", "icon": "01d"}],
+          "main": {"temp": 75, "feels_like": 290.57, "temp_min": 292.59, "temp_max": 297.15, "pressure": 1023, "humidity": 23},
+          "wind": {"speed": 3.1, "deg": 80},
+          "name": "My Address",
+          "cod": 200
+      }
+      ```
+
+      It looks like a reading, with a temperature no real one has (75) and a place no real one is called, so you recognize it at once. `queryDesc` describes the request that was asked; this mock ignores it.
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.weathertest.queryProcedureOverride", expect: { vailErrors: "!", script: { matches: ["My Address", "\"temp\"\\s*:\\s*75"] } } }
+    hints:
+      - |
+        The complete procedure:
+        ```vail
+        // Answers in place of OpenWeatherMap while the source is mocked: always the same reading.
+        package ${learnerPkg}.weathertest
+
+        PROCEDURE queryProcedureOverride(queryDesc Object)
+
+        return {
+            "coord": {"lon": -122.07, "lat": 37.91},
+            "weather": [{"id": 800, "main": "Clear", "description": "clear sky", "icon": "01d"}],
+            "main": {"temp": 75, "feels_like": 290.57, "temp_min": 292.59, "temp_max": 297.15, "pressure": 1023, "humidity": 23},
+            "wind": {"speed": 3.1, "deg": 80},
+            "name": "My Address",
+            "cod": 200
+        }
+        ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.weathertest.queryProcedureOverride"}}}, "do": [{"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}]}
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.weathertest.queryProcedureOverride"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.weathertest.queryProcedureOverride"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "// Answers in place of OpenWeatherMap while the source is mocked: always the same reading.\npackage ${learnerPkg}.weathertest\n\nPROCEDURE queryProcedureOverride(queryDesc Object)\n\nreturn {\n    \"coord\": {\"lon\": -122.07, \"lat\": 37.91},\n    \"weather\": [{\"id\": 800, \"main\": \"Clear\", \"description\": \"clear sky\", \"icon\": \"01d\"}],\n    \"main\": {\"temp\": 75, \"feels_like\": 290.57, \"temp_min\": 292.59, \"temp_max\": 297.15, \"pressure\": 1023, \"humidity\": 23},\n    \"wind\": {\"speed\": 3.1, \"deg\": 80},\n    \"name\": \"My Address\",\n    \"cod\": 200\n}\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: setup
+    title: The setup
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      A second procedure, the test's **setup**. It mocks your source with the procedure you just wrote, and adds the record the rule is to update:
+
+      ```vail
+      // Setup of the weather tests: the source answers with queryProcedureOverride, and the record the rule updates is there.
+      package ${learnerPkg}.weathertest
+      import service Test
+
+      PROCEDURE createWeatherData()
+
+      Test.startSourceMocking("${learnerPkg}.weather", "${learnerPkg}.weathertest.queryProcedureOverride", null)
+      INSERT ${learnerPkg}.weatherReading(location: "My Address", zipCode: "94598")
+      ```
+
+      - `Test.startSourceMocking(source, query procedure, publish procedure)`: from now on a `SELECT FROM SOURCE` gets the query procedure's answer, and the source does not poll.
+      - `import service Test`: inside a package, the built-in service `Test` would otherwise be looked for in your package.
+      - The test record is *My Address*, so the cleanup can remove exactly it and your Walnut Creek record stays.
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.weathertest.createWeatherData", expect: { vailErrors: "!", script: { matches: ["import\\s+service\\s+Test", "startSourceMocking\\s*\\(\\s*\"${learnerPkg}\\.weather\"\\s*,\\s*\"${learnerPkg}\\.weathertest\\.queryProcedureOverride\"", "insert\\s+${learnerPkg}\\.weatherReading"] } } }
+    hints:
+      - "Not found: my...Test.startSourceMocking? The line `import service Test` is missing (it comes right after the package line)."
+      - |
+        The complete procedure:
+        ```vail
+        // Setup of the weather tests: the source answers with queryProcedureOverride, and the record the rule updates is there.
+        package ${learnerPkg}.weathertest
+        import service Test
+
+        PROCEDURE createWeatherData()
+
+        Test.startSourceMocking("${learnerPkg}.weather", "${learnerPkg}.weathertest.queryProcedureOverride", null)
+        INSERT ${learnerPkg}.weatherReading(location: "My Address", zipCode: "94598")
+        ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.weathertest.createWeatherData"}}}, "do": [{"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}]}
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.weathertest.createWeatherData"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.weathertest.createWeatherData"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "// Setup of the weather tests: the source answers with queryProcedureOverride, and the record the rule updates is there.\npackage ${learnerPkg}.weathertest\nimport service Test\n\nPROCEDURE createWeatherData()\n\nTest.startSourceMocking(\"${learnerPkg}.weather\", \"${learnerPkg}.weathertest.queryProcedureOverride\", null)\nINSERT ${learnerPkg}.weatherReading(location: \"My Address\", zipCode: \"94598\")\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: cleanup
+    title: The cleanup
+    anchor: [pane.save, dialog.addResource.new, nav.add.procedure]
+    text: |
+      And the **cleanup**, which undoes the setup whether the test passed or not:
+
+      ```vail
+      // Cleanup of the weather tests: removes the test records and ends the mocking.
+      package ${learnerPkg}.weathertest
+      import service Test
+
+      PROCEDURE deleteWeatherData()
+
+      DELETE ${learnerPkg}.weatherReading WHERE location == "My Address"
+      Test.stopSourceMocking("${learnerPkg}.weather")
+      ```
+
+      The tutorial deletes by zip code. Here the test records have the place *My Address*, and the cleanup deletes by that, so your real record stays.
+    verify:
+      - resource: { kind: procedures, id: "${learnerPkg}.weathertest.deleteWeatherData", expect: { vailErrors: "!", script: { matches: ["delete\\s+${learnerPkg}\\.weatherReading\\s+where\\s+location\\s*==\\s*\"My Address\"", "stopSourceMocking\\s*\\(\\s*\"${learnerPkg}\\.weather\""] } } }
+    hints:
+      - |
+        The complete procedure:
+        ```vail
+        // Cleanup of the weather tests: removes the test records and ends the mocking.
+        package ${learnerPkg}.weathertest
+        import service Test
+
+        PROCEDURE deleteWeatherData()
+
+        DELETE ${learnerPkg}.weatherReading WHERE location == "My Address"
+        Test.stopSourceMocking("${learnerPkg}.weather")
+        ```
+    demo:
+      - {"when": {"anchorVisible": "dialog.execute.ok"}, "do": [{"type": "click", "target": "dialog.execute.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "procedures", "id": "${learnerPkg}.weathertest.deleteWeatherData"}}}, "do": [{"type": "click", "target": "nav.add.procedure"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}]}
+      - {"when": {"resource": {"kind": "procedures", "id": "${learnerPkg}.weathertest.deleteWeatherData"}}, "do": [{"type": "openResource", "resource": "procedures", "id": "${learnerPkg}.weathertest.deleteWeatherData"}]}
+      - {"type": "fill", "target": "proc.editor", "value": "// Cleanup of the weather tests: removes the test records and ends the mocking.\npackage ${learnerPkg}.weathertest\nimport service Test\n\nPROCEDURE deleteWeatherData()\n\nDELETE ${learnerPkg}.weatherReading WHERE location == \"My Address\"\nTest.stopSourceMocking(\"${learnerPkg}.weather\")\n", "wait": 5}
+      - {"type": "click", "target": "pane.save"}

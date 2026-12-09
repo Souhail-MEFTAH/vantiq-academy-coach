@@ -1,0 +1,10 @@
+title: "Advanced collaboration: the nearest first responder"
+summary: "Ask the first responders nearby one at a time, take the message back when nobody answers, and follow the one who accepts to the patient. With your phone, or with procedures that answer and arrive for you."
+needs: [tut-collaboration]
+sections:
+  - tca-setup
+  - tca-responders
+  - tca-loop
+  - tca-assign
+  - tca-track
+  - tca-test

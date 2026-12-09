@@ -1,0 +1,123 @@
+id: cc-progress-use
+title: "Use the progress bar in a client"
+minutes: 10
+summary: "A client with the component and a slider that moves the bar through setProgress."
+sources: ["vantiq://kr/client/context/clientcomponenttutorial.md", "vantiq://kr/client/context/ccug.md", "vantiq://kr/client/context/142_CliCom_L3_3.2_ConfigureConsume.txt"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's documentation tutorial Client Components (${server}/docs/system/tutorials/clientcomponenttutorial/index.html),
+  with everything in the learner's package ${learnerPkg}: the document ${learnerPkg}/progressbar.js, a small progress bar script written for
+  this lab instead of the third-party progressbar.js the tutorial downloads (it offers new ProgressBar.Line(selector or element, {strokeWidth,
+  color, trailColor, duration}), bar.animate(value 0 to 1, {duration}), bar.set(value), bar.value(), bar.destroy()); the component
+  ProgressComponent (HTML widget ProgressHolder holding <div id="progressDiv"></div>, JavaScript asset ../../docs/${learnerPkg}/progressbar.js,
+  configuration properties progressBar (JSON, hidden) and setProgress (JavaScript Call-in Function with the parameter value), code in On
+  Component Start); the client ProgressDemo (the component named Progress, an Integer input As Slider whose On Change calls setProgress); the
+  component SensorComponent (client data object sensor with n Real, On Client Event data stream SampleSensor, a Gauge titled Sensor Readings
+  with Minimum to Title, Data Stream and Data Stream Property exposed); the client SensorDemo (the same data object, the component named
+  SensorGauge titled My Sensor, an Inline button SampleButton labelled Sensor Sample, the On Source Event data stream SensorSource); the MQTT
+  source Sensor (tcp://public.vantiq.com:1883, topic com.vantiq.sensor.sample, readings once a second like {"id": "4", "ts": 1796795743376,
+  "vl": 0.36}, vl a voltage from 0 to 2.5; checked live on 2026-12-08). A component placed in a client is named after its full name with the dots turned into underscores (my_name_ProgressComponent), so
+  the lab gives it a short name of its own; inside a component's own code client.getWidget finds its widgets by the names they have in the
+  component. A call-in function receives (client, configuration, its parameters); a client calls it as widget.configuration.setProgress(v).
+  Exposed widget properties show in the client under Specific and are read by their label: widget.configuration["Data Stream"].
+  Everything is done in the Client Builder; Do it drags widgets and components itself.
+reset:
+  - {"kind": "clients", "id": "${learnerPkg}.ProgressDemo"}
+steps:
+  - id: client
+    title: "A client for it"
+    anchor: ["dialog.newClient.create", "dialog.addResource.new", "nav.add.client", "nav.add"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}**, click **{{label:dialog.addResource.new}}**, and create `ProgressDemo` in `${learnerPkg}`, from *BrowserEmpty*.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressDemo"}}
+    demo:
+      - {"type": "click", "target": "nav.add.client"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newClient.name", "value": "ProgressDemo"}
+      - {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}
+      - {"type": "click", "target": "dialog.newClient.create"}
+
+  - id: drop
+    title: "Put the component in"
+    anchor: ["cb.palette.own:ProgressComponent", "cb.palette.component", "pane.save", "cb.addTab"]
+    text: |
+      On the **{{label:cb.addTab}}** tab, unfold **{{label:cb.palette.component}}**: the client components of your namespace are there. Drag `ProgressComponent` onto the page and click it. Under **Common**, set **Name** to `Progress`, and save the client.
+
+      A component in a client is named after its full name, with the dots turned into underscores. Your code finds it by the short name you give it here. Under **Specific** there is nothing to set: `setProgress` is a function, and `progressBar` is hidden.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "Progress", "uuid": "5c0c0c0c-0000-4000-8000-000000000020", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"originalWidgetName": "ProgressComponent", "configurationProperties": [{"type": 1, "propertyLabel": "progressBar", "propertyType": 60, "description": null, "hidden": true, "defaultValue": null}, {"type": 1, "propertyLabel": "setProgress", "propertyType": 62, "description": "Moves the bar. value goes from 0 to 1.", "hidden": false, "functionParameters": ["value"], "defaultValue": "// configuration is the configuration of this copy of the component: the bar is in progressBar.\nif (configuration.progressBar) {\n    configuration.progressBar.animate(value, { duration: 100 });\n}"}]}, "children": [{"type": "StaticHtml", "name": "ProgressHolder_41526", "uuid": "5c0c0c0c-0000-4000-8000-000000000011", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 150, "h": 10, "html": "<div id=\"progressDiv\"></div>"}], "componentSuffix": "_41526", "x": 40, "y": 40}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}, "jsAssets": [{"url": "../../docs/${learnerPkg}/progressbar.js", "type": "text/javascript"}]}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "expect": {"views": {"matches": ["\"componentName\":\"${learnerPkg}\\.ProgressComponent\"", "\"name\":\"Progress\""]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressDemo"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "expect": {"views": {"matches": "\"componentName\":\"${learnerPkg}\\.ProgressComponent\""}}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.component"}, "do": [{"type": "click", "target": "cb.palette.component", "wait": 2}]}, {"type": "drag", "target": "cb.palette.own:ProgressComponent", "to": "cb.canvas", "dx": 0, "dy": -100, "wait": 5}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "expect": {"views": {"matches": "\"name\":\"Progress\""}}}}}, "do": [{"type": "click", "target": "cb.placedComponent:ProgressComponent", "wait": 5}, {"when": {"anchorVisible": "cb.propGroupFolded:Common"}, "do": [{"type": "click", "target": "cb.propGroup:Common", "wait": 3}]}, {"type": "fill", "target": "cb.prop:Name", "value": "Progress", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: slider
+    title: "A slider"
+    anchor: ["cb.palette.entry:Integer", "cb.palette.inputs", "pane.save", "cb.addTab"]
+    text: |
+      Unfold **{{label:cb.palette.inputs}}** and drag an **Integer** below the component. Click it, set **Input** to *As Slider* under **Specific**, and save the client.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "Progress", "uuid": "5c0c0c0c-0000-4000-8000-000000000020", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"originalWidgetName": "ProgressComponent", "configurationProperties": [{"type": 1, "propertyLabel": "progressBar", "propertyType": 60, "description": null, "hidden": true, "defaultValue": null}, {"type": 1, "propertyLabel": "setProgress", "propertyType": 62, "description": "Moves the bar. value goes from 0 to 1.", "hidden": false, "functionParameters": ["value"], "defaultValue": "// configuration is the configuration of this copy of the component: the bar is in progressBar.\nif (configuration.progressBar) {\n    configuration.progressBar.animate(value, { duration: 100 });\n}"}]}, "children": [{"type": "StaticHtml", "name": "ProgressHolder_41526", "uuid": "5c0c0c0c-0000-4000-8000-000000000011", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 150, "h": 10, "html": "<div id=\"progressDiv\"></div>"}], "componentSuffix": "_41526", "x": 40, "y": 40}, {"type": "InputInteger", "name": "InputInteger1", "uuid": "5c0c0c0c-0000-4000-8000-000000000021", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 120, "flavor": "slider", "minValue": 0, "maxValue": 100, "optional": true}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}, "jsAssets": [{"url": "../../docs/${learnerPkg}/progressbar.js", "type": "text/javascript"}]}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "expect": {"views": {"matches": ["\"type\":\"InputInteger\"", "\"slider\""]}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressDemo"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "expect": {"views": {"matches": "\"type\":\"InputInteger\""}}}}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.inputs"}, "do": [{"type": "click", "target": "cb.palette.inputs", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Integer", "to": "cb.canvas", "dx": 0, "dy": 80, "wait": 5}]}
+      - {"type": "click", "target": "cb.newest:InputInteger", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 3}]}
+      - {"type": "fill", "target": "cb.prop:Input", "value": "As Slider", "wait": 3}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: change
+    title: "Move the bar with the slider"
+    anchor: ["cb.code", "cb.propLink:On Change", "pane.save"]
+    text: |
+      With the slider selected, under **Event**, click the link next to **On Change**. The code opens at the right: write yours between the line with *function* and the last `}`, click **{{label:cb.code.save}}** below it, and save the client.
+
+      ```javascript
+      // The progress component on this page, by the name you gave it.
+      var progress = client.getWidget("Progress");
+      if (progress) {
+          // The slider goes from 0 to 100, the bar from 0 to 1.
+          progress.configuration.setProgress(this.boundValue / 100);
+      }
+      ```
+
+      `configuration` holds what the component offers; `setProgress` runs the function you wrote in it, with this copy's bar.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"widgets": {"InputInteger1": {"onChange": "// The progress component on this page, by the name you gave it.\nvar progress = client.getWidget(\"Progress\");\nif (progress) {\n    // The slider goes from 0 to 100, the bar from 0 to 1.\n    progress.configuration.setProgress(this.boundValue / 100);\n}"}}}}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [{"type": "VerticalLayout", "name": "Progress", "uuid": "5c0c0c0c-0000-4000-8000-000000000020", "v": 19, "borderColor": "Default", "heightPolicy": "sizeToCell", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": 0, "column": 0, "innerMargin": 10, "backgroundColor": "default", "isComponent": true, "componentName": "${learnerPkg}.ProgressComponent", "componentConfiguration": {"originalWidgetName": "ProgressComponent", "configurationProperties": [{"type": 1, "propertyLabel": "progressBar", "propertyType": 60, "description": null, "hidden": true, "defaultValue": null}, {"type": 1, "propertyLabel": "setProgress", "propertyType": 62, "description": "Moves the bar. value goes from 0 to 1.", "hidden": false, "functionParameters": ["value"], "defaultValue": "// configuration is the configuration of this copy of the component: the bar is in progressBar.\nif (configuration.progressBar) {\n    configuration.progressBar.animate(value, { duration: 100 });\n}"}]}, "children": [{"type": "StaticHtml", "name": "ProgressHolder_41526", "uuid": "5c0c0c0c-0000-4000-8000-000000000011", "v": 19, "borderColor": "Default", "heightPolicy": "explicit", "widthPolicy": "explicit", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "w": 150, "h": 10, "html": "<div id=\"progressDiv\"></div>"}], "componentSuffix": "_41526", "x": 40, "y": 40}, {"type": "InputInteger", "name": "InputInteger1", "uuid": "5c0c0c0c-0000-4000-8000-000000000021", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 40, "y": 120, "flavor": "slider", "minValue": 0, "maxValue": 100, "optional": true}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}, "jsAssets": [{"url": "../../docs/${learnerPkg}/progressbar.js", "type": "text/javascript"}]}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.ProgressDemo", "expect": {"controllers": {"matches": ["setProgress", "boundValue", "getWidget\\(\\\\?\"Progress\\\\?\"\\)"]}}}}
+    hints:
+      - "this.boundValue is the slider's value, from 0 to 100."
+      - "The whole On Change code:\n```javascript\n// The progress component on this page, by the name you gave it.\nvar progress = client.getWidget(\"Progress\");\nif (progress) {\n    // The slider goes from 0 to 100, the bar from 0 to 1.\n    progress.configuration.setProgress(this.boundValue / 100);\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressDemo"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 4}
+      - {"type": "click", "target": "cb.newest:InputInteger", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Event"}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 3}]}
+      - {"type": "click", "target": "cb.propLink:On Change", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "// The progress component on this page, by the name you gave it.\nvar progress = client.getWidget(\"Progress\");\nif (progress) {\n    // The slider goes from 0 to 100, the bar from 0 to 1.\n    progress.configuration.setProgress(this.boundValue / 100);\n}\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: "Try it"
+    anchor: "pane.run"
+    text: |
+      Click **{{label:pane.run}}** at the top right of the client's pane and move the slider: the bar follows it. Click **{{label:pane.stop}}** when you have seen it.
+
+      No bar at all? Open the component again: the asset, `setProgress` and *On Component Start* must all be saved.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ProgressDemo"}
+      - {"when": {"not": {"anchorVisible": "pane.stop"}}, "do": [{"type": "click", "target": "pane.run", "wait": 3}]}
+      - {"type": "pause", "seconds": 5, "text": "Move the slider: the bar follows it."}

@@ -1,0 +1,74 @@
+id: tcv-setup
+title: "A client, a type and a service"
+minutes: 10
+summary: "The empty mobile client, the type that names a conversation, and the service that will connect them to your LLM."
+sources: ["vantiq://kr/ai/context/conversationtutorial.md"]
+requires: { developer: true }
+coachNote: "The lab follows Vantiq's Conversation Widget tutorial (https://dev.vantiq.com/docs/system/tutorials/conversationtutorial/index.html, KB vantiq://kr/ai/context/conversationtutorial.md) in the learner's package ${learnerPkg} instead of com.vantiq, with the learner's own LLM ${learnerPkg}.Gpt (lab 'Your own OpenAI key') instead of MyLLM: schema type ${learnerPkg}.MyType (myEntityId String); service ${learnerPkg}.MyService with the entity role myEntityId of type MyType; inbound Launch (schema MyType) with a handler LogStream and EstablishCollaboration (Establish existing collaboration or create new collaboration, entityId event.myEntityId, roleName myEntityId) then Notify (title \"Test Conversation Widget\", users Expression [Context.username()], client ${learnerPkg}.MyClient); outbound Response; inbound Prompt with EstablishCollaboration (the same), SubmitPrompt (llm ${learnerPkg}.Gpt, prompt event.prompt, useConversation), Transformation (collaborationId = event.collaborationId, transformInPlace) and PublishToService (Response). Mobile client ${learnerPkg}.MyClient (template MobileEmpty): data stream AIResponse (On Service Event, MyService/Response), a Conversation widget (Title, Service MyService, Inbound Event Prompt, Data Stream AIResponse) and the Start page's Layout Type Single. How myEntityId reaches the Prompt event: a client opened from the notification runs inside that collaboration; the widget reads it with MyService.ActiveCollabsGetById, which puts each entity role at the top of the collaboration, and adds to every Prompt event the collaborationId and, for each entity role R, the entity's property R (role myEntityId, entity {myEntityId: \"AAA\"}: \"AAA\"). That is why the role and the property have the same name. Run in the IDE, the client is in no collaboration, so the widget's On Send Request sets extra.obj.myEntityId = \"AAA\" itself; on the phone the widget overwrites it with the collaboration's. SubmitPrompt keeps the event's properties and adds llmResponse, which the widget shows. On the phone the widget shows only Response events with its collaboration's collaborationId (the Prompt event already carries it; the Transformation keeps it explicit); in the IDE it shows all of them. The questions asked in the IDE and on the phone for AAA share one conversation, so the phone shows the earlier ones. The tutorial's other way, a public GenAI procedure the widget calls in one step, is in the lab 'A conversation in a collaboration' (genai-builder-4). Do it adds tasks through a task's right-click menu and drags the widget itself."
+reset:
+  - {"kind": "clients", "id": "${learnerPkg}.MyClient"}
+  - {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Launch"}
+  - {"kind": "collaborationtypes", "id": "${learnerPkg}.MyService.Prompt"}
+  - {"kind": "services", "id": "${learnerPkg}.MyService"}
+  - {"kind": "types", "id": "${learnerPkg}.MyType"}
+  - {"kind": "types", "id": "${learnerPkg}.MyService.PartitionedState"}
+steps:
+  - id: project
+    title: "Open a project of yours"
+    anchor: "nav.projects"
+    text: |
+      The resources of this lab are listed in the project that is open. Open one of yours from **{{label:nav.projects}}**, or create an empty one with **{{label:nav.projects}} ▸ {{label:nav.projects.new}}** (*Do it* makes one called `ConversationLab`).
+    verify:
+      - {"projectOpen": true}
+      - {"not": {"projectOpen": "VantiqAcademy"}}
+    demo:
+      - {"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}
+      - {"type": "click", "target": "dialog.newProject.add", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "click", "target": "dialog.newProject.empty", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+      - {"type": "fill", "target": "dialog.newProject.name", "value": "ConversationLab", "wait": 5}
+      - {"type": "click", "target": "dialog.newProject.continue"}
+
+  - id: client
+    title: "An empty mobile client"
+    anchor: ["dialog.newClient.name", "dialog.addResource.new", "nav.add.client"]
+    text: |
+      A **Conversation** widget is a chat window for a model. This lab puts one into a client for the Vantiq mobile app, and connects it to your LLM `${learnerPkg}.Gpt` (from *Your own OpenAI key*; the tutorial makes one called *MyLLM*) through a service.
+
+      **{{label:nav.add}} ▸ {{label:nav.add.client}}** ▸ **{{label:dialog.addResource.new}}**: **{{label:dialog.newClient.name}}** `MyClient`, **{{label:dialog.newClient.package}}** `${learnerPkg}`, template *MobileEmpty*, **{{label:dialog.newClient.create}}**. Leave it empty for now.
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.MyClient", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "mobile", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [], "footerChildren": [], "hasFooter": false, "layoutType": "mobile", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "themeName": "light", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.MyClient", "expect": {"targetDevice": "mobile"}}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.MyClient"}}}, "do": [{"type": "click", "target": "nav.add.client"}, {"type": "click", "target": "dialog.addResource.new", "wait": 5}, {"type": "fill", "target": "dialog.newClient.name", "value": "MyClient", "wait": 3}, {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}, {"type": "click", "target": "dialog.newClient.template:MobileEmpty", "wait": 5}, {"type": "click", "target": "dialog.newClient.create", "wait": 3}]}
+
+  - id: type
+    title: "A type that names a conversation"
+    anchor: ["dialog.property.name", "typePane.addProperty", "dialog.newType.name", "nav.add.type"]
+    text: |
+      Every conversation will belong to a collaboration, and every collaboration to an entity with an id. **{{label:nav.add}} ▸ {{label:nav.add.type}}** ▸ **{{label:dialog.addResource.new}}**: `MyType`, package `${learnerPkg}`, **{{label:dialog.newType.role}}** *schema*, **{{label:dialog.newType.create}}**. On its **{{label:typePane.propertiesTab}}** tab, add the *String* property `myEntityId`, and save the type.
+    proof:
+      - {"kind": "types", "id": "${learnerPkg}.MyType", "set": {"role": "schema", "properties": {"myEntityId": {"type": "String"}}}}
+    verify:
+      - {"resource": {"kind": "types", "id": "${learnerPkg}.MyType", "expect": {"properties.myEntityId.type": "String"}}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MyType"}}}, "do": [{"type": "click", "target": "nav.add.type"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newType.name", "value": "MyType"}, {"type": "fill", "target": "dialog.newType.package", "value": "${learnerPkg}"}, {"type": "fill", "target": "dialog.newType.role", "value": "schema"}, {"type": "click", "target": "dialog.newType.create"}]}
+      - {"when": {"not": {"paneOpen": "${learnerPkg}.MyType"}}, "do": [{"type": "openResource", "resource": "types", "id": "${learnerPkg}.MyType"}]}
+      - {"type": "click", "target": "typePane.propertiesTab"}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MyType", "expect": {"properties.myEntityId": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "myEntityId"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: service
+    title: "The service MyService"
+    anchor: ["dialog.newService.name", "dialog.addResource.new", "nav.add.service"]
+    text: |
+      **{{label:nav.add}} ▸ {{label:nav.add.service}}** ▸ **{{label:dialog.addResource.new}}**: **{{label:dialog.newService.name}}** `MyService`, **{{label:dialog.newService.package}}** `${learnerPkg}`, **{{label:dialog.newService.create}}**.
+    proof:
+      - {"kind": "services", "id": "${learnerPkg}.MyService", "set": {"active": true, "replicationFactor": 1, "interface": [], "internalEventHandlers": [], "eventTypes": {}}}
+    verify:
+      - {"resource": {"kind": "services", "id": "${learnerPkg}.MyService"}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.MyService"}}}, "do": [{"type": "click", "target": "nav.add.service"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newService.name", "value": "MyService"}, {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}"}, {"type": "click", "target": "dialog.newService.create"}]}
+      - {"when": {"resource": {"kind": "services", "id": "${learnerPkg}.MyService"}}, "do": [{"type": "openResource", "resource": "services", "id": "${learnerPkg}.MyService"}]}

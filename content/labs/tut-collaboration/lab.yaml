@@ -1,0 +1,23 @@
+title: "Collaboration: a heart-rate monitor that asks for help"
+summary: "An unusual heart rate starts a collaboration: the patient is asked whether all is well, and a first responder is called when they need help or do not answer. With your phone, or with a procedure that answers for you."
+videos:
+  - youtube: "2hCWgGOnzpQ"
+    title: "Service Collaborations"
+    seconds: 220
+    uri: "vantiq://kr/service/context/E_EDAFound_145_DCL1_L7_7.2_Collaborations.txt"
+    text: |
+      Look out for what a collaboration keeps in its state: its **entity**, its **collaborators** and the results of its tasks.
+  - vimeo: "1234496133"
+    title: "Vantiq Mobile App Clients"
+    seconds: 211
+    uri: "vantiq://kr/client/context/E_EDAFound_144_DCL1_L7_7.3_MobileApp.txt"
+    text: |
+      Look out for how a client gets into a **notification**, and what its buttons send back.
+sections:
+  - tcl-service
+  - tcl-filter
+  - tcl-patient
+  - tcl-client
+  - tcl-answers
+  - tcl-responder
+  - tcl-test

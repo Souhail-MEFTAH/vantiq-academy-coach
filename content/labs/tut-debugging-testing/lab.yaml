@@ -1,0 +1,15 @@
+title: "Testing the Debugging lab: tests made from autopsies"
+summary: Turn the two autopsies of the Debugging lab into unit tests of the rule, one that must publish a result and one that must not, and run them as a suite.
+needs: [tut-debugging]
+videos:
+  - vimeo: "1230730426/79f326b647"
+    title: "Unit Testing"
+    seconds: 424
+    uri: "vantiq://kr/test/context/134_Testing_L1_1.2_Unit.txt"
+    text: |
+      Look out for setup and cleanup procedures, and for outputs that must not come: this lab has one of each.
+sections:
+  - dbgt-publish
+  - dbgt-triggered
+  - dbgt-untriggered
+  - dbgt-suite

@@ -178,9 +178,12 @@ export class Locator {
       if (!want) return null;
       const [from, to] = want.split('/');
       const nameOf = (n: any) => n?.name ?? n?.label ?? n?.data?.name;
+      // A task with several outputs (Notify's response and responseTimeout, LoopWhile's whileTrue) reaches its children
+      // through a small node per output: such a line starts at that node, whose parents name the task.
+      const fromTask = (n: any) => nameOf(n) === from || (n?.nodeTypeClass === 'type_app_event' && (n.parents || []).some((p: any) => nameOf(p) === from));
       all = all.filter((e) => {
         const d = (e as unknown as { __data__?: any }).__data__;
-        return d && nameOf(d.source) === from && nameOf(d.target) === to;
+        return d && fromTask(d.source) && nameOf(d.target) === to;
       });
     }
     if (s.ofNode) {

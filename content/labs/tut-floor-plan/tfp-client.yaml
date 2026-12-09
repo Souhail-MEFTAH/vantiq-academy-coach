@@ -1,0 +1,140 @@
+id: tfp-client
+title: "Two floors in a client"
+minutes: 15
+summary: "A client with two floor plans, each showing the residents of one floor, fed by a data stream of new Resident records."
+sources: ["vantiq://kr/client/context/cbref.md"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Floor Plan (${server}/docs/system/tutorials/imagemaptutorial/index.html), in the learner's own
+  package: the standard type ${learnerPkg}.Resident (floor String, location GeoJSON, name String); the event generator
+  ${learnerPkg}.ResidentGenerator (Test ▸ Event Generators) with one event descriptor: Types, ${learnerPkg}.Resident, INSERT, 20
+  iterations, 1 second apart; floor a random Set of one and two, location a random Range of points from (5, 5) to (25, 20), name the Set
+  alice, bob, carol taken in turn (Random not ticked); and the client ${learnerPkg}.Resident (template BrowserEmpty) with two Plan
+  widgets (FloorplanViewer, the IDE's default plan image of 30 by 25 units) and two Label widgets, fed by the On Data Changed data
+  stream Resident (Insert, Group By name). The plans filter with {"floor":"one"} and {"floor":"two"}, show location and label each
+  marker with name. On a plan, a GeoJSON point's longitude is the distance from the image's left edge and its latitude the distance from
+  its top, in the plan's units. Corrections to the tutorial: the destination is longitude 25 and latitude 20 (it says longitude twice);
+  the New Client dialog has templates now (BrowserEmpty) instead of Design for browser; the Label Property is name in both plans; Label
+  widgets have Label Text and Label Font Size. Marker Array and Marker Hash are only read about. In the Do it of the descriptor, the
+  Repeat list is chosen by its English word (Iterations).
+reset:
+  - {"kind": "clients", "id": "${learnerPkg}.Resident"}
+steps:
+  - id: client
+    title: "Create the client"
+    anchor: ["dialog.newClient.create", "dialog.addResource.new", "nav.add.client", "nav.add"]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.client}}**, click **{{label:dialog.addResource.new}}**, and create `Resident` in `${learnerPkg}` from the template *BrowserEmpty*, a page for a browser. (The tutorial's *Design for browser* is this template now.)
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Resident"}}
+    hints:
+      - "The client and the type may have the same name: they are different kinds of resources."
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.Resident", "set": {"isComponent": false, "isLaunchable": false, "targetDevice": "browser", "userList": [], "controllers": {"client": {}, "dataStream": {}, "page": {}}, "models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": []}, "views": {"Start": {"bodyChildren": [], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}, "options": {"v": 5, "productV": "8.0", "description": "", "badgeCount": 0, "showGridWhileEditing": false, "themeName": "light", "showCategoryLayout": true, "showCategoryButtons": true, "showCategoryDataDisplay": true, "showCategoryDataInput": true, "activeTab": "edit", "docAssets": [], "componentConfiguration": {"configurationProperties": []}}}}
+    demo:
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.Resident"}}}, "do": [{"type": "click", "target": "nav.add.client"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newClient.name", "value": "Resident"}, {"type": "fill", "target": "dialog.newClient.package", "value": "${learnerPkg}"}, {"type": "click", "target": "dialog.newClient.template:BrowserEmpty", "optional": true}, {"type": "click", "target": "dialog.newClient.create"}]}
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Resident"}
+
+  - id: widgets
+    title: "Two plans and two labels"
+    anchor: ["cb.palette.group", "pane.save", "cb.addTab"]
+    text: |
+      On the **{{label:cb.addTab}}** tab, unfold **Data Display** and drag two **Plan** widgets onto the page, side by side, and a **Label** above each. Each plan shows the IDE's own floor plan image; keep it. Save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Resident", "expect": {"views.Start": {"matches": ["\"type\":\"FloorplanViewer\"[\\s\\S]*\"type\":\"FloorplanViewer\"", "\"type\":\"Label\"[\\s\\S]*\"type\":\"Label\""]}}}}
+    hints:
+      - "Plan and Label are both under **Data Display**. Where exactly they sit does not matter for the lab."
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.Resident", "set": {"views": {"Start": {"bodyChildren": [{"type": "Label", "name": "Label1", "uuid": "5d3ee2bb-323c-5905-a08b-6798b27b811e", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 160, "y": 8}, {"type": "FloorplanViewer", "name": "FloorplanViewer1", "uuid": "91e9ec3f-9333-54aa-9c69-2bf485eb9351", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 50, "y": 50, "url": "../cmn/img/floorplan.png", "imageWidthInLocationUnits": 30, "imageHeightInLocationUnits": 25, "borderRadius": 4, "borderThickness": 0, "dataType": null, "operation": "insert", "dataStreamGroupedByFiltersString": "", "heatmapConfig": null, "heatmapOpacity": 0.4, "heatmapRadius": 40, "naturalKey": null}, {"type": "Label", "name": "Label2", "uuid": "c53d0c70-ea93-5b8d-b7e4-38cabd04ea74", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 560, "y": 8}, {"type": "FloorplanViewer", "name": "FloorplanViewer2", "uuid": "8036a1eb-8770-596c-aeb1-72709d249f5e", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 480, "y": 50, "url": "../cmn/img/floorplan.png", "imageWidthInLocationUnits": 30, "imageHeightInLocationUnits": 25, "borderRadius": 4, "borderThickness": 0, "dataType": null, "operation": "insert", "dataStreamGroupedByFiltersString": "", "heatmapConfig": null, "heatmapOpacity": 0.4, "heatmapRadius": 40, "naturalKey": null}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Resident"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"anchorVisible": "cb.first:FloorplanViewer"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Plan", "to": "cb.canvas", "dx": -220, "dy": 40, "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.newest2:FloorplanViewer"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Plan", "to": "cb.canvas", "dx": 220, "dy": 40, "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.first:Label"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Label", "to": "cb.canvas", "dx": -220, "dy": -200, "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.newest2:Label"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Label", "to": "cb.canvas", "dx": 220, "dy": -200, "wait": 5}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: stream
+    title: "A data stream of new residents"
+    anchor: ["dialog.stream.save", "cb.dataStreams", "cb.editTab"]
+    text: |
+      The plans need data. On the **{{label:cb.editTab}}** tab, right-click **Data Streams** ▸ **{{label:ctx.addDataChangedStream}}** and fill in:
+      - **{{label:dialog.stream.name}}:** `Resident`
+      - the type `${learnerPkg}.Resident`, and tick **{{label:dialog.stream.insert}}**: every new record becomes an event of the stream
+      - **{{label:dialog.stream.groupByProperty}}:** *name*: a plan keeps one marker per resident and moves it, instead of adding one for every position
+
+      Click **{{label:dialog.stream.save}}** and save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Resident", "expect": {"models.dataStreams[name=Resident]": {"matches": ["\"type\":1[,}]", "\"isInsertOp\":true", "\"property\":\"name\"", "\\.Resident\""]}}}}
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.Resident", "set": {"models": {"dataObjects": {"__GLOBAL__": {"properties": {}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"name": "Resident", "type": 1, "uuid": "48cbeed5-ad87-518f-ae98-6d070cef6c24", "v": 1, "dataTypeList": [{"label": null, "type": "${learnerPkg}.Resident"}], "isInsertOp": true, "isUpdateOp": false, "isDeleteOp": false, "property": "name", "maxRecords": 100, "updateInterval": 60, "sortByProperty": null, "sortDescending": false, "advancedWhereClause": null, "dataObjectName": null, "pauseAtStartup": false}]}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Resident"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.Resident", "expect": {"models.dataStreams[name=Resident]": "*"}}}}, "do": [{"type": "click", "target": "cb.tree:Data Streams", "right": true, "wait": 3}, {"type": "click", "target": "ctx.addDataChangedStream", "wait": 3}, {"type": "fill", "target": "dialog.stream.name", "value": "Resident", "wait": 3}, {"type": "fill", "target": "dialog.stream.type", "value": "${learnerPkg}.Resident", "wait": 3}, {"type": "fill", "target": "dialog.stream.insert", "value": "true", "wait": 2}, {"type": "fill", "target": "dialog.stream.groupByProperty", "value": "name", "wait": 3}, {"type": "click", "target": "dialog.stream.save"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: plans
+    title: "One floor on each plan"
+    anchor: ["cb.prop.specific", "pane.save", "cb.editTab"]
+    text: |
+      Select the left plan and set:
+      - **Data ▸ Data Stream:** *Resident*
+      - **Data ▸ Data Stream Property:** *location*, the point to draw
+      - **Data ▸ Label Property:** *name*, the text next to the marker
+      - **Specific ▸ Filter Properties:** `{"floor":"one"}`
+
+      Do the same for the right plan with `{"floor":"two"}`, and save the client.
+
+      **Filter Properties** decide which records a plan shows: here those whose `floor` is *one* or *two*. A campus could use `{"building":"North","floor":"one"}`. The plan's **Width** and **Height (GeoJSON Units)** stay at 30 and 25: the generator's points fit in them.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Resident", "expect": {"views.Start": {"matches": ["filterObjectString\":\"[^,]*floor[^,]*one", "filterObjectString\":\"[^,]*floor[^,]*two", "\"dataStreamProperty\":\"location\"", "\"labelProperty\":\"name\"", "\"dataStreamUUID\":\"[\\w-]+\""]}}}}
+    hints:
+      - "Filter Properties is JSON: the quotes around `floor` and `one` matter."
+      - "The tutorial shows *name (String)* for one plan and *name* for the other: it is the same property."
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.Resident", "set": {"views": {"Start": {"bodyChildren": [{"type": "Label", "name": "Label1", "uuid": "5d3ee2bb-323c-5905-a08b-6798b27b811e", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 160, "y": 8}, {"type": "FloorplanViewer", "name": "FloorplanViewer1", "uuid": "91e9ec3f-9333-54aa-9c69-2bf485eb9351", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 50, "y": 50, "url": "../cmn/img/floorplan.png", "imageWidthInLocationUnits": 30, "imageHeightInLocationUnits": 25, "borderRadius": 4, "borderThickness": 0, "dataType": null, "operation": "insert", "dataStreamGroupedByFiltersString": "", "heatmapConfig": null, "heatmapOpacity": 0.4, "heatmapRadius": 40, "naturalKey": null, "dataStreamUUID": "48cbeed5-ad87-518f-ae98-6d070cef6c24", "dataStreamProperty": "location", "labelProperty": "name", "filterObjectString": "{\"floor\":\"one\"}"}, {"type": "Label", "name": "Label2", "uuid": "c53d0c70-ea93-5b8d-b7e4-38cabd04ea74", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 560, "y": 8}, {"type": "FloorplanViewer", "name": "FloorplanViewer2", "uuid": "8036a1eb-8770-596c-aeb1-72709d249f5e", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 480, "y": 50, "url": "../cmn/img/floorplan.png", "imageWidthInLocationUnits": 30, "imageHeightInLocationUnits": 25, "borderRadius": 4, "borderThickness": 0, "dataType": null, "operation": "insert", "dataStreamGroupedByFiltersString": "", "heatmapConfig": null, "heatmapOpacity": 0.4, "heatmapRadius": 40, "naturalKey": null, "dataStreamUUID": "48cbeed5-ad87-518f-ae98-6d070cef6c24", "dataStreamProperty": "location", "labelProperty": "name", "filterObjectString": "{\"floor\":\"two\"}"}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Resident"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.first:FloorplanViewer", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Data"}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "Resident", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream Property", "value": "location", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Label Property", "value": "name", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Filter Properties", "value": "{\"floor\":\"one\"}", "wait": 3}
+      - {"type": "click", "target": "cb.newest:FloorplanViewer", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Data"}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "Resident", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream Property", "value": "location", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Label Property", "value": "name", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Filter Properties", "value": "{\"floor\":\"two\"}", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: labels
+    title: "Name the floors"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      Select the left label. Under **Label**, set **Label Text** to `First Floor` and **Label Font Size** to *20*. The right one says `Second Floor`, also in 20. Save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Resident", "expect": {"views.Start": {"matches": ["\"label\":\"First Floor\"", "\"label\":\"Second Floor\""]}}}}
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.Resident", "set": {"views": {"Start": {"bodyChildren": [{"type": "Label", "name": "Label1", "uuid": "5d3ee2bb-323c-5905-a08b-6798b27b811e", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 160, "y": 8, "label": "First Floor", "labelSize": 20}, {"type": "FloorplanViewer", "name": "FloorplanViewer1", "uuid": "91e9ec3f-9333-54aa-9c69-2bf485eb9351", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 50, "y": 50, "url": "../cmn/img/floorplan.png", "imageWidthInLocationUnits": 30, "imageHeightInLocationUnits": 25, "borderRadius": 4, "borderThickness": 0, "dataType": null, "operation": "insert", "dataStreamGroupedByFiltersString": "", "heatmapConfig": null, "heatmapOpacity": 0.4, "heatmapRadius": 40, "naturalKey": null, "dataStreamUUID": "48cbeed5-ad87-518f-ae98-6d070cef6c24", "dataStreamProperty": "location", "labelProperty": "name", "filterObjectString": "{\"floor\":\"one\"}"}, {"type": "Label", "name": "Label2", "uuid": "c53d0c70-ea93-5b8d-b7e4-38cabd04ea74", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "sizeToCell", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 560, "y": 8, "label": "Second Floor", "labelSize": 20}, {"type": "FloorplanViewer", "name": "FloorplanViewer2", "uuid": "8036a1eb-8770-596c-aeb1-72709d249f5e", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 480, "y": 50, "url": "../cmn/img/floorplan.png", "imageWidthInLocationUnits": 30, "imageHeightInLocationUnits": 25, "borderRadius": 4, "borderThickness": 0, "dataType": null, "operation": "insert", "dataStreamGroupedByFiltersString": "", "heatmapConfig": null, "heatmapOpacity": 0.4, "heatmapRadius": 40, "naturalKey": null, "dataStreamUUID": "48cbeed5-ad87-518f-ae98-6d070cef6c24", "dataStreamProperty": "location", "labelProperty": "name", "filterObjectString": "{\"floor\":\"two\"}"}], "footerChildren": [], "hasFooter": false, "layoutType": "browser", "data": {"properties": {}}}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Resident"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.first:Label", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Label"}, "do": [{"type": "click", "target": "cb.propGroup:Label", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Label Text", "value": "First Floor", "wait": 3}
+      - {"type": "click", "target": "cb.propMenu:Label Font Size", "wait": 3}
+      - {"type": "click", "target": "cb.propChoice:20", "wait": 2}
+      - {"type": "click", "target": "cb.newest:Label", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Label"}, "do": [{"type": "click", "target": "cb.propGroup:Label", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Label Text", "value": "Second Floor", "wait": 3}
+      - {"type": "click", "target": "cb.propMenu:Label Font Size", "wait": 3}
+      - {"type": "click", "target": "cb.propChoice:20", "wait": 2}
+      - {"type": "click", "target": "pane.save"}

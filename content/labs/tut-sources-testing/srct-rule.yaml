@@ -1,0 +1,153 @@
+id: srct-rule
+title: Test the rule
+minutes: 12
+summary: A unit test that sends the rule a made-up reading and expects the update it makes, with the setup and cleanup around it.
+sources:
+  - vantiq://kr/test/context/testsourcetutorial.md
+  - vantiq://kr/test/context/tests.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Testing the Source Tutorial (${server}/docs/system/tutorials/testsourcetutorial/index.html), on the
+  learner's work of the Sources lab: rule ${learnerPkg}.weatherReading, type ${learnerPkg}.weatherReading, source ${learnerPkg}.weather.
+  Tests and their procedures are in the package ${learnerPkg}.weathertest. The test ${learnerPkg}.weathertest.weatherReading0 is made
+  with Create Test in the rule's debugging toolbar (shown with the double arrow at the right of the rule's toolbar; disabled while the
+  rule has unsaved changes or is not in the open project: Add to Current Project in the title bar). Its input is a source event with
+  name "My Address" and main.temp 294.78; its output an UPDATE of the type with {location: My Address, tempK: 294.78, zipCode: 94598}
+  (only the properties named are compared); setup createWeatherData, cleanup deleteWeatherData. The source may stay off for this test.
+  A test run records every error in the namespace during the run as a failure (someone else's error, a 401 of a source): run it again.
+  Only one test run at a time per namespace. The IDE keeps a suite ${learnerPkg}.weatherReading_UnitTestSuite with all unit tests of
+  the rule.
+reset:
+  - { kind: tests, id: "${learnerPkg}.weathertest.weatherReading0" }
+  - { kind: testsuites, id: "${learnerPkg}.weatherReading_UnitTestSuite" }
+steps:
+  - id: open
+    title: Open the rule's debugging toolbar
+    anchor: [rulePane.createTest, rulePane.debugToolbar, nav.add.rule]
+    text: |
+      Open the rule: **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.rule}}**, then `${learnerPkg}.weatherReading` in the list.
+
+      Click the double arrow at the right end of the rule's toolbar. A second toolbar appears, with **{{label:rulePane.createTest}}**, **{{label:rulePane.tracing}}** and the rule's autopsies and errors.
+
+      **{{label:rulePane.createTest}}** stays grey while the rule has unsaved changes, or while it is not in the open project. In that case click **{{label:pane.addToProject}}** in the rule's title bar.
+    verify:
+      - anchorVisible: rulePane.createTest
+    demo:
+      - { type: click, target: nav.add.rule }
+      - { type: fill, target: dialog.addResource.search, value: "${learnerPkg}.weatherReading", wait: 5 }
+      - { type: click, target: "dialog.addResource.item:${learnerPkg}.weatherReading", wait: 5 }
+      - when: { not: { anchorVisible: rulePane.createTest } }
+        do: [{ type: click, target: rulePane.debugToolbar, wait: 5 }]
+      - { type: click, target: pane.addToProject, optional: true }
+
+  - id: create
+    title: Create the test, with a reading as its input
+    anchor: [dialog.createTest.event, dialog.createTest.name, rulePane.createTest]
+    text: |
+      Click **{{label:rulePane.createTest}}**. The dialog already holds the rule's input: an event of the source.
+      - **{{label:dialog.createTest.name}}:** `weatherReading0`
+      - **{{label:dialog.createTest.package}}:** `${learnerPkg}.weathertest`
+      - Click the pencil in the row of the source, replace the text with this reading and click **{{label:dialog.object.ok}}**:
+
+      ```json
+      {
+        "coord": {"lon": -122.07, "lat": 37.91},
+        "weather": [{"id": 800, "main": "Clear", "description": "clear sky", "icon": "01d"}],
+        "base": "stations",
+        "main": {"temp": 294.78, "feels_like": 290.57, "temp_min": 292.59, "temp_max": 297.15, "pressure": 1023, "humidity": 23},
+        "wind": {"speed": 3.1, "deg": 80},
+        "name": "My Address",
+        "cod": 200
+      }
+      ```
+
+      Then **{{label:dialog.createTest.ok}}**. The test opens in a pane of its own. A test's data should look like real data: this is a reading as OpenWeatherMap sends it, with a made-up place.
+    proof:
+      - {"kind": "tests", "id": "${learnerPkg}.weathertest.weatherReading0", "set": {"resource": "/rules/${learnerPkg}.weatherReading", "description": "Test for rules ${learnerPkg}.weatherReading", "timeout": "1 minute", "saveNamespace": true, "runPolicies": [{"type": "manual"}], "outputs": [], "inputs": [{"inputNum": 0, "resource": "sources", "resourceId": "${learnerPkg}.weather", "eventObj": {"coord": {"lon": -122.07, "lat": 37.91}, "weather": [{"id": 800, "main": "Clear", "description": "clear sky", "icon": "01d"}], "base": "stations", "main": {"temp": 294.78, "feels_like": 290.57, "temp_min": 292.59, "temp_max": 297.15, "pressure": 1023, "humidity": 23}, "wind": {"speed": 3.1, "deg": 80}, "name": "My Address", "cod": 200}}]}}
+    verify:
+      - resource: { kind: tests, id: "${learnerPkg}.weathertest.weatherReading0", expect: { resource: { matches: "/rules/${learnerPkg}\\.weatherReading$" }, inputs: { matches: ["\"sources\"", "My Address", "294\\.78"] } } }
+    demo:
+      - when: { not: { resource: { kind: tests, id: "${learnerPkg}.weathertest.weatherReading0" } } }
+        do:
+          - { type: click, target: nav.add.rule }
+          - { type: fill, target: dialog.addResource.search, value: "${learnerPkg}.weatherReading", wait: 5 }
+          - { type: click, target: "dialog.addResource.item:${learnerPkg}.weatherReading", wait: 5 }
+          - when: { not: { anchorVisible: rulePane.createTest } }
+            do: [{ type: click, target: rulePane.debugToolbar, wait: 5 }]
+          - { type: click, target: pane.addToProject, optional: true }
+          - { type: click, target: rulePane.createTest, wait: 5 }
+          - { type: fill, target: dialog.createTest.name, value: weatherReading0, wait: 5 }
+          - { type: fill, target: dialog.createTest.package, value: "${learnerPkg}.weathertest" }
+          - { type: click, target: dialog.createTest.event, wait: 3 }
+          - { type: fill, target: dialog.object.editor, value: "{\"coord\": {\"lon\": -122.07, \"lat\": 37.91}, \"weather\": [{\"id\": 800, \"main\": \"Clear\", \"description\": \"clear sky\", \"icon\": \"01d\"}], \"base\": \"stations\", \"main\": {\"temp\": 294.78, \"feels_like\": 290.57, \"temp_min\": 292.59, \"temp_max\": 297.15, \"pressure\": 1023, \"humidity\": 23}, \"wind\": {\"speed\": 3.1, \"deg\": 80}, \"name\": \"My Address\", \"cod\": 200}", wait: 3 }
+          - { type: click, target: dialog.object.ok, wait: 3 }
+          - { type: click, target: dialog.createTest.ok, wait: 3 }
+    hints:
+      - "The JSON editor's OK stays grey until the text is valid JSON."
+      - "No Create Test? Click the double arrow at the right end of the rule's toolbar. Grey? Save the rule, or add it to the open project with the button in its title bar."
+
+  - id: expect
+    title: What must come out, and what runs around it
+    anchor: [pane.save, testPane.cleanup, testPane.setup, svc.test.addOutput, svc.test.outputsTab]
+    text: |
+      In the test's pane (**{{label:nav.test}} ▸ {{label:nav.test.tests}}** lists it, should you have closed it):
+      1. **{{label:svc.test.inputsTab}}** shows the one input, the reading.
+      2. On **{{label:svc.test.outputsTab}}**, click **{{label:svc.test.addOutput}}**: **{{label:dialog.testOutput.resource}}** *types*, **{{label:dialog.testOutput.resourceId}}** `${learnerPkg}.weatherReading`, **{{label:dialog.testOutput.op}}** *UPDATE*. Next to *Expected Object* click *Click to Edit*, enter the line below and click **{{label:dialog.object.ok}}**, then **{{label:dialog.testOutput.ok}}**:
+         ```json
+         {"location": "My Address", "tempK": 294.78, "zipCode": "94598"}
+         ```
+      3. On **{{label:testPane.generalTab}}**: **{{label:testPane.setup}}** `${learnerPkg}.weathertest.createWeatherData`, **{{label:testPane.cleanup}}** `${learnerPkg}.weathertest.deleteWeatherData`.
+
+      Then **{{label:pane.save}}**. Only the properties you name are compared: the rule also fills `tempF` and `windSpeed`, and the test does not mind.
+    proof:
+      - {"kind": "tests", "id": "${learnerPkg}.weathertest.weatherReading0", "set": {"setup": "${learnerPkg}.weathertest.createWeatherData", "cleanup": "${learnerPkg}.weathertest.deleteWeatherData", "outputs": [{"outputNum": 0, "resource": "types", "resourceId": "${learnerPkg}.weatherReading", "op": "UPDATE", "eventObj": {"location": "My Address", "tempK": 294.78, "zipCode": "94598"}, "missing": false, "validationMethod": "Event Object"}]}}
+    verify:
+      - resource:
+          kind: tests
+          id: "${learnerPkg}.weathertest.weatherReading0"
+          expect:
+            outputs: { matches: ["UPDATE", "${learnerPkg}\\.weatherReading", "294\\.78", "My Address"] }
+            setup: { matches: "^${learnerPkg}\\.weathertest\\.createWeatherData$" }
+            cleanup: { matches: "^${learnerPkg}\\.weathertest\\.deleteWeatherData$" }
+    demo:
+      - { type: click, target: nav.test.tests }
+      - { type: fill, target: testsList.filter, value: "${learnerPkg}.weathertest.weatherReading0", wait: 5 }
+      - { type: click, target: "testsList.item:${learnerPkg}.weathertest.weatherReading0", wait: 5 }
+      - { type: click, target: svc.test.outputsTab, wait: 5 }
+      - { type: click, target: svc.test.addOutput, wait: 3 }
+      - { type: fill, target: dialog.testOutput.resource, value: types, wait: 3 }
+      - { type: fill, target: dialog.testOutput.resourceId, value: "${learnerPkg}.weatherReading", wait: 3 }
+      - { type: fill, target: dialog.testOutput.op, value: UPDATE }
+      - { type: click, target: dialog.testOutput.event, wait: 3 }
+      - { type: fill, target: dialog.object.editor, value: "{\"location\": \"My Address\", \"tempK\": 294.78, \"zipCode\": \"94598\"}", wait: 3 }
+      - { type: click, target: dialog.object.ok, wait: 3 }
+      - { type: click, target: dialog.testOutput.ok, wait: 3 }
+      - { type: click, target: testPane.generalTab, wait: 3 }
+      - { type: fill, target: testPane.setup, value: "${learnerPkg}.weathertest.createWeatherData", wait: 3 }
+      - { type: fill, target: testPane.cleanup, value: "${learnerPkg}.weathertest.deleteWeatherData" }
+      - { type: click, target: pane.save }
+    hints:
+      - "Setup and Cleanup also have a list of procedures next to the field; typing the full name works as well."
+
+  - id: run
+    title: Run it
+    anchor: [testPane.run, testPane.history]
+    text: |
+      Click **{{label:testPane.run}}** in the test's pane and confirm. (From the rule's pane it works too: pick `weatherReading0` in the list next to the run button, then run.)
+
+      **{{label:testPane.history}}** lists the runs. After a few seconds yours has a green check: the setup mocked the source and added *My Address*, the reading went to the rule, the rule updated the record, and the cleanup removed it again.
+    outcome: false
+    verify:
+      - records: { type: system.testreports, where: { name: "${learnerPkg}.weathertest.weatherReading0", failures: [] } }
+    demo:
+      - { type: click, target: nav.test.tests }
+      - { type: fill, target: testsList.filter, value: "${learnerPkg}.weathertest.weatherReading0", wait: 5 }
+      - { type: click, target: "testsList.item:${learnerPkg}.weathertest.weatherReading0", wait: 5 }
+      - { type: click, target: testPane.run, wait: 4 }
+      - { type: click, target: dialog.confirm.accept, wait: 3 }
+      - { type: pause, seconds: 10, text: "The test runs…" }
+      - { type: click, target: testPane.history, wait: 3 }
+    hints:
+      - "Red, with Expected output was not received: compare the expected object with what the rule writes (place, temperature, zip code), and check that the setup procedure compiles."
+      - "Red, with an error of something that is not yours: a test run counts every error in the namespace while it runs. Run it again."
+      - "\"Another test run is still executing\": only one test runs at a time in a namespace. Wait a moment and run it again."

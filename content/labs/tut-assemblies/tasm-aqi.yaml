@@ -1,0 +1,119 @@
+id: tasm-aqi
+title: Events of your own
+minutes: 20
+summary: "An MQTT source of air quality readings, the assembly's own weather source switched off, and a service that sends the new readings to the assembly's interface."
+sources: [vantiq://kr/catalog/context/assemblytutorial.md, vantiq://kr/catalog/context/142_Assembly_L1_1.4_ConsumeAssembly.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Assemblies (Part 3). In ${learnerTag}_Subscriber: the MQTT source ${learnerPkg}.aqi.AQIReadings
+  (tcp://public.vantiq.com:1883, topic com.vantiq.mqtt.aqi; readings like {"data": {"aqi": "131.6"}} every 10 seconds; the tutorial calls it
+  AQIReadings without a package); the installed assembly's useBuiltInSource set to false on its Configuration tab (the installed
+  assembly opens from Add ▸ Assembly, or the configuration icon of a pane it configures), which switches the source weather off; then
+  Interface tab, right-click the inbound event WeatherEvents ▸ Transform Local Events, service TransformAQIEvents in package
+  ${learnerPkg}.aqi (the tutorial's com.vantiq.aqi). That makes the handler ${learnerPkg}.aqi.TransformAQIEvents.WeatherEvents with an
+  unconfigured EventStream (Initiate), a Transformation and a PublishToEventType to the assembly's WeatherEvents. The learner names the
+  EventStream AQIEvents (sources, AQIReadings), and removes the Transformation because the readings need no change (the tutorial deletes
+  it and links AQIEvents to PublishToEventType with Link Existing Task; Delete Task and Reconnect Children does both). Keep Active off
+  (title bar) keeps the service quiet until the assembly is configured in {{section:tasm-configure}}.
+reset:
+  - { kind: collaborationtypes, id: "${learnerPkg}.aqi.TransformAQIEvents.WeatherEvents" }
+  - { kind: services, id: "${learnerPkg}.aqi.TransformAQIEvents" }
+  - { kind: sources, id: "${learnerPkg}.aqi.AQIReadings" }
+steps:
+  - id: source
+    title: A source of air quality readings
+    anchor: [sourcePane.name, dialog.addResource.new, nav.add.source]
+    text: |
+      In `${learnerTag}_Subscriber`, open **{{label:nav.add}} ▸ {{label:nav.add.source}}** and click **+ New Source**:
+      1. **{{label:sourcePane.name}}:** `AQIReadings`, **{{label:sourcePane.package}}:** `${learnerPkg}.aqi`, **{{label:sourcePane.type}}:** *MQTT*
+      2. on the **{{label:sourcePane.serverUriTab}}** tab, add `tcp://public.vantiq.com:1883`
+      3. on the **{{label:sourcePane.topicTab}}** tab, add `com.vantiq.mqtt.aqi`
+
+      Save. It is a public feed of made-up air quality readings from a city whose air is often poor.
+    verify:
+      - resource: { kind: sources, id: "${learnerPkg}.aqi.AQIReadings", ns: "${learnerTag}_Subscriber", expect: { type: MQTT, config: { matches: ["public\\.vantiq\\.com:1883", "com\\.vantiq\\.mqtt\\.aqi"] } } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "sourcePane.name"}}, "do": [{"type": "click", "target": "nav.add.source"}, {"type": "click", "target": "dialog.addResource.new", "wait": 4}]}
+      - {"type": "fill", "target": "sourcePane.name", "value": "AQIReadings"}
+      - {"type": "fill", "target": "sourcePane.package", "value": "${learnerPkg}.aqi"}
+      - {"type": "fill", "target": "sourcePane.type", "value": "MQTT"}
+      - {"type": "click", "target": "sourcePane.addServerUri"}
+      - {"type": "fill", "target": "dialog.serverUri.value", "value": "tcp://public.vantiq.com:1883"}
+      - {"type": "click", "target": "dialog.serverUri.ok"}
+      - {"type": "click", "target": "sourcePane.addTopic"}
+      - {"type": "fill", "target": "dialog.topic.value", "value": "com.vantiq.mqtt.aqi"}
+      - {"type": "click", "target": "dialog.topic.ok"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: receipt
+    title: See the readings
+    anchor: sourcePane.testReceipt
+    text: |
+      With `AQIReadings` open, click **{{label:sourcePane.testReceipt}}**. Every ten seconds a reading arrives, like `{"data": {"aqi": "131.6"}}`: the air quality index, as text, one level down. Above 100 the air is unhealthy for sensitive groups, from 150 on for everyone.
+    demo:
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.aqi.AQIReadings"}
+      - {"type": "click", "target": "sourcePane.testReceipt", "wait": 4}
+      - {"type": "pause", "seconds": 12, "text": "A reading every ten seconds…"}
+    hints:
+      - "Nothing after twenty seconds? Check the address and the topic letter by letter. Some networks block port 1883."
+
+  - id: off
+    title: Switch the weather off
+    anchor: ["asm.override:useBuiltInSource", "dialog.addResource.item:WeatherEmergencyProject", nav.add.assembly]
+    text: |
+      Open the installed assembly: **{{label:nav.add}} ▸ {{label:nav.add.assembly}}**, then `WeatherEmergencyProject`. On its **{{label:asm.tab.configuration}}** tab, set `useBuiltInSource` to *false* and save the assembly.
+
+      The source `weather` that came with the assembly stops: from now on the assembly gets only the events you send it.
+    verify:
+      - any:
+          - records: { type: system.assemblyconfigs, where: { "configuration.useBuiltInSource": false }, ns: "${learnerTag}_Subscriber" }
+          - resource: { kind: sources, id: "${learnerPkg}.weather", ns: "${learnerTag}_Subscriber", expect: { active: false } }
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.override:useBuiltInSource"}}, "do": [{"type": "click", "target": "nav.add.assembly"}, {"type": "click", "target": "dialog.addResource.item:WeatherEmergencyProject", "wait": 5}, {"type": "click", "target": "asm.tab.configuration", "wait": 4}]}
+      - {"type": "fill", "target": "asm.override:useBuiltInSource", "value": "boolean:false", "wait": 4}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: transform
+    title: Send your readings to the assembly
+    anchor: [ctx.transformInboundEvent, "asm.ifaceEvent:WeatherEvents", asm.tab.interface]
+    text: |
+      The assembly's interface has one inbound event, `WeatherEvents`: whatever you send it goes through the assembly's decision. On the Assembly pane's **{{label:asm.tab.interface}}** tab, right-click **WeatherEvents** and choose **{{label:ctx.transformInboundEvent}}**. Name the service `TransformAQIEvents`, package `${learnerPkg}.aqi`, and create it.
+
+      The new service opens with the event handler **WeatherEvents**: an unconfigured EventStream, a **Transformation**, and a **PublishToEventType** that sends to the assembly.
+    verify:
+      - resource: { kind: services, id: "${learnerPkg}.aqi.TransformAQIEvents", ns: "${learnerTag}_Subscriber" }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.aqi.TransformAQIEvents.WeatherEvents", ns: "${learnerTag}_Subscriber" }
+    demo:
+      - {"when": {"not": {"anchorVisible": "asm.tab.interface"}}, "do": [{"type": "click", "target": "nav.add.assembly"}, {"type": "click", "target": "dialog.addResource.item:WeatherEmergencyProject", "wait": 5}]}
+      - {"type": "click", "target": "asm.tab.interface", "wait": 4}
+      - {"type": "click", "target": "asm.ifaceEvent:WeatherEvents", "right": true, "wait": 4}
+      - {"type": "click", "target": "ctx.transformInboundEvent", "wait": 4}
+      - {"type": "fill", "target": "dialog.newService.name", "value": "TransformAQIEvents", "wait": 4}
+      - {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}.aqi"}
+      - {"type": "click", "target": "dialog.newService.create", "wait": 8}
+
+  - id: wire
+    title: From AQIReadings, unchanged
+    anchor: ["veh.task:AQIEvents", "veh.task:Initiate", "veh.task:Transformation"]
+    text: |
+      In the handler **WeatherEvents** of `TransformAQIEvents`:
+      1. click the EventStream outlined in red (**Initiate**), rename it `AQIEvents`, and with **{{label:task.config}}** set **inboundResource** `sources` and **inboundResourceId** `${learnerPkg}.aqi.AQIReadings`
+      2. the **Transformation** would adapt your events to the assembly's schema; yours need no change, so take it out: right-click it, **{{label:ctx.deleteTaskAndReconnect}}** (the tutorial deletes it, then links **AQIEvents** to **PublishToEventType** with *Link Existing Task*: the same result)
+      3. click **{{label:pane.activeOff}}** in the title bar: the service stays quiet until the assembly is configured for it
+      4. save the service
+    verify:
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.aqi.TransformAQIEvents.WeatherEvents", ns: "${learnerTag}_Subscriber", expect: { assembly.AQIEvents.configuration.inboundResourceId: "${learnerPkg}.aqi.AQIReadings", assembly.AQIEvents.configuration.childStreams: { contains: PublishToEventType }, assembly.Transformation: "!" } }
+      - any:
+          - resource: { kind: services, id: "${learnerPkg}.aqi.TransformAQIEvents", ns: "${learnerTag}_Subscriber", expect: { active: false } }
+          - resource: { kind: collaborationtypes, id: "${learnerPkg}.aqi.TransformAQIEvents.WeatherEvents", ns: "${learnerTag}_Subscriber", expect: { active: false } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.aqi.TransformAQIEvents.WeatherEvents"}
+      - {"when": {"anchorVisible": "veh.task:Initiate"}, "do": [{"type": "click", "target": "veh.task:Initiate", "wait": 5}, {"type": "fill", "target": "task.name", "value": "AQIEvents", "wait": 4}]}
+      - {"type": "click", "target": "veh.task:AQIEvents", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:inboundResource", "value": "sources", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:inboundResourceId", "value": "${learnerPkg}.aqi.AQIReadings", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok"}
+      - {"when": {"anchorVisible": "veh.task:Transformation"}, "do": [{"type": "click", "target": "veh.task:Transformation", "right": true, "wait": 5}, {"type": "click", "target": "ctx.deleteTaskAndReconnect", "wait": 3}]}
+      - {"when": {"anchorVisible": "pane.activeOff"}, "do": [{"type": "click", "target": "pane.activeOff", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}

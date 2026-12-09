@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import * as esbuild from 'esbuild';
-import { loadContent } from '../tools/content.mjs';
+import { loadContent, loadUiMap } from '../tools/content.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -30,7 +30,7 @@ const err = (where, msg) => errors.push(`${where}: ${msg}`);
 const readYaml = (p) => yaml.load(fs.readFileSync(p, 'utf8'));
 
 // ---------- content ----------
-const uiDoc = readYaml(path.join(CONTENT, 'ui-map', 'ide.yaml'));
+const uiDoc = loadUiMap(err);
 const uiMap = {};
 for (const [id, a] of Object.entries(uiDoc.anchors || {})) {
   if (!Array.isArray(a.find) || !a.find.length) err(`ui-map ${id}`, 'needs at least one find strategy');
@@ -46,7 +46,7 @@ for (const [id, a] of Object.entries(uiDoc.anchors || {})) {
 for (const [id, a] of Object.entries(uiMap)) if (a.parent && !uiMap[a.parent]) err(`ui-map ${id}`, `unknown parent ${a.parent}`);
 const takesArg = (base) => !!uiMap[base]?.find.some((s) => s.named === '$1' || s.rowOf === '$1' || s.ofNode === '$1' || s.linkOf === '$1' || s.id === '$1' || (s.css || '').includes('$1'));
 
-const { courses, labs, lessons, solutions, videoCodes } = loadContent(err);
+const { start, paths, courses, labs, lessons, solutions, videoCodes } = loadContent(err);
 
 const CONDITION_KEYS = new Set(['menuOpen', 'modalOpen', 'modalClosed', 'anchorVisible', 'filled', 'projectOpen', 'paneOpen', 'treeHas', 'namespace', 'clicked', 'resource', 'handler', 'active', 'saved', 'watched', 'records', 'not', 'any']);
 const ACTION_TYPES = new Set(['highlight', 'callout', 'click', 'fill', 'openResource', 'proposeChange', 'drag', 'upload', 'pause']);
@@ -88,6 +88,7 @@ function checkDemo(where, list) {
     if (a.type === 'drag' && (!a.target || !a.to)) err(where, 'drag needs target and to');
     if (a.right && a.type !== 'click') err(where, 'right is for click');
     if (a.shift && a.type !== 'click') err(where, 'shift is for click');
+    if (a.double && a.type !== 'click') err(where, 'double is for click');
     if (a.append && a.type !== 'fill') err(where, 'append is for fill');
     anchorRef(where, a.target);
     anchorRef(where, a.to);
@@ -120,15 +121,22 @@ for (const l of lessons) {
       // Topics are called /package/name, documents package/name or public/package/name.
       const inShared = shared && [`${shared}.`, `${shared}/`].some((p) => String(op.id).startsWith(p));
       if (!inShared && !/^(\$\{learnerPkg\}\.|\/\$\{learnerPkg\}\/|(public\/)?\$\{learnerPkg\}\/)/.test(op.id || '')) err(sw, `provide: ${op.id} is not in \${learnerPkg}`);
-      if (!(op.kind === 'records' ? Array.isArray(op.rows) : op.create)) err(sw, `provide: ${op.id} needs create (or rows)`);
+      if (!(op.kind === 'records' || op.kind === 'entries' ? Array.isArray(op.rows) : op.create)) err(sw, `provide: ${op.id} needs create (or rows)`);
+      if (['procedures', 'rules'].includes(op.kind) && typeof op.create?.script !== 'string') err(sw, `provide: ${op.id} needs create: { script } (its VAIL)`);
       for (const k of Object.keys(op)) if (!['kind', 'id', 'create', 'rows'].includes(k)) err(sw, `provide: unknown key "${k}"`);
     }
     if (s.provide && !(s.verify || []).length) err(sw, 'provide needs a verify that says when it is there');
     // Only for tools/own-labs.mjs: not part of the page.
-    for (const p of s.proof || []) if (!(p.run && (p.gives || p.real)) && !(p.kind && p.id && p.set) && !(p.widget && p.of && p.set) && !(p.skill && p.of) && !(p.entries && p.data) && !(p.publish && p.with) && !(p.generator && ['run', 'stop', undefined].includes(p.op))) err(sw, 'a proof is { run, with, answers, gives or real }, { publish, with, on, answers, hears or real }, { kind, id, set }, { widget, of, set }, { skill, of, examples }, { entries, data } or { generator, op: run|stop, wait }');
+    for (const p of s.proof || []) if (!(p.run && (p.gives || p.real)) && !(p.kind && p.id && p.set) && !(p.widget && p.of && p.set) && !(p.skill && p.of) && !(p.entries && p.data) && !(p.publish && p.with) && !(p.generator && ['run', 'stop', undefined].includes(p.op)) && !p.test && !(p.pause > 0)) err(sw, 'a proof is { run, with, answers, gives or real }, { publish, with, on, answers, hears or real }, { kind, id, set }, { widget, of, set }, { skill, of, examples }, { entries, data }, { generator, op: run|stop, wait }, { test } or { pause: seconds }');
     delete s.proof;
     for (const m of (s.text || '').matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
-    for (const hnt of s.hints || []) for (const m of hnt.matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
+    for (const hnt of s.hints || []) {
+      if (typeof hnt !== 'string') {
+        err(sw, 'every hint must be text (quote a hint that starts with { or contains ": ")');
+        continue;
+      }
+      for (const m of hnt.matchAll(/\{\{label:([\w.-]+)\}\}/g)) anchorRef(sw, m[1]);
+    }
   }
 }
 for (const lab of labs) {
@@ -170,7 +178,7 @@ if (lessons.some((l) => JSON.stringify(l).match(new RegExp(Object.values(videoCo
   process.exit(1);
 }
 const builtAt = new Date().toISOString();
-const content = { version: `${pkg.version}+${builtAt.slice(0, 16).replace(/[-:T]/g, '')}`, builtAt, ide: uiDoc.ide || '', uiMap, courses, labs, lessons, solutions };
+const content = { version: `${pkg.version}+${builtAt.slice(0, 16).replace(/[-:T]/g, '')}`, builtAt, ide: uiDoc.ide || '', uiMap, start, paths, courses, labs, lessons, solutions };
 fs.mkdirSync(GEN, { recursive: true });
 fs.writeFileSync(path.join(GEN, 'content.json'), JSON.stringify(content, null, 1));
 console.log(`  ✓ content: ${Object.keys(uiMap).length} anchors, ${labs.length} labs, ${lessons.length} sections, ${lessons.reduce((n, l) => n + l.steps.length, 0)} steps, ${Object.keys(solutions).length} solutions`);

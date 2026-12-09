@@ -67,6 +67,7 @@ const SYSTEM_RESOURCES = new Set([
   'procedures', 'projects', 'namespaces', 'users', 'profiles', 'tokens',
   'documents', 'debugconfigs', 'scheduledevents', 'llms', 'secrets', 'errors',
   'genaiflows', 'semanticindexes', 'clients', 'audits', 'logs', 'designmodels', 'systemmodels', 'mcpservers',
+  'tests', 'testsuites', 'testreports', 'eventgenerators',
 ]);
 export function resourcePath(resource) {
   const r = resource.startsWith('system.') ? resource.slice('system.'.length) : resource;

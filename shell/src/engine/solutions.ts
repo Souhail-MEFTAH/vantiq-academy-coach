@@ -124,8 +124,8 @@ export async function applySolution(api: SolutionApi, solution: Solution, writte
 }
 
 /** The IDE's project entry types, and how it refers to each kind. */
-const PROJECT_TYPE: Record<string, number> = { types: 1, procedures: 3, sources: 4, collaborationtypes: 12, clients: 15, documents: 19, services: 63, eventgenerators: 65, designmodels: 75, semanticindexes: 79, llms: 80, genaiflows: 81 };
-const SYSTEM_REF = new Set(['clients', 'designmodels', 'semanticindexes', 'llms', 'genaiflows']);
+const PROJECT_TYPE: Record<string, number> = { types: 1, rules: 2, procedures: 3, sources: 4, collaborationtypes: 12, clients: 15, documents: 19, tests: 56, services: 63, eventgenerators: 65, designmodels: 75, semanticindexes: 79, llms: 80, genaiflows: 81 };
+const SYSTEM_REF = new Set(['clients', 'designmodels', 'tests', 'semanticindexes', 'llms', 'genaiflows']);
 const projectRef = (kind: string, id: string) => `${SYSTEM_REF.has(kind) ? '/system.' : '/'}${kind}/${id}`;
 
 /**

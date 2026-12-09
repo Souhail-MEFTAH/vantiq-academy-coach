@@ -214,7 +214,19 @@
   }
   const panel = () => document.getElementById('ac-panel');
   const button = (label, root = panel()) => [...root.querySelectorAll('button')].find((b) => (label instanceof RegExp ? label.test(b.textContent.trim()) : b.textContent.trim() === label) && visible(b) && !b.disabled);
-  const labCard = () => [...document.querySelectorAll('.ac-lab')].find((c) => (c.textContent || '').trim().startsWith(LAB));
+  // The lab's row on the home screen; Start lab is inside it once it is unfolded (its course may be folded too).
+  const labCard = () => [...document.querySelectorAll('.ac-labrow')].find((c) => (c.querySelector('.ac-labrow-head')?.textContent || '').includes(LAB));
+  const unfoldLab = async (course) => {
+    if (!labCard()) {
+      const head = await waitFor(() => [...document.querySelectorAll('.ac-course')].find((b) => b.textContent.includes(course) && b.getAttribute('aria-expanded') === 'false'), 4000, 'course');
+      head.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      await pause(900);
+      await click(head, 900);
+    }
+    const row = await waitFor(labCard, 6000, 'lab row');
+    if (!row.classList.contains('open')) await click(row.querySelector('.ac-labrow-head'), 900);
+    return waitFor(() => (labCard()?.classList.contains('open') ? labCard() : null), 4000, 'lab details');
+  };
   const anchor = (id) => {
     const e = A.locator.resolve(id);
     return visible(e) ? e : null;
@@ -255,6 +267,7 @@
     // A scripted click carries no user activation, so the real clipboard would refuse it (a real click works).
     Object.defineProperty(navigator.clipboard, 'writeText', { value: async () => undefined, configurable: true });
     A.engine.exit();
+    A.panel.choosePath('server'); // the home screen shows the learner's path (since 2026-12-09)
     // 'demonstrate' is the switch's Guide (Guide and Show me were merged on 2026-12-03).
     A.panel.setMode('demonstrate');
     A.panel.clearChat();
@@ -293,12 +306,12 @@
     }],
     ['home', async () => {
       await caption('Curriculum', "Every hands-on lab of Vantiq's partner courses, in the order partners take them.");
-      const card = await waitFor(labCard, 4000, 'lab card');
+      const card = await unfoldLab('Getting started with Vantiq');
       card.scrollIntoView({ block: 'center', behavior: 'smooth' });
       await pause(900);
       await moveOver(card, 40, -20);
       await pause(1800);
-      await click(await waitFor(() => button('Start lab', card) || button('Resume lab', card), 4000, 'Start lab'), 1400);
+      await click(await waitFor(() => button('Start lab', labCard()) || button('Resume lab', labCard()), 4000, 'Start lab'), 1400);
     }],
     ['video', async () => {
       await caption('Learn', "Each lab opens with Vantiq's own short lecture, played right over the IDE.");

@@ -1,0 +1,49 @@
+id: adm-users
+title: "Adding users"
+minutes: 8
+summary: "How an organization administrator adds administrators, developers and users with an invitation, and changes a user's privileges later. Read only: saving sends a real invitation."
+sources: ["vantiq://kr/administration/context/admin.md", "vantiq://kr/administration/context/namespaces.md", "vantiq://kr/administration/context/140_OrgAdmin_L1_1.2_NSAdmin.txt"]
+coachNote: >
+  A reading lab after Vantiq's documentation tutorial User and Namespace Administration (${server}/docs/system/tutorials/admin/index.html) and the administrators' guide
+  (vantiq://kr/administration/context/namespaces.md). Users, privileges, invitations and authorizations are explained, never done: adding a
+  user needs organization administrator rights, and every Save of a new user or Send Invite sends a real invitation by email; never suggest
+  trying it on someone. Privileges: Admin; Developer (granted in the organization namespace, shown there as User (Developer): may create
+  developer namespaces and authorize existing users to them, may not create users, and is read-only in the organization namespace); User (read
+  only); Namespace Admin and User Admin (application namespaces only); Custom (profiles). Namespaces: organization (root, users and
+  organization-wide resources, no development), developer (a developer's own; no new users), application (a deployed application, made by an
+  organization administrator; its namespace admin may add users homed there but cannot make namespaces). Hands-on only: the developer
+  namespace ${learnerTag}_SensorDevelopment (the tutorial's SensorDevelopment; namespace names are unique on the whole server, so the learner's tag is in front), a look
+  at its Manage Authorizations (the learner is its administrator; Authorize User is never clicked), a visit (the IDE asks for a project:
+  Empty, SensorDev) and the way back to ${coachNs}, where the coach lives. Deleting the namespace is the learner's own decision and cannot be
+  undone (Administer ▸ Namespaces, the trash icon in its row).
+steps:
+  - id: users
+    title: "Where users are"
+    anchor: "nav.admin.users"
+    text: |
+      **{{label:nav.admin}} ▸ {{label:nav.admin.users}}** lists the users of the namespace you are in. In the organization namespace, an organization administrator adds one with the **+** at the top right of that list.
+
+      Read this section, do not try it: saving a new user sends a real invitation by email.
+
+  - id: invite
+    title: "A new user is an invitation"
+    text: |
+      In the new user's pane, the administrator:
+      1. clicks **Privileges** and chooses in *Edit Namespace Privileges* what the person will be (next step), then **OK**
+      2. fills **Invite Destination** with the person's email address, and **Invite Source** with `GenericEmailSender`, the source that sends Vantiq's emails (an SMS source defined in the namespace sends to a phone number instead)
+      3. saves: the invitation goes out
+
+      The person follows the link in the invitation and signs in. Only then does the user exist, homed in that namespace, with the chosen privileges.
+
+  - id: levels
+    title: "Administrator, developer or user"
+    text: |
+      The tutorial's first three tasks differ only in the privilege chosen:
+      - **Organization Admin** for another administrator of the organization
+      - **User (Developer)** for a developer, who then makes developer namespaces; the administrator can make the developer's first namespace at the same time
+      - **User** for someone who only looks, in the organization; the same person can be an administrator of an application namespace (the section after next)
+
+  - id: change
+    title: "Changing a user's privileges"
+    text: |
+      Later, the administrator opens **{{label:nav.admin}} ▸ {{label:nav.admin.users}}**, clicks the user, then **Privileges**: *Edit Namespace Authorizations* lists the namespaces of that user with a privilege each. Change one, click **OK**, and save the user.

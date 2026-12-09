@@ -1,0 +1,125 @@
+id: tasm-component
+title: A decision of your own
+minutes: 25
+summary: "A component stub with the assembly's downstream events, filled in to warn above an AQI of 100 and to evacuate from 150 on."
+sources: [vantiq://kr/catalog/context/assemblytutorial.md, vantiq://kr/catalog/context/assemblies.md]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Assemblies (Part 3, Replacing the App Component). In ${learnerTag}_Subscriber, on the installed assembly's
+  Configuration tab, the lightning icon of detectDangerousWeather (Create Component Stub) makes an App Component with the same
+  configuration properties and downstream events as isDangerousWeather: ${learnerPkg}.aqi.isDangerousAirQuality (the tutorial's
+  com.vantiq.aqi.isDangerousAirQuality), with one Transformation task from which both downstream events, WarnResidents and
+  EvacuationRequired, leave. The learner sets the Transformation to aqi = toInteger(toReal(event.data.aqi)) (the readings carry the index
+  as text, one level down), then puts a Filter and a Transformation between it and each downstream event: UnhealthyForSensitiveGroups
+  (event.aqi > 100 && event.aqi < 150) and WarnMessage before WarnResidents, Unhealthy (event.aqi >= 150) and EvacuationMessage before
+  EvacuationRequired; both messages are a property message, like the assembly's weatherMessage. Do it inserts tasks with right-click on a
+  line ▸ Insert Task. The tutorial's text version loses everything after a less-than sign: the warning filter is event.aqi > 100 && event.aqi < 150.
+reset:
+  - { kind: collaborationtypes, id: "${learnerPkg}.aqi.isDangerousAirQuality" }
+steps:
+  - id: stub
+    title: A stub with the right shape
+    anchor: [dialog.newVeh.name, "asm.componentStub:detectDangerousWeather", asm.tab.configuration]
+    text: |
+      A replacement component must have the same configuration properties and downstream events as the one it replaces. The assembly makes such a skeleton for you. On the installed assembly's **{{label:asm.tab.configuration}}** tab, click the lightning icon in the row of `detectDangerousWeather`. Name the component `isDangerousAirQuality`, package `${learnerPkg}.aqi`, and create it.
+
+      The component opens: one **Transformation**, and the two downstream events **WarnResidents** and **EvacuationRequired** leaving it.
+    verify:
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.aqi.isDangerousAirQuality", ns: "${learnerTag}_Subscriber", expect: { isComponent: true, componentInterface.events: { matches: ["WarnResidents", "EvacuationRequired"] } } }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "collaborationtypes", "id": "${learnerPkg}.aqi.isDangerousAirQuality"}}}, "do": [{"when": {"not": {"anchorVisible": "asm.tab.configuration"}}, "do": [{"type": "click", "target": "nav.add.assembly"}, {"type": "click", "target": "dialog.addResource.item:WeatherEmergencyProject", "wait": 5}]}, {"type": "click", "target": "asm.tab.configuration", "wait": 4}, {"type": "click", "target": "asm.componentStub:detectDangerousWeather", "wait": 4}, {"type": "fill", "target": "dialog.newVeh.name", "value": "isDangerousAirQuality", "wait": 4}, {"type": "fill", "target": "dialog.newVeh.package", "value": "${learnerPkg}.aqi"}, {"type": "click", "target": "dialog.newVeh.create", "wait": 6}]}
+
+  - id: aqi
+    title: Take the index out
+    anchor: ["veh.task:Transformation"]
+    text: |
+      Configure the **Transformation** (**{{label:task.config}}**, then **transformation**, a *Visual Transformation*) with one property:
+      - **outboundProperty:** `aqi`
+      - **Transformation Expression:** `toInteger(toReal(event.data.aqi))`
+
+      The readings carry the index as text inside `data`; this makes it a whole number at the top of the event, so the tasks after it can write `event.aqi`.
+    verify:
+      - handler: { id: "${learnerPkg}.aqi.isDangerousAirQuality", expect: { tasks.Transformation.configuration.transformation: { matches: ["aqi", "event\\.data\\.aqi"] } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.aqi.isDangerousAirQuality"}
+      - {"type": "click", "target": "veh.task:Transformation", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "aqi", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "toInteger(toReal(event.data.aqi))"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: warn
+    title: Warn the sensitive
+    anchor: ["veh.task:WarnMessage", "veh.task:UnhealthyForSensitiveGroups", "veh.palette:Filter", "veh.task:Transformation"]
+    text: |
+      Drag a **Filter** onto the line between **Transformation** and **WarnResidents** (or right-click the line, **Insert Task**). Name it `UnhealthyForSensitiveGroups`, with the condition:
+
+      `event.aqi > 100 && event.aqi < 150`
+
+      Then put a **Transformation** between it and **WarnResidents**, named `WarnMessage`, with one property **message**:
+
+      `now().toString() + ": The AQI is " + toDecimal(event.aqi, 1).toString() + ". This is unhealthy for sensitive groups. Limit outdoor activity"`
+
+      The client shows the `message` of every warning, as it did for the weather.
+    verify:
+      - handler: { id: "${learnerPkg}.aqi.isDangerousAirQuality", expect: { tasks.Transformation.configuration.childStreams: { contains: UnhealthyForSensitiveGroups }, tasks.UnhealthyForSensitiveGroups.pattern: Filter, tasks.UnhealthyForSensitiveGroups.configuration.condition: { matches: ["aqi\\s*>\\s*100", "aqi\\s*<\\s*150"] }, tasks.UnhealthyForSensitiveGroups.configuration.childStreams: { contains: WarnMessage }, tasks.WarnMessage.configuration.transformation: { matches: "sensitive groups" } } }
+    hints:
+      - "The tutorial's text loses what follows a less-than sign: the condition ends with && event.aqi < 150."
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.aqi.isDangerousAirQuality"}
+      - {"when": {"not": {"anchorVisible": "veh.task:UnhealthyForSensitiveGroups"}}, "do": [{"type": "click", "target": "veh.link:Transformation/WarnResidents", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "UnhealthyForSensitiveGroups"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:UnhealthyForSensitiveGroups", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.aqi > 100 && event.aqi < 150", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "veh.task:WarnMessage"}}, "do": [{"type": "click", "target": "veh.link:UnhealthyForSensitiveGroups/WarnResidents", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "WarnMessage"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:WarnMessage", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "message", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "now().toString() + \": The AQI is \" + toDecimal(event.aqi, 1).toString() + \". This is unhealthy for sensitive groups. Limit outdoor activity\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: evacuate
+    title: Evacuate everyone
+    anchor: ["veh.task:EvacuationMessage", "veh.task:Unhealthy", "veh.palette:Filter", "veh.task:Transformation"]
+    text: |
+      The same between **Transformation** and **EvacuationRequired**: a **Filter** `Unhealthy` with the condition `event.aqi >= 150`, then a **Transformation** `EvacuationMessage` with the property **message**:
+
+      `now().toString() + ": The AQI is " + toDecimal(event.aqi, 1).toString() + ". This is unhealthy for all citizens and outdoor activity should be limited as much as possible"`
+
+      Save the component.
+    verify:
+      - handler: { id: "${learnerPkg}.aqi.isDangerousAirQuality", expect: { tasks.Transformation.configuration.childStreams: { contains: Unhealthy }, tasks.Unhealthy.pattern: Filter, tasks.Unhealthy.configuration.condition: { matches: "aqi\\s*>=\\s*150" }, tasks.Unhealthy.configuration.childStreams: { contains: EvacuationMessage }, tasks.EvacuationMessage.configuration.transformation: { matches: "all citizens" } } }
+      - resource: { kind: collaborationtypes, id: "${learnerPkg}.aqi.isDangerousAirQuality", ns: "${learnerTag}_Subscriber", expect: { assembly.UnhealthyForSensitiveGroups.pattern: Filter, assembly.Unhealthy.pattern: Filter, assembly.WarnMessage.pattern: Transformation, assembly.EvacuationMessage.pattern: Transformation, componentInterface.events: { matches: ["WarnMessage", "EvacuationMessage"] } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.aqi.isDangerousAirQuality"}
+      - {"when": {"not": {"anchorVisible": "veh.task:Unhealthy"}}, "do": [{"type": "click", "target": "veh.link:Transformation/EvacuationRequired", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "Unhealthy"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:Unhealthy", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event.aqi >= 150", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"when": {"not": {"anchorVisible": "veh.task:EvacuationMessage"}}, "do": [{"type": "click", "target": "veh.link:Unhealthy/EvacuationRequired", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Transformation", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "EvacuationMessage"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:EvacuationMessage", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "message", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "now().toString() + \": The AQI is \" + toDecimal(event.aqi, 1).toString() + \". This is unhealthy for all citizens and outdoor activity should be limited as much as possible\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save", "optional": true}

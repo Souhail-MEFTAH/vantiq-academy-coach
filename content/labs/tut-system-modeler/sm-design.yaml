@@ -1,0 +1,120 @@
+id: sm-design
+title: From requirements to a Design Model
+minutes: 8
+summary: Get a Design Model whose Requirements list holds every event, reaction and command of your System Model, and design the first requirement into it.
+sources:
+  - vantiq://kr/designmodel/context/systemmod.md
+  - vantiq://kr/designmodel/context/designmodeler.md
+requires:
+  project: true
+  developer: true
+reset:
+  - { kind: designmodels, id: "${learnerPkg}.Pothole" }
+coachNote: >
+  Vantiq's System Modeler tutorial ends with Generate Design Model in the System Modeler's toolbar, which made a Design Model whose
+  Requirements list (contents.checklist) held every Event, Reaction and Command of the model. The 1.45 System Modeler pane has no such
+  button any more (the New Project wizard's text still promises it; Design Models made from a description with AI Development have
+  their own Generate). 1.45 still shows the Requirements list of a Design Model that has one: ticking an item marks it done and is
+  saved with the model; the items can be dragged into another order. So in this lab the coach provides ${learnerPkg}.Pothole as 1.44's
+  Generate made it (an empty canvas and the eight requirements), and the learner designs the first one: a client node PotholeReporter
+  (New Client, right-click ▸ Properties, no resource yet: it stays a placeholder that the To Do List mentions), ticks it and saves.
+  Building the whole system (clients for the commands, services for the reactions, events between them) is left as reading; the
+  Introductory tutorial (the Engine Monitor lab) shows how one is built.
+steps:
+  - id: why
+    title: What becomes of the notes
+    text: |
+      A System Model says **what** happens; a **Design Model** says **which parts of Vantiq** make it happen: clients, services and the events between them. In Vantiq 1.44 the System Modeler had a *Generate Design Model* button that made a Design Model with a **Requirements** list: every Event, Reaction and Command of the model, to tick off as the design covers it.
+
+      In 1.45 the System Modeler no longer shows that button, but a Design Model still shows its Requirements list. In the next step the coach makes the Design Model `${learnerPkg}.Pothole` as that button did, from the eight notes you made: an empty canvas and the list.
+
+  - id: provide
+    title: Get the Design Model
+    text: |
+      Click **Set it up for me**. The coach creates the Design Model `${learnerPkg}.Pothole` in your package, with the requirements of `${learnerTag}Pothole`, lists it in the open project and opens it.
+    provide:
+      - kind: designmodels
+        id: "${learnerPkg}.Pothole"
+        create:
+          description: "Requirements of the System Model ${learnerTag}Pothole: how the city handles a pothole a resident reports."
+          contents:
+            objects: []
+            links: []
+            connectors: []
+            v: 1
+            checklist:
+              - { label: PotholeReporter }
+              - { label: Report Received }
+              - { label: Store Report }
+              - { label: Fix Order Issued }
+              - { label: Notify Team }
+              - { label: Update Status }
+              - { label: Status Updated }
+              - { label: Notify Reporter }
+    verify:
+      - resource: { kind: designmodels, id: "${learnerPkg}.Pothole", expect: { contents.checklist: { minItems: 8 }, "contents.checklist[label=Notify Reporter]": "*" } }
+
+  - id: open
+    title: The Requirements list
+    anchor: [dm.requirements, "dm.requirement:PotholeReporter"]
+    text: |
+      In the pane of `${learnerPkg}.Pothole`, find **{{label:dm.requirements}}** at the lower left, under the palette: the eight notes, each with a tick box. Hover over the list's icon for its explanation.
+
+      You tick an item once the design covers it, and you can drag the items into the order you want to work in.
+    verify:
+      - active: "designmodels/${learnerPkg}.Pothole"
+    demo:
+      - { type: openResource, resource: designmodels, id: "${learnerPkg}.Pothole" }
+      - { type: highlight, target: dm.requirements, note: "The requirements from your System Model" }
+
+  - id: client
+    title: Design the first requirement
+    anchor: ["dm.client:PotholeReporter", "dm.client:Client1", "dm.palette:New Client", "dm.requirement:PotholeReporter"]
+    text: |
+      **PotholeReporter** is a command a resident gives from their phone, so in Vantiq it becomes a **client**.
+      1. Drag **New Client** from the palette onto the canvas.
+      2. Right-click the new node ▸ **{{label:ctx.nodeProperties}}**, set **{{label:dialog.dmNode.label}}** to `PotholeReporter`, leave the client empty for now, and click **{{label:dialog.dmNode.ok}}**. The node stays a placeholder until a real client is made for it, and the **To Do List** says so.
+      3. Tick **PotholeReporter** in the Requirements list.
+      4. **{{label:pane.save}}** the Design Model.
+    verify:
+      - resource:
+          kind: designmodels
+          id: "${learnerPkg}.Pothole"
+          expect:
+            "contents.objects[label=PotholeReporter].type": 52
+            "contents.checklist[label=PotholeReporter].checked": true
+    demo:
+      - { type: openResource, resource: designmodels, id: "${learnerPkg}.Pothole" }
+      - { when: { not: { any: [{ anchorVisible: "dm.client:PotholeReporter" }, { anchorVisible: "dm.client:Client1" }] } }, do: [{ type: drag, target: "dm.palette:New Client", to: dm.canvas, dx: -100, dy: -60, wait: 8 }] }
+      - { when: { anchorVisible: "dm.client:Client1" }, do: [{ type: click, target: "dm.client:Client1", right: true, wait: 5 }, { type: click, target: ctx.nodeProperties, wait: 3 }, { type: fill, target: dialog.dmNode.label, value: PotholeReporter, wait: 3 }, { type: click, target: dialog.dmNode.ok }] }
+      - { type: fill, target: "dm.requirement:PotholeReporter", value: "true", wait: 3 }
+      - { type: click, target: pane.save, optional: true }
+    hints:
+      - "The node's Label must be one word for a placeholder: `PotholeReporter`, not *Pothole Reporter*."
+      - "No Requirements list in the pane: open `${learnerPkg}.Pothole` again from {{label:nav.add}} ▸ {{label:nav.add.designModel}}. If it is not in the open project, go Back to the step before and let the coach set it up again."
+    proof:
+      - kind: designmodels
+        id: "${learnerPkg}.Pothole"
+        set:
+          contents:
+            objects:
+              - { uuid: 3c1f2a7e-5b2d-4e7a-9c11-7d2f0b8e4a01, label: PotholeReporter, type: 52, x: 0, y: 0, h: 100, w: 200 }
+            links: []
+            connectors: []
+            v: 1
+            checklist:
+              - { label: PotholeReporter, checked: true }
+              - { label: Report Received }
+              - { label: Store Report }
+              - { label: Fix Order Issued }
+              - { label: Notify Team }
+              - { label: Update Status }
+              - { label: Status Updated }
+              - { label: Notify Reporter }
+
+  - id: next
+    title: The rest of the system
+    text: |
+      Going down the list builds the application: the reactions *Store Report* and *Update Status* become event handlers of a service that keeps the potholes in a type, *Report Received*, *Fix Order Issued* and *Status Updated* the events between the parts, *Notify Team* and *Notify Reporter* notifications to the repair team's client and to the resident's. Vantiq's tutorial shows one possible result; the Introductory tutorial (the lab *Build a real-time engine monitor*) walks through building such a system on a Design Model.
+
+      Your System Model and Design Model stay in the project `${learnerTag}Pothole`.

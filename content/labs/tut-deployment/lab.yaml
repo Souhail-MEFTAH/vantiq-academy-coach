@@ -1,0 +1,11 @@
+title: "Deployment: one application across two namespaces"
+summary: A store and its factory deployed from your namespace to two new ones, first whole, then split with PROCESSED BY so that each part runs where it belongs.
+sections:
+  - tdep-setup
+  - tdep-nodes
+  - tdep-app
+  - tdep-deploy
+  - tdep-split
+  - tdep-verify
+# The learner makes these namespaces during the lab; the coach stays open in them. Names of namespaces are unique on the whole server.
+namespaces: ["${learnerTag}_Factory", "${learnerTag}_Store"]

@@ -1,0 +1,53 @@
+id: tasm-install
+title: Install it as a consumer
+minutes: 10
+summary: "In the subscriber's namespace, a new project installs the assembly from the catalog with its defaults, and the weather alerts arrive."
+sources: [vantiq://kr/catalog/context/assemblytutorial.md, vantiq://kr/catalog/context/142_Assembly_L1_1.4_ConsumeAssembly.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Assemblies (Part 3, Consuming the Assembly). The consumer is ${learnerTag}_Subscriber; the tutorial
+  renames the open project AirQualityAlerts, the lab makes a new project of that name (the namespace already has OverheatDetector from
+  the lab Catalogs). Show ▸ Catalogs, the catalog, Assemblies, right-click WeatherEmergencyProject ▸ Install, confirm; the configuration
+  dialog asks for the assembly's configuration (here: the defaults, OK). The resources arrive with their names (${learnerPkg}…); only
+  the visible ones and the interface show, none can be edited here. The plan for the rest of the lab: an application that warns
+  residents when the air quality is unhealthy and evacuates them when it is toxic, by giving the assembly other events, another
+  component and another theme.
+steps:
+  - id: project
+    title: A project for the consumer
+    anchor: [dialog.newProject.name, nav.projects.new, nav.namespace]
+    text: |
+      Switch to `${learnerTag}_Subscriber` and make a new project: **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, *Add Project*, **{{label:dialog.newProject.empty}}**, named `AirQualityAlerts`.
+
+      You will turn the weather assembly into an application that warns residents when the air is unhealthy, and evacuates them when it is toxic.
+    verify:
+      - namespace: "${learnerTag}_Subscriber"
+      - projectOpen: AirQualityAlerts
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Subscriber"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Subscriber", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Subscriber", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "AirQualityAlerts", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+      - {"when": {"not": {"projectOpen": "AirQualityAlerts"}}, "do": [{"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}, {"type": "click", "target": "dialog.newProject.add", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "click", "target": "dialog.newProject.empty", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "fill", "target": "dialog.newProject.name", "value": "AirQualityAlerts", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}]}
+
+  - id: install
+    title: Install the assembly
+    anchor: ["catalogPane.install:WeatherEmergencyProject", "catalogPane.section:Assemblies", catalogsList.first, nav.show.catalogs]
+    text: |
+      Choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}**, click your catalog, then **Assemblies**. Right-click `WeatherEmergencyProject`, choose **Install** and confirm.
+
+      The dialog asks for the assembly's configuration, so that it is installed the way you want it. For now keep the defaults: **{{label:dialog.asmConfig.ok}}**. The resources arrive in this namespace with their names; only the client, the component and the interface show, and none of them can be edited here.
+    verify:
+      - resource: { kind: clients, id: "${learnerPkg}.ResidentNotificationSystem", ns: "${learnerTag}_Subscriber" }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.ResidentNotificationSystem", "ns": "${learnerTag}_Subscriber"}}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.first", "wait": 4}, {"type": "click", "target": "catalogPane.section:Assemblies", "wait": 4}, {"type": "click", "target": "catalogPane.install:WeatherEmergencyProject", "wait": 4}, {"type": "click", "target": "dialog.confirm.accept", "wait": 4}, {"type": "click", "target": "dialog.asmConfig.ok", "wait": 6}, {"type": "pause", "seconds": 8, "text": "The assembly is being installed…"}]}
+
+  - id: run
+    title: Run its client
+    anchor: pane.run
+    text: |
+      Open `ResidentNotificationSystem` (under *Assembly* in Project Contents) and click **{{label:pane.run}}**. Within ten seconds weather warnings appear, as in the author's namespace: the assembly brought its own source, its own decision and its own client.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.ResidentNotificationSystem"}
+      - {"type": "click", "target": "pane.run", "wait": 5}
+      - {"type": "pause", "seconds": 12, "text": "Waiting for a weather reading…"}
+    verify:
+      - clicked: pane.run

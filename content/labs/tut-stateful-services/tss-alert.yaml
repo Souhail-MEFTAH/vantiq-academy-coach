@@ -1,0 +1,162 @@
+id: tss-alert
+title: Remember the last alert
+minutes: 15
+summary: Add a task to FilterAndDiagnose that keeps the last alert in the service's state, and bring the handler up to date with the component.
+sources:
+  - vantiq://kr/service/context/statefulservices.md
+  - vantiq://kr/service/context/servicestatemgmt.md
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.enginetutorial.*"]
+coachNote: >
+  The lab follows Vantiq's tutorial "Using Services to Store State Efficiently" (docs/system/tutorials/statefulservices),
+  Part 1, on the copy of the engine monitor in project EngineTutorialProject, package com.vantiq.enginetutorial, after the
+  lab "App Components" made the component com.vantiq.enginetutorial.FilterAndDiagnose (tasks Diagnose and AddDiagnosis,
+  downstream Diagnosis) and used it three times in SensorReading1 (NoAlert, NonSpeedOverheat, SpeedOverheat). Service
+  state lives in memory: an AccumulateState task names a state property, and saving the service generates
+  <property>Get, <property>Reset and <property>Update. A handler copies its components when it is saved, so after a
+  component changes, the handlers that use it are saved again (the page's trick: rename a task and back). The page says the
+  handler is under Inbound; in 1.45 it is under Event Handlers ▸ Public. The sources SpeedSensor and TemperatureSensor of
+  com.vantiq.enginetutorial must be on for the state to fill.
+steps:
+  - id: review
+    title: State you already have
+    anchor: ["veh.task:SaveSpeed", svc.impl.public, svc.tab.implement]
+    text: |
+      So far the engine monitor keeps nothing: events come in, are handled and are gone. Storing each one in the database would be slow and would not scale. A service can keep what it needs **in memory**, in its **state**.
+
+      You did this once already: in **SensorReading0**, the **AccumulateState** task **SaveSpeed** keeps the latest speed in the state property `speed`. Saving the service generated three procedures for it, `EngineMonitor.speedGet()`, `speedReset()` and `speedUpdate()`, and **RetrieveSpeed** in SensorReading1 calls `speedGet()`.
+
+      Now you keep the last alert as well, inside the component, so that every use of it does so.
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.enginetutorial.EngineMonitor.SensorReading0 }
+
+  - id: open
+    title: Open the component
+    anchor: ["veh.task:AddDiagnosis", dock.projectContents]
+    text: |
+      Open **FilterAndDiagnose** from **{{label:dock.projectContents}}**: its pane shows **Diagnose**, **AddDiagnosis** and the bubble **Diagnosis**.
+    verify:
+      - handler: { id: com.vantiq.enginetutorial.FilterAndDiagnose }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.enginetutorial.FilterAndDiagnose }
+
+  - id: add
+    title: Add SaveAlertMessage
+    anchor: ["veh.task:SaveAlertMessage", "veh.task:AccumulateState", "veh.palette:AccumulateState", "veh.link:AddDiagnosis/Diagnosis"]
+    text: |
+      From **Modifiers** in the palette, drag an **AccumulateState** onto the line between **AddDiagnosis** and the bubble **Diagnosis** (or right-click the line ▸ **Insert Task**). If the IDE asks for the **Downstream Event**, choose *event* and click **OK**.
+
+      Click the new task and rename it `SaveAlertMessage`.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.FilterAndDiagnose
+          expect:
+            tasks.SaveAlertMessage.pattern: AccumulateState
+            tasks.AddDiagnosis.configuration.childStreams: { contains: SaveAlertMessage }
+    hints:
+      - The new task belongs between AddDiagnosis and Diagnosis, so that the component's output still comes out of the bubble, now after SaveAlertMessage.
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.FilterAndDiagnose"}
+      - {"when": {"not": {"anchorVisible": "veh.task:SaveAlertMessage"}}, "do": [{"type": "click", "target": "veh.link:AddDiagnosis/Diagnosis", "right": true, "wait": 5}, {"type": "click", "target": "ctx.insertTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "AccumulateState", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SaveAlertMessage"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"when": {"modalOpen": "SelectComponentDownstreamPopupController"}, "doOnly": true, "do": [{"type": "fill", "target": "dialog.downstreamEvent.pick", "value": "event", "wait": 3}, {"type": "click", "target": "dialog.downstreamEvent.ok"}]}
+
+  - id: configure
+    title: Keep the last alert in lastAlert
+    anchor: ["veh.task:SaveAlertMessage", task.config]
+    text: |
+      Click **SaveAlertMessage**, then **{{label:task.config}}**:
+      1. **stateProperty:** `lastAlert`
+      2. **procedure:** click its link (*VAIL Block*) and replace the code with:
+
+      ```vail
+      // Update the value of state using event.
+      var msg = event.alertMsg
+      if (msg != "") {
+          var newState = {systemId: event.systemId, lastAlert: msg, temperature: event.temperature, speed: event.speed}
+          state = newState
+      }
+      ```
+
+      Click **OK**, and **OK** again. Only a real alert (a message that is not empty) replaces the state, with the engine, the message, the temperature and the speed.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.FilterAndDiagnose
+          expect:
+            tasks.SaveAlertMessage.configuration.stateProperty: lastAlert
+            tasks.SaveAlertMessage.configuration.procedure: { matches: ["alertMsg", "lastAlert", "systemId"] }
+    hints:
+      - "The whole procedure:\n```vail\n// Update the value of state using event.\nvar msg = event.alertMsg\nif (msg != \"\") {\n    var newState = {systemId: event.systemId, lastAlert: msg, temperature: event.temperature, speed: event.speed}\n    state = newState\n}\n```"
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.FilterAndDiagnose"}
+      - {"type": "click", "target": "veh.task:SaveAlertMessage", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:procedure", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Block", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.code", "value": "// Update the value of state using event.\nvar msg = event.alertMsg\nif (msg != \"\") {\n    var newState = {systemId: event.systemId, lastAlert: msg, temperature: event.temperature, speed: event.speed}\n    state = newState\n}", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "fill", "target": "task.settingField:stateProperty", "value": "lastAlert", "wait": 3}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: Save the component
+    anchor: pane.save
+    text: |
+      Save **FilterAndDiagnose** with **{{label:pane.save}}**.
+    verify:
+      - saved: collaborationtypes/com.vantiq.enginetutorial.FilterAndDiagnose
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.enginetutorial.FilterAndDiagnose
+          expect:
+            assembly.SaveAlertMessage.pattern: AccumulateState
+            assembly.SaveAlertMessage.configuration.stateProperty: lastAlert
+            assembly.SaveAlertMessage.configuration.procedure: { matches: ["alertMsg", "lastAlert"] }
+            assembly.AddDiagnosis.configuration.childStreams: { contains: SaveAlertMessage }
+            componentInterface.events.Diagnosis.taskName: SaveAlertMessage
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.FilterAndDiagnose"}
+      - { type: click, target: pane.save, optional: true }
+
+  - id: resave
+    title: Bring the handler up to date
+    anchor: ["veh.task:SensorReading", task.name, pane.save]
+    text: |
+      A handler copies the components it uses when it is saved, so after a change to a component, save the handlers that use it once more.
+
+      Open **SensorReading1** of **EngineMonitor** (**{{label:svc.tab.implement}}** tab, **Event Handlers ▸ {{label:svc.impl.public}}**; Vantiq's page says *Inbound*). Nothing needs to change, but the IDE only saves a changed handler: click **SensorReading**, change its **{{label:task.name}}** to `SensorReading2`, then back to `SensorReading`. Save the service with **{{label:pane.save}}**.
+
+      Saving also generates the procedures of the new state property: `lastAlertGet()`, `lastAlertReset()` and `lastAlertUpdate()`.
+    verify:
+      - saved: services/com.vantiq.enginetutorial.EngineMonitor
+      - resource: { kind: collaborationtypes, id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1, expect: { assembly: { matches: "SaveAlertMessage" } } }
+      - resource: { kind: services, id: com.vantiq.enginetutorial.EngineMonitor, expect: { "interface[name=lastAlertGet]": "*" } }
+    hints:
+      - "Still not passing? The handler was saved before the component: save FilterAndDiagnose, then make the small change in SensorReading1 again and save."
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"type": "click", "target": "veh.task:SensorReading", "wait": 5}
+      - {"type": "fill", "target": "task.name", "value": "SensorReading2", "wait": 4}
+      - {"type": "click", "target": "veh.task:SensorReading2", "wait": 5}
+      - {"type": "fill", "target": "task.name", "value": "SensorReading", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: watch
+    title: Watch the last alert
+    anchor: [svc.state.getter, "svc.state.view:global", svc.impl.state]
+    text: |
+      The sources of `com.vantiq.enginetutorial` are on, so alerts come in (the **{{label:nav.activeResources}}** shows them). On the **{{label:svc.tab.implement}}** tab of **EngineMonitor**:
+      1. click **{{label:svc.impl.state}}** at the top,
+      2. unfold **Global State Type**,
+      3. click the play icon (*View*) in the row of `lastAlert` and choose **lastAlertGet** as the procedure.
+
+      Let it run for a minute: the object that **SaveAlertMessage** keeps shows up, with the engine's `systemId`, the message, the temperature and the speed.
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "com.vantiq.enginetutorial.EngineMonitor"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.state", "wait": 4}
+      - {"when": {"anchorVisible": "svc.state.open:global"}, "do": [{"type": "click", "target": "svc.state.open:global", "wait": 3}]}
+      - {"type": "click", "target": "svc.state.view:global", "wait": 3}
+      - {"type": "fill", "target": "svc.state.getter", "value": "lastAlertGet", "wait": 3}
+      - {"type": "pause", "seconds": 15, "text": "The state viewer reads lastAlert every few seconds…"}

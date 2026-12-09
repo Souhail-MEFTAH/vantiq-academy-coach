@@ -1,0 +1,114 @@
+id: tcat-events
+title: Event types in the catalog
+minutes: 15
+summary: "The schema of a machine reading, and the two event types the catalog offers: a temperature, and an overheating."
+sources: [vantiq://kr/catalog/context/eventbroker.md, vantiq://kr/catalog/context/142_Catalog_L2_2.1_Topics.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs with the learner's own namespaces ${learnerTag}_TCatalog (the catalog),
+  ${learnerTag}_Publisher and ${learnerTag}_Subscriber. In this section everything happens in ${learnerTag}_TCatalog: the schema type
+  ${learnerPkg}.MachineData (the tutorial's MachineData; machineId String, temperature Integer, timestamp DateTime, all required) and the
+  catalog event types /machine/temp ("A new machine temperature sensor reading.") and /machine/overheat ("The temperature of a machine has
+  risen above the normal operating range."), both with that schema. An event type's name is a topic: a leading slash, and a common prefix
+  (/machine) groups related events. Saving an event type asks for keywords (its tags); the tutorial keeps machine and temperature. Only the
+  catalog's own namespace creates event types (Show ▸ Catalogs, the catalog, New ▸ Create New Event Type); a namespace that subscribes to
+  one gets a copy of its schema type.
+reset:
+  - { kind: types, id: "${learnerPkg}.MachineData" }
+steps:
+  - id: type
+    title: The schema of a reading
+    anchor: [dialog.newType.name, dialog.addResource.new, nav.add.type]
+    text: |
+      Still in `${learnerTag}_TCatalog`, open **{{label:nav.add}} ▸ {{label:nav.add.type}}**, click **+ New Type**, and create `MachineData` in the package `${learnerPkg}` with the role **schema**: it describes events and stores nothing.
+    verify:
+      - resource: { kind: types, id: "${learnerPkg}.MachineData", ns: "${learnerTag}_TCatalog", expect: { role: schema } }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_TCatalog"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_TCatalog", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_TCatalog", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"type": "click", "target": "nav.add.type"}
+      - {"type": "click", "target": "dialog.addResource.new"}
+      - {"type": "fill", "target": "dialog.newType.name", "value": "MachineData"}
+      - {"type": "fill", "target": "dialog.newType.package", "value": "${learnerPkg}"}
+      - {"type": "fill", "target": "dialog.newType.role", "value": "schema"}
+      - {"type": "click", "target": "dialog.newType.create"}
+
+  - id: properties
+    title: Its three properties, all required
+    anchor: [dialog.property.required, dialog.property.name, typePane.addProperty]
+    text: |
+      On the **{{label:typePane.propertiesTab}}** tab, add three properties, each with **{{label:dialog.property.required}}** ticked:
+      - `machineId` (*String*): which machine sent the reading
+      - `temperature` (*Integer*): the reading, in degrees Fahrenheit
+      - `timestamp` (*DateTime*): when it was taken
+
+      Then **{{label:pane.save}}** the type.
+    verify:
+      - resource:
+          kind: types
+          id: "${learnerPkg}.MachineData"
+          ns: "${learnerTag}_TCatalog"
+          expect:
+            properties.machineId.type: String
+            properties.machineId.required: true
+            properties.temperature.type: Integer
+            properties.temperature.required: true
+            properties.timestamp.type: DateTime
+            properties.timestamp.required: true
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.MachineData"}
+      - {"type": "click", "target": "typePane.propertiesTab", "wait": 4}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MachineData", "expect": {"properties.machineId": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "machineId", "wait": 3}, {"type": "fill", "target": "dialog.property.required", "value": "true"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MachineData", "expect": {"properties.temperature": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "temperature", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "Integer"}, {"type": "fill", "target": "dialog.property.required", "value": "true"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"when": {"not": {"resource": {"kind": "types", "id": "${learnerPkg}.MachineData", "expect": {"properties.timestamp": "*"}}}}, "do": [{"type": "click", "target": "typePane.addProperty"}, {"type": "fill", "target": "dialog.property.name", "value": "timestamp", "wait": 3}, {"type": "fill", "target": "dialog.property.type", "value": "DateTime"}, {"type": "fill", "target": "dialog.property.required", "value": "true"}, {"type": "click", "target": "dialog.property.ok"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: temp
+    title: The event type /machine/temp
+    anchor: [eventPane.name, catalogPane.createEventType, catalogPane.new, catalogsList.first, nav.show.catalogs]
+    text: |
+      Choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}** and click your catalog. Click **{{label:catalogPane.new}}** above its list and **{{label:catalogPane.createEventType}}**:
+      - **{{label:eventPane.name}}:** `/machine/temp`
+      - **{{label:eventPane.description}}:** `A new machine temperature sensor reading.`
+      - **{{label:eventPane.schema}}:** `${learnerPkg}.MachineData`
+
+      Save. Vantiq suggests keywords taken from the name and the description: keep `machine` and `temperature`, delete the others, and **{{label:dialog.keywords.ok}}**. Keywords are another way to find event types in a catalog.
+
+      The name of an event type is a topic: it starts with a slash. A common prefix, `/machine`, tells everyone looking at the catalog that the events belong together.
+    verify:
+      - records: { type: ArsCatalogEntry, where: { name: /machine/temp, type: event }, ns: "${learnerTag}_TCatalog" }
+    hints:
+      - "The schema list is empty? Save MachineData first (previous step)."
+    demo:
+      - {"when": {"not": {"anchorVisible": "eventPane.name"}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.first", "wait": 4}, {"type": "click", "target": "catalogPane.new", "wait": 3}, {"type": "click", "target": "catalogPane.createEventType", "wait": 4}]}
+      - {"type": "fill", "target": "eventPane.name", "value": "/machine/temp", "wait": 4}
+      - {"type": "click", "target": "eventPane.description", "wait": 3}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "A new machine temperature sensor reading.", "wait": 4}
+      - {"type": "click", "target": "dialog.markdown.ok", "wait": 3}
+      - {"type": "fill", "target": "eventPane.schema", "value": "${learnerPkg}.MachineData", "wait": 3}
+      - {"type": "click", "target": "pane.save", "wait": 3}
+      - {"type": "click", "target": "dialog.keywords.ok", "wait": 6}
+
+  - id: overheat
+    title: The event type /machine/overheat
+    anchor: [eventPane.name, catalogPane.createEventType, catalogPane.new, catalogsList.first, nav.show.catalogs]
+    text: |
+      Make the second event type the same way:
+      - **{{label:eventPane.name}}:** `/machine/overheat`
+      - **{{label:eventPane.description}}:** `The temperature of a machine has risen above the normal operating range.`
+      - **{{label:eventPane.schema}}:** `${learnerPkg}.MachineData`
+
+      Save, keep the keywords `machine` and `temperature`, and **{{label:dialog.keywords.ok}}**. The catalog's list shows both event types.
+    verify:
+      - records: { type: ArsCatalogEntry, where: { name: /machine/overheat, type: event }, ns: "${learnerTag}_TCatalog" }
+    demo:
+      - {"type": "click", "target": "nav.show.catalogs", "wait": 4}
+      - {"type": "click", "target": "catalogsList.first", "wait": 4}
+      - {"type": "click", "target": "catalogPane.new", "wait": 3}
+      - {"type": "click", "target": "catalogPane.createEventType", "wait": 4}
+      - {"type": "fill", "target": "eventPane.name", "value": "/machine/overheat", "wait": 4}
+      - {"type": "click", "target": "eventPane.description", "wait": 3}
+      - {"type": "fill", "target": "dialog.markdown.editor", "value": "The temperature of a machine has risen above the normal operating range.", "wait": 4}
+      - {"type": "click", "target": "dialog.markdown.ok", "wait": 3}
+      - {"type": "fill", "target": "eventPane.schema", "value": "${learnerPkg}.MachineData", "wait": 3}
+      - {"type": "click", "target": "pane.save", "wait": 3}
+      - {"type": "click", "target": "dialog.keywords.ok", "wait": 6}

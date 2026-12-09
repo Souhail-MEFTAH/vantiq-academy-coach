@@ -84,6 +84,12 @@ The coach page reads these when it starts, and the server checks them on every q
 
 To change the model, edit `com.vantiq.academy.TutorLLM` (`modelName`) or re-run the installer with `--model`.
 
+## Training paths
+
+The coach's home screen follows the training paths of Vantiq's course portal. Under one **Continue** button come *Getting started* and *Before the AI labs*, then a folded category per path (Server Developer, UI Developer, AI Developer, Architect, Administrator, each with all its courses and short videos in order), then *Tutorials*. The learner's own path is marked and opens by itself; it is set with **Make this my path** inside a category, or on its own when the learner starts a lab that only one path has, and kept in their browser.
+
+To send a cohort straight to their path, add `?path=<id>` to the coach's address, for example `…/coach/index.html?path=ai`. The ids are `server`, `ui`, `ai`, `architect` and `admin`. Which courses a path has is set in `content/courses.yaml` (see [AUTHORING.md](AUTHORING.md#adding-a-lab)).
+
 ## Modes
 
 - **Guide** (the default, and the only mode when co-pilot is off): every step has **Show me**, which points at the controls, and, where the coach can, **Do it**, which clicks, types and opens panes in the IDE to do the step. It types each value a character at a time so the learner can follow (at once when the browser asks for reduced motion). From the chat, the coach may point at controls and, when the learner asks, do a step the same way.
@@ -126,7 +132,7 @@ They work without the AI coach. Two MQTT sources in this project read simulated 
 
 The coach page keeps each learner's progress in this namespace as well as in their browser, so they pick up where they left off on any computer. As they work, it records events: a step reached, verified by the IDE, passed with **Next**, skipped, gone back from, a hint, **Show me**, a question to the coach, a section finished. They are stored in `com.vantiq.academy.LearnerEvent`; each learner's position in each section is in `com.vantiq.academy.LearnerProgress`.
 
-**Reset all labs…** on the coach's home screen puts the learner's own labs back to the start, in every browser they use. It lists what the labs created and still exists: items in the learner's own package are ticked for deletion, shared ones (the tutorial's `com.vantiq.engines.*`) are not. It does not undo changes made inside the Engine Monitor project, and it does not touch other learners' progress.
+**Reset all labs…** (a link under the categories) puts the learner's own labs back to the start, in every browser they use. It lists what the labs created and still exists: items in the learner's own package are ticked for deletion, shared ones (the tutorial's `com.vantiq.engines.*`) are not. It does not undo changes made inside the Engine Monitor project, and it does not touch other learners' progress.
 
 A separate choice, off by default, also removes **EngineMonitorProject** for everyone in the namespace, so section 1 imports a fresh copy. It lists the resources that go (named `com.vantiq.engines.*`), says how many other learners have progress in the lab, and needs the project's name typed in. It refuses while the IDE has unsaved edits, keeps anything outside that package, and leaves alone (and reports) anything that was not on the list. Nothing can be undone. A reset section no longer counts as started in the report until the learner starts it again; its events stay.
 

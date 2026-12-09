@@ -1,0 +1,125 @@
+id: qs-review
+title: Review what Claude built
+minutes: 15
+summary: Open the Design Model Claude made, check its To Do List and the MQTT source, and fix the alert's event handler where Claude guessed the data's shape.
+sources:
+  - vantiq://kr/gettingstarted/context/quickstart.md
+  - vantiq://kr/designmodel/context/designmodeler.md
+requires:
+  project: true
+  developer: true
+writes: ["${learnerPkg}.tempalert.*"]
+coachNote: >
+  Claude Code built the app of Vantiq's Quickstart tutorial in ${learnerPkg}.tempalert (asked for: source TempMQTT, client Maintenance,
+  service TemperatureMonitorService, Design Model TemperatureAlertApp, project ${learnerTag}TemperatureAlert; Claude names the event
+  handler and its tasks itself, e.g. TemperatureReceived or TempMQTT with a Filter ThresholdCheck or a Threshold ThresholdCrossed and a
+  Notify NotifyMaintenance). The readings on com.vantiq.mqtt.enginetemp are {"systemId": "0123456789", "temperature": 205}: the
+  condition must read event.temperature (Claude often assumes event.value.temperature, which is never set, so nothing fires), and so
+  must the Notify's body. A Filter's condition shows in the handler's generated rules as written; a Threshold task's condition is
+  compiled into a procedure <Task>State<Task>_<handler> of the service with event. rewritten as event.value. (so the right condition
+  appears there as event.value.temperature). The handler step's check reads those generated rules and procedures. Source pane: tabs
+  Server URI (1.45; the tutorial says "Server UI") and Topic. When Claude adds resources to the open project the IDE asks "The
+  '<project>' Project was updated unexpectedly; should we reload it?": Yes reloads it with them.
+steps:
+  - id: reload
+    title: Reload the project
+    anchor: dialog.confirm.accept
+    when:
+      modalOpen: bootbox
+    text: |
+      Claude added resources to your open project, and the IDE noticed: it asks whether to reload the project. Click **{{label:dialog.confirm.accept}}**: the project opens again, with Claude's resources in **{{label:dock.projectContents}}**.
+    verify:
+      - modalClosed: bootbox
+      - projectOpen: "${learnerTag}TemperatureAlert"
+    demo:
+      - { type: click, target: dialog.confirm.accept }
+
+  - id: model
+    title: Open the Design Model
+    anchor: ["dialog.addResource.item:${learnerPkg}.tempalert.TemperatureAlertApp", nav.add.designModel]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.designModel}}** and pick `${learnerPkg}.tempalert.TemperatureAlertApp` (or the Design Model Claude named otherwise). It shows the application at a glance:
+      - **TempMQTT**, the white node: an *External System*, the MQTT server that delivers the readings.
+      - **TemperatureMonitorService**, the green node: the *Service* whose event handler watches the readings.
+      - **Maintenance**, the purple node: the *Client* that receives the alert.
+    demo:
+      - { type: click, target: nav.add.designModel }
+      - { type: click, target: "dialog.addResource.item:${learnerPkg}.tempalert.TemperatureAlertApp", wait: 5 }
+
+  - id: todo
+    title: The To Do List
+    anchor: [dm.todo, dm.canvas]
+    text: |
+      At the lower left of the Design Model, the **To Do List** names the errors in the resources of the model, typically event handler tasks that still need settings. Clicking an item opens the pane with the error. An empty list, or none at all, is fine too: not every run leaves errors.
+
+  - id: source
+    title: Check the MQTT source
+    anchor: [sourcePane.topicTab, sourcePane.serverUriTab, nav.add.source]
+    text: |
+      Choose **{{label:nav.add}} ▸ {{label:nav.add.source}}** and open `${learnerPkg}.tempalert.TempMQTT`. Make sure that:
+      - the **{{label:sourcePane.serverUriTab}}** tab has `tcp://public.vantiq.com:1883`
+      - the **{{label:sourcePane.topicTab}}** tab has `com.vantiq.mqtt.enginetemp`
+
+      Add what is missing with the tab's **+**, remove what is wrong, and **{{label:pane.save}}** the source if you changed it.
+    verify:
+      - any:
+          - resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", expect: { type: MQTT, config: { matches: ["public\\.vantiq\\.com:1883", "com\\.vantiq\\.mqtt\\.enginetemp"] } } }
+          # Claude named it otherwise: an MQTT source of the package (its settings cannot be read in a query).
+          - not: { resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT" } }
+            records: { type: system.sources, where: { name: { "$regex": "^${learnerPkg}\\.tempalert\\." }, type: MQTT } }
+    demo:
+      - { type: openResource, resource: sources, id: "${learnerPkg}.tempalert.TempMQTT" }
+      - { type: click, target: sourcePane.serverUriTab, wait: 4 }
+      - when: { not: { resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", expect: { config: { matches: "public\\.vantiq\\.com:1883" } } } } }
+        do:
+          - { type: click, target: sourcePane.addServerUri }
+          - { type: fill, target: dialog.serverUri.value, value: "tcp://public.vantiq.com:1883", wait: 3 }
+          - { type: click, target: dialog.serverUri.ok }
+      - { type: click, target: sourcePane.topicTab, wait: 3 }
+      - when: { not: { resource: { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", expect: { config: { matches: "com\\.vantiq\\.mqtt\\.enginetemp" } } } } }
+        do:
+          - { type: click, target: sourcePane.addTopic }
+          - { type: fill, target: dialog.topic.value, value: com.vantiq.mqtt.enginetemp, wait: 3 }
+          - { type: click, target: dialog.topic.ok }
+      - { type: click, target: pane.save, optional: true }
+    hints:
+      - "A topic Claude guessed (such as `temperature`) stays next to the right one when the coach adds it: remove it on the {{label:sourcePane.topicTab}} tab, then save."
+    proof:
+      - { kind: sources, id: "${learnerPkg}.tempalert.TempMQTT", set: { config: { serverURIs: ["tcp://public.vantiq.com:1883"], topics: ["com.vantiq.mqtt.enginetemp"], qos: AT_LEAST_ONCE, contentType: application/json, cleanSession: false, maxInflight: 10 } } }
+
+  - id: handler
+    title: Fix the alert's condition
+    anchor: [svc.impl.source, svc.tab.implement, "dm.service:TemperatureMonitorService"]
+    handOver: true
+    text: |
+      In the Design Model, right-click **TemperatureMonitorService** ▸ **{{label:ctx.openServiceBuilder}}**. On the **{{label:svc.tab.implement}}** tab, unfold **{{label:svc.impl.source}}** under *Event Handlers* and click the event handler Claude made (*TemperatureReceived*, *TempMQTT* or the like).
+
+      Claude did not know what a reading looks like. It is `{"systemId": "0123456789", "temperature": 205}`, so the temperature is `event.temperature`. Check two tasks; click each, then **{{label:task.config}}** in the panel on the right:
+      1. The **Filter** (or **Threshold**) task: its **condition** must be `event.temperature > 210`. Claude often writes `event.value.temperature`, which is never set, so the alert would never fire.
+      2. The **Notify** task: its **body** must use `event.temperature` too.
+
+      Click **OK** in each and **{{label:pane.save}}** the service.
+    verify:
+      # A condition on event.temperature: as written in a Filter's generated rule, or in the procedure a Threshold task compiles to
+      # (which puts event.value. in front of whatever followed event.).
+      - any:
+          - records: { type: system.rules, where: { name: { "$regex": "^${learnerPkg}\\.tempalert\\." }, source: { "$regex": "event\\.temperature\\s*>" } } }
+          - records: { type: system.procedures, where: { serviceName: { "$regex": "^${learnerPkg}\\.tempalert\\." }, script: { "$regex": "condition: \\(event\\.value\\.temperature\\s*>" } } }
+      - records: { type: system.rules, where: { name: { "$regex": "^${learnerPkg}\\.tempalert\\." }, source: { "$regex": "event\\.value\\.temperature" } }, max: 0 }
+      - records: { type: system.procedures, where: { serviceName: { "$regex": "^${learnerPkg}\\.tempalert\\." }, script: { "$regex": "event\\.value\\.value\\." } }, max: 0 }
+    demo:
+      - { type: openResource, resource: services, id: "${learnerPkg}.tempalert.TemperatureMonitorService" }
+      - { type: click, target: svc.tab.implement, wait: 5 }
+      - { type: callout, target: svc.impl.source, text: "Unfold this group and click your event handler, then check the condition of its Filter or Threshold task and the body of its Notify task: both must read event.temperature." }
+    hints:
+      - "The condition can also be a *Visual Filter*: property `temperature`, comparator `>`, value `210` gives the same rule."
+      - "A Threshold task fires once each time the temperature rises past 210; a Filter fires for every reading above it, five a cycle. Both are fine here."
+      - "Nothing under {{label:svc.impl.source}}? Look under {{label:svc.impl.public}} and the other groups of Event Handlers, or ask Claude Code which event handler it made."
+    proof:
+      - kind: collaborationtypes
+        id: "${learnerPkg}.tempalert.TemperatureMonitorService.TemperatureReceived"
+        set:
+          assembly:
+            TempEventStream: { name: TempEventStream, pattern: EventStream, configuration: { childStreams: [ThresholdCheck], inboundResource: sources, inboundResourceId: "${learnerPkg}.tempalert.TempMQTT", parentStreams: [] } }
+            ThresholdCheck: { name: ThresholdCheck, pattern: Filter, configuration: { childStreams: [NotifyMaintenance], condition: "event.temperature > 210", parentStreams: [TempEventStream] } }
+            NotifyMaintenance: { name: NotifyMaintenance, pattern: Notify, configuration: { body: "\"Temperature \" + event.temperature + \" degrees crossed the 210 degree threshold.\"", clientName: "${learnerPkg}.tempalert.Maintenance", parentStreams: [ThresholdCheck], title: "\"Temperature Alert\"", users: "[\"${userId}\"]" } }

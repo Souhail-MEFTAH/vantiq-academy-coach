@@ -1,0 +1,137 @@
+id: tcat-react
+title: React in the publisher
+minutes: 20
+summary: "Back in the publisher, a service subscribes to /machine/overheat, asks the catalog's service whether the machine needs maintenance, and starts the repair when it does."
+sources: [vantiq://kr/catalog/context/eventbroker.md, vantiq://kr/catalog/context/145_Catalog_L2_2.2_SvcAssbly.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Catalogs with the learner's own namespaces ${learnerTag}_TCatalog, ${learnerTag}_Publisher and
+  ${learnerTag}_Subscriber. In ${learnerTag}_Publisher: subscriptions to the event type /machine/overheat and to the service
+  ${learnerPkg}.maint.machineTemperatureService (Show ▸ Catalogs, the catalog, right-click ▸ Subscribe; the tutorial does both from the
+  task configurations, with the magnifying glass next to inboundResourceId and the search icon next to procedure). Then the service
+  ${learnerPkg}.overheat.OverheatService (the tutorial's machine.overheat.OverheatService) with the service visual event handler
+  OverheatHandler: overheatEventStream (the Initiate task renamed: topics, /machine/overheat, schema ${learnerPkg}.MachineData),
+  doesMachineNeedMaintenance (Procedure: ${learnerPkg}.maint.machineTemperatureService.doesMachineNeedMaint, which receives the event as its
+  one parameter; its Boolean answer becomes the event), machineNeedsMaintenance (Filter event == true), maintenanceCollab (PublishToTopic
+  /start/maintenanceCollab, where a complete system would start a repair collaboration; the tutorial leaves that out). The subscriber of
+  one event type is the publisher of another, and the other way round. The subscribed service is a read-only copy; its procedure runs in
+  ${learnerTag}_Subscriber.
+reset:
+  - { kind: collaborationtypes, id: "${learnerPkg}.overheat.OverheatService.OverheatHandler" }
+  - { kind: services, id: "${learnerPkg}.overheat.OverheatService" }
+steps:
+  - id: subscribe
+    title: Subscribe to what the subscriber offers
+    anchor: ["catalogPane.subscribe:/machine/overheat", "catalogPane.section:Event Types", catalogsList.first, nav.show.catalogs]
+    text: |
+      Switch to `${learnerTag}_Publisher` (project `MachineData`). Choose **{{label:nav.show}} ▸ {{label:nav.show.catalogs}}** and click your catalog:
+      1. under **Event Types**, right-click `/machine/overheat`, **Subscribe**, confirm
+      2. under **Services**, right-click `${learnerPkg}.maint.machineTemperatureService`, **Subscribe**, confirm
+
+      The overheatings that `${learnerTag}_Subscriber` reports now arrive here on the topic `/machine/overheat`, and this namespace has a read-only copy of `machineTemperatureService` whose procedure runs over there.
+    verify:
+      - namespace: "${learnerTag}_Publisher"
+      - records: { type: ArsCatalogConsumer, where: { name: /machine/overheat }, ns: "${learnerTag}_Publisher" }
+      - resource: { kind: services, id: "${learnerPkg}.maint.machineTemperatureService", ns: "${learnerTag}_Publisher" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Publisher"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Publisher", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Publisher", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"records": {"type": "ArsCatalogConsumer", "where": {"name": "/machine/overheat"}, "ns": "${learnerTag}_Publisher"}}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.first", "wait": 4}, {"type": "click", "target": "catalogPane.section:Event Types", "wait": 4}, {"type": "click", "target": "catalogPane.subscribe:/machine/overheat", "wait": 4}, {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}, {"type": "pause", "seconds": 5, "text": "Subscribing…"}]}
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.maint.machineTemperatureService", "ns": "${learnerTag}_Publisher"}}}, "do": [{"type": "click", "target": "nav.show.catalogs", "wait": 4}, {"type": "click", "target": "catalogsList.first", "wait": 4}, {"type": "click", "target": "catalogPane.section:Services", "wait": 4}, {"type": "click", "target": "catalogPane.subscribe:${learnerPkg}.maint.machineTemperatureService", "wait": 4}, {"when": {"anchorVisible": "dialog.confirm.accept"}, "do": [{"type": "click", "target": "dialog.confirm.accept", "wait": 4}]}, {"type": "pause", "seconds": 5, "text": "Subscribing…"}]}
+
+  - id: service
+    title: The service OverheatService and its handler
+    anchor: [dialog.newVeh.name, ctx.newServiceHandler, svc.impl.serviceEvents.add, dialog.newService.name, nav.add.service]
+    text: |
+      **{{label:nav.add}} ▸ {{label:nav.add.service}}**, **+ New Service**: `OverheatService` in the package `${learnerPkg}.overheat`. On its **{{label:svc.tab.implement}}** tab, **+** next to **Service** under *Event Handlers*, **{{label:ctx.newServiceHandler}}**, named `OverheatHandler`.
+    verify:
+      - resource: { kind: services, id: "${learnerPkg}.overheat.OverheatService", ns: "${learnerTag}_Publisher" }
+      - handler: { id: "${learnerPkg}.overheat.OverheatService.OverheatHandler" }
+    demo:
+      - {"when": {"not": {"resource": {"kind": "services", "id": "${learnerPkg}.overheat.OverheatService"}}}, "do": [{"type": "click", "target": "nav.add.service"}, {"type": "click", "target": "dialog.addResource.new"}, {"type": "fill", "target": "dialog.newService.name", "value": "OverheatService"}, {"type": "fill", "target": "dialog.newService.package", "value": "${learnerPkg}.overheat"}, {"type": "click", "target": "dialog.newService.create", "wait": 5}]}
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.overheat.OverheatService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.serviceEvents.add"}
+      - {"type": "click", "target": "ctx.newServiceHandler", "wait": 3}
+      - {"type": "fill", "target": "dialog.newVeh.name", "value": "OverheatHandler", "wait": 4}
+      - {"type": "click", "target": "dialog.newVeh.create"}
+
+  - id: stream
+    title: Listen to /machine/overheat
+    anchor: ["veh.task:overheatEventStream", "veh.task:Initiate"]
+    text: |
+      Click the **Initiate** task, rename it `overheatEventStream`, and configure it (**{{label:task.config}}**): **inboundResource** `topics`, **inboundResourceId** `/machine/overheat`. The schema `${learnerPkg}.MachineData` comes with it. OK, and save the service.
+    verify:
+      - handler: { id: "${learnerPkg}.overheat.OverheatService.OverheatHandler", expect: { tasks.overheatEventStream.configuration.inboundResource: topics, tasks.overheatEventStream.configuration.inboundResourceId: /machine/overheat } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.overheat.OverheatService.OverheatHandler"}
+      - {"when": {"anchorVisible": "veh.task:Initiate"}, "do": [{"type": "click", "target": "veh.task:Initiate", "wait": 5}, {"type": "fill", "target": "task.name", "value": "overheatEventStream", "wait": 4}]}
+      - {"type": "click", "target": "veh.task:overheatEventStream", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:inboundResource", "value": "topics", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:inboundResourceId", "value": "/machine/overheat", "wait": 3}
+      - {"type": "fill", "target": "task.settingField:schema", "value": "${learnerPkg}.MachineData", "wait": 3, "optional": true}
+      - {"type": "click", "target": "task.settings.ok"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: procedure
+    title: Ask the catalog's service
+    anchor: ["veh.task:doesMachineNeedMaintenance", "veh.task:Procedure", "veh.palette:Procedure", "veh.task:overheatEventStream"]
+    text: |
+      From **Actions**, drag a **Procedure** onto **overheatEventStream** and name it `doesMachineNeedMaintenance`. As its **procedure**, choose `${learnerPkg}.maint.machineTemperatureService.doesMachineNeedMaint`: the procedure of the service you subscribed to. OK.
+
+      The task hands the overheating event to the procedure as its one parameter, `machineDef`, and the Boolean it returns becomes the event that goes on. This namespace calls the procedure as if it were its own; it runs in `${learnerTag}_Subscriber`.
+    verify:
+      - handler: { id: "${learnerPkg}.overheat.OverheatService.OverheatHandler", expect: { tasks.overheatEventStream.configuration.childStreams: { contains: doesMachineNeedMaintenance }, tasks.doesMachineNeedMaintenance.pattern: Procedure, tasks.doesMachineNeedMaintenance.configuration.procedure: { matches: "machineTemperatureService\\.doesMachineNeedMaint" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.overheat.OverheatService.OverheatHandler"}
+      - {"when": {"not": {"anchorVisible": "veh.task:doesMachineNeedMaintenance"}}, "do": [{"type": "click", "target": "veh.task:overheatEventStream", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Procedure", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "doesMachineNeedMaintenance"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:doesMachineNeedMaintenance", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:procedure", "value": "${learnerPkg}.maint.machineTemperatureService.doesMachineNeedMaint", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: filter
+    title: Only when it does
+    anchor: ["veh.task:machineNeedsMaintenance", "veh.task:Filter", "veh.palette:Filter", "veh.task:doesMachineNeedMaintenance"]
+    text: |
+      Drag a **Filter** onto **doesMachineNeedMaintenance** and keep *event* as the downstream event. Name it `machineNeedsMaintenance`, with the **condition** `event == true` (a *VAIL Conditional Expression*). Only a machine that needs maintenance goes on.
+    verify:
+      - handler: { id: "${learnerPkg}.overheat.OverheatService.OverheatHandler", expect: { tasks.doesMachineNeedMaintenance.configuration.childStreams: { contains: machineNeedsMaintenance }, tasks.machineNeedsMaintenance.pattern: Filter, tasks.machineNeedsMaintenance.configuration.condition: { matches: "event\\s*==\\s*true" } } }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.overheat.OverheatService.OverheatHandler"}
+      - {"when": {"not": {"anchorVisible": "veh.task:machineNeedsMaintenance"}}, "do": [{"type": "click", "target": "veh.task:doesMachineNeedMaintenance", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "Filter", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "machineNeedsMaintenance"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:machineNeedsMaintenance", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "VAIL Conditional Expression", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.value", "value": "event == true", "wait": 3}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: collab
+    title: Start the repair
+    anchor: ["veh.task:maintenanceCollab", "veh.task:PublishToTopic", "veh.palette:PublishToTopic", "veh.task:machineNeedsMaintenance"]
+    text: |
+      Drag a **PublishToTopic** onto **machineNeedsMaintenance**, keep *event*, name it `maintenanceCollab`, and set its **topic** to `/start/maintenanceCollab`. Save the service.
+
+      In a complete system another handler would listen there and start a collaboration that finds a repair person. The tutorial leaves that out; the lab *Introduction to Collaboration* builds one.
+    verify:
+      - handler: { id: "${learnerPkg}.overheat.OverheatService.OverheatHandler", expect: { tasks.machineNeedsMaintenance.configuration.childStreams: { contains: maintenanceCollab }, tasks.maintenanceCollab.pattern: PublishToTopic, tasks.maintenanceCollab.configuration.topic: { matches: "/start/maintenanceCollab" } } }
+      - saved: "services/${learnerPkg}.overheat.OverheatService"
+      - resource:
+          kind: collaborationtypes
+          id: "${learnerPkg}.overheat.OverheatService.OverheatHandler"
+          ns: "${learnerTag}_Publisher"
+          expect:
+            assembly.overheatEventStream.configuration.inboundResourceId: /machine/overheat
+            assembly.doesMachineNeedMaintenance.configuration.procedure: { matches: "doesMachineNeedMaint" }
+            assembly.machineNeedsMaintenance.configuration.condition: { matches: "true" }
+            assembly.maintenanceCollab.configuration.topic: { matches: "maintenanceCollab" }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "${learnerPkg}.overheat.OverheatService.OverheatHandler"}
+      - {"when": {"not": {"anchorVisible": "veh.task:maintenanceCollab"}}, "do": [{"type": "click", "target": "veh.task:machineNeedsMaintenance", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "PublishToTopic", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "maintenanceCollab"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"type": "click", "target": "veh.task:maintenanceCollab", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "fill", "target": "task.settingField:topic", "value": "/start/maintenanceCollab", "wait": 4}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+      - {"type": "click", "target": "pane.save"}

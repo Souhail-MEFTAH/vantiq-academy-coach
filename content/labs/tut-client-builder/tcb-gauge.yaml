@@ -1,0 +1,227 @@
+id: tcb-gauge
+title: "The sum on a gauge"
+minutes: 18
+summary: "A client data object for the sum, a data stream the client feeds itself, a gauge, and Submit code that adds up the last five invoices."
+sources: ["vantiq://kr/client/context/cbref.md"]
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's tutorial Client Builder (${server}/docs/system/tutorials/client/index.html), in the learner's own package:
+  the standard type ${learnerPkg}.Invoice (amount Real required, description String, firstName String, ID String required,
+  lastName String required, timestamp DateTime) and the client ${learnerPkg}.Invoice (template BrowserEmpty). The page's data object
+  page.data.Invoice is a Typed Object of the type; Generate Widgets (the lightning bolt in its row of the Editing Data Object dialog)
+  puts a grid with a Text label and a bound input per property on the page, and the ID and timestamp widgets are deleted again. The
+  Inline buttons are named SubmitBtn and ResetBtn. The Timed Query data stream Invoice Queryable (every 15 s, 5 records, timestamp
+  descending) feeds a table; the client data object sumLastFive (a Typed Object with value, Real) and the On Client Event data stream
+  Invoice Sum feed a gauge (zones 0:700, 700:900, 900:1000, maximum 1000). Corrections to the tutorial: a type in a package needs its
+  full name in setVantiqUrlForResource ("${learnerPkg}.Invoice"); both versions of the Submit code insert page.data.Invoice.values; the
+  palette is on the Add tab, not the Edit tab; an empty Amount is caught (!amount, not amount === 0). Moving Last Name under First Name
+  is only for looks and left to the learner. The code of every code step is in its last hint. Widgets are dropped by Do it itself.
+steps:
+  - id: object
+    title: "A data object for the sum"
+    anchor: ["dialog.dataObject.add", "cb.dataObjects", "cb.editTab"]
+    text: |
+      Under **{{label:cb.dataObjects}}**, click **Client Data Object (client.data.*)**: a data stream can only take its schema from the client's data objects, not from a page's. In the dialog:
+      1. Click **{{label:dialog.dataObject.add}}**: name `sumLastFive`, data type *Typed Object*, **{{label:dialog.dataObject.label}}** `sumLastFive`.
+      2. Click the pencil in its row (**{{label:dialog.dataObject.editTyped}}**). The dialog now shows what is inside `sumLastFive`: click **{{label:dialog.dataObject.add}}**, name `value`, data type *Real*, default label `value`, and click **OK**.
+      3. Click **{{label:dialog.dataObject.ok}}**.
+
+      Save the client. `client.data.sumLastFive.value` will hold the sum of the last five invoices.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"models.dataObjects.__GLOBAL__.properties.sumLastFive": {"matches": ["\"type\":\"TypedObject\"", "\"value\":\\{[^}]*\"type\":\"Real\""]}}}}
+    hints:
+      - "**OK** inside a Typed Object goes back to the list of data objects; only **{{label:dialog.dataObject.ok}}** stores them in the client."
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.Invoice", "set": {"models": {"dataObjects": {"__GLOBAL__": {"properties": {"sumLastFive": {"defaultLabel": "sumLastFive", "type": "TypedObject", "typedObject": {"properties": {"value": {"defaultLabel": "value", "type": "Real"}}}}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"name": "Invoice Queryable", "type": 4, "uuid": "ac6611e7-fc1c-5a25-9c2f-209c72f628fb", "v": 1, "dataTypeList": [{"isSeries": false, "label": null, "type": "${learnerPkg}.Invoice"}], "updateInterval": 15, "maxRecords": 5, "sortByProperty": "timestamp", "sortDescending": true, "isInsertOp": false, "isUpdateOp": false, "isDeleteOp": false, "advancedWhereClause": null, "basicQueryElement": [], "dataObjectName": null, "property": null, "pauseAtStartup": false}]}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"models.dataObjects.__GLOBAL__.properties.sumLastFive": "*"}}}}, "do": [{"when": {"not": {"anchorVisible": "cb.tree:Client Data Object (client.data.*)"}}, "do": [{"type": "click", "target": "cb.dataObjects", "wait": 3}]}, {"type": "click", "target": "cb.tree:Client Data Object (client.data.*)", "wait": 3}, {"type": "click", "target": "dialog.dataObject.add", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.name", "value": "sumLastFive", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.type", "value": "TypedObject", "wait": 2}, {"type": "fill", "target": "dialog.dataObject.label", "value": "sumLastFive"}, {"type": "click", "target": "dialog.dataObject.editTyped", "wait": 3}, {"type": "click", "target": "dialog.dataObject.add", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.name", "value": "value", "wait": 3}, {"type": "fill", "target": "dialog.dataObject.type", "value": "Real", "wait": 2}, {"type": "fill", "target": "dialog.dataObject.label", "value": "value"}, {"type": "click", "target": "dialog.dataObject.ok", "wait": 3}, {"type": "click", "target": "dialog.dataObject.ok", "wait": 3}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: stream
+    title: "A data stream the client feeds itself"
+    anchor: ["dialog.stream.save", "cb.dataStreams", "cb.editTab"]
+    text: |
+      Right-click **Data Streams** ▸ **{{label:ctx.addClientEventStream}}** and fill in:
+      - **{{label:dialog.stream.name}}:** `Invoice Sum`
+      - choose **Get schema from client.data object**, and as **{{label:dialog.stream.dataObject}}** *client.data.sumLastFive*
+
+      Click **{{label:dialog.stream.save}}** and save the client. Whatever the client's code sends with `client.sendClientEvent("Invoice Sum", …)` now reaches the widgets that use this stream.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"models.dataStreams[name=Invoice Sum].dataObjectName": "client.data.sumLastFive", "models.dataStreams[name=Invoice Sum].type": 5}}}
+    hints:
+      - "*client.data.sumLastFive* is missing from the list? Save the data object of the step before with **{{label:dialog.dataObject.ok}}** first."
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.Invoice", "set": {"models": {"dataObjects": {"__GLOBAL__": {"properties": {"sumLastFive": {"defaultLabel": "sumLastFive", "type": "TypedObject", "typedObject": {"properties": {"value": {"defaultLabel": "value", "type": "Real"}}}}}}, "__PARAMETERS__": {"properties": {}}}, "dataStreams": [{"name": "Invoice Queryable", "type": 4, "uuid": "ac6611e7-fc1c-5a25-9c2f-209c72f628fb", "v": 1, "dataTypeList": [{"isSeries": false, "label": null, "type": "${learnerPkg}.Invoice"}], "updateInterval": 15, "maxRecords": 5, "sortByProperty": "timestamp", "sortDescending": true, "isInsertOp": false, "isUpdateOp": false, "isDeleteOp": false, "advancedWhereClause": null, "basicQueryElement": [], "dataObjectName": null, "property": null, "pauseAtStartup": false}, {"name": "Invoice Sum", "type": 5, "uuid": "ed860821-17e0-5fb3-b960-104fe8b8b0e7", "v": 1, "dataTypeList": [], "dataObjectName": "client.data.sumLastFive", "updateInterval": 60, "maxRecords": 0, "sortByProperty": null, "sortDescending": false, "isInsertOp": false, "isUpdateOp": false, "isDeleteOp": false, "advancedWhereClause": null, "property": null, "pauseAtStartup": false}]}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "cb.editTab", "wait": 5}
+      - {"when": {"not": {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"models.dataStreams[name=Invoice Sum]": "*"}}}}, "do": [{"type": "click", "target": "cb.tree:Data Streams", "right": true, "wait": 3}, {"type": "click", "target": "ctx.addClientEventStream", "wait": 3}, {"type": "fill", "target": "dialog.stream.name", "value": "Invoice Sum", "wait": 3}, {"type": "click", "target": "dialog.stream.schemaFromObject"}, {"type": "fill", "target": "dialog.stream.dataObject", "value": "client.data.sumLastFive", "wait": 3}, {"type": "click", "target": "dialog.stream.save"}]}
+      - {"type": "click", "target": "pane.save", "optional": true}
+
+  - id: gauge
+    title: "The gauge"
+    anchor: ["cb.palette.gauge", "cb.palette.group", "pane.save", "cb.addTab"]
+    text: |
+      From **Data Display**, drag a **Gauge** below the table. Select it and set:
+      - **Data ▸ Data Stream:** *Invoice Sum*, **Data Stream Property:** *value*
+      - **Specific ▸ Low Range Zones** `0:700`, **Medium Range Zones** `700:900`, **High Range Zones** `900:1000`, **Maximum** `1000`
+
+      Save the client. Large invoices are expected: past 900 the needle stands in red.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"views.Start": {"matches": ["\"type\":\"Gauge\"", "\"lowZones\":\"0:700\"", "\"mediumZones\":\"700:900\"", "\"highZones\":\"900:1000\"", "\"maximum\":\"?1000\"?[,}]", "\"dataStreamProperty\":\"value\""]}}}}
+    proof:
+      - {"widget": "Gauge1", "of": "${learnerPkg}.Invoice", "set": {"type": "Gauge", "name": "Gauge1", "uuid": "006f92d1-6908-55fd-831f-c58225d7998d", "v": 19, "borderColor": "Default", "heightPolicy": "naturalSize", "widthPolicy": "naturalSize", "vertGravity": "center", "horzGravity": "center", "row": -1, "column": -1, "x": 560, "y": 320, "dataType": null, "operation": "insert", "dataStreamUUID": "ed860821-17e0-5fb3-b960-104fe8b8b0e7", "dataStreamGroupedByFiltersString": "", "dataStreamProperty": "value", "naturalKey": null, "naturalKeyValue": null, "minimum": 0, "maximum": 1000, "lowZones": "0:700", "mediumZones": "700:900", "highZones": "900:1000", "title": ""}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"not": {"anchorVisible": "cb.first:Gauge"}}, "do": [{"type": "click", "target": "cb.addTab", "wait": 4}, {"type": "pause", "seconds": 1, "text": "Opening the palette…"}, {"when": {"anchorVisible": "cb.palette.group"}, "do": [{"type": "click", "target": "cb.palette.group", "wait": 2}]}, {"type": "drag", "target": "cb.palette.entry:Gauge", "to": "cb.first:DataTable", "dy": 280, "wait": 5}]}
+      - {"type": "click", "target": "cb.first:Gauge", "wait": 5}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Data"}, "do": [{"type": "click", "target": "cb.propGroup:Data", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Data Stream", "value": "Invoice Sum", "wait": 3}
+      - {"type": "fill", "target": "cb.prop:Data Stream Property", "value": "value", "wait": 3}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Specific"}, "do": [{"type": "click", "target": "cb.propGroup:Specific", "wait": 2}]}
+      - {"type": "fill", "target": "cb.prop:Low Range Zones", "value": "0:700"}
+      - {"type": "fill", "target": "cb.prop:Medium Range Zones", "value": "700:900"}
+      - {"type": "fill", "target": "cb.prop:High Range Zones", "value": "900:1000"}
+      - {"type": "fill", "target": "cb.prop:Maximum", "value": "1000"}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: code
+    title: "Add up the last five"
+    anchor: ["pane.save", "cb.editTab"]
+    text: |
+      Select **SubmitBtn** and open its **Event ▸ On Click** again. Replace the code with this version: once the invoice is stored, it reads the last five, adds up their amounts in `client.data.sumLastFive`, and sends that to the data stream *Invoice Sum*.
+
+      ```javascript
+      // generateUUID makes a unique ID for the invoice
+      var generateUUID = function () {
+          // http://www.ietf.org/rfc/rfc4122.txt
+          var s = [];
+          var hexDigits = "0123456789abcdef";
+          for (var i = 0; i < 36; i++) {
+              s[i] = hexDigits.substr(Math.floor(Math.random() * 0x10), 1);
+          }
+          s[14] = "4";  // bits 12-15 of the time_hi_and_version field to 0010
+          s[19] = hexDigits.substr((s[19] & 0x3) | 0x8, 1);  // bits 6-7 of the clock_seq_hi_and_reserved to 01
+          s[8] = s[13] = s[18] = s[23] = "-";
+          return s.join("");
+      };
+
+      if (!page.data.Invoice.lastName || !page.data.Invoice.amount) {
+          client.errorDialog("Please enter Last Name and Amount values!");
+      } else {
+          // the code makes the timestamp and the ID of the invoice
+          page.data.Invoice.timestamp = new Date().toISOString();
+          page.data.Invoice.ID = generateUUID();
+
+          // a connection to the type: a type in a package needs its full name
+          var http = new Http();
+          http.setVantiqUrlForResource("${learnerPkg}.Invoice");
+          http.setVantiqHeaders();
+          http.insert(page.data.Invoice.values, null, function (response) {
+              client.infoDialog("Invoice " + page.data.Invoice.ID + " submitted.");
+              // the invoice is saved: read the last five, newest first, and add up their amounts
+              var parameters = { "limit": 5, "sort": { "timestamp": -1 } };
+              http.select(parameters, function (invoices) {
+                  client.data.sumLastFive.value = 0;
+                  for (var i = 0; i < invoices.length; i++) {
+                      client.data.sumLastFive.value += invoices[i].amount;
+                  }
+                  // an event for the widgets that listen to the data stream Invoice Sum
+                  client.sendClientEvent("Invoice Sum", client.data.sumLastFive);
+              }, function (errors) {
+                  client.errorDialog("Select fails: " + JSON.stringify(errors));
+              });
+          }, function (errors) {
+              client.errorDialog("Submit fails: " + JSON.stringify(errors));
+          });
+      }
+      ```
+
+      Click **{{label:cb.code.save}}** below the code, and save the client.
+    verify:
+      - {"resource": {"kind": "clients", "id": "${learnerPkg}.Invoice", "expect": {"controllers.page.Start.widgets.SubmitBtn.onClick": {"matches": ["sendClientEvent\\(\\s*\"Invoice Sum\"", "sumLastFive", "http\\.select", "setVantiqUrlForResource\\(\\s*\"${learnerPkg}\\.Invoice\"\\s*\\)", "insert\\(\\s*page\\.data\\.Invoice\\.values"]}}}}
+    hints:
+      - "`http.select` uses the same connection as `insert`, so it reads your type too. `limit` and `sort` are the REST parameters: five records, newest first."
+      - "The tutorial inserts `page.data.Invoice` in one version of the code and `page.data.Invoice.values` in the other: `.values` is the plain object to store."
+      - |
+        The whole handler:
+        ```javascript
+        // On Click of SubmitBtn: store the invoice, then show the sum of the last five.
+        // generateUUID makes a unique ID for the invoice
+        var generateUUID = function () {
+            // http://www.ietf.org/rfc/rfc4122.txt
+            var s = [];
+            var hexDigits = "0123456789abcdef";
+            for (var i = 0; i < 36; i++) {
+                s[i] = hexDigits.substr(Math.floor(Math.random() * 0x10), 1);
+            }
+            s[14] = "4";  // bits 12-15 of the time_hi_and_version field to 0010
+            s[19] = hexDigits.substr((s[19] & 0x3) | 0x8, 1);  // bits 6-7 of the clock_seq_hi_and_reserved to 01
+            s[8] = s[13] = s[18] = s[23] = "-";
+            return s.join("");
+        };
+
+        if (!page.data.Invoice.lastName || !page.data.Invoice.amount) {
+            client.errorDialog("Please enter Last Name and Amount values!");
+        } else {
+            // the code makes the timestamp and the ID of the invoice
+            page.data.Invoice.timestamp = new Date().toISOString();
+            page.data.Invoice.ID = generateUUID();
+
+            // a connection to the type: a type in a package needs its full name
+            var http = new Http();
+            http.setVantiqUrlForResource("${learnerPkg}.Invoice");
+            http.setVantiqHeaders();
+            http.insert(page.data.Invoice.values, null, function (response) {
+                client.infoDialog("Invoice " + page.data.Invoice.ID + " submitted.");
+                // the invoice is saved: read the last five, newest first, and add up their amounts
+                var parameters = { "limit": 5, "sort": { "timestamp": -1 } };
+                http.select(parameters, function (invoices) {
+                    client.data.sumLastFive.value = 0;
+                    for (var i = 0; i < invoices.length; i++) {
+                        client.data.sumLastFive.value += invoices[i].amount;
+                    }
+                    // an event for the widgets that listen to the data stream Invoice Sum
+                    client.sendClientEvent("Invoice Sum", client.data.sumLastFive);
+                }, function (errors) {
+                    client.errorDialog("Select fails: " + JSON.stringify(errors));
+                });
+            }, function (errors) {
+                client.errorDialog("Submit fails: " + JSON.stringify(errors));
+            });
+        }
+        ```
+    proof:
+      - {"kind": "clients", "id": "${learnerPkg}.Invoice", "set": {"controllers": {"client": {}, "dataStream": {}, "page": {"Start": {"widgets": {"SubmitBtn": {"onClick": "// generateUUID makes a unique ID for the invoice\nvar generateUUID = function () {\n    // http://www.ietf.org/rfc/rfc4122.txt\n    var s = [];\n    var hexDigits = \"0123456789abcdef\";\n    for (var i = 0; i < 36; i++) {\n        s[i] = hexDigits.substr(Math.floor(Math.random() * 0x10), 1);\n    }\n    s[14] = \"4\";  // bits 12-15 of the time_hi_and_version field to 0010\n    s[19] = hexDigits.substr((s[19] & 0x3) | 0x8, 1);  // bits 6-7 of the clock_seq_hi_and_reserved to 01\n    s[8] = s[13] = s[18] = s[23] = \"-\";\n    return s.join(\"\");\n};\n\nif (!page.data.Invoice.lastName || !page.data.Invoice.amount) {\n    client.errorDialog(\"Please enter Last Name and Amount values!\");\n} else {\n    // the code makes the timestamp and the ID of the invoice\n    page.data.Invoice.timestamp = new Date().toISOString();\n    page.data.Invoice.ID = generateUUID();\n\n    // a connection to the type: a type in a package needs its full name\n    var http = new Http();\n    http.setVantiqUrlForResource(\"${learnerPkg}.Invoice\");\n    http.setVantiqHeaders();\n    http.insert(page.data.Invoice.values, null, function (response) {\n        client.infoDialog(\"Invoice \" + page.data.Invoice.ID + \" submitted.\");\n        // the invoice is saved: read the last five, newest first, and add up their amounts\n        var parameters = { \"limit\": 5, \"sort\": { \"timestamp\": -1 } };\n        http.select(parameters, function (invoices) {\n            client.data.sumLastFive.value = 0;\n            for (var i = 0; i < invoices.length; i++) {\n                client.data.sumLastFive.value += invoices[i].amount;\n            }\n            // an event for the widgets that listen to the data stream Invoice Sum\n            client.sendClientEvent(\"Invoice Sum\", client.data.sumLastFive);\n        }, function (errors) {\n            client.errorDialog(\"Select fails: \" + JSON.stringify(errors));\n        });\n    }, function (errors) {\n        client.errorDialog(\"Submit fails: \" + JSON.stringify(errors));\n    });\n}\n"}, "ResetBtn": {"onClick": "page.data.Invoice.firstName = page.data.Invoice.lastName = page.data.Invoice.description = \"\";\npage.data.Invoice.amount = null;\n"}}}}}}}
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"when": {"anchorVisible": "cb.widget:SubmitBtn"}, "do": [{"type": "click", "target": "cb.widget:SubmitBtn", "wait": 5}]}
+      - {"when": {"not": {"anchorVisible": "cb.widget:SubmitBtn"}}, "do": [{"type": "click", "target": "cb.first:Button", "wait": 5}]}
+      - {"when": {"anchorVisible": "cb.propGroupFolded:Event"}, "do": [{"type": "click", "target": "cb.propGroup:Event", "wait": 2}]}
+      - {"type": "click", "target": "cb.propLink:On Click", "wait": 3}
+      - {"type": "fill", "target": "cb.code", "value": "// generateUUID makes a unique ID for the invoice\nvar generateUUID = function () {\n    // http://www.ietf.org/rfc/rfc4122.txt\n    var s = [];\n    var hexDigits = \"0123456789abcdef\";\n    for (var i = 0; i < 36; i++) {\n        s[i] = hexDigits.substr(Math.floor(Math.random() * 0x10), 1);\n    }\n    s[14] = \"4\";  // bits 12-15 of the time_hi_and_version field to 0010\n    s[19] = hexDigits.substr((s[19] & 0x3) | 0x8, 1);  // bits 6-7 of the clock_seq_hi_and_reserved to 01\n    s[8] = s[13] = s[18] = s[23] = \"-\";\n    return s.join(\"\");\n};\n\nif (!page.data.Invoice.lastName || !page.data.Invoice.amount) {\n    client.errorDialog(\"Please enter Last Name and Amount values!\");\n} else {\n    // the code makes the timestamp and the ID of the invoice\n    page.data.Invoice.timestamp = new Date().toISOString();\n    page.data.Invoice.ID = generateUUID();\n\n    // a connection to the type: a type in a package needs its full name\n    var http = new Http();\n    http.setVantiqUrlForResource(\"${learnerPkg}.Invoice\");\n    http.setVantiqHeaders();\n    http.insert(page.data.Invoice.values, null, function (response) {\n        client.infoDialog(\"Invoice \" + page.data.Invoice.ID + \" submitted.\");\n        // the invoice is saved: read the last five, newest first, and add up their amounts\n        var parameters = { \"limit\": 5, \"sort\": { \"timestamp\": -1 } };\n        http.select(parameters, function (invoices) {\n            client.data.sumLastFive.value = 0;\n            for (var i = 0; i < invoices.length; i++) {\n                client.data.sumLastFive.value += invoices[i].amount;\n            }\n            // an event for the widgets that listen to the data stream Invoice Sum\n            client.sendClientEvent(\"Invoice Sum\", client.data.sumLastFive);\n        }, function (errors) {\n            client.errorDialog(\"Select fails: \" + JSON.stringify(errors));\n        });\n    }, function (errors) {\n        client.errorDialog(\"Submit fails: \" + JSON.stringify(errors));\n    });\n}\n", "wait": 4}
+      - {"type": "click", "target": "cb.code.save", "wait": 3}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: run
+    title: "Run the finished client"
+    anchor: "pane.run"
+    text: |
+      Run the client and submit a few invoices. The gauge moves at once with the sum of the last five; the table catches up within 15 seconds. **{{label:pane.stop}}** ends the run.
+
+      You have built a form from a type, buttons with code that use the REST interface, a data stream that queries, and one the client feeds itself.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "${learnerPkg}.Invoice"}
+      - {"type": "click", "target": "pane.save", "optional": true}
+      - {"when": {"not": {"anchorVisible": "pane.stop"}}, "do": [{"type": "click", "target": "pane.run", "wait": 3}, {"type": "pause", "seconds": 3, "text": "The client starts…"}]}
+      - {"type": "fill", "target": "run.inputOfKind:InputReal", "value": "620", "wait": 15}
+      - {"type": "fill", "target": "run.inputOfKind:InputString", "value": "Motor", "wait": 3}
+      - {"type": "fill", "target": "run.lastInputOfKind:InputString", "value": "Mori", "wait": 3}
+      - {"type": "click", "target": "run.button:SubmitBtn", "wait": 3}
+      - {"type": "pause", "seconds": 6, "text": "The invoice goes to the database…"}

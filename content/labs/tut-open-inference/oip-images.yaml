@@ -1,0 +1,175 @@
+id: oip-images
+title: "Pictures and a classification pipeline"
+minutes: 15
+summary: "Binary tensors for pictures, the quota they need, and a Vision Transformer chained on the server, called with one procedure."
+sources: ["vantiq://kr/source/context/tutorials_openinference.md", "vantiq://kr/ai/context/openinference.md", "vantiq://kr/source/context/remote.md"]
+requires: { developer: true }
+coachNote: >
+  A reading lab after Vantiq's documentation tutorial Open Inference Protocol (${server}/docs/system/tutorials/openinference/index.html) and its reference
+  (${server}/docs/system/openinference/index.html). Inference servers such as NVIDIA Triton (the tutorial's), KServe or Seldon MLServer host
+  models and speak the Open Inference Protocol (OIP, the KServe v2 REST protocol: GET /v2/health/ready, POST /v2/models/<model>/infer with
+  inputs [{name, shape, datatype, data}] and optional outputs). Vantiq calls them through a REMOTE source; with requestDefaults.openInference
+  true (set with Edit Config as JSON on the source's Properties tab) it sends tensors in OIP's binary format and reshapes the output tensors;
+  openInference = false or openInferenceReshape = false in a request's WITH turn that off for one call; io.vantiq.ai.OpenInference.reshape(data,
+  shape) and flatten(data) do it by hand. Per tensor, vantiq_binary_data (inputs) and binary_data (outputs) choose binary or JSON; BYTES
+  outputs in binary arrive as Temp Blobs ({fileType, contentSize, contentRef}), which needs the organization quota documentExpansion (0 by
+  default, only an organization administrator sets it). Hands-on in the learner's package: the REMOTE source ${learnerPkg}.TritonServer (uri
+  http://host_IP:18000 as in Vantiq's finished project, unless they have a server) and the service ${learnerPkg}.InferService with
+  isServerReady (catches the error and returns false without a server; the tutorial's `return (status && status.status == 200)` is rewritten
+  because VAIL's && does not stop at the first false), dotProduct, reshapeFlat (runs without a server) and classifyImage. Running dotProduct
+  or classifyImage needs a Triton server reachable from the Vantiq server: for dev.vantiq.com one with a public address and the port open
+  (a cloud VM), never a laptop's localhost or private address; next to an Edge server, the host machine's IP, not localhost. The Docker and
+  Python commands are the learner's to run on their own machine; the coach cannot see it. The tutorial's names are example.oip.TritonServer
+  and example.oip.InferService.
+reset:
+  - {"kind": "procedures", "id": "${learnerPkg}.InferService.classifyImage"}
+steps:
+  - id: bytes
+    title: "Pictures as tensors"
+    anchor: "nav.show.documents"
+    text: |
+      Pictures and text travel as tensors of the type `BYTES`. In VAIL, a document becomes such a tensor with `Utils.packageReference("documents/cat.jpg")`: the source sends the document's bytes. Bytes the model sends back in binary arrive as a **Temp Blob**, a reference to data the server keeps for a while (`contentRef`), which you can store as a document.
+
+      Receiving them needs the organization's quota `documentExpansion`: it is 0 by default, and then such an answer is refused to protect the server's memory. Only an organization administrator can set it; ask yours before you try the models of this section.
+
+      To try them with your own server, upload a picture with **{{label:nav.show}} ▸ {{label:nav.show.documents}}**, for example as `cat.jpg`.
+
+  - id: reverse
+    title: "Binary or JSON, tensor by tensor"
+    text: |
+      The tutorial's second model, `reverse_image`, turns a picture upside down and reverses its name. In its `config.pbtxt` inputs and outputs are `TYPE_STRING`, which is `BYTES` in OIP. The procedure that calls it chooses how each tensor travels:
+
+      ```vail
+      package ${learnerPkg}
+
+      stateless PROCEDURE InferService.reverseImage(imageName String)
+
+      var content = Utils.packageReference("documents/" + imageName)
+      var payload = {
+          inputs: [
+              { name: "image", shape: [1], datatype: "BYTES", data: [content] },
+              { name: "title", shape: [1], datatype: "BYTES", data: [imageName], parameters: { vantiq_binary_data: false } }
+          ],
+          outputs: [
+              { name: "output_image", parameters: { binary_data: true } },
+              { name: "output_title", parameters: { binary_data: false } }
+          ]
+      }
+      var result = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = "/v2/models/reverse_image/infer", method = "POST", body = payload
+      // The picture comes back as a Temp Blob, the reversed title as text.
+      var outImage = result.outputs[0].data[0]
+      var reversedName = result.outputs[1].data[0]
+      UPSERT system.documents(name: reversedName, fromTemp: outImage.contentRef, fileType: "image/jpg")
+      return result
+      ```
+
+      - `vantiq_binary_data: false` on the input `title`: send this short text as JSON; the picture goes in binary, the source's default with `openInference`
+      - `binary_data: true` on the output `output_image`: return it in binary, so it arrives as a Temp Blob; `binary_data: false` on `output_title`: as plain text
+      - listing `outputs` returns only those; leave them out and `binary_data_output: true` asks for all of them in binary
+      - `fromTemp` stores the returned picture as a document, here named `gpj.tac`
+
+      You need not write this one: it is the pattern of `dotProduct` with `BYTES` tensors.
+
+  - id: pipeline
+    title: "A pipeline on the server"
+    text: |
+      The third example classifies pictures with `google/vit-base-patch16-224`, a Vision Transformer from Hugging Face, in four Triton models:
+      - `vit_preprocess` (Python): the picture's bytes become a 3×224×224 tensor of normalized pixels
+      - `vit_classifier` (ONNX): the model itself, with a score for each of the 1,000 ImageNet classes
+      - `vit_postprocess` (Python): the three best classes and their probabilities, as a JSON string
+      - `vit_pipeline`: an *ensemble* that chains the three, so that Vantiq calls a single model
+
+      To get the model as ONNX, with Python 3.8 or later, in the tutorial's folder:
+
+      ```bash
+      python -m venv venv
+      source venv/bin/activate
+      pip install "optimum[exporters]"
+      optimum-cli export onnx --model google/vit-base-patch16-224 vit-onnx/
+      mkdir -p model_repository/vit_preprocess/1 model_repository/vit_classifier/1 model_repository/vit_postprocess/1 model_repository/vit_pipeline/1
+      cp vit-onnx/model.onnx model_repository/vit_classifier/1/
+      cp vit-onnx/config.json model_repository/vit_postprocess/1/
+      ```
+
+      The pipeline's `config.pbtxt` only says which output feeds which input:
+
+      ```text
+      name: "vit_pipeline"
+      platform: "ensemble"
+      max_batch_size: 0
+      input [ { name: "RAW_IMAGE" data_type: TYPE_STRING dims: [ 1 ] } ]
+      output [ { name: "top_3_predictions" data_type: TYPE_STRING dims: [ 1 ] } ]
+      ensemble_scheduling {
+        step [
+          { model_name: "vit_preprocess"  model_version: -1
+            input_map { key: "RAW_IMAGE" value: "RAW_IMAGE" }
+            output_map { key: "pixel_values" value: "pixel_values" } },
+          { model_name: "vit_classifier"  model_version: -1
+            input_map { key: "pixel_values" value: "pixel_values" }
+            output_map { key: "logits" value: "logits" } },
+          { model_name: "vit_postprocess" model_version: -1
+            input_map { key: "logits" value: "logits" }
+            output_map { key: "top_3_predictions" value: "top_3_predictions" } }
+        ]
+      }
+      ```
+
+      The other three `config.pbtxt` files and the two `model.py` files are on the tutorial's page, ${server}/docs/system/tutorials/openinference/index.html, under *4: Image classification model*.
+
+  - id: classify
+    title: "Classify a picture"
+    anchor: ["proc.editor", "ctx.addProcImpl", "svc.impl.procedures.add", "svc.tab.implement"]
+    text: |
+      Add this procedure to `InferService` and save it:
+
+      ```vail
+      // The three most likely classes of a picture stored as a document, from the vit_pipeline model.
+      package ${learnerPkg}
+
+      stateless PROCEDURE InferService.classifyImage(imageName String)
+
+      var content = Utils.packageReference("documents/" + imageName)
+      var payload = {
+          inputs: [
+              { name: "RAW_IMAGE", shape: [1], datatype: "BYTES", data: [content] }
+          ]
+      }
+      var result = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = "/v2/models/vit_pipeline/infer", method = "POST", body = payload
+      return parse(result.outputs[0].data[0])
+      ```
+
+      The request lists no `outputs`, so every output tensor comes back, as JSON since no `binary_data` is asked for. `top_3_predictions` is a JSON string, which `parse` turns into an object. With your server, running it with `imageName` *cat.jpg* answers something like:
+
+      ```json
+      {
+        "predictions": [
+          { "label": "tiger cat", "probability": 0.43 },
+          { "label": "tabby, tabby cat", "probability": 0.25 },
+          { "label": "Egyptian cat", "probability": 0.24 }
+        ]
+      }
+      ```
+    verify:
+      - {"resource": {"kind": "procedures", "id": "${learnerPkg}.InferService.classifyImage", "expect": {"vailErrors": "!", "script": {"matches": ["vit_pipeline/infer", "RAW_IMAGE"]}}}}
+    hints:
+      - "The model's input is named RAW_IMAGE, as in the pipeline's config.pbtxt."
+      - "The whole procedure:\n```vail\n// The three most likely classes of a picture stored as a document, from the vit_pipeline model.\npackage ${learnerPkg}\n\nstateless PROCEDURE InferService.classifyImage(imageName String)\n\nvar content = Utils.packageReference(\"documents/\" + imageName)\nvar payload = {\n    inputs: [\n        { name: \"RAW_IMAGE\", shape: [1], datatype: \"BYTES\", data: [content] }\n    ]\n}\nvar result = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = \"/v2/models/vit_pipeline/infer\", method = \"POST\", body = payload\nreturn parse(result.outputs[0].data[0])\n```"
+    demo:
+      - {"type": "openResource", "resource": "services", "id": "${learnerPkg}.InferService"}
+      - {"type": "click", "target": "svc.tab.implement", "wait": 5}
+      - {"type": "click", "target": "svc.impl.procedures.add"}
+      - {"type": "click", "target": "ctx.addProcImpl", "wait": 3}
+      - {"type": "fill", "target": "proc.editor", "value": "// The three most likely classes of a picture stored as a document, from the vit_pipeline model.\npackage ${learnerPkg}\n\nstateless PROCEDURE InferService.classifyImage(imageName String)\n\nvar content = Utils.packageReference(\"documents/\" + imageName)\nvar payload = {\n    inputs: [\n        { name: \"RAW_IMAGE\", shape: [1], datatype: \"BYTES\", data: [content] }\n    ]\n}\nvar result = SELECT ONE FROM SOURCE ${learnerPkg}.TritonServer WITH path = \"/v2/models/vit_pipeline/infer\", method = \"POST\", body = payload\nreturn parse(result.outputs[0].data[0])\n", "wait": 4}
+      - {"type": "click", "target": "pane.save"}
+
+  - id: camera
+    title: "From a camera instead"
+    text: |
+      The picture can as well come from a camera: a VIDEO source gives its newest frame as a Temp Blob, and the rest of `classifyImage` stays the same.
+
+      ```vail
+      var image = SELECT ONE FROM SOURCE @videoSource WITH resize = { maxHeight: 224, maxWidth: 224 }
+      var content = Utils.packageReference(image.contentRef)
+      ```
+
+      You now have a REMOTE source that speaks OIP, tensors written in VAIL, binary or JSON chosen per tensor, and models chained on the server. **Reset** in each section removes what you made.

@@ -1,0 +1,14 @@
+title: "Testing the Sources lab: a rule and a mocked source"
+summary: Unit tests for the weather rule and for a procedure that queries the source, with setup and cleanup procedures and source mocking.
+needs: [tut-sources]
+videos:
+  - vimeo: "1230730423/887a158c4c"
+    title: "Imitating Source Events & Migrating Data"
+    seconds: 300
+    uri: "vantiq://kr/test/context/134_Testing_L1_1.3_Mocking.txt"
+    text: |
+      Look out for source mocking: in this lab a procedure of yours answers in place of OpenWeatherMap while a test runs.
+sections:
+  - srct-helpers
+  - srct-rule
+  - srct-query

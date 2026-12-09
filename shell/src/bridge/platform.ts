@@ -119,4 +119,10 @@ export class Platform {
     this.guard(expectNamespace, 'changed');
     return this.req('POST', 'resources/procedures', script, { upsert: 'true' }, expectNamespace);
   }
+
+  /** Create or replace a rule from its VAIL source, as the rule pane saves it. */
+  async saveRule(script: string, expectNamespace: string): Promise<any> {
+    this.guard(expectNamespace, 'changed');
+    return this.req('POST', 'resources/rules', script, { upsert: 'true' }, expectNamespace);
+  }
 }

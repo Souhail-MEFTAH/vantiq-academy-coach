@@ -1,0 +1,252 @@
+id: tac-use
+title: Use it three times
+minutes: 20
+summary: Replace the six filter and message tasks of the temperature handler with three uses of FilterAndDiagnose, configure each, and see the dashboard work as before.
+sources:
+  - vantiq://kr/service/context/componenttutorial.md
+  - vantiq://kr/service/context/appcomponents.md
+requires:
+  developer: true
+# The co-pilot may change the project's resources during this section (and always the learner's own package).
+writes: ["com.vantiq.enginetutorial.*"]
+coachNote: >
+  The lab follows Vantiq's tutorial "App Components" (docs/system/tutorials/componenttutorial), Part 2, on a copy of the
+  finished engine monitor in project EngineTutorialProject, package com.vantiq.enginetutorial. Each pair of tasks (NoAlert
+  and ClearAlert, NonSpeedOverheat and AddNonSpeedOverheat, SpeedOverheat and AddSpeedOverheat) is replaced by one use of
+  the component com.vantiq.enginetutorial.FilterAndDiagnose under the first task's name, whose triangle Diagnosis is
+  linked to PublishStatus. The page drags the component from the palette's Components group; Do it uses right-click ▸ Link
+  New Task, where the component is one of the activity patterns. Unlike the page, each use is configured right after it is
+  added, so the service is never saved with errors. When saved, the server adds the component's own tasks to the handler
+  (NoAlert_Diagnose, NoAlert_AddDiagnosis, …): that is normal.
+steps:
+  - id: open
+    title: Open the temperature handler
+    anchor: ["veh.task:NoAlert", svc.impl.public, svc.tab.implement]
+    text: |
+      Open **SensorReading1** of **EngineMonitor** (**{{label:svc.tab.implement}}** tab, **Event Handlers ▸ {{label:svc.impl.public}}**). In the palette, unfold **Components**: **FilterAndDiagnose** is there, ready to use in any event handler.
+    verify:
+      - handler: { id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1 }
+    demo:
+      - { type: openResource, resource: collaborationtypes, id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1 }
+
+  - id: no-alert
+    title: Replace NoAlert and ClearAlert
+    anchor: ["veh.newestEvent:Diagnosis", "veh.task:NoAlert", "veh.task:ClearAlert", veh.delete]
+    text: |
+      1. Click **ClearAlert**, then the trash can (**{{label:veh.delete}}**) in the canvas toolbar. Do the same for **NoAlert**.
+      2. Drag **FilterAndDiagnose** from **Components** onto **SensorReading** (or right-click **SensorReading** ▸ **Link New Task** and choose it as the activity pattern). It appears as a single task, with a triangle **Diagnosis** under it: the component's connection point.
+      3. Rename the new task `NoAlert`.
+      4. Right-click its triangle **Diagnosis** ▸ **Link Existing Task**, choose **PublishStatus** and click **OK**.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1
+          expect:
+            tasks.ClearAlert: "!"
+            tasks.NoAlert.pattern: { matches: "FilterAndDiagnose" }
+            tasks.NoAlert.configuration: { matches: "PublishStatus" }
+    hints:
+      - Delete the Transformation before the Filter above it. The new task must sit directly under SensorReading, next to OverheatCheck.
+      - "Link the triangle Diagnosis to PublishStatus, not the component's task itself: the component's message comes out of the triangle."
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"when": {"anchorVisible": "veh.task:ClearAlert"}, "do": [{"type": "click", "target": "veh.task:ClearAlert", "wait": 5}, {"type": "click", "target": "veh.delete", "wait": 3}]}
+      - {"when": {"handler": {"id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1", "expect": {"tasks.NoAlert.pattern": "Filter"}}}, "do": [{"type": "click", "target": "veh.task:NoAlert", "wait": 5}, {"type": "click", "target": "veh.delete", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:NoAlert"}}, "do": [{"type": "click", "target": "veh.task:SensorReading", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "com.vantiq.enginetutorial.FilterAndDiagnose", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "NoAlert"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"when": {"not": {"handler": {"id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1", "expect": {"tasks.NoAlert.configuration": {"matches": "PublishStatus"}}}}}, "do": [{"type": "click", "target": "veh.newestEvent:Diagnosis", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}, {"type": "fill", "target": "dialog.linkTask.name", "value": "PublishStatus", "wait": 3}, {"type": "click", "target": "dialog.linkTask.ok", "wait": 3}]}
+
+  - id: no-alert-config
+    title: Configure NoAlert
+    anchor: ["veh.task:NoAlert", task.config]
+    text: |
+      Click **NoAlert**, then **{{label:task.config}}**. It asks for the two settings you exposed, and nothing else.
+      - **condition**: click its link, choose *Visual Filter*, add a row and enter **temperature** `<` `210`. **OK**.
+      - **transformation**: choose *Visual Transformation*, with **Outbound Property** `alertMsg` and **Transformation Expression** `""`. **OK**.
+
+      Click **OK** again. As in the old NoAlert and ClearAlert: below 210 degrees the engine is fine, and the message is empty, so the dashboard shows no alert.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1
+          expect:
+            tasks.NoAlert.configuration.condition: { matches: ["temperature", "<", "210"] }
+            tasks.NoAlert.configuration.transformation: { matches: "alertMsg" }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"type": "click", "target": "veh.task:NoAlert", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Filter", "wait": 3}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "temperature", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": "<"}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "210"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "alertMsg", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "\"\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: non-speed
+    title: Replace NonSpeedOverheat and AddNonSpeedOverheat
+    anchor: ["veh.newestEvent:Diagnosis", "veh.task:NonSpeedOverheat", "veh.task:AddNonSpeedOverheat", veh.delete]
+    text: |
+      The same under **RetrieveSpeed**:
+      1. Delete **AddNonSpeedOverheat**, then **NonSpeedOverheat**.
+      2. Drag **FilterAndDiagnose** onto **RetrieveSpeed** and rename it `NonSpeedOverheat`.
+      3. Right-click its triangle **Diagnosis** ▸ **Link Existing Task** ▸ **PublishStatus**, **OK**.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1
+          expect:
+            tasks.AddNonSpeedOverheat: "!"
+            tasks.NonSpeedOverheat.pattern: { matches: "FilterAndDiagnose" }
+            tasks.NonSpeedOverheat.configuration: { matches: "PublishStatus" }
+            tasks.RetrieveSpeed.configuration.childStreams: { contains: NonSpeedOverheat }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"when": {"anchorVisible": "veh.task:AddNonSpeedOverheat"}, "do": [{"type": "click", "target": "veh.task:AddNonSpeedOverheat", "wait": 5}, {"type": "click", "target": "veh.delete", "wait": 3}]}
+      - {"when": {"handler": {"id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1", "expect": {"tasks.NonSpeedOverheat.pattern": "Filter"}}}, "do": [{"type": "click", "target": "veh.task:NonSpeedOverheat", "wait": 5}, {"type": "click", "target": "veh.delete", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:NonSpeedOverheat"}}, "do": [{"type": "click", "target": "veh.task:RetrieveSpeed", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "com.vantiq.enginetutorial.FilterAndDiagnose", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "NonSpeedOverheat"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"when": {"not": {"handler": {"id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1", "expect": {"tasks.NonSpeedOverheat.configuration": {"matches": "PublishStatus"}}}}}, "do": [{"type": "click", "target": "veh.newestEvent:Diagnosis", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}, {"type": "fill", "target": "dialog.linkTask.name", "value": "PublishStatus", "wait": 3}, {"type": "click", "target": "dialog.linkTask.ok", "wait": 3}]}
+
+  - id: non-speed-config
+    title: Configure NonSpeedOverheat
+    anchor: ["veh.task:NonSpeedOverheat", task.config]
+    text: |
+      Click **NonSpeedOverheat** ▸ **{{label:task.config}}**:
+      - **condition**: a *Visual Filter* with two rows, in this order: **speed** `!=` `null`, then **speed** `<` `45`.
+      - **transformation**: a *Visual Transformation*, **alertMsg** = `"Your engine is overheating: check for a malfunctioning fan or a coolant leak."`
+
+      Click **OK**. Hot at a low speed: probably the cooling. The speed is null until the first speed reading arrives, hence the first row.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1
+          expect:
+            tasks.NonSpeedOverheat.configuration.condition: { matches: ["speed", "null", "<", "45"] }
+            tasks.NonSpeedOverheat.configuration.transformation: { matches: ["alertMsg", "coolant leak"] }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"type": "click", "target": "veh.task:NonSpeedOverheat", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Filter", "wait": 3}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "speed", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": "!="}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "null"}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "speed", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": "<"}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "45"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "alertMsg", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "\"Your engine is overheating: check for a malfunctioning fan or a coolant leak.\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: speed
+    title: Replace SpeedOverheat and AddSpeedOverheat
+    anchor: ["veh.newestEvent:Diagnosis", "veh.task:SpeedOverheat", "veh.task:AddSpeedOverheat", veh.delete]
+    text: |
+      And the last pair, also under **RetrieveSpeed**:
+      1. Delete **AddSpeedOverheat**, then **SpeedOverheat**.
+      2. Drag **FilterAndDiagnose** onto **RetrieveSpeed** and rename it `SpeedOverheat`.
+      3. Right-click its triangle **Diagnosis** ▸ **Link Existing Task** ▸ **PublishStatus**, **OK**.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1
+          expect:
+            tasks.AddSpeedOverheat: "!"
+            tasks.SpeedOverheat.pattern: { matches: "FilterAndDiagnose" }
+            tasks.SpeedOverheat.configuration: { matches: "PublishStatus" }
+            tasks.RetrieveSpeed.configuration.childStreams: { contains: SpeedOverheat }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"when": {"anchorVisible": "veh.task:AddSpeedOverheat"}, "do": [{"type": "click", "target": "veh.task:AddSpeedOverheat", "wait": 5}, {"type": "click", "target": "veh.delete", "wait": 3}]}
+      - {"when": {"handler": {"id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1", "expect": {"tasks.SpeedOverheat.pattern": "Filter"}}}, "do": [{"type": "click", "target": "veh.task:SpeedOverheat", "wait": 5}, {"type": "click", "target": "veh.delete", "wait": 3}]}
+      - {"when": {"not": {"anchorVisible": "veh.task:SpeedOverheat"}}, "do": [{"type": "click", "target": "veh.task:RetrieveSpeed", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkNewTask", "wait": 3}, {"type": "fill", "target": "dialog.newTask.pattern", "value": "com.vantiq.enginetutorial.FilterAndDiagnose", "wait": 4}, {"type": "fill", "target": "dialog.newTask.name", "value": "SpeedOverheat"}, {"type": "click", "target": "dialog.newTask.ok"}]}
+      - {"when": {"not": {"handler": {"id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1", "expect": {"tasks.SpeedOverheat.configuration": {"matches": "PublishStatus"}}}}}, "do": [{"type": "click", "target": "veh.newestEvent:Diagnosis", "right": true, "wait": 5}, {"type": "click", "target": "ctx.linkExistingTask", "wait": 3}, {"type": "fill", "target": "dialog.linkTask.name", "value": "PublishStatus", "wait": 3}, {"type": "click", "target": "dialog.linkTask.ok", "wait": 3}]}
+
+  - id: speed-config
+    title: Configure SpeedOverheat
+    anchor: ["veh.task:SpeedOverheat", task.config]
+    text: |
+      Click **SpeedOverheat** ▸ **{{label:task.config}}**:
+      - **condition**: a *Visual Filter* with **speed** `!=` `null`, then **speed** `>=` `45`.
+      - **transformation**: a *Visual Transformation*, **alertMsg** = `"Your engine is overheating: please reduce your speed."`
+
+      Click **OK**. Hot at a high speed: the driver should slow down.
+    verify:
+      - handler:
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1
+          expect:
+            tasks.SpeedOverheat.configuration.condition: { matches: ["speed", "null", ">=", "45"] }
+            tasks.SpeedOverheat.configuration.transformation: { matches: ["alertMsg", "reduce your speed"] }
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - {"type": "click", "target": "veh.task:SpeedOverheat", "wait": 5}
+      - {"type": "click", "target": "task.config", "wait": 4}
+      - {"type": "click", "target": "task.setting:condition", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Filter", "wait": 3}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "speed", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": "!="}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "null"}
+      - {"type": "click", "target": "dialog.union.addItem", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "speed", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemOp", "value": ">="}
+      - {"type": "fill", "target": "dialog.union.itemExpr", "value": "45"}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.setting:transformation", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.kind", "value": "Visual Transformation", "wait": 3}
+      - {"type": "click", "target": "dialog.union.removeAll", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemName", "value": "alertMsg", "wait": 3}
+      - {"type": "fill", "target": "dialog.union.itemValue", "value": "\"Your engine is overheating: please reduce your speed.\""}
+      - {"type": "click", "target": "dialog.union.ok"}
+      - {"type": "click", "target": "task.settings.ok", "wait": 3}
+
+  - id: save
+    title: Save
+    anchor: pane.save
+    text: |
+      Save **EngineMonitor** with **{{label:pane.save}}**. Three tasks now do the work of six, and a change to the component reaches all three.
+    verify:
+      - saved: services/com.vantiq.enginetutorial.EngineMonitor
+      - resource:
+          kind: collaborationtypes
+          id: com.vantiq.enginetutorial.EngineMonitor.SensorReading1
+          expect:
+            assembly.NoAlert.pattern: { matches: "FilterAndDiagnose" }
+            assembly.NoAlert.configuration: { matches: ["temperature", "<", "210", "alertMsg", "PublishStatus"] }
+            assembly.NonSpeedOverheat.pattern: { matches: "FilterAndDiagnose" }
+            assembly.NonSpeedOverheat.configuration: { matches: ["speed", "null", "<", "45", "coolant leak", "PublishStatus"] }
+            assembly.SpeedOverheat.pattern: { matches: "FilterAndDiagnose" }
+            assembly.SpeedOverheat.configuration: { matches: ["speed", "null", ">=", "45", "reduce your speed", "PublishStatus"] }
+            assembly.RetrieveSpeed.configuration.childStreams: { matches: ["NonSpeedOverheat", "SpeedOverheat"] }
+            assembly.ClearAlert: "!"
+            assembly.AddNonSpeedOverheat: "!"
+            assembly.AddSpeedOverheat: "!"
+    hints:
+      - Each use of FilterAndDiagnose needs its triangle Diagnosis linked to PublishStatus, a condition and a transformation.
+    demo:
+      - {"type": "openResource", "resource": "collaborationtypes", "id": "com.vantiq.enginetutorial.EngineMonitor.SensorReading1"}
+      - { type: click, target: pane.save, optional: true }
+
+  - id: watch
+    title: Watch it work
+    anchor: pane.run
+    text: |
+      Back on **SensorReading1**, the badges count the events through the three new tasks. Run the client **EngineMonitor** again: the dashboard works as before.
+
+      The client did not change: its data streams use the service's outbound events, and the service's interface stayed the same.
+    demo:
+      - {"type": "openResource", "resource": "clients", "id": "com.vantiq.enginetutorial.EngineMonitor"}
+      - {"when": {"anchorVisible": "pane.stop"}, "do": [{"type": "click", "target": "pane.stop"}]}
+      - {"type": "click", "target": "pane.run", "wait": 3}
+      - {"type": "pause", "seconds": 10, "text": "The client runs in its pane…"}
+      - {"type": "click", "target": "pane.stop", "optional": true, "wait": 3}

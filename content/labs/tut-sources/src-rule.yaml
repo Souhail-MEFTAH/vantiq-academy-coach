@@ -1,0 +1,166 @@
+id: src-rule
+title: A rule that stores the temperature
+minutes: 15
+summary: A VAIL rule that runs for every reading and updates the place's record; then the source on, the data in, and the source off.
+sources:
+  - vantiq://kr/source/context/sourcetutorial.md
+  - vantiq://kr/vail/context/rules.md
+requires: { developer: true }
+coachNote: >
+  The lab follows Vantiq's Sources tutorial (${server}/docs/system/tutorials/sourcetutorial/index.html), in the learner's own
+  package. The secret ${learnerPkg}.OpenWeatherKey holds the learner's own free OpenWeatherMap key: never ask for it, never repeat
+  anything that looks like one. The REMOTE source ${learnerPkg}.weather polls https://api.openweathermap.org/data/2.5/weather every
+  15 seconds with the Request Default query parameters lat 37.91, lon -122.07 and APPID "@secrets(${learnerPkg}.OpenWeatherKey)".
+  The standard type ${learnerPkg}.weatherReading holds one record, Walnut Creek, 94598. The rule ${learnerPkg}.weatherReading
+  (WHEN EVENT OCCURS ON "/sources/${learnerPkg}.weather" AS weather; UPDATE ... WHERE location == weather.value.name) updates
+  tempK, tempF and windSpeed of the record whose location equals the reading's name; with no such record it does nothing and says
+  nothing. Rules may have a package; the IDE creates a new rule active. Inside a package, write resource names in full: an
+  unqualified name is looked up in the package only. If tempK stays empty: the source must be on (Keep Active), the key accepted
+  (401 in Test > Errors means not yet), and the record's location equal to the reading's name. The tutorial's heat-wave rule
+  (SELECT UNIQUE ... EQ) is written in today's VAIL in the step "use".
+reset:
+  - { kind: rules, id: "${learnerPkg}.weatherReading" }
+steps:
+  - id: new
+    title: Create the rule
+    anchor: [proc.editor, dialog.addResource.new, nav.add.rule]
+    text: |
+      A **rule** is VAIL that runs by itself when an event arrives, here every reading of the source. Choose **{{label:nav.add}} ▸ {{label:nav.add.advanced}} ▸ {{label:nav.add.rule}}**, then **+ {{label:dialog.addResource.new}}**. The IDE opens an editor with a template, `RULE rule_name_here`: a rule gets its name and its package from its text, which you write in the next step.
+    verify:
+      - any: [{ paneOpen: rule_name_here }, { resource: { kind: rules, id: "${learnerPkg}.weatherReading" } }]
+    demo:
+      - when: { not: { any: [{ paneOpen: rule_name_here }, { resource: { kind: rules, id: "${learnerPkg}.weatherReading" } }] } }
+        do:
+          - { type: click, target: nav.add.rule }
+          - { type: click, target: dialog.addResource.new, wait: 5 }
+
+  - id: code
+    title: Write it
+    anchor: [pane.save, proc.editor]
+    text: |
+      The IDE opened the rule with a template. Replace all of its text with this, and click **{{label:pane.save}}**:
+
+      ```vail
+      package ${learnerPkg}
+
+      RULE weatherReading
+
+      WHEN EVENT OCCURS ON "/sources/${learnerPkg}.weather" AS weather
+
+      // OpenWeatherMap's standard units: Kelvin, and meters per second for the wind
+      var kelvin = weather.value.main.temp
+      UPDATE ${learnerPkg}.weatherReading(tempK: kelvin, tempF: (kelvin - 273.15) * 9 / 5 + 32, windSpeed: weather.value.wind.speed * 3.6) WHERE location == weather.value.name
+      ```
+
+      - `WHEN EVENT OCCURS ON "/sources/…" AS weather` runs the rule for each reading of the source; `weather.value` is the reading.
+      - `UPDATE … WHERE location == weather.value.name` changes the record whose location equals the reading's `name`. When there is none, nothing happens, and nothing tells you.
+      - The tutorial's rule only stores `tempK`. This one fills `tempF` and `windSpeed` too, which the type has room for.
+
+      New rules are active: the box in the rule's title bar is ticked.
+    verify:
+      - resource:
+          kind: rules
+          id: "${learnerPkg}.weatherReading"
+          expect:
+            active: true
+            source: { matches: ["on\\s+\"/sources/${learnerPkg}\\.weather\"\\s+as\\s+weather", "update\\s+${learnerPkg}\\.weatherReading\\s*\\(", "tempK\\s*:", "where\\s+location\\s*==\\s*weather\\.value\\.name"] }
+    demo:
+      - when: { resource: { kind: rules, id: "${learnerPkg}.weatherReading" } }
+        do:
+          - { type: click, target: nav.add.rule }
+          - { type: fill, target: dialog.addResource.search, value: "${learnerPkg}.weatherReading", wait: 5 }
+          - { type: click, target: "dialog.addResource.item:${learnerPkg}.weatherReading", wait: 5 }
+      - when: { not: { any: [{ paneOpen: rule_name_here }, { resource: { kind: rules, id: "${learnerPkg}.weatherReading" } }] } }
+        do:
+          - { type: click, target: nav.add.rule }
+          - { type: click, target: dialog.addResource.new, wait: 5 }
+      - { type: fill, target: proc.editor, value: "package ${learnerPkg}\n\nRULE weatherReading\n\nWHEN EVENT OCCURS ON \"/sources/${learnerPkg}.weather\" AS weather\n\n// OpenWeatherMap's standard units: Kelvin, and meters per second for the wind\nvar kelvin = weather.value.main.temp\nUPDATE ${learnerPkg}.weatherReading(tempK: kelvin, tempF: (kelvin - 273.15) * 9 / 5 + 32, windSpeed: weather.value.wind.speed * 3.6) WHERE location == weather.value.name\n", wait: 5 }
+      - { type: click, target: pane.save }
+      - { type: click, target: pane.activeOn, optional: true }
+    hints:
+      - "A red sign at the right of the editor's toolbar means the rule does not compile: point at it to read why. Rules are saved even with errors, and then never run."
+      - "The box in the title bar is empty? The rule is off: click it once."
+      - "Inside `package ${learnerPkg}` an unqualified name such as `weatherReading` would be looked up in that package only. Writing every name in full, as here, avoids surprises."
+
+  - id: on
+    title: Switch the source on again
+    anchor: [sourcePane.keepActive, sourcePane.propertiesTab]
+    text: |
+      Now something keeps the readings. Open the source `weather`, tick **{{label:sourcePane.keepActive}}** on its **{{label:sourcePane.propertiesTab}}** tab and **{{label:pane.save}}**.
+
+      Within 15 seconds the next reading arrives, and the rule runs for it.
+    outcome: false
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.weather", "set": {"active": true}}
+    verify:
+      - resource: { kind: sources, id: "${learnerPkg}.weather", expect: { active: true } }
+    demo:
+      - when: { not: { anchorVisible: sourcePane.propertiesTab } }
+        do:
+          - { type: click, target: pane.back, optional: true }
+          - { type: click, target: pane.back, optional: true, wait: 2 }
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.weather"}
+      - { type: click, target: sourcePane.propertiesTab, wait: 5 }
+      - { type: fill, target: sourcePane.keepActive, value: "true", wait: 3 }
+      - { type: click, target: pane.save, optional: true }
+
+  - id: result
+    title: Did the temperature arrive?
+    anchor: typePane.showRecords
+    text: |
+      Open the type `weatherReading` and click **{{label:typePane.showRecords}}**. Walnut Creek has its temperature now: `tempK` about 280 to 310, `tempF` the same in Fahrenheit, and `windSpeed` in km/h.
+
+      The source fetched a reading, the reading triggered the rule, and the rule updated the record.
+    outcome: false
+    verify:
+      - records: { type: "${learnerPkg}.weatherReading", where: { zipCode: "94598", tempK: { "$gt": 0 } } }
+    demo:
+      - {"type": "openResource", "resource": "types", "id": "${learnerPkg}.weatherReading"}
+      - {"type": "pause", "seconds": 16, "text": "Waiting for the next reading…"}
+      - {"type": "click", "target": "typePane.showRecords", "wait": 3}
+    hints:
+      - "Still empty after half a minute? Test > Errors: 401 means OpenWeatherMap does not accept the key yet (a new one can take two hours), or the source started before the key was in the secret (switch it off and on)."
+      - "No errors, still empty? Compare the record's location with the `name` of a reading (Test Data Receipt in the source's pane): the rule updates only a record with exactly that name."
+
+  - id: use
+    title: What the data is good for
+    text: |
+      Rules can combine the stored weather with other data. The tutorial's example offers a fan to customers where it is hot. In today's VAIL, with a `Customer` and an `Offer` type you do not need to make:
+
+      ```vail
+      package ${learnerPkg}
+
+      RULE heatWaveOffer
+
+      WHEN EVENT OCCURS ON "/types/${learnerPkg}.Customer/update" AS customer
+
+      var reading = SELECT ONE FROM ${learnerPkg}.weatherReading WHERE zipCode == customer.value.zipCode
+      if (reading != null) {
+          if (reading.tempK >= 300) {
+              UPDATE ${learnerPkg}.Offer(offerMessage: "Buy a fan") WHERE customerId == customer.value.id
+          }
+      }
+      ```
+
+      Whenever a customer's record changes (say, they enter a store), the rule looks up the weather at their zip code, and above about 27 °C (300 K) changes their offer. `SELECT ONE` gives one record or `null`; VAIL evaluates both sides of `and`, so the null check is an `if` of its own.
+
+  - id: off
+    title: Switch the source off
+    anchor: [sourcePane.keepActive, sourcePane.propertiesTab]
+    text: |
+      A source left on polls forever, and each poll is a call on your key. Open the source `weather`, untick **{{label:sourcePane.keepActive}}** and **{{label:pane.save}}**.
+
+      The lab *Testing the Sources lab* tests this rule with a made-up reading, and needs the source on only for a moment. (To get rid of the source instead, delete it from the project.)
+    proof:
+      - {"kind": "sources", "id": "${learnerPkg}.weather", "set": {"active": false}}
+    verify:
+      - resource: { kind: sources, id: "${learnerPkg}.weather", expect: { active: false } }
+    demo:
+      - when: { not: { anchorVisible: sourcePane.propertiesTab } }
+        do:
+          - { type: click, target: pane.back, optional: true }
+          - { type: click, target: pane.back, optional: true, wait: 2 }
+      - {"type": "openResource", "resource": "sources", "id": "${learnerPkg}.weather"}
+      - { type: click, target: sourcePane.propertiesTab, wait: 5 }
+      - { type: fill, target: sourcePane.keepActive, value: "false", wait: 3 }
+      - { type: click, target: pane.save, optional: true }

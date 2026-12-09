@@ -1,0 +1,88 @@
+id: tdep-setup
+title: Two namespaces and their tokens
+minutes: 15
+summary: "A project in your namespace for the application, the factory's and the store's namespaces, and an access token for each."
+sources: [vantiq://kr/deployment/context/deploymentuser.md, vantiq://kr/deployment/context/136_Deploy_L1_1.2_Nodes.txt]
+requires: { developer: true }
+coachNote: >
+  This lab follows Vantiq's tutorial Deployment (${server}/docs/system/tutorials/deploymenttutorial/index.html). The application, its nodes,
+  environment and deployment live in ${coachNs}, which a cohort may share; the tutorial's namespaces factory and store are the learner's
+  own ${learnerTag}_Factory and ${learnerTag}_Store (namespace names are unique on the whole server). In each the learner makes an access
+  token (Administer ▸ Advanced ▸ Access Tokens, + Token; the tutorial's factoryToken and storeToken, valid for a year) that the nodes of
+  the next section use. Tokens go to the clipboard and are the learner's: never ask for, read or type one. The Access Tokens list shows
+  token values in the clear. The project ${learnerTag}DeploymentTutorial in ${coachNs} is the one the deployment copies (the tutorial
+  imports DeploymentTutorial). A new empty namespace opens the New Project wizard: choose Empty.
+steps:
+  - id: project
+    title: A project for the application
+    anchor: nav.projects.new
+    text: |
+      A deployment copies a **project**. In `${coachNs}`, choose **{{label:nav.projects}} ▸ {{label:nav.projects.new}}**, *Add Project*, **{{label:dialog.newProject.empty}}**, and name it `${learnerTag}DeploymentTutorial`. The tutorial's project is *DeploymentTutorial*; yours has your name in front because others may work in this namespace too.
+    verify:
+      - projectOpen: "${learnerTag}DeploymentTutorial"
+    demo:
+      - {"when": {"not": {"projectOpen": "${learnerTag}DeploymentTutorial"}}, "do": [{"when": {"not": {"anchorVisible": "dialog.newProject.add"}}, "do": [{"type": "click", "target": "nav.projects.new"}]}, {"type": "click", "target": "dialog.newProject.add", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "click", "target": "dialog.newProject.empty", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}, {"type": "fill", "target": "dialog.newProject.name", "value": "${learnerTag}DeploymentTutorial", "wait": 5}, {"type": "click", "target": "dialog.newProject.continue"}]}
+
+  - id: namespaces
+    title: The factory's and the store's namespaces
+    anchor: [nsPane.name, nsList.add, nav.admin.namespaces]
+    text: |
+      Choose **{{label:nav.admin}} ▸ {{label:nav.admin.namespaces}}** and make two namespaces with **⊕ Namespace**, saving each one:
+      1. `${learnerTag}_Factory`
+      2. `${learnerTag}_Store`
+
+      Leave *Create Node* off: you make the nodes yourself in the next section, with tokens, as the tutorial does. You are the administrator of both.
+    verify:
+      - records: { type: system.namespaces, where: { namespace: "${learnerTag}_Factory" } }
+      - records: { type: system.namespaces, where: { namespace: "${learnerTag}_Store" } }
+    hints:
+      - "The name is taken? Keep the ${learnerTag}_ in front, exactly as written: namespace names are unique on the whole server."
+    demo:
+      - {"when": {"not": {"records": {"type": "system.namespaces", "where": {"namespace": "${learnerTag}_Factory"}}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_Factory", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}]}
+      - {"when": {"not": {"records": {"type": "system.namespaces", "where": {"namespace": "${learnerTag}_Store"}}}}, "do": [{"type": "click", "target": "nav.admin.namespaces", "wait": 4}, {"type": "click", "target": "nsList.add", "wait": 4}, {"type": "fill", "target": "nsPane.name", "value": "${learnerTag}_Store", "wait": 4}, {"type": "click", "target": "pane.save"}, {"type": "pause", "seconds": 3, "text": "The namespace is being made…"}]}
+
+  - id: factoryToken
+    title: A token in the factory's namespace
+    anchor: [dialog.newToken.create, dialog.newToken.name, tokensList.add, nav.admin.accessTokens]
+    handOver: true
+    text: |
+      Switch to `${learnerTag}_Factory` (choose **{{label:dialog.newProject.empty}}** when the IDE asks for a project, named `FactoryHome`). Choose **{{label:nav.admin}} ▸ {{label:nav.admin.advanced}} ▸ {{label:nav.admin.accessTokens}}**, **{{label:tokensList.add}}**, name the token `factoryToken`, set it to expire in a year, and **{{label:dialog.newToken.create}}**. The token is on your clipboard: paste it somewhere for the next section.
+
+      Your namespace will use it to act in this one. It is a key to the namespace: share it with nobody, the coach included. The list of tokens shows their values, so keep that pane to yourself.
+    verify:
+      - records: { type: system.tokens, where: { name: factoryToken }, ns: "${learnerTag}_Factory" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Factory"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Factory", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Factory", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "FactoryHome", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+      - {"type": "click", "target": "nav.admin.accessTokens", "wait": 4}
+      - {"type": "click", "target": "tokensList.add", "wait": 4}
+      - {"type": "fill", "target": "dialog.newToken.name", "value": "factoryToken", "wait": 4}
+      - {"type": "callout", "target": "dialog.newToken.create", "text": "Set the expiry a year ahead, then click Create: the token goes to your clipboard. It is yours: the coach never sees or types it."}
+
+  - id: storeToken
+    title: A token in the store's namespace
+    anchor: [dialog.newToken.create, dialog.newToken.name, tokensList.add, nav.admin.accessTokens]
+    handOver: true
+    text: |
+      The same in `${learnerTag}_Store` (project `StoreHome`): an access token `storeToken`, a year. Keep it with the first one.
+    verify:
+      - records: { type: system.tokens, where: { name: storeToken }, ns: "${learnerTag}_Store" }
+    demo:
+      - {"when": {"not": {"namespace": "${learnerTag}_Store"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${learnerTag}_Store", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${learnerTag}_Store", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"anchorVisible": "dialog.newProject.empty"}, "do": [{"type": "click", "target": "dialog.newProject.empty", "wait": 3}, {"type": "click", "target": "dialog.newProject.continue", "wait": 3}, {"type": "fill", "target": "dialog.newProject.name", "value": "StoreHome", "wait": 4}, {"type": "click", "target": "dialog.newProject.continue", "wait": 5}]}
+      - {"type": "click", "target": "nav.admin.accessTokens", "wait": 4}
+      - {"type": "click", "target": "tokensList.add", "wait": 4}
+      - {"type": "fill", "target": "dialog.newToken.name", "value": "storeToken", "wait": 4}
+      - {"type": "callout", "target": "dialog.newToken.create", "text": "Set the expiry a year ahead, then click Create: the token goes to your clipboard. It is yours: the coach never sees or types it."}
+
+  - id: back
+    title: Back to your namespace
+    anchor: nav.namespace
+    text: |
+      Switch back to `${coachNs}` and open `${learnerTag}DeploymentTutorial` if the IDE does not. The application, its nodes, its environment and its deployment are made here.
+    verify:
+      - namespace: "${coachNs}"
+      - projectOpen: "${learnerTag}DeploymentTutorial"
+    demo:
+      - {"when": {"not": {"namespace": "${coachNs}"}}, "do": [{"type": "click", "target": "nav.namespace", "wait": 3}, {"type": "fill", "target": "dialog.namespace.filter", "value": "${coachNs}", "wait": 3}, {"type": "click", "target": "dialog.namespace.pick:${coachNs}", "wait": 5}, {"type": "pause", "seconds": 6, "text": "Switching namespace…"}]}
+      - {"when": {"not": {"projectOpen": "${learnerTag}DeploymentTutorial"}}, "do": [{"type": "click", "target": "nav.projects", "wait": 2}, {"when": {"anchorVisible": "nav.projects.item:${learnerTag}DeploymentTutorial"}, "do": [{"type": "click", "target": "nav.projects.item:${learnerTag}DeploymentTutorial", "wait": 8}]}, {"when": {"not": {"projectOpen": "${learnerTag}DeploymentTutorial"}}, "do": [{"when": {"anchorVisible": "nav.projects.manage"}, "do": [{"type": "click", "target": "nav.projects.manage", "wait": 4}, {"type": "fill", "target": "dialog.projects.filter", "value": "${learnerTag}DeploymentTutorial", "wait": 3}, {"type": "click", "target": "dialog.projects.open:${learnerTag}DeploymentTutorial", "wait": 8}]}]}]}
