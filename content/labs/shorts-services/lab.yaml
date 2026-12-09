@@ -1,0 +1,18 @@
+title: "Sources, services and VAIL"
+videos:
+  - youtube: "cGVCnBtXK5Y"
+    title: "Creating a source"
+    seconds: 112
+    uri: "vantiq://kr/source/context/144_MV_SourceIntro.txt"
+  - youtube: "4rX1yn3KJ5k"
+    title: "ComputeStatistics and Analytics"
+    seconds: 80
+    uri: "vantiq://kr/service/context/CS_Analytics.txt"
+  - youtube: "JC-mrUjnfOs"
+    title: "SplitByGroup"
+    seconds: 56
+    uri: "vantiq://kr/service/context/SplitByGroup.txt"
+  - youtube: "71wPpyLdMh4"
+    title: "Calling procedures by their properties"
+    seconds: 69
+    uri: "vantiq://kr/vail/context/CallProps.txt"

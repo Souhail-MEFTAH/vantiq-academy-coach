@@ -1,18 +1,18 @@
 title: "Lab: Answers in an event handler"
 summary: "Let an event handler answer questions, first with a model alone, then from a handbook."
 videos:
-  - vimeo: "1226084944/fd0d89f0c6"
+  - youtube: "0YdoEY_4Y8Y"
     title: "SubmitPrompt"
-    seconds: 231
-    uri: "vantiq://kr/ai/context/144_AI_VEH_L1_1.1_SubmitPrompt.txt"
-  - vimeo: "1226084945/c2d1fdad0d"
+    seconds: 220
+    uri: "vantiq://kr/ai/context/145_AI_VEH_L1_1.1_SubmitPrompt.txt"
+  - youtube: "ghPoK34Jr-E"
     title: "AnswerQuestion"
-    seconds: 152
-    uri: "vantiq://kr/ai/context/144_AI_VEH_L1_1.2_AnswerQuestion.txt"
-  - vimeo: "1226084971/68e378eeff"
+    seconds: 153
+    uri: "vantiq://kr/ai/context/145_AI_VEH_L1_1.2_AnswerQuestion.txt"
+  - youtube: "R_OAGVFttWg"
     title: "GenAIFlow"
-    seconds: 157
-    uri: "vantiq://kr/ai/context/144_AI_VEH_L1_1.3_GenAIFlow.txt"
+    seconds: 160
+    uri: "vantiq://kr/ai/context/145_AI_VEH_L1_1.3_GenAIFlow.txt"
 needs: [openai-key]
 sections:
   - vra-setup

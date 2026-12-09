@@ -1,0 +1,14 @@
+title: "Generative AI"
+videos:
+  - youtube: "RtE_hFFFGzo"
+    title: "Generative AI in event-driven applications"
+    seconds: 74
+    uri: "vantiq://kr/ai/context/GenAIIntro.txt"
+  - youtube: "MeQGRk-YjNY"
+    title: "The LLM Playground"
+    seconds: 41
+    uri: "vantiq://kr/ai/context/LLMPlayground.txt"
+  - youtube: "3wLlbbhagJc"
+    title: "Asking a model about a picture"
+    seconds: 31
+    uri: "vantiq://kr/ai/context/LLM_PicDesc.txt"

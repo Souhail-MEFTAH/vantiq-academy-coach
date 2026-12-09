@@ -3,10 +3,10 @@ summary: Connect two MQTT sensors, describe their readings with schema types, an
 # Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
 project: { name: PumpMonitorProject, package: com.vantiq.pumps }
 videos:
-  - vimeo: 1234478631
+  - youtube: "DH3UGtZfk7E"
     title: "Service sources"
-    seconds: 270
-    uri: vantiq://kr/source/context/E_EDAFound_142_DCL1_L2_2.1_SvcSources.txt
+    seconds: 262
+    uri: "vantiq://kr/source/context/E_EDAFound_145_DCL1_L2_2.1_SvcSources.txt"
     text: |
       Look out for:
       - what a **source** does, and which kinds there are;

@@ -43,7 +43,7 @@ export interface Condition {
   projectOpen?: boolean | string; // any project, or this one by name
   active?: string; // the pane in front shows this resource, "kind/id" (REST kinds: services, clients, designmodels...)
   saved?: string; // no open pane has unsaved changes to this resource, "kind/id"
-  watched?: string; // edge: this training video (Vimeo id) ended, or the learner says so, since the step started
+  watched?: string; // edge: this training video (its Vimeo or YouTube id) ended, or the learner says so, since the step started
   records?: { type: string; where?: Record<string, unknown>; min?: number; max?: number; ns?: string }; // how many records the type holds (that match `where`), in `ns` or the IDE's namespace
   handler?: HandlerCheck; // the event handler as it is in the editor right now, saved or not
   paneOpen?: string; // a pane whose title contains this text (a resource name, never a label)
@@ -110,13 +110,14 @@ export interface DemoGroup {
 
 export type DemoItem = UiAction | DemoGroup;
 
-/** A Vantiq training video, played from Vimeo. */
+/** A Vantiq training video, played from Vantiq's Vimeo account or its YouTube channel. */
 export interface Video {
-  vimeo: string; // its number on Vimeo
+  id: string; // its number on Vimeo, or its id on YouTube
+  host: 'vimeo' | 'youtube';
   title: string;
   seconds: number;
   uri?: string; // its transcript in the knowledge base
-  unlisted?: boolean; // plays only with a code, which signed-in learners get from the namespace
+  unlisted?: boolean; // Vimeo only: plays only with a code, which signed-in learners get from the namespace
 }
 
 export interface Step {

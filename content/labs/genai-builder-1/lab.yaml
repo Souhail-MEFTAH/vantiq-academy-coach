@@ -1,17 +1,26 @@
 title: "GenAI Builder Basics"
 videos:
-  - vimeo: "1230543382/c254f0ca2b"
+  - youtube: "fmjMpvGYRXc"
     title: "GenAI Builder"
-    seconds: 210
-  - vimeo: "1230543383/e8a6398b18"
+    seconds: 191
+    uri: "vantiq://kr/ai/context/145_GAB_L1_1.1_GenAIBuilder.txt"
+  - youtube: "CRJ7zcFQTA4"
     title: "GenAI Resource Components"
-    seconds: 272
-    uri: "vantiq://kr/ai/context/143_GAB_L1_1.2_GenAIResource.txt"
-  - vimeo: "1226084146/e54bde67bf"
+    seconds: 232
+    uri: "vantiq://kr/ai/context/145_GAB_L1_1.2_GenAIResource.txt"
+  - youtube: "0UQArDf8fHE"
+    title: "GenAI Fundamental Components"
+    seconds: 299
+    uri: "vantiq://kr/ai/context/145_GAB_L1_1.3_GenFundamental.txt"
+  - youtube: "SlvxQOvWa-A"
     title: "GenAI Code Components"
-    seconds: 131
-    uri: "vantiq://kr/ai/context/141_GAB_L1_1.3_GenAICode.txt"
-  - vimeo: "1226084147/8fbc4d2549"
+    seconds: 81
+    uri: "vantiq://kr/ai/context/145_GAB_L1_1.4_GenAICode.txt"
+  - youtube: "v-_JPqyQHWA"
     title: "GenAI Iteration Components"
-    seconds: 89
-    uri: "vantiq://kr/ai/context/141_GAB_L1_1.4_GenAIIterators.txt"
+    seconds: 220
+    uri: "vantiq://kr/ai/context/145_GAB_L1_1.5_GenAIIterators.txt"
+  - youtube: "_djIVq81G6E"
+    title: "MCP Servers in GenAI Flows"
+    seconds: 180
+    uri: "vantiq://kr/ai/context/145_GAB_L1_1.6_GenAIMCP.txt"

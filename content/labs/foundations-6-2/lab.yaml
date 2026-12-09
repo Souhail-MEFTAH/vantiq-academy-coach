@@ -3,6 +3,10 @@ summary: Build the client that shows the fleet in a table and charts, and opens 
 # Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
 project: { name: PumpMonitorProject, package: com.vantiq.pumps }
 videos:
+  - youtube: "HlXUPzWf6_M"
+    title: "The Vantiq Client"
+    seconds: 311
+    uri: "vantiq://kr/client/context/E_EDAFound_144_DCL1_L6_6.1_Client.txt"
   - vimeo: 1234491711
     title: "Client Builder widgets"
     seconds: 226

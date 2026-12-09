@@ -1,0 +1,18 @@
+title: "The platform and the IDE"
+videos:
+  - youtube: "-aSdctHIkB0"
+    title: "How Vantiq works"
+    seconds: 244
+    uri: "vantiq://kr/gettingstarted/context/143_HowVantiq.txt"
+  - youtube: "qF0Aj9BtJBc"
+    title: "Inviting people to a namespace"
+    seconds: 34
+    uri: "vantiq://kr/administration/context/NSInvites.txt"
+  - youtube: "1j3-a4nDynU"
+    title: "Secrets in a project"
+    seconds: 65
+    uri: "vantiq://kr/deployment/context/143_MV_Secrets.txt"
+  - youtube: "hjPIVTqF_UU"
+    title: "The REST API"
+    seconds: 186
+    uri: "vantiq://kr/api/context/API.txt"

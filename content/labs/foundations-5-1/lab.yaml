@@ -2,6 +2,13 @@ title: "Lab: Statistics and service state"
 summary: Keep rolling statistics for every pump in the service's memory and publish them for the dashboard.
 # Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
 project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+videos:
+  - youtube: "uoGms-cFb_k"
+    title: "State in activity patterns"
+    seconds: 255
+    uri: "vantiq://kr/service/context/E_EDAFound_142_DCL1_L5_5.1_SvcState.txt"
+    text: |
+      Look out for the two kinds of service state, **global** and **partitioned**, and the activity patterns that keep state for you.
 sections:
   - f51-statistics
   - f51-state

@@ -3,7 +3,15 @@ videos:
   - vimeo: "1234473313"
     title: "What the course is like"
     seconds: 161
-  - vimeo: "1234475151"
+  - youtube: "i-q6B5oxOj8"
+    title: "Vantiq applications"
+    seconds: 260
+    uri: "vantiq://kr/gettingstarted/context/E_EDAFound_144_DCL1_L1_1.1_Applications.txt"
+  - youtube: "0rjd-K3sJXI"
+    title: "AI orchestration"
+    seconds: 207
+    uri: "vantiq://kr/ai/context/E_EDAFound_145_DCL1_L1_1.2_AIOrchestration.txt"
+  - youtube: "jQArjm9QV4c"
     title: "Vantiq application architecture"
-    seconds: 346
-    uri: "vantiq://kr/gettingstarted/context/E_EDAFound_144_DCL1_L1_1.3_AppArch.txt"
+    seconds: 348
+    uri: "vantiq://kr/gettingstarted/context/E_EDAFound_145_DCL1_L1_1.3_AppArch.txt"

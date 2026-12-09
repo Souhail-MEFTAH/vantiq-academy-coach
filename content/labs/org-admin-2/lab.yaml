@@ -5,10 +5,10 @@ videos:
     title: "Grafana"
     seconds: 129
     uri: "vantiq://kr/administration/context/140_OrgAdmin_L2_2.1_Grafana.txt"
-  - vimeo: "1235617215/07fec34a95"
+  - youtube: "25aEgXyJUDs"
     title: "Grafana for Namespaces"
-    seconds: 318
-    uri: "vantiq://kr/administration/context/140_OrgAdmin_L2_2.2_NSGrafana.txt"
+    seconds: 360
+    uri: "vantiq://kr/administration/context/145_OrgAdmin_L2_2.2_NSGrafana.txt"
   - vimeo: "1235617217/48e501d5f1"
     title: "Grafana for Organizations"
     seconds: 166

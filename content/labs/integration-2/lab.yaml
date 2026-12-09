@@ -9,10 +9,10 @@ videos:
     title: "Websockets, VAIL & The Vantiq API"
     seconds: 312
     uri: "vantiq://kr/source/context/139_Integration_L2_2.2_ACDemo.txt"
-  - vimeo: "1229015212/fbca95570b"
+  - youtube: "mUml1wVG3e8"
     title: "Vantiq SDKs"
-    seconds: 178
-    uri: "vantiq://kr/api/context/138_Integration_L1_1.4_SDK.txt"
+    seconds: 238
+    uri: "vantiq://kr/api/context/145_Integration_L2_2.3_SDK.txt"
 sections:
   - api-setup
   - api-rest

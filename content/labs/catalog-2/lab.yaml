@@ -4,10 +4,10 @@ videos:
     title: "Non-Service Events & The Catalog"
     seconds: 354
     uri: "vantiq://kr/catalog/context/142_Catalog_L2_2.1_Topics.txt"
-  - vimeo: "1226084273/aae2fc90c7"
+  - youtube: "vFrUNW9td2k"
     title: "Services & the Catalog"
-    seconds: 300
-    uri: "vantiq://kr/catalog/context/142_Catalog_L2_2.2_SvcAssbly.txt"
+    seconds: 320
+    uri: "vantiq://kr/catalog/context/145_Catalog_L2_2.2_SvcAssbly.txt"
   - vimeo: "1226084717/4c78391244"
     title: "Semantic Indexes & the Catalog"
     seconds: 183

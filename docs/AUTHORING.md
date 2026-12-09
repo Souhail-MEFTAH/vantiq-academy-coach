@@ -26,6 +26,7 @@ Workflow: edit YAML, run `npm run build` (it validates every section against the
    summary: One or two sentences for the lab's card.
    videos:                              # optional; watched before the hands-on part
      - vimeo: 1234475151                # the number in the player's address on the course page
+                                        # or youtube: i-q6B5oxOj8 (its id) for a video only YouTube has
        title: The parts of a Vantiq application
        seconds: 346
        uri: vantiq://kr/gettingstarted/context/…   # its transcript, so the AI coach can answer questions about it
@@ -49,7 +50,9 @@ Workflow: edit YAML, run `npm run build` (it validates every section against the
 
 **Unlisted videos** play only with a code. Write `vimeo: "1226084149/207b25e728"` (number/code, as in the player's address after `h=`). The page can be read by anyone, so the build keeps codes out of it: they go to `dist/video-codes.json`, which the installer uploads as the document `coach/video-codes.json`. Only signed-in users of the namespace can read that. The build stops if a code would end up in the page. After adding one: `node tools/deploy.mjs doc coach/video-codes.json dist/video-codes.json application/json`.
 
-**Videos** play from Vimeo, large, over the IDE. The step ticks itself when the video ends or the learner clicks **I've watched it**; **Skip the video** is always there, and a lab counts as done without it. Closing the player keeps the place. Use Vantiq's own recordings: open the lecture on the course portal and take the number from the player's address (`player.vimeo.com/video/<number>`); `https://vimeo.com/api/oembed.json?url=https://vimeo.com/<number>` gives its `duration`, and an error when embedding is not allowed. Watch it once inside the coach page: a video restricted to the course site does not play here.
+**Videos** play from Vimeo or YouTube, large, over the IDE. The step ticks itself when the video ends or the learner clicks **I've watched it**; **Skip the video** is always there, and a lab counts as done without it. Closing the player keeps the place. Use Vantiq's own recordings: open the lecture on the course portal and take the number from the player's address (`player.vimeo.com/video/<number>`); `https://vimeo.com/api/oembed.json?url=https://vimeo.com/<number>` gives its `duration`, and an error when embedding is not allowed. Watch it once inside the coach page: a video restricted to the course site does not play here.
+
+**YouTube** is for lectures whose newest recording, or only copy, is on Vantiq's training channel (`vantiq_training`, mostly unlisted): `youtube: <id>`, the 11 characters after `youtu.be/`. The knowledge base lists every one it knows in its video indexes (`vantiq://kr/<subject>/context/videos.md`), with the transcript that goes in `uri`. Take the newest edition (the number in front of the file name, `145_…` for 1.45), wherever it is; between two copies of the same edition, the one the portal plays. Vantiq replaces YouTube copies when it re-records a lecture (the old id then gives 404): check with `https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=<id>` (401: embedding not allowed). The player uses `youtube-nocookie.com`; unlisted YouTube videos need no code.
 
 **Referring to another section**: write `{{section:t1-5-clean-model}}`. The build turns it into "section 5", so texts stay right when sections move. Never type a section number.
 
@@ -183,7 +186,7 @@ Conditions describe a state, not an event. They are re-checked every 400 ms.
 | `paneOpen: <text>` | A pane's title contains this text (use a resource name, never a label) |
 | `treeHas: <text>` | Project Contents lists an entry containing this text |
 | `namespace: <ns>` | The IDE is in this namespace |
-| `watched: <vimeo id>` | The learner watched this video since the step started (the video steps use it) |
+| `watched: <video id>` | The learner watched this video (its Vimeo number or YouTube id) since the step started (the video steps use it) |
 | `clicked: <anchor>` | The learner clicked this control since the step started |
 | `resource: {kind, id, expect, ns}` | A REST check of a saved resource, run with the learner's session (see below); `ns` reads it in another namespace |
 | `records: { type, where, min, max, ns }` | The type holds at least `min` (1 if nothing is given) and at most `max` records that match `where` (REST query syntax, for example `{ Status: cancelled }`). `max: 0` means none, and only counts when the type exists. `type: system.testreports` and the like look at Vantiq's own resources, `type: ArsSemanticIndexEntry` with `{ indexName, status: loaded }` at the entries of a semantic index |

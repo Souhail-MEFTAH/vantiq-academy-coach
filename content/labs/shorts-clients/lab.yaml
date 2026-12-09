@@ -1,0 +1,10 @@
+title: "Clients"
+videos:
+  - youtube: "GErOKERPEzg"
+    title: "Arranging widgets"
+    seconds: 52
+    uri: "vantiq://kr/client/context/ClientLayout.txt"
+  - youtube: "Mn8LBmxBCgc"
+    title: "Your own CSS for widgets"
+    seconds: 98
+    uri: "vantiq://kr/client/context/ClientCSS.txt"

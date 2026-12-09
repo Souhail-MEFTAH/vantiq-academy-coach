@@ -3,14 +3,24 @@ summary: Make the service an agent with three skills, ask it in A2A, and build o
 # Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
 project: { name: PumpMonitorProject, package: com.vantiq.pumps }
 videos:
-  - vimeo: "1234476681"
+  - youtube: "DuXYVoAytRY"
+    title: "Generative large language models"
+    seconds: 298
+    uri: "vantiq://kr/ai/context/E_EDAFound_145_DCL1_L5_5.2_GenLLMS.txt"
+  - youtube: "Sj3otNzCxpY"
+    title: "Agents"
+    seconds: 254
+    uri: "vantiq://kr/ai/context/E_EDAFound_145_DCL1_L5_5.3_AgentsIntro.txt"
+    text: |
+      The video puts an OpenAI key into the secret `VANTIQ_A2A_SECRET`. In this lab the agent uses your own model, `Gpt`, from the lab *Your own OpenAI key*, so you do not need that secret.
+  - youtube: "nJLrNWInt0s"
     title: "GenAI Builder"
-    seconds: 210
-    uri: "vantiq://kr/ai/context/E_EDAFound_144_DCL1_L5_5.4_GenAIBuilder.txt"
-  - vimeo: "1234476852"
+    seconds: 208
+    uri: "vantiq://kr/ai/context/E_EDAFound_145_DCL1_L5_5.4_GenAIBuilder.txt"
+  - youtube: "5q_dKjWqnsg"
     title: "Prompt Templates"
-    seconds: 209
-    uri: "vantiq://kr/ai/context/E_EDAFound_144_DCL1_L5_5.5_PromptTemplates.txt"
+    seconds: 208
+    uri: "vantiq://kr/ai/context/E_EDAFound_145_DCL1_L5_5.5_PromptTemplates.txt"
 needs: [openai-key]
 sections:
   - f55-agent

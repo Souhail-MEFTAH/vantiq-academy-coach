@@ -7,6 +7,12 @@ videos:
     title: "Semantic Searches"
     seconds: 437
     uri: "vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.1_EmbLLM_SI.txt"
+  - youtube: "-EPRVkGGunQ"
+    title: "LLM Playground"
+    seconds: 259
+    uri: "vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.2_Playground.txt"
+    text: |
+      You try your index in the **LLM Playground** in this lab.
 needs: [openai-key]
 sections:
   - f82-index

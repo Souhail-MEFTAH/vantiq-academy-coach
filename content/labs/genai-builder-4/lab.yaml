@@ -1,14 +1,14 @@
 title: "Lab: A conversation in a collaboration"
 summary: "Let a collaboration keep the conversation of a GenAI procedure, from the first question to the end of the visit."
 videos:
-  - vimeo: "1226084753/a13f035302"
+  - youtube: "ZT6uLi8rIM8"
     title: "Collaborations"
-    seconds: 212
-    uri: "vantiq://kr/service/context/143_GAB_L4_4.1_Collaborations.txt"
-  - vimeo: "1226084760/0cce5aa5fd"
+    seconds: 192
+    uri: "vantiq://kr/service/context/145_GAB_L4_4.1_Collaborations.txt"
+  - youtube: "lfWtvGFAK-c"
     title: "Conversations in the Client"
-    seconds: 389
-    uri: "vantiq://kr/ai/context/143_GAB_L4_4.2_AICollabClientConvo.txt"
+    seconds: 250
+    uri: "vantiq://kr/ai/context/145_GAB_L4_4.2_AICollabClientConvo.txt"
 needs: [openai-key]
 sections:
   - coll-setup

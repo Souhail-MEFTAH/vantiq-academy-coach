@@ -1,0 +1,10 @@
+title: "Python Services"
+videos:
+  - youtube: "-jD4yCBFqUQ"
+    title: "Setting Up Python Services"
+    seconds: 277
+    uri: "vantiq://kr/service/context/145_Integration_L4_4.1_SettingUpPythonServices.txt"
+  - youtube: "JakdAZnu8Sk"
+    title: "Using Python Services"
+    seconds: 171
+    uri: "vantiq://kr/service/context/145_Integration_L4_4.2_UsingPythonServices.txt"

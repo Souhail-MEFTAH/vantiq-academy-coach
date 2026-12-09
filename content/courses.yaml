@@ -42,7 +42,7 @@ courses:
   - id: integration
     group: Server Developer
     title: "Integration"
-    labs: [integration-1, integration-2, integration-3, integration-4]
+    labs: [integration-1, integration-2, integration-3, integration-python, integration-4]
   - id: dml
     group: Server Developer
     title: "VAIL DML"
@@ -127,3 +127,7 @@ courses:
     group: Administrator
     title: "Vantiq Command Line Interface"
     labs: [cli]
+  - id: short-videos
+    group: More videos
+    title: "Short videos from Vantiq"
+    labs: [shorts-platform, shorts-services, shorts-clients, shorts-ai]

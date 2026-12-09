@@ -12,7 +12,12 @@ import yaml from 'js-yaml';
 const CONTENT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'content');
 const readYaml = (...p) => yaml.load(fs.readFileSync(path.join(CONTENT, ...p), 'utf8'), { filename: p.join('/') }); // the name shows in its errors
 const LAB_KEYS = new Set(['title', 'summary', 'videos', 'project', 'needs', 'namespaces', 'sections', 'links']);
-const VIDEO_KEYS = new Set(['vimeo', 'title', 'seconds', 'uri', 'text']);
+const VIDEO_KEYS = new Set(['vimeo', 'youtube', 'title', 'seconds', 'uri', 'text']);
+const VIMEO = /^\d{6,12}(\/[0-9a-f]+)?$/; // number, or number/code when unlisted
+const YOUTUBE = /^[A-Za-z0-9_-]{11}$/; // the id in youtu.be/<id>
+
+/** Where a video of lab.yaml plays from, and its id there (Vimeo: the number without the code). */
+const hostOf = (v) => (v.youtube !== undefined ? { host: 'youtube', id: String(v.youtube) } : { host: 'vimeo', id: String(v.vimeo).split('/')[0], unlisted: String(v.vimeo).includes('/') || undefined });
 
 /** The videos of a lab as a section: one step per video, done when it has been watched (or skipped). */
 function videoLesson(labId, videos) {
@@ -23,14 +28,17 @@ function videoLesson(labId, videos) {
     title: videos.length === 1 ? `Watch: ${videos[0].title}` : `Watch: ${videos.length} short videos`,
     minutes: Math.max(1, Math.round(total / 60)),
     summary: videos.map((v) => v.title).join(', '),
-    coachNote: 'The learner is at a Vantiq training video. Answer questions about it from its transcript: read the uri in `video` with Kb.read. To link to the video use `link` in `video`, never the YouTube address in the transcript.',
-    steps: videos.map((v) => ({ ...v, vimeo: String(v.vimeo).split('/')[0], unlisted: String(v.vimeo).includes('/') })).map((v) => ({
-      id: `watch-${v.vimeo}`,
-      title: v.title,
-      text: v.text || '',
-      video: { vimeo: v.vimeo, title: v.title, seconds: v.seconds, uri: v.uri, unlisted: v.unlisted || undefined },
-      verify: [{ watched: v.vimeo }],
-    })),
+    coachNote: 'The learner is at a Vantiq training video. Answer questions about it from its transcript: read the uri in `video` with Kb.read. To link to the video use `link` in `video`, never an address from the transcript (it may be another copy).',
+    steps: videos.map((v) => {
+      const { host, id, unlisted } = hostOf(v);
+      return {
+        id: `watch-${id}`,
+        title: v.title,
+        text: v.text || '',
+        video: { id, host, title: v.title, seconds: v.seconds, uri: v.uri, unlisted },
+        verify: [{ watched: id }],
+      };
+    }),
   };
 }
 
@@ -60,10 +68,11 @@ export function loadContent(err = () => undefined) {
     if (lab.sections.length && !lab.summary) err(where, 'a lab with sections needs a summary');
 
     for (const v of videos) {
-      if (!/^\d{6,12}(\/[0-9a-f]+)?$/.test(v.vimeo || '') || !v.title || !(v.seconds > 0)) err(where, 'a video needs vimeo (its number, or number/code when unlisted), title and seconds');
+      const ok = v.youtube !== undefined ? v.vimeo === undefined && YOUTUBE.test(String(v.youtube)) : VIMEO.test(String(v.vimeo ?? ''));
+      if (!ok || !v.title || !(v.seconds > 0)) err(where, 'a video needs vimeo (its number, or number/code when unlisted) or youtube (its 11-character id), title and seconds');
       for (const k of Object.keys(v)) if (!VIDEO_KEYS.has(k)) err(where, `video: unknown key "${k}"`);
     }
-    for (const v of videos) {
+    for (const v of videos.filter((x) => x.vimeo !== undefined)) {
       const [number, code] = String(v.vimeo).split('/');
       if (code) videoCodes[number] = code;
     }

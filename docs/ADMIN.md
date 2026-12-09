@@ -13,7 +13,7 @@ Learner's browser
   Coach page  /ui/docs/NS/<namespace>/coach/index.html     (the first address, …/academy/coach/index.html, redirects here)
    ├─ the Vantiq IDE, in a frame, signed in as the learner
    ├─ labs (run in the browser, no AI involved)
-   ├─ training videos, played from Vimeo                                   → player.vimeo.com
+   ├─ training videos, played from Vimeo or YouTube    → player.vimeo.com, www.youtube-nocookie.com
    └─ coach panel ──► Coach.turn (in your namespace)
                          ├─ Claude, through the LLM resource TutorLLM      → api.anthropic.com
                          ├─ the Vantiq knowledge base, through KbSource   → dev.vantiq.com (KB MCP server)
@@ -29,7 +29,7 @@ Everything the coach changes in the IDE, it changes in the learner's browser wit
 - An Anthropic API key.
 - A token for the Vantiq KB MCP server (`https://dev.vantiq.com/mcp/com.vantiq.KB.KB`), from Vantiq.
 - Outbound HTTPS from the Vantiq server to `api.anthropic.com` and `dev.vantiq.com`.
-- For the training videos: learners' browsers must reach `player.vimeo.com` and the Vimeo servers it loads the video from. Without it the labs still work; learners skip the video.
+- For the training videos: learners' browsers must reach `player.vimeo.com` and `www.youtube-nocookie.com`, and the servers those players load the video from. Lectures play from Vimeo, or from Vantiq's YouTube training channel where that has the newer (1.45) recording or the only copy. Without them the labs still work; learners skip the video.
 - For the engine monitor lab: the **IntroductoryStarter** contribution must be available to import on your server (section 1 imports it).
 - On the machine that runs the installer: Node.js 20 or later, and a clone of this repository with `npm install` done.
 
@@ -153,7 +153,7 @@ What leaves your namespace when a learner asks the coach a question:
 - **To Anthropic (Claude):** the learner's question, the recent conversation, a description of what the IDE shows (open dialog fields with any password or secret field hidden, open panes, visible controls, project resource names), the current section step, and any of the learner's resource definitions the coach chooses to read. Source credentials are shown to the model as `(hidden)`.
 - **To the Vantiq KB server (dev.vantiq.com):** search terms and document reads. The learner's question, the documents read and whether the KB covered it also go to the KB's question log, which Vantiq uses to improve the knowledge base. A random session id is sent with them; the learner's name is not.
 
-When a learner opens a training video, it plays in their browser from **Vimeo**, which sees their IP address and that your Vantiq server embeds it. The coach asks Vimeo not to track (`dnt`), and nothing about the learner or their work is sent. The video loads only when they click it. Most lectures are *unlisted* on Vimeo: they play only with a code, which Vantiq gives to registered partners through its course portal. The coach page is public and does not contain these codes. They are in the document `coach/video-codes.json`, which only signed-in users of the namespace can read; give access to the namespace accordingly.
+When a learner opens a training video, it plays in their browser from **Vimeo** or **YouTube**, which see their IP address and that your Vantiq server embeds the video. The coach asks Vimeo not to track (`dnt`) and plays YouTube videos from `youtube-nocookie.com` (no cookies until the video plays). Nothing about the learner or their work is sent. The video loads only when they click it. Most lectures are *unlisted* on Vimeo: they play only with a code, which Vantiq gives to registered partners through its course portal. The coach page is public and does not contain these codes. They are in the document `coach/video-codes.json`, which only signed-in users of the namespace can read; give access to the namespace accordingly.
 
 Stays in your namespace: section progress and events (user id, the name shown in the IDE, section, step, what happened and how long it took), the co-pilot audit log and daily usage counts. Anyone with Developer rights in the namespace can read them.
 
@@ -186,7 +186,7 @@ This lists what it would delete and stops. Add `--yes` to delete: the project, t
 | A section's highlight points at nothing | Your IDE build differs from the one the labs were written for. Run `node tools/drift.mjs https://your.vantiq.server` and tell the lab authors which anchors are missing |
 | Sign-in with Google, Microsoft or another provider does nothing inside the page | Some providers refuse to run inside a frame. Sign in to the IDE in another tab; the coach page picks up the session |
 | "This video is not set up in this namespace" | The document `coach/video-codes.json` is missing: run the installer again |
-| A training video stays black | The network blocks Vimeo. The player offers **Open on Vimeo**; **Skip the video** goes on without it |
+| A training video stays black | The network blocks Vimeo or YouTube. The player offers **Open on Vimeo** (or **YouTube**); **Skip the video** goes on without it |
 | Steps say *Already done* | The work was there before the learner reached the step (an earlier run, a colleague in the shared project). **I want to do it myself** in the step, or **Start this section over** below it, sets it back |
 | The Engine Monitor sections say earlier work is missing | Someone changed or removed part of the shared project. **Catch me up** repairs it |
 | An Engine Monitor diagram opens empty | The wrong project is open. Close the diagram and answer **No** to saving it, then use **Open it for me** in the lab. Saving an empty one can overwrite the real diagram |

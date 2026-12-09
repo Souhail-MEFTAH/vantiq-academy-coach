@@ -59,6 +59,20 @@ await Promise.all([
     is('and then moves on', t.at(), [1, 'active']);
   })(),
   (async () => {
+    const video = (id, host) => ({ id: `watch-${id}`, text: '', video: { id, host, title: id, seconds: 60 }, verify: [{ watched: id }] });
+    const t = lab([video('1234475151', 'vimeo'), video('-EPRVkGGunQ', 'youtube'), read('c')]);
+    t.engine.start('L');
+    t.engine.watched('-EPRVkGGunQ'); // another video's end does not count for this one
+    await wait(700);
+    is('a video step waits until its own video ends', t.at(), [0, 'active']);
+    t.engine.watched('1234475151');
+    await wait(ADVANCED + 700);
+    is('a Vimeo video that ended ticks its step', t.at(), [1, 'active']);
+    t.engine.watched('-EPRVkGGunQ');
+    await wait(ADVANCED + 700);
+    is('so does a YouTube one', t.at(), [2, 'active']);
+  })(),
+  (async () => {
     const t = lab([read('a'), made('b', 'T2'), read('c')]);
     t.ide.resources.add('T2');
     t.engine.start('L');

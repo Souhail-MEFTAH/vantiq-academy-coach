@@ -3,10 +3,10 @@ summary: A catalog in a namespace of its own, AnalyzeService published to it, an
 # AnalyzeService with its PumpFailure event (lab 4.2) is what gets published.
 needs: [foundations-4-2]
 videos:
-  - vimeo: "1234492955"
+  - youtube: "UgbvdhPW4pw"
     title: "Application System Catalog Architecture"
-    seconds: 420
-    uri: "vantiq://kr/catalog/context/E_EDAFound_142_DCL1_L7_7.1_DistCatalog.txt"
+    seconds: 422
+    uri: "vantiq://kr/catalog/context/E_EDAFound_145_DCL1_L7_7.1_DistCatalog.txt"
 sections:
   - c71-catalog
   - c71-publish

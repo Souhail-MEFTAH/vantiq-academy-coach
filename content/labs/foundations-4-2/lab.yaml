@@ -2,6 +2,17 @@ title: "Lab: Detect failing pumps and add their location"
 summary: Store where each pump stands, write two VAIL procedures that look up its address, and publish an event for every failing pump.
 # Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
 project: { name: PumpMonitorProject, package: com.vantiq.pumps }
+videos:
+  - youtube: "E1moiavgGr8"
+    title: "VAIL features"
+    seconds: 180
+    uri: "vantiq://kr/vail/context/E_EDAFound_144_DCL1_L4_4.1_VAILFeatures.txt"
+  - youtube: "kdOswPm4ULc"
+    title: "VAIL in the App Builder"
+    seconds: 157
+    uri: "vantiq://kr/service/context/E_EDAFound_142_DCL1_L4_4.2_AppBldrVAIL.txt"
+    text: |
+      Look out for the ways an event handler runs code of your own: in this lab it calls two procedures you write.
 sections:
   - f42-details
   - f42-geo

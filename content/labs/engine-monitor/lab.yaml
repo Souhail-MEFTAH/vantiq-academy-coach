@@ -4,10 +4,10 @@ summary: Build a complete Vantiq application. Sensors stream live readings, serv
 # everything named <package>.*, nothing else. The first section imports it again.
 project: { name: EngineMonitorProject, package: com.vantiq.engines }
 videos:
-  - vimeo: 1234475151
+  - youtube: "jQArjm9QV4c"
     title: The parts of a Vantiq application
-    seconds: 346
-    uri: vantiq://kr/gettingstarted/context/E_EDAFound_144_DCL1_L1_1.3_AppArch.txt
+    seconds: 348
+    uri: "vantiq://kr/gettingstarted/context/E_EDAFound_145_DCL1_L1_1.3_AppArch.txt"
     text: |
       The video builds a small pump monitor. You'll build the same kind of application for an engine. Look out for:
       - the five parts: **outside entities**, **schema**, **services**, **clients** and **data**;

@@ -18,7 +18,7 @@ import type { Platform } from '../bridge/platform';
 import type { AcademyConfig, CoachClient, Turn } from '../coach/client';
 import { hasKey } from '../coach/keys';
 import { renderMarkdown } from './markdown';
-import { clock, vimeoUrl, type Player } from './player';
+import { clock, HOSTS, videoUrl, type Player } from './player';
 import { COACH_NS, AUTHOR_MODE, STORAGE_PREFIX } from '../config';
 import type { Recorder } from '../author/recorder';
 import { screen, type CoachMode } from '../copilot/policy';
@@ -1142,7 +1142,7 @@ export class Panel {
       const l = lessonOf(c, id);
       if (id === lab.video) {
         for (const s of l.steps)
-          list.append(h('li', {}, h('button', { class: 'ac-sec', onclick: () => this.d.player.open(s.video!, () => this.d.engine.watched(s.video!.vimeo)) }, h('span', { class: 'ac-sec-no play' }, '▶'), h('span', { class: 'ac-grow' }, s.title || ''), h('span', { class: 'ac-meta' }, clock(s.video!.seconds)))));
+          list.append(h('li', {}, h('button', { class: 'ac-sec', onclick: () => this.d.player.open(s.video!, () => this.d.engine.watched(s.video!.id)) }, h('span', { class: 'ac-sec-no play' }, '▶'), h('span', { class: 'ac-grow' }, s.title || ''), h('span', { class: 'ac-meta' }, clock(s.video!.seconds)))));
         continue;
       }
       const p = v.progress[id];
@@ -1484,9 +1484,9 @@ export class Panel {
       { class: `ac-card ac-step${watched ? ' ok' : ''}` },
       h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, total > 1 ? `Video ${v.index + 1} of ${total}` : 'Video'), watched ? h('span', { class: 'ac-pill ok' }, '✓ Watched') : h('span', { class: 'ac-pill' }, clock(video.seconds))),
       h('h3', {}, video.title),
-      h('button', { class: 'ac-play', onclick: () => this.d.player.open(video, () => this.d.engine.watched(video.vimeo)) }, h('span', { class: 'ac-play-icon', 'aria-hidden': 'true' }, '▶'), h('span', {}, `Watch the video (${clock(video.seconds)})`)),
+      h('button', { class: 'ac-play', onclick: () => this.d.player.open(video, () => this.d.engine.watched(video.id)) }, h('span', { class: 'ac-play-icon', 'aria-hidden': 'true' }, '▶'), h('span', {}, `Watch the video (${clock(video.seconds)})`)),
       step.text ? h('div', { class: 'ac-step-text', html: renderMarkdown(this.text(step.text)) }) : null,
-      h('div', { class: 'ac-meta' }, 'Vantiq training, played from Vimeo.'),
+      h('div', { class: 'ac-meta' }, `Vantiq training, played from ${HOSTS[video.host]}.`),
       h(
         'div',
         { class: 'ac-row' },
@@ -2002,7 +2002,7 @@ export class Panel {
         const v = this.d.engine.view();
         const assist = v.step?.assist || 'full';
         const lab = v.lesson && labOf(this.d.content, v.lesson.id);
-        const lesson = v.lesson && v.step ? { id: v.lesson.id, lab: lab?.title, title: v.lesson.title, section: v.step.video ? undefined : sectionName(this.d.content, v.lesson.id), video: v.step.video && { ...v.step.video, link: v.step.video.unlisted ? undefined : vimeoUrl(v.step.video) }, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), hints: v.step.hints?.length ? v.step.hints.map((x) => this.text(x)) : undefined, assist, verified: v.status === 'verified' || v.status === 'already', note: v.lesson.coachNote } : null;
+        const lesson = v.lesson && v.step ? { id: v.lesson.id, lab: lab?.title, title: v.lesson.title, section: v.step.video ? undefined : sectionName(this.d.content, v.lesson.id), video: v.step.video && { ...v.step.video, link: v.step.video.unlisted ? undefined : videoUrl(v.step.video) }, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), hints: v.step.hints?.length ? v.step.hints.map((x) => this.text(x)) : undefined, assist, verified: v.status === 'verified' || v.status === 'already', note: v.lesson.coachNote } : null;
         const mode = this.mode;
         const scope = this.scope();
         const turnId = crypto.randomUUID();
