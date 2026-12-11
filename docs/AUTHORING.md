@@ -12,7 +12,7 @@ A **course** holds **labs**. A lab is what the learner starts: a training video 
 | `content/labs/<lab>/lab.yaml` | A lab: title, summary, videos, order of its sections, shared project |
 | `content/labs/<lab>/<section id>.yaml` | One section per file |
 | `content/labs/<lab>/solution.json` | The finished state of each section, generated (see *Solutions*) |
-| `content/ui-map/ide.yaml` | The UI map: named anchors for IDE controls |
+| `content/ui-map/*.yaml` | The UI map: named anchors for IDE controls (`ide.yaml`, plus one file per group of labs) |
 | `shell/` | The coach page (TypeScript). `npm run build` compiles content and code into `dist/coach.html` |
 
 Workflow: edit YAML, run `npm run build` (it validates every section against the UI map and stops on errors), run `npx tsc -p tsconfig.json` if you touched code, deploy with `node tools/deploy.mjs doc public/coach/index.html dist/coach.html text/html` (or re-run `tools/install.mjs`), reload the coach page.
