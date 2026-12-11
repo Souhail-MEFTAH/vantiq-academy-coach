@@ -117,7 +117,7 @@ Walk in the test namespace, with a project of the lab's own open, never inside `
 - **Text-free anchors.** Never find a control by its label. In step text, write control names as `**{{label:<anchor>}}**`, so they show in the IDE's language.
 - **The CSP.** No inline `style` attributes (set styles through CSSOM), no outside scripts. A new outside origin means changing the CSP in `shell/index.html`.
 - **Line endings.** Many files are CRLF. Edit them with tools that keep line endings; Python on Windows must write in binary mode. `styles.css` must reach the browser as LF (the build normalizes it), or the page loses its styles under its own CSP.
-- **Secrets.** Never print or commit a token. Lab content never contains a key. The repository stays private: `lab.yaml` files hold unlisted video codes.
+- **Secrets.** Never print or commit a token. Lab content never contains a key.
 - **Documentation.**
   - Keep ADMIN.md and AUTHORING.md in step with the code.
   - Add what you learn about the IDE and the platform to CLAUDE.md, under the date.

@@ -137,20 +137,10 @@ Not in git: `.mcp.json` and `tools/.env` (tokens), `labkits/` (Vantiq's lab kits
 ## Security and privacy
 
 - **Tokens never go into git.** `.mcp.json` and `tools/.env` hold tokens and are git-ignored. The tools never print tokens.
-- **This repository must stay private.** `content/labs/*/lab.yaml` holds the codes of unlisted training videos; the build keeps them out of the public page.
 - **The coach never sees or types secret values.** It does not type into secret, password, token or key fields, and it does not read secret values. Messages that look like keys are not sent to the model.
 - **The page is locked down.** It runs under a strict Content Security Policy: no outside scripts, and only Vimeo and YouTube frames. Text from the IDE, the knowledge base and the model is escaped before it is shown.
 
 What leaves the namespace, and who sees it, is in [docs/ADMIN.md](docs/ADMIN.md#data-and-privacy).
-
-## Names
-
-The product was called *Vantiq Academy* until 2026-12-02. That is also the name of Vantiq's own course portal, so it became *Vantiq Coach*. Identifiers keep the old name on purpose, because renaming them would lose learners' progress, the audit log and the secrets:
-
-- the package `com.vantiq.academy`;
-- the project `VantiqAcademy`;
-- the secrets `Academy…`;
-- the browser storage keys `vantiqAcademy.v1.*`.
 
 ## Credits
 
