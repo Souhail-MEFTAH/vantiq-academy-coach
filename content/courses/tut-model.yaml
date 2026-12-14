@@ -1,0 +1,19 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: System Modeler
+group: Tutorials
+units:
+  - title: "System Modeler: capture requirements before you build"
+    topics:
+      - video:
+          youtube: Jk0NSagVVCk
+          title: Capturing Business Requirements
+          seconds: 167
+          uri: vantiq://kr/designmodel/context/145_SysMod_L1_1.1_BusReq.txt
+      - video:
+          youtube: RbJ0751RpfA
+          title: System Model
+          seconds: 240
+          uri: vantiq://kr/designmodel/context/145_SysMod_L1_1.2_SysMod.txt
+          text: |
+            Look out for how a model starts (an Actor who gives a Command), and for the green dot that draws a line between two notes.
+      - lab: tut-system-modeler

@@ -1,0 +1,14 @@
+title: "GenAI Builder Class Labs"
+summary: "Draw a procedure that answers trouble reports from a handbook; then let a collaboration keep the conversation of a GenAI procedure from the first question to the end of the visit."
+needs: [openai-key]
+sections:
+  - gab-setup
+  - gab-answer
+  - gab-urgency
+  - gab-client
+  - coll-setup
+  - coll-role
+  - coll-memory
+  - coll-client
+links:
+  - { title: "GenAI Builder Class Labs", url: "https://community.vantiq.com/courses/advanced-genai-applications/" }

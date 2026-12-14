@@ -1,12 +1,11 @@
-title: "Lab: The service catalog"
+title: "Lab 7.1: The Service Catalog"
 summary: A catalog in a namespace of its own, AnalyzeService published to it, and a field team's namespace that subscribes and receives its pump failures.
 # AnalyzeService with its PumpFailure event (lab 4.2) is what gets published.
 needs: [foundations-4-2]
-videos:
-  - youtube: "UgbvdhPW4pw"
-    title: "Application System Catalog Architecture"
-    seconds: 422
-    uri: "vantiq://kr/catalog/context/E_EDAFound_145_DCL1_L7_7.1_DistCatalog.txt"
+walkthrough:
+  - youtube: 5VPWbIkZpzg
+    title: "Watch it done: Lab 7.1: The Service Catalog"
+    seconds: 100
 sections:
   - c71-catalog
   - c71-publish

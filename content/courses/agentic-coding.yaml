@@ -1,0 +1,11 @@
+# Mirrors the LearnDash course "getting-started-with-agentic-coding-vantiq-applications" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Getting Started with Agentic Coding Vantiq Applications
+portal: getting-started-with-agentic-coding-vantiq-applications
+group: Start here
+units:
+  - title: The VIA and KB MCP Servers
+    topics:
+      - video:
+          vimeo: 1226084915/e9cd182b01
+          title: The VIA and KB MCP Servers
+          seconds: 212

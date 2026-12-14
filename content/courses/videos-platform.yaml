@@ -1,0 +1,26 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: "Short videos: the platform"
+group: Short videos
+units:
+  - title: The platform and the IDE
+    topics:
+      - video:
+          youtube: "-aSdctHIkB0"
+          title: How Vantiq works
+          seconds: 244
+          uri: vantiq://kr/gettingstarted/context/143_HowVantiq.txt
+      - video:
+          youtube: qF0Aj9BtJBc
+          title: Inviting people to a namespace
+          seconds: 34
+          uri: vantiq://kr/administration/context/NSInvites.txt
+      - video:
+          youtube: 1j3-a4nDynU
+          title: Secrets in a project
+          seconds: 65
+          uri: vantiq://kr/deployment/context/143_MV_Secrets.txt
+      - video:
+          youtube: hjPIVTqF_UU
+          title: The REST API
+          seconds: 186
+          uri: vantiq://kr/api/context/API.txt

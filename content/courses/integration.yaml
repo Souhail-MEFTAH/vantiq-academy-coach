@@ -1,0 +1,67 @@
+# Mirrors the LearnDash course "vantiq-integration" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Integration
+portal: vantiq-integration
+group: Server Developer
+units:
+  - title: "Lesson 1: Integration Tools and Concepts"
+    topics:
+      - video:
+          vimeo: "1233518159"
+          title: "1.1: Vantiq Integration"
+          seconds: 216
+          uri: vantiq://kr/source/context/145_Integration_L1_1.1_Concepts.txt
+  - title: "Lesson 2: The Vantiq API"
+    topics:
+      - video:
+          vimeo: "1233798932"
+          title: 2.1 REST/HTTPS & The Vantiq API
+          seconds: 426
+          uri: vantiq://kr/api/context/145_Integration_L2_2.1_HTTP.txt
+      - lab: integration-2-1
+      - video:
+          vimeo: "1237658665"
+          title: "2.2: Websockets, VAIL & The Vantiq API"
+          seconds: 312
+          uri: vantiq://kr/source/context/139_Integration_L2_2.2_ACDemo.txt
+      - lab: integration-2-2
+      - video:
+          youtube: mUml1wVG3e8
+          title: "2.3: Vantiq SDKs"
+          seconds: 238
+          uri: vantiq://kr/api/context/145_Integration_L2_2.3_SDK.txt
+  - title: "Lesson 3: Extension Sources & Camel Assemblies"
+    topics:
+      - video:
+          vimeo: "1233902619"
+          title: "3.1: Extension Sources"
+          seconds: 296
+          uri: vantiq://kr/source/context/145_Integration_L3_3.1_ExtensionSources.txt
+      - video:
+          youtube: MsMwpENttLw
+          title: "3.2: Camel Assemblies"
+          seconds: 253
+          uri: vantiq://kr/source/context/145_Integration_L3_3.2_Camel.txt
+      - video:
+          vimeo: 1230547272/4b139c67bc
+          title: "3.3: Using a Camel Assembly (Demonstration)"
+          seconds: 148
+          uri: vantiq://kr/source/context/139_Integration_L2_2.2_ACDemo.txt
+  - title: "Lesson 4: Python Integration"
+    topics:
+      - video:
+          youtube: "-jD4yCBFqUQ"
+          title: "4.1: Setting Up a Python Service"
+          seconds: 277
+          uri: vantiq://kr/service/context/145_Integration_L4_4.1_SettingUpPythonServices.txt
+      - video:
+          youtube: JakdAZnu8Sk
+          title: "4.2: Using a Python Service"
+          seconds: 171
+          uri: vantiq://kr/service/context/145_Integration_L4_4.2_UsingPythonServices.txt
+  - title: "Lesson 5: MCP Servers"
+    topics:
+      - video:
+          vimeo: "1234462036"
+          title: "4.1: Vantiq MCP Servers"
+          seconds: 363
+          uri: vantiq://kr/ai/context/145_Integration_L5_5.1_MCPServers.txt

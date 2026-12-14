@@ -1,10 +1,5 @@
-title: "Lab: Vantiq at the Edge"
+title: "Lesson 1 Lab: Vantiq at the Edge"
 summary: Install a Vantiq Edge server in Docker on your own computer and sign in to it.
-videos:
-  - youtube: "50tiLpDwWvM"
-    title: "Vantiq at the Edge"
-    seconds: 478
-    uri: "vantiq://kr/deployment/context/145_Edge_L1_1.1_VantiqEdge.txt"
 sections:
   - edge-install
 links:

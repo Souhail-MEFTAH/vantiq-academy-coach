@@ -1,0 +1,13 @@
+# Mirrors the LearnDash course "vantiq-version-control-system" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Version Control System
+portal: vantiq-version-control-system
+group: Server Developer
+units:
+  - title: "Lesson 1: The Vantiq VCS"
+    topics:
+      - video:
+          vimeo: 1231159427/8d6685c203
+          title: "Lesson 1: The Vantiq VCS"
+          seconds: 522
+          uri: vantiq://kr/gettingstarted/context/134_VCS_L1_1.1_VCS_Long.txt
+      - lab: vcs

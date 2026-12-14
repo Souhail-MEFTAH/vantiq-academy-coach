@@ -12,14 +12,15 @@ Nothing is installed on the learner's computer and the IDE is not modified. The 
 
 ## What it does
 
-- **Labs in the real IDE.** Each lab starts with a short video, then hands-on sections. Each step:
+- **Labs in the real IDE.** A lab is hands-on sections, between the lectures of its lesson. Each step:
   - points at the control it needs, with a spotlight and a callout;
   - checks the result on the server (a type saved with the right properties, a handler with the right tasks, a client that runs);
   - waits for the learner, who moves on with **Next**.
 - **Show me and Do it.** **Show me** points at each control of a step in turn. **Do it** performs the step in the IDE, visibly, with the learner's session: clicks, typing, canvas drags, right-click menus, code editors. Do it never types keys or tokens, and never throws away unsaved work.
-- **The training paths of Vantiq's course portal.** A learner picks one: Server Developer, UI Developer, AI Developer, Architect or Administrator. Its courses unfold in order, and *Continue* always knows what comes next. Vantiq's 22 documentation tutorials are labs too. As of 2026-12-09:
-  - 96 labs in 41 courses: 66 hands-on labs (240 sections, 1,131 steps) and 30 video lessons;
-  - 175 videos.
+- **The Vantiq Academy, as it is in LearnDash.** The 27 published courses of Vantiq's course portal have the same lessons, and the same lectures and labs in the same order, as in LearnDash; `tools/check-portal.mjs` proves it against an export. A learner follows one training path: Server Developer, UI Developer, AI Developer, Architect or Administrator. Its courses unfold into lessons, and *Continue* always knows what comes next. Vantiq's 22 documentation tutorials are labs too. As of 2026-12-14:
+  - 42 courses with 88 lessons;
+  - 67 hands-on labs (240 sections, 1,131 steps);
+  - 173 videos: 161 lectures and 12 recordings of labs being done.
 - **An AI coach.** Claude, through a Vantiq LLM resource, answers from the Vantiq knowledge base and cites its sources. It knows the step the learner is on and what the IDE shows, and it can point at controls or do a step when asked.
 - **Co-pilot (optional).** The coach can propose changes to the learner's own resources, such as a fix for a procedure that does not compile. Each proposal is a diff card; nothing is written until the learner clicks **Apply**, every change can be undone, and every outcome goes to an audit log.
 - **Ways out when stuck.** In labs that build one application across sections:
@@ -93,7 +94,7 @@ node tools/deploy.mjs doc public/coach/index.html dist/coach.html text/html
 | Path | What |
 |---|---|
 | `shell/` | The coach page: TypeScript in `shell/src/`, the page template `index.html`, and `build.mjs`, which bundles everything into one self-contained `dist/coach.html` |
-| `content/` | The training, as data: `courses.yaml` (paths and courses), `labs/<lab>/` (a `lab.yaml`, one YAML file per section, `solution.json`), `ui-map/` (named anchors for IDE controls) |
+| `content/` | The training, as data: `courses.yaml` (paths and the order of courses), `courses/<course>.yaml` (lessons with their lectures and labs), `labs/<lab>/` (a `lab.yaml`, one YAML file per section, `solution.json`), `portal/learndash.txt` (LearnDash's courses, for the check), `ui-map/` (named anchors for IDE controls) |
 | `VantiqAcademy/` | The backend's resources in the VIA project-files layout: procedures as `.vail`, everything else JSON |
 | `tools/` | Node tooling: install, deploy, sync, drift check, tests, the cohort report, and generators for the labs' known-good solutions |
 | `evals/` | The AI coach's golden questions and red-team cases (`node tools/verify.mjs evals`) |

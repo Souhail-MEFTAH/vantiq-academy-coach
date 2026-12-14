@@ -1,0 +1,22 @@
+# Mirrors the LearnDash course "server-developer-best-practices" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Server Developer Best Practices
+portal: server-developer-best-practices
+group: Server Developer
+units:
+  - title: "Lesson 1: Server Development Best Practices"
+    topics:
+      - video:
+          vimeo: 1226084552/98716d07ac
+          title: "1.1: Development Conventions"
+          seconds: 269
+          uri: vantiq://kr/service/context/142_ServDevBest_L1_1.1_Conventions.txt
+      - video:
+          youtube: wUdmyO1IuJ4
+          title: "1.2: Optimal Service Architecture"
+          seconds: 247
+          uri: vantiq://kr/service/context/142_ServDevBest_L1_1.2_Architecture.txt
+      - video:
+          vimeo: 1226084569/85f64e1bcb
+          title: "1.3: Platform Resources Best Practices"
+          seconds: 435
+          uri: vantiq://kr/deployment/context/142_ServDevBest_L1_1.3_Resources.txt

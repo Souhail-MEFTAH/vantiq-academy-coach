@@ -1,0 +1,48 @@
+# Mirrors the LearnDash course "vail-ai" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: VAIL AI
+portal: vail-ai
+group: AI Developer
+units:
+  - title: "Lesson 1: Tools"
+    topics:
+      - video:
+          vimeo: 1226084816/cdc1b436f1
+          title: "1.1: AI Tools"
+          seconds: 357
+          uri: vantiq://kr/ai/context/143_VAIL_AI_L1_1.1_AITools.txt
+      - video:
+          vimeo: 1226084822/6bd5504749
+          title: "1.2: LLM Service"
+          seconds: 183
+          uri: vantiq://kr/ai/context/143_VAIL_AI_L1_1.2_LLMSvc.txt
+      - lab: vail-ai-1
+  - title: "Lesson 2: Prompt Management"
+    topics:
+      - video:
+          vimeo: 1226084821/742b0fa73e
+          title: "2.1: Template Service"
+          seconds: 230
+          uri: vantiq://kr/ai/context/143_VAIL_AI_L2_2.1_TemplateSvc.txt
+      - lab: vail-ai-2
+  - title: "Lesson 3: VAIL Conversation Management"
+    topics:
+      - video:
+          vimeo: 1226084843/d983d84177
+          title: "3.1: ChatMessage and ConversationMemory Services"
+          seconds: 318
+          uri: vantiq://kr/ai/context/143_VAIL_AI_L3_3.1_ChatConvoSvcs.txt
+      - lab: vail-ai-3
+      - video:
+          vimeo: 1226084887/a6658b5dbe
+          title: Callback Service
+          seconds: 195
+          uri: vantiq://kr/ai/context/143_VAIL_AI_L3_3.2_CallbackSvc.txt
+      - lab: vail-ai-3-callback
+  - title: "Lesson 4: Retrieval-Augmented Generative AI"
+    topics:
+      - video:
+          vimeo: 1226084886/d3663110a3
+          title: "4.1: SemanticSearch Service"
+          seconds: 178
+          uri: vantiq://kr/ai/context/143_VAIL_AI_L4_4.1_SemanticSearchSvc.txt
+      - lab: vail-ai-4

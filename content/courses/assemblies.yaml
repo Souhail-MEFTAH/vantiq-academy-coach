@@ -1,0 +1,28 @@
+# Mirrors the LearnDash course "1-34-vantiq-assemblies" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Assemblies
+portal: 1-34-vantiq-assemblies
+group: Server Developer
+units:
+  - title: "Lesson 1: Vantiq Assemblies"
+    topics:
+      - video:
+          vimeo: 1228424192/c6c8cc8ae4
+          title: "1.1: Creating Assemblies"
+          seconds: 205
+          uri: vantiq://kr/catalog/context/142_Assembly_L1_1.1_CreateAssembly.txt
+      - video:
+          vimeo: 1226084212/0f09226fe4
+          title: "1.2: Resource Visibility & Interface"
+          seconds: 254
+          uri: vantiq://kr/catalog/context/142_Assembly_L1_1.2_ResourceVisInterface.txt
+      - video:
+          vimeo: 1226084236/d26520b3a7
+          title: 1.3 Assembly Configuration
+          seconds: 363
+          uri: vantiq://kr/catalog/context/142_Assembly_L1_1.3_ConfigureAssemblies.txt
+      - video:
+          vimeo: 1226084238/4b4d11c3f6
+          title: 1.4 Consuming Assemblies
+          seconds: 189
+          uri: vantiq://kr/catalog/context/142_Assembly_L1_1.4_ConsumeAssembly.txt
+      - lab: assemblies

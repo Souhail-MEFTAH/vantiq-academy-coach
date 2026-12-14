@@ -4,9 +4,9 @@
  * Pure DOM; every piece of untrusted text is either escaped or passed through renderMarkdown.
  */
 import type { ProgressSync } from '../engine/progressSync';
-import type { Condition, Content, DemoItem, Lab, Lesson, Path, Solution, SolutionOp, Step, UiAction, Video } from '../types';
+import type { Condition, Content, DemoItem, Lab, Lesson, Path, Solution, SolutionOp, Step, UiAction, Unit, Video } from '../types';
 import type { LessonEngine, EngineView, LessonProgress } from '../engine/lesson';
-import { begun, chainOf, currentLab, labAfter, labOf, labState, lessonOf, nextIn, pathLabs, pathNext, resourceOf, sectionName } from '../engine/labs';
+import { begun, chainOf, courseOf, currentUnit, labOf, labState, lessonOf, nextIn, pathNext, pathUnits, resourceOf, sectionName, unitAfter, unitItems, unitState, unitWork, unitsOf } from '../engine/labs';
 import { expand, invalidateResources } from '../engine/verify';
 import { applySolution, isAt, listInProject, outcomes, preview, sealWritten, setBack, startOf, undoSolution, unfinished, withFollowers, type SolutionApi, type Target, type Written } from '../engine/solutions';
 import type { Locator } from '../bridge/locator';
@@ -170,7 +170,9 @@ export class Panel {
   /** Home: the labs whose section list is open, and the courses the learner opened or closed. */
   private pathId: string | null = null;
   private catOpen = new Map<string, boolean>(); // categories of the home screen folded or unfolded by the learner
-  private openLab: string | null = null; // the lab row unfolded on the home screen
+  private openUnit: string | null = null; // the unit row unfolded on the home screen
+  private unitCtx: string | null = null; // the unit the running section was opened from (a lecture can be in two)
+  private autoNext = ''; // the video section whose end already moved the learner on
   private courseOpen = new Map<string, boolean>();
   private subEl: HTMLElement | null = null;
   private brandEl: HTMLElement | null = null;
@@ -399,9 +401,10 @@ export class Panel {
       case 'namespace': {
         // A lab that has the learner work in this namespace too can go on here (after a reload, nothing is open yet).
         const v = this.d.engine.view();
-        const lab = currentLab(this.d.content, v.progress);
-        const next = lab && nextIn(lab, v.progress);
-        const here = !!(lab && next && g.ns && lab.namespaces?.some((x) => expand(x, this.d.vars) === g.ns));
+        const unit = currentUnit(this.d.content, v.progress);
+        const next = unit && nextIn(this.d.content, unit, v.progress);
+        const lab = next ? labOf(this.d.content, next) : undefined;
+        const here = !!(unit && lab && next && g.ns && lab.namespaces?.some((x) => expand(x, this.d.vars) === g.ns));
         return h(
           'div',
           { class: 'ac-card' },
@@ -410,7 +413,7 @@ export class Panel {
           h(
             'div',
             { class: 'ac-row' },
-            here ? h('button', { class: 'ac-btn ac-primary', onclick: () => this.d.engine.start(next!) }, 'Go on here') : null,
+            here ? h('button', { class: 'ac-btn ac-primary', onclick: () => this.startIn(unit!, next!) }, 'Go on here') : null,
             h('button', { class: here ? 'ac-btn' : 'ac-btn ac-primary', onclick: () => this.switchNamespace() }, 'Switch for me'),
           ),
         );
@@ -1057,46 +1060,69 @@ export class Panel {
     this.setPath(id);
     this.catOpen.clear();
     this.courseOpen.clear();
-    this.openLab = null;
+    this.openUnit = null;
     this.renderMain(this.d.engine.view());
   }
 
-  /** A learner without a path who starts a lab that only one path has (GenAI Builder, Client Layouts...): that is their path. */
+  /** A learner without a path who starts a section that only one path has (GenAI Builder, Client Layouts...): that is their path. */
   private notePath(lessonId: string): void {
     if (this.pathId) return;
     const c = this.d.content;
-    const lab = labOf(c, lessonId);
-    const owners = lab ? c.paths.filter((p) => pathLabs(c, p).includes(lab)) : [];
+    const units = unitsOf(c, lessonId);
+    const owners = c.paths.filter((p) => pathUnits(c, p).some((u) => units.includes(u)));
     if (owners.length === 1) this.setPath(owners[0].id);
   }
 
   private homeName(): string {
-    return 'All labs';
+    return 'All courses';
   }
 
-  /** The lab Continue opens: the one worked in last, else the next of the learner's path, else the next start course. */
-  private focusLab(v: EngineView, path: Path | null): Lab | null {
+  /** The unit a section is shown in: the one it was opened from, else the first that has it in the learner's path, else the first. */
+  private unitFor(lessonId: string): Unit | null {
+    const c = this.d.content;
+    const units = unitsOf(c, lessonId);
+    const ctx = units.find((u) => u.id === this.unitCtx);
+    if (ctx) return ctx;
+    const path = this.path();
+    const mine = path ? pathUnits(c, path) : [];
+    return units.find((u) => mine.includes(u)) || units[0] || null;
+  }
+
+  /** Start a section of a unit, and remember the unit (a lecture can be in two). */
+  /** A gate (sign-in, namespace) blocks starting lab work; a video plays without the IDE. */
+  private blocks(id: string): boolean {
+    return !!this.gate && lessonOf(this.d.content, id).kind !== 'video';
+  }
+
+  private startIn(unit: Unit, id: string, again = false): void {
+    this.unitCtx = unit.id;
+    this.d.engine.start(id, again);
+  }
+
+  /** The unit Continue opens: the one worked in last, else the next of the learner's path, else the next start course. */
+  private focusUnit(v: EngineView, path: Path | null): Unit | null {
     const c = this.d.content;
     if (path) return pathNext(c, path, v.progress);
-    const start = c.start.flatMap((id) => c.courses.find((x) => x.id === id)?.labs || []).map((id) => c.labs.find((x) => x.id === id)!);
-    return currentLab(c, v.progress) || start.find((x) => !labState(c, x, v.progress).finished) || null;
+    const start = c.start.flatMap((id) => c.courses.find((x) => x.id === id)?.units || []);
+    return currentUnit(c, v.progress) || start.find((u) => !unitState(c, u, v.progress).finished) || null;
   }
 
   private homeView(v: EngineView): HTMLElement {
+    const c = this.d.content;
     const wrap = h('div', { class: 'ac-home' });
     const rec = this.recorderCard();
     if (rec) wrap.append(rec);
     const path = this.path();
-    const lab = this.focusLab(v, path);
-    const next = lab && nextIn(lab, v.progress);
+    const unit = this.focusUnit(v, path);
+    const next = unit && nextIn(c, unit, v.progress);
     if (!Object.keys(v.progress).length)
       wrap.append(h('div', { class: 'ac-intro', html: renderMarkdown('Learn Vantiq by building real things in this IDE: each lab points at the control to use and checks your work as you go. Start with **Getting started**, then open your training path below.') }));
-    if (lab && next) wrap.append(this.continueCard(v, lab, next));
+    if (unit && next) wrap.append(this.continueCard(v, unit, next));
     else if (path) wrap.append(h('div', { class: 'ac-card ac-continue ac-done' }, h('h3', {}, 'Path complete ✓'), h('p', {}, `You finished every lab of the ${path.title} path. The tutorials below are there when you want more.`)));
-    else wrap.append(h('div', { class: 'ac-intro' }, 'Open your training path below and start its first lab.'));
+    else wrap.append(h('div', { class: 'ac-intro' }, 'Open your training path below and start its first lesson.'));
     const list = h('div', {});
-    const draw = () => list.replaceChildren(...(this.filter.trim() ? this.found(v, lab) : this.categories(v, path, lab)));
-    const box = h('input', { type: 'search', class: 'ac-find', placeholder: 'Find a course, lab or video…', 'aria-label': 'Find a course, lab or video', value: this.filter }) as HTMLInputElement;
+    const draw = () => list.replaceChildren(...(this.filter.trim() ? this.found(v, unit) : this.categories(v, path, unit)));
+    const box = h('input', { type: 'search', class: 'ac-find', placeholder: 'Find a course, lesson, lab or video…', 'aria-label': 'Find a course, lesson, lab or video', value: this.filter }) as HTMLInputElement;
     box.addEventListener('input', () => {
       this.filter = box.value;
       draw();
@@ -1106,26 +1132,33 @@ export class Panel {
     return wrap;
   }
 
+  /** The title of an item of a unit: its lecture's title (LearnDash's), or the section's. */
+  private itemTitle(unit: Unit, id: string): string {
+    return unit.topics.find((t) => t.kind === 'video' && t.section === id)?.title || lessonOf(this.d.content, id).title;
+  }
+
   /** The one big button of the home screen: where the learner left off, or what comes next. */
-  private continueCard(v: EngineView, lab: Lab, next: string): HTMLElement {
+  private continueCard(v: EngineView, unit: Unit, next: string): HTMLElement {
     const c = this.d.content;
-    const s = labState(c, lab, v.progress);
-    const section = lab.sections.includes(next) ? lessonOf(c, next) : null;
-    const videos = !lab.sections.length;
-    const what = videos ? `${hours(s.minutes)} of video` : `${hours(s.minutes)} · ${lab.video ? 'a video, then ' : ''}${s.total} hands-on section${s.total === 1 ? '' : 's'}`;
+    const s = unitState(c, unit, v.progress);
+    const course = courseOf(c, unit);
+    const lab = labOf(c, next);
+    const isVideo = lessonOf(c, next).kind === 'video';
+    const labs = unit.topics.filter((t) => t.kind === 'lab').length;
+    const videos = unit.topics.filter((t) => t.kind === 'video').length;
+    const what = [videos ? `${videos} video${videos === 1 ? '' : 's'}` : '', labs ? `${labs} lab${labs === 1 ? '' : 's'}` : '', hours(s.minutes)].filter(Boolean).join(' · ');
     return h(
       'div',
       { class: 'ac-card ac-continue' },
       h('div', { class: 'ac-kicker' }, s.started ? 'Pick up where you left off' : 'Up next'),
-      h('h3', {}, s.started && section ? section.title : lab.title),
-      s.started ? null : lab.summary ? h('p', { class: 'ac-continue-sum' }, lab.summary) : null,
-      h('div', { class: 'ac-meta' }, s.started ? `${lab.title} · ${section ? sectionName(c, next) : 'the video'}` : what),
-      h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate, onclick: () => this.d.engine.start(next) }, s.started ? 'Resume' : videos ? 'Watch' : 'Start')),
+      h('h3', {}, s.started ? this.itemTitle(unit, next) : unit.title),
+      h('div', { class: 'ac-meta' }, s.started ? [course.title, unit.title !== course.title ? unit.title : '', lab && !isVideo && lab.title !== unit.title ? lab.title : ''].filter(Boolean).join(' · ') : `${course.title} · ${what}`),
+      h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: this.blocks(next), onclick: () => this.startIn(unit, next) }, s.started ? 'Resume' : isVideo ? 'Watch' : 'Start')),
     );
   }
 
   /** The start courses (Getting started, the OpenAI key), a category per training path, then the courses of no path by group (Tutorials). */
-  private categories(v: EngineView, path: Path | null, focus: Lab | null): HTMLElement[] {
+  private categories(v: EngineView, path: Path | null, focus: Unit | null): HTMLElement[] {
     const c = this.d.content;
     const start = new Set(c.start);
     const out: HTMLElement[] = [h('section', { class: 'ac-cat ac-start' }, h('ol', { class: 'ac-route' }, ...c.start.map((id) => this.courseRow(id, v, 0, focus))))];
@@ -1137,13 +1170,13 @@ export class Panel {
     return out;
   }
 
-  /** A category: a heading that folds its courses. Open at first: the learner's path, or the one with the lab they work in. */
-  private category(key: string, title: string, ids: string[], v: EngineView, focus: Lab | null, p: Path | null, mine: boolean): HTMLElement {
+  /** A category: a heading that folds its courses. Open at first: the learner's path, or the one with the unit they work in. */
+  private category(key: string, title: string, ids: string[], v: EngineView, focus: Unit | null, p: Path | null, mine: boolean): HTMLElement {
     const c = this.d.content;
-    const labs = [...new Set(ids.flatMap((id) => c.courses.find((x) => x.id === id)?.labs || []))].map((id) => c.labs.find((x) => x.id === id)!);
-    const states = labs.map((x) => labState(c, x, v.progress));
+    const units = [...new Set(ids.flatMap((id) => c.courses.find((x) => x.id === id)?.units || []))];
+    const states = units.map((u) => unitState(c, u, v.progress));
     const done = states.filter((x) => x.finished).length;
-    const open = this.catOpen.get(key) ?? (mine || (!p && !!focus && labs.includes(focus)));
+    const open = this.catOpen.get(key) ?? (mine || (!p && !!focus && units.includes(focus)));
     const block = h(
       'section',
       { class: `ac-cat${open ? ' open' : ''}${mine ? ' mine' : ''}` },
@@ -1159,7 +1192,7 @@ export class Panel {
         },
         h('span', { class: 'ac-chev' }, open ? '▾' : '▸'),
         h('span', { class: 'ac-grow' }, title, mine ? h('span', { class: 'ac-pill' }, 'Your path') : null),
-        h('span', { class: 'ac-meta' }, done ? `${done} of ${labs.length} done` : `${ids.length} course${ids.length === 1 ? '' : 's'} · ${hours(states.reduce((n, x) => n + x.minutes, 0))}`),
+        h('span', { class: 'ac-meta' }, done ? `${done} of ${units.length} lessons done` : `${ids.length} course${ids.length === 1 ? '' : 's'} · ${hours(states.reduce((n, x) => n + x.minutes, 0))}`),
       ),
     );
     if (open) {
@@ -1170,22 +1203,26 @@ export class Panel {
     return block;
   }
 
-  /** Looking for something: the courses it occurs in, open, with the labs it occurs in (or all, when the course itself matches). */
-  private found(v: EngineView, focus: Lab | null): HTMLElement[] {
+  /** Looking for something: the courses it occurs in, open, with the units it occurs in (or all, when the course itself matches). */
+  private found(v: EngineView, focus: Unit | null): HTMLElement[] {
     const c = this.d.content;
     const find = this.filter.trim().toLowerCase();
     const hit = (text?: string) => !!text && text.toLowerCase().includes(find);
+    const inLab = (id?: string) => {
+      const lab = c.labs.find((l) => l.id === id);
+      return !!lab && (hit(lab.title) || hit(lab.summary) || lab.sections.some((s) => hit(lessonOf(c, s).title) || hit(lessonOf(c, s).summary)));
+    };
     const blocks: HTMLElement[] = [];
     let group = '';
     let ol: HTMLElement | null = null;
     for (const course of c.courses) {
-      const labs = course.labs.map((id) => c.labs.find((x) => x.id === id)!).filter((lab) => hit(course.title) || hit(lab.title) || hit(lab.summary) || [lab.video, ...lab.sections].some((id) => id && (hit(lessonOf(c, id).title) || hit(lessonOf(c, id).summary))));
-      if (!labs.length) continue;
+      const units = course.units.filter((u) => hit(course.title) || hit(u.title) || u.topics.some((t) => hit(t.title) || (t.kind === 'lab' && inLab(t.lab))));
+      if (!units.length) continue;
       if (!ol || (course.group && course.group !== group)) {
         if (course.group && course.group !== group) blocks.push(h('div', { class: 'ac-group' }, (group = course.group)));
         blocks.push((ol = h('ol', { class: 'ac-route' })));
       }
-      ol.append(this.courseRow(course.id, v, 0, focus, labs));
+      ol.append(this.courseRow(course.id, v, 0, focus, units));
     }
     return blocks.length ? blocks : [h('p', { class: 'ac-meta' }, 'Nothing found. Ask the coach below what covers it.')];
   }
@@ -1197,20 +1234,20 @@ export class Panel {
   }
 
   /**
-   * A course: a row that unfolds its labs. Open at first: the one with the lab that comes next. `no` numbers the
-   * courses of a path (0: not numbered); `found` lists only these labs, unfolded (a search).
+   * A course: a row that unfolds its units. Open at first: the one with the unit that comes next. `no` numbers the
+   * courses of a path (0: not numbered); `found` lists only these units, unfolded (a search).
    */
-  private courseRow(id: string, v: EngineView, no: number, focus: Lab | null, found?: Lab[]): HTMLElement {
+  private courseRow(id: string, v: EngineView, no: number, focus: Unit | null, found?: Unit[]): HTMLElement {
     const c = this.d.content;
     const course = c.courses.find((x) => x.id === id)!;
-    const labs = found || course.labs.map((x) => c.labs.find((l) => l.id === x)!);
-    const states = labs.map((x) => labState(c, x, v.progress));
+    const units = found || course.units;
+    const states = units.map((u) => unitState(c, u, v.progress));
     const done = states.filter((x) => x.finished).length;
-    const all = done === labs.length;
-    const here = !!focus && labs.includes(focus);
+    const all = done === units.length;
+    const here = !!focus && units.includes(focus);
     const open = !!found || (this.courseOpen.get(id) ?? here);
     const mark = h('span', { class: `ac-sec-no${all ? ' done' : here ? ' now' : ''}${no ? '' : ' ring'}` }, all ? '✓' : no ? String(no) : '');
-    const meta = all ? 'Done' : states.some((x) => x.started) ? `${done} of ${labs.length} done` : hours(states.reduce((n, x) => n + x.minutes, 0));
+    const meta = all ? 'Done' : states.some((x) => x.started) ? `${done} of ${units.length} done` : hours(states.reduce((n, x) => n + x.minutes, 0));
     const li = h(
       'li',
       { class: `ac-course-item${open ? ' open' : ''}` },
@@ -1230,22 +1267,21 @@ export class Panel {
         h('span', { class: 'ac-chev' }, open ? '▾' : '▸'),
       ),
     );
-    if (open) li.append(h('ul', { class: 'ac-labs' }, ...labs.map((x) => this.labRow(x, v, x === focus))));
+    if (open) li.append(h('ul', { class: 'ac-labs' }, ...units.map((u) => this.unitRow(u, v, u === focus))));
     return li;
   }
 
-  /** A lab: one line (done or not, title, time) that unfolds into what it is, its sections and its Start button. */
-  private labRow(lab: Lab, v: EngineView, isFocus: boolean): HTMLElement {
+  /** A unit (a LearnDash lesson): one line (done or not, title, time) that unfolds into its topics and its Start button. */
+  private unitRow(unit: Unit, v: EngineView, isFocus: boolean): HTMLElement {
     const c = this.d.content;
-    const s = labState(c, lab, v.progress);
-    const next = nextIn(lab, v.progress);
-    const open = this.openLab === lab.id;
-    const videos = !lab.sections.length;
-    const count = lab.video ? lessonOf(c, lab.video).steps.length : 0;
-    const icon = h('span', { class: `ac-dot${s.finished ? ' done' : videos ? ' play' : s.started ? ' part' : ''}`, 'aria-hidden': 'true' }, s.finished ? '✓' : videos ? '▶' : '');
+    const s = unitState(c, unit, v.progress);
+    const next = nextIn(c, unit, v.progress);
+    const open = this.openUnit === unit.id;
+    const lectures = !unit.topics.some((t) => t.kind === 'lab');
+    const icon = h('span', { class: `ac-dot${s.finished ? ' done' : lectures ? ' play' : s.started ? ' part' : ''}`, 'aria-hidden': 'true' }, s.finished ? '✓' : lectures ? '▶' : '');
     const li = h(
       'li',
-      { class: `ac-labrow${open ? ' open' : ''}${isFocus ? ' next' : ''}`, 'data-lab': lab.id },
+      { class: `ac-labrow${open ? ' open' : ''}${isFocus ? ' next' : ''}`, 'data-unit': unit.id },
       h(
         'button',
         {
@@ -1253,27 +1289,27 @@ export class Panel {
           'aria-expanded': String(open),
           title: s.finished ? 'Done' : undefined,
           onclick: () => {
-            this.openLab = open ? null : lab.id;
+            this.openUnit = open ? null : unit.id;
             this.renderMain(this.d.engine.view());
           },
         },
         icon,
-        h('span', { class: 'ac-grow' }, lab.title),
-        h('span', { class: 'ac-meta' }, s.finished ? '' : s.started && !videos ? `${s.done} of ${s.total}` : hours(s.minutes)),
+        h('span', { class: 'ac-grow' }, unit.title),
+        h('span', { class: 'ac-meta' }, s.finished ? '' : s.started && !lectures ? `${s.done} of ${s.total}` : hours(s.minutes)),
       ),
     );
-    if (open)
+    if (open) {
+      const labs = unit.topics.filter((t) => t.kind === 'lab').map((t) => c.labs.find((l) => l.id === t.lab)!);
       li.append(
         h(
           'div',
           { class: 'ac-labrow-body' },
-          lab.summary ? h('p', {}, lab.summary) : null,
-          h('div', { class: 'ac-meta' }, videos ? `${count} video${count === 1 ? '' : 's'} · ${hours(s.minutes)}` : `${count ? `${count} video${count === 1 ? '' : 's'}, then ` : ''}${s.total} hands-on section${s.total === 1 ? '' : 's'} · ${hours(s.minutes)}`),
-          this.outline(lab, [...(lab.video ? [lab.video] : []), ...lab.sections], v),
-          lab.links?.length ? this.portalLinks(lab) : null,
-          next ? h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate, onclick: () => this.d.engine.start(next) }, videos ? 'Watch' : s.started ? 'Resume lab' : 'Start lab')) : null,
+          this.unitOutline(unit, unitItems(c, unit), v),
+          ...labs.filter((l) => l.links?.length).map((l) => this.portalLinks(l)),
+          next ? h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: this.blocks(next), onclick: () => this.startIn(unit, next) }, lectures ? 'Watch' : s.started ? 'Resume' : 'Start')) : null,
         ),
       );
+    }
     return li;
   }
 
@@ -1284,33 +1320,70 @@ export class Panel {
     return h('div', { class: 'ac-progress' }, bar);
   }
 
-  /** Labs the portal has and the coach does not (yet). */
+  /** The lab's page on the Vantiq course portal. */
   private portalLinks(lab: Lab): HTMLElement {
-    return h('div', { class: 'ac-portal' }, h('div', { class: 'ac-meta' }, 'Hands-on, on the Vantiq course portal:'), ...(lab.links || []).map((x) => h('a', { href: x.url, target: '_blank', rel: 'noopener' }, `${x.title} ↗`)));
+    return h('div', { class: 'ac-portal' }, h('div', { class: 'ac-meta' }, 'On the Vantiq course portal:'), ...(lab.links || []).map((x) => h('a', { href: x.url, target: '_blank', rel: 'noopener' }, `${x.title} ↗`)));
   }
 
-  /** Rows of a lab: its videos (they play at once) and its sections (they start, or start over once done). */
-  private outline(lab: Lab, ids: string[], v: EngineView): HTMLElement {
+  /** A video of a unit as a row: it starts at once, with the player open. */
+  private videoRow(unit: Unit, id: string, title: string, v: EngineView, walkthrough = false): HTMLElement {
+    const done = !!v.progress[id]?.done;
+    const video = lessonOf(this.d.content, id).steps[0].video!;
+    return h(
+      'li',
+      {},
+      h(
+        'button',
+        {
+          class: `ac-sec${walkthrough ? ' ac-walk' : ''}`,
+          title: walkthrough ? 'Optional: a recording of the lab being done' : undefined,
+          onclick: () => {
+            this.startIn(unit, id);
+            this.d.player.open(video, () => this.d.engine.watched(video.id));
+          },
+        },
+        h('span', { class: `ac-sec-no play${done ? ' done' : ''}` }, done ? '✓' : '▶'),
+        h('span', { class: 'ac-grow' }, title),
+        h('span', { class: 'ac-meta' }, clock(video.seconds)),
+      ),
+    );
+  }
+
+  /**
+   * The topics of a unit as rows, limited to `ids`: lectures (▶, they play), and labs (their title, then the recordings of
+   * the lab being done and its sections, which start, or start over once done).
+   */
+  private unitOutline(unit: Unit, ids: string[], v: EngineView): HTMLElement {
     const c = this.d.content;
     const list = h('ul', { class: 'ac-outline' });
-    for (const id of ids) {
-      const l = lessonOf(c, id);
-      if (id === lab.video) {
-        for (const s of l.steps)
-          list.append(h('li', {}, h('button', { class: 'ac-sec', onclick: () => this.d.player.open(s.video!, () => this.d.engine.watched(s.video!.id)) }, h('span', { class: 'ac-sec-no play' }, '▶'), h('span', { class: 'ac-grow' }, s.title || ''), h('span', { class: 'ac-meta' }, clock(s.video!.seconds)))));
+    for (const t of unit.topics) {
+      if (t.kind === 'video') {
+        if (t.section && ids.includes(t.section)) list.append(this.videoRow(unit, t.section, t.title, v));
         continue;
       }
-      const p = v.progress[id];
-      const no = h('span', { class: `ac-sec-no${p?.done ? ' done' : ''}` }, p?.done ? '✓' : String(lab.sections.indexOf(id) + 1));
-      const meta = h('span', { class: 'ac-meta' }, p && begun(p) ? `Step ${Math.min(p.step + 1, l.steps.length)} of ${l.steps.length}` : `${l.minutes} min`);
-      list.append(
-        p?.done
-          ? h('li', { class: 'ac-sec' }, no, h('span', { class: 'ac-grow' }, l.title), h('button', { class: 'ac-link', disabled: !!this.gate, title: `Start “${l.title}” from its first step`, onclick: () => {
-              this.prior = null; // look again whether its work is there
-              this.d.engine.start(id, true);
-            } }, 'Do again'))
-          : h('li', {}, h('button', { class: 'ac-sec', disabled: !!this.gate, title: l.summary, onclick: () => this.d.engine.start(id) }, no, h('span', { class: 'ac-grow' }, l.title), meta)),
-      );
+      const lab = c.labs.find((l) => l.id === t.lab);
+      if (!lab) continue;
+      const mine = [...(lab.walkthrough || []), ...lab.sections].filter((id) => ids.includes(id));
+      if (!mine.length) continue;
+      if (lab.title !== unit.title) list.append(h('li', { class: 'ac-topic-lab' }, h('span', { class: 'ac-kicker' }, 'Lab'), h('span', {}, lab.title)));
+      for (const id of mine) {
+        const l = lessonOf(c, id);
+        if (lab.walkthrough?.includes(id)) {
+          list.append(this.videoRow(unit, id, l.title, v, true));
+          continue;
+        }
+        const p = v.progress[id];
+        const no = h('span', { class: `ac-sec-no${p?.done ? ' done' : ''}` }, p?.done ? '✓' : String(lab.sections.indexOf(id) + 1));
+        const meta = h('span', { class: 'ac-meta' }, p && begun(p) ? `Step ${Math.min(p.step + 1, l.steps.length)} of ${l.steps.length}` : `${l.minutes} min`);
+        list.append(
+          p?.done
+            ? h('li', { class: 'ac-sec' }, no, h('span', { class: 'ac-grow' }, l.title), h('button', { class: 'ac-link', disabled: !!this.gate, title: `Start “${l.title}” from its first step`, onclick: () => {
+                this.prior = null; // look again whether its work is there
+                this.startIn(unit, id, true);
+              } }, 'Do again'))
+            : h('li', {}, h('button', { class: 'ac-sec', disabled: !!this.gate, title: l.summary, onclick: () => this.startIn(unit, id) }, no, h('span', { class: 'ac-grow' }, l.title), meta)),
+        );
+      }
     }
     return list;
   }
@@ -1556,25 +1629,28 @@ export class Panel {
     return expand(withLabels, this.d.vars).replace(/\{\{ns\}\}/g, this.d.vars.ns || '').replace(/\{\{user\}\}/g, this.d.vars.user || '');
   }
 
-  /** The lab, as one thing: what came before and what comes after folded up, the current section in between. */
+  /** The unit (a LearnDash lesson) as one thing: what came before and what comes after folded up, the current item in between. */
   private lessonView(v: EngineView): HTMLElement {
     const c = this.d.content;
     const l = v.lesson!;
-    const lab = labOf(c, l.id)!;
-    const s = labState(c, lab, v.progress);
-    const all = [...(lab.video ? [lab.video] : []), ...lab.sections];
-    const at = all.indexOf(l.id);
+    const unit = this.unitFor(l.id);
+    if (!unit) return h('div', { class: 'ac-lesson-view' }, ...this.sectionBody(v, null));
+    const course = courseOf(c, unit);
+    const s = unitState(c, unit, v.progress);
+    const items = unitItems(c, unit);
+    const at = items.indexOf(l.id);
     const isVideo = l.kind === 'video';
+    const lab = labOf(c, l.id);
     if (this.unfolded.lesson !== l.id) this.unfolded = { lesson: l.id, before: false, after: false };
     // The section in progress counts by its steps, unless it was already done once.
-    const lesson = !lab.sections.length; // a video lesson: the videos are all of it
-    const part = (isVideo && !lesson) || v.progress[l.id]?.done ? 0 : Math.min(v.index, l.steps.length) / l.steps.length;
+    const part = !unitWork(c, unit).includes(l.id) || v.progress[l.id]?.done ? 0 : Math.min(v.index, l.steps.length) / l.steps.length;
     const wrap = h(
       'div',
       { class: 'ac-lesson-view' },
-      h('div', { class: 'ac-crumbs' }, h('button', { class: 'ac-link', onclick: () => this.d.engine.exit() }, `← ${this.homeName()}`), h('span', { class: 'ac-meta' }, lesson ? `${l.steps.length} video${l.steps.length === 1 ? '' : 's'}` : isVideo && !s.done ? `${s.total} sections after the video` : `${s.done} of ${s.total} sections done`)),
-      h('h2', { class: 'ac-lab-title' }, lab.title),
-      this.bar((s.done + part) / s.total),
+      h('div', { class: 'ac-crumbs' }, h('button', { class: 'ac-link', onclick: () => this.d.engine.exit() }, `← ${this.homeName()}`), h('span', { class: 'ac-meta' }, `${s.done} of ${s.total} done`)),
+      unit.title !== course.title ? h('div', { class: 'ac-meta ac-course-name' }, course.title) : null,
+      h('h2', { class: 'ac-lab-title' }, unit.title),
+      this.bar((s.done + part) / Math.max(1, s.total)),
     );
     const fold = (key: 'before' | 'after', ids: string[], text: string) => {
       if (!ids.length) return;
@@ -1594,41 +1670,59 @@ export class Panel {
           text,
         ),
       );
-      if (open) wrap.append(this.outline(lab, ids, v));
+      if (open) wrap.append(this.unitOutline(unit, ids, v));
     };
-    const before = all.slice(0, at);
-    const sections = before.filter((id) => id !== lab.video);
-    const doneBefore = sections.filter((id) => v.progress[id]?.done).length;
-    const video = before.length > sections.length ? (sections.length ? 'Video and ' : 'Video') : '';
-    const beforeText = !sections.length ? video : doneBefore === sections.length ? `${sections.length} section${sections.length === 1 ? '' : 's'} done` : `${sections.length} earlier section${sections.length === 1 ? '' : 's'}, ${doneBefore} done`;
-    fold('before', before, sections.length ? `${video}${beforeText}` : beforeText);
+    const before = items.slice(0, Math.max(0, at));
+    const doneBefore = before.filter((id) => v.progress[id]?.done).length;
+    fold('before', before, `Earlier in this lesson: ${before.length} item${before.length === 1 ? '' : 's'}, ${doneBefore} done`);
+    const marker = isVideo ? '▶' : String((lab?.sections.indexOf(l.id) ?? 0) + 1);
+    if (lab && !isVideo && lab.title !== unit.title) wrap.append(h('div', { class: 'ac-topic-lab' }, h('span', { class: 'ac-kicker' }, 'Lab'), h('span', {}, lab.title)));
     wrap.append(
-      h('div', { class: 'ac-sec ac-now' }, h('span', { class: `ac-sec-no now${isVideo ? ' play' : ''}` }, isVideo ? '▶' : String(lab.sections.indexOf(l.id) + 1)), h('strong', { class: 'ac-grow' }, l.title), h('span', { class: 'ac-meta' }, `${l.minutes} min`)),
-      ...this.sectionBody(v, lab),
+      h('div', { class: 'ac-sec ac-now' }, h('span', { class: `ac-sec-no now${isVideo ? ' play' : ''}` }, marker), h('strong', { class: 'ac-grow' }, this.itemTitle(unit, l.id)), h('span', { class: 'ac-meta' }, `${l.minutes} min`)),
+      ...this.sectionBody(v, unit),
     );
-    const after = all.slice(at + 1);
+    const after = items.slice(at + 1);
     const upNext = after.find((id) => !v.progress[id]?.done);
-    if (after.length) fold('after', after, `${after.length} more section${after.length === 1 ? '' : 's'}${upNext ? `, next: ${lessonOf(c, upNext).title}` : ', all done'}`);
+    if (after.length) fold('after', after, `Later in this lesson: ${after.length} item${after.length === 1 ? '' : 's'}${upNext ? `, next: ${this.itemTitle(unit, upNext)}` : ', all done'}`);
     return wrap;
   }
 
-  /** The section is over: on to the next one, or to the next lab. */
-  private doneCard(v: EngineView, lab: Lab): HTMLElement {
+  /** The next item of a unit after a section that is not done yet. */
+  private nextAfter(unit: Unit, id: string, v: EngineView): string | null {
+    const items = unitItems(this.d.content, unit);
+    return items.slice(items.indexOf(id) + 1).find((x) => !v.progress[x]?.done) || null;
+  }
+
+  /** The section is over: on to the next item of the unit, or to the next unit. */
+  private doneCard(v: EngineView, unit: Unit | null): HTMLElement {
     const c = this.d.content;
     const l = v.lesson!;
-    const open = (id: string) => !v.progress[id]?.done;
-    const next = lab.sections.slice(lab.sections.indexOf(l.id) + 1).find(open) || lab.sections.find(open);
-    const go = (id: string, label: string) => h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate, onclick: () => this.d.engine.start(id) }, label);
+    const go = (u: Unit, id: string, label: string) => h('button', { class: 'ac-btn ac-primary', disabled: this.blocks(id), onclick: () => this.startIn(u, id) }, label);
     const home = h('button', { class: 'ac-btn', onclick: () => this.d.engine.exit() }, this.homeName());
-    if (l.kind === 'video' && next) return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Now build it yourself'), h('p', {}, `The hands-on part has ${lab.sections.length} sections. The video stays available above whenever you want to look something up.`), h('div', { class: 'ac-row' }, go(next, labState(c, lab, v.progress).done ? 'Continue the lab' : 'Start the hands-on part'), home));
-    if (next) return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Section done ✓'), h('p', {}, `Next: ${lessonOf(c, next).title} (${lessonOf(c, next).minutes} min).`), h('div', { class: 'ac-row' }, go(next, `Continue to ${sectionName(c, next)}`), home));
+    if (!unit) return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Done ✓'), h('div', { class: 'ac-row' }, home));
+    const lab = labOf(c, l.id);
+    const labDone = !!lab && lab.sections.includes(l.id) && labState(c, lab, v.progress).finished;
     const back = this.comeBack ? labOf(c, this.comeBack) : undefined;
-    if (back?.needs?.includes(lab.id))
-      return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Done ✓'), h('p', {}, `“${back.title}” can use it now.`), h('div', { class: 'ac-row' }, go(this.comeBack!, 'Back to that lab'), home));
+    const backUnit = this.comeBack ? this.unitFor(this.comeBack) : null;
+    if (labDone && back?.needs?.includes(lab!.id) && backUnit)
+      return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Done ✓'), h('p', {}, `“${back.title}” can use it now.`), h('div', { class: 'ac-row' }, go(backUnit, this.comeBack!, 'Back to that lab'), home));
+    const next = this.nextAfter(unit, l.id, v) || unitWork(c, unit).find((x) => x !== l.id && !v.progress[x]?.done) || null;
+    if (next) {
+      const n = lessonOf(c, next);
+      const nlab = labOf(c, next);
+      const what = n.kind === 'video' ? `${n.walkthrough ? 'a recording of the lab being done' : 'the video'} “${this.itemTitle(unit, next)}”` : `${nlab && nlab !== lab ? `${nlab.title}, ` : ''}${sectionName(c, next)}: ${n.title}`;
+      return h('div', { class: 'ac-card ac-done' }, h('h3', {}, labDone ? `${lab!.title} done ✓` : 'Section done ✓'), h('p', {}, `Next: ${what} (${n.minutes} min).`), h('div', { class: 'ac-row' }, go(unit, next, 'Continue'), home));
+    }
     const path = this.path();
-    const after = labAfter(c, lab, v.progress, path ? pathLabs(c, path) : undefined);
-    const first = after && nextIn(after, v.progress);
-    return h('div', { class: 'ac-card ac-done' }, h('h3', {}, lab.sections.length ? 'Lab complete ✓' : 'All watched ✓'), h('p', {}, `You finished “${lab.title}”.${after ? ` Next: ${after.title}.` : ''}`), lab.links?.length ? this.portalLinks(lab) : null, h('div', { class: 'ac-row' }, first ? go(first, 'Go on to it') : null, home));
+    const after = unitAfter(c, unit, v.progress, path ? pathUnits(c, path) : undefined);
+    const first = after && nextIn(c, after, v.progress);
+    return h(
+      'div',
+      { class: 'ac-card ac-done' },
+      h('h3', {}, 'Lesson complete ✓'),
+      h('p', {}, `You finished “${unit.title}”.${after ? ` Next: ${after.title} (${courseOf(c, after).title}).` : ''}`),
+      h('div', { class: 'ac-row' }, after && first ? go(after, first, 'Go on to it') : null, home),
+    );
   }
 
   /** A training video to watch: plays large, over the IDE. */
@@ -1638,7 +1732,7 @@ export class Panel {
     return h(
       'div',
       { class: `ac-card ac-step${watched ? ' ok' : ''}` },
-      h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, total > 1 ? `Video ${v.index + 1} of ${total}` : 'Video'), watched ? h('span', { class: 'ac-pill ok' }, '✓ Watched') : h('span', { class: 'ac-pill' }, clock(video.seconds))),
+      h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, v.lesson!.walkthrough ? 'Optional: the lab being done' : total > 1 ? `Video ${v.index + 1} of ${total}` : 'Video'), watched ? h('span', { class: 'ac-pill ok' }, '✓ Watched') : h('span', { class: 'ac-pill' }, clock(video.seconds))),
       h('h3', {}, video.title),
       h('button', { class: 'ac-play', onclick: () => this.d.player.open(video, () => this.d.engine.watched(video.id)) }, h('span', { class: 'ac-play-icon', 'aria-hidden': 'true' }, '▶'), h('span', {}, `Watch the video (${clock(video.seconds)})`)),
       step.text ? h('div', { class: 'ac-step-text', html: renderMarkdown(this.text(step.text)) }) : null,
@@ -1653,14 +1747,21 @@ export class Panel {
     );
   }
 
-  private sectionBody(v: EngineView, lab: Lab): HTMLElement[] {
+  private sectionBody(v: EngineView, unit: Unit | null): HTMLElement[] {
     const l = v.lesson!;
     const total = l.steps.length;
     const out: HTMLElement[] = [];
     if (this.rescue) return [this.rescueCard(this.rescue)];
     if (this.over) return [this.overCard(this.over)];
     if (v.index >= total) {
-      out.push(this.doneCard(v, lab));
+      // A video is over: the unit's next item opens by itself (no card in between for every lecture).
+      const next = unit && l.kind === 'video' ? this.nextAfter(unit, l.id, v) : null;
+      if (unit && next && this.autoNext !== l.id) {
+        this.autoNext = l.id;
+        setTimeout(() => this.startIn(unit, next), 0);
+        return [h('div', { class: 'ac-meta' }, 'On to the next item…')];
+      }
+      out.push(this.doneCard(v, unit));
       const foot = this.rescueFoot(l);
       if (foot) out.push(foot);
       return out;
@@ -2174,7 +2275,7 @@ export class Panel {
         const v = this.d.engine.view();
         const assist = v.step?.assist || 'full';
         const lab = v.lesson && labOf(this.d.content, v.lesson.id);
-        const lesson = v.lesson && v.step ? { id: v.lesson.id, lab: lab?.title, title: v.lesson.title, section: v.step.video ? undefined : sectionName(this.d.content, v.lesson.id), video: v.step.video && { ...v.step.video, link: v.step.video.unlisted ? undefined : videoUrl(v.step.video) }, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), hints: v.step.hints?.length ? v.step.hints.map((x) => this.text(x)) : undefined, assist, verified: v.status === 'verified' || v.status === 'already', note: v.lesson.coachNote } : null;
+        const lesson = v.lesson && v.step ? { id: v.lesson.id, unit: this.unitFor(v.lesson.id)?.title, lab: lab?.title, title: v.lesson.title, section: v.step.video ? undefined : sectionName(this.d.content, v.lesson.id), video: v.step.video && { ...v.step.video, link: v.step.video.unlisted ? undefined : videoUrl(v.step.video) }, step: v.index + 1, of: v.lesson.steps.length, text: this.text(v.step.text), hints: v.step.hints?.length ? v.step.hints.map((x) => this.text(x)) : undefined, assist, verified: v.status === 'verified' || v.status === 'already', note: v.lesson.coachNote } : null;
         const mode = this.mode;
         const scope = this.scope();
         const turnId = crypto.randomUUID();

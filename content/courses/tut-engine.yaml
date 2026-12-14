@@ -1,0 +1,10 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: More on the engine monitor
+group: Tutorials
+units:
+  - title: "App Components: one component instead of six tasks"
+    topics:
+      - lab: tut-app-components
+  - title: "Stateful Services: keep the last alert in memory"
+    topics:
+      - lab: tut-stateful-services

@@ -79,9 +79,10 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 | `tutorial.mjs build \| test [project] \| clean` | The Engine Monitor's solutions from Vantiq's published projects. `test` proves every section of a lab project on a renamed copy (`GoldenTestProject`, package `com.vantiq.goldentest`): apply, check, set back, check again (about 5 minutes) | test |
 | `pumps.mjs build \| replay \| test \| solutions \| clean` | The Foundations pump application, stage by stage (`tools/pumps-stages.json`), and the labs' `solution.json` from it | test |
 | `engine-tutorial.mjs build` | Solutions of the App Components and Stateful Services tutorials | local files |
-| `report.mjs [--days n] [--json]` | The cohort report: sections started and finished, the steps where learners get stuck | main, or `--url`/`--namespace` with the test token |
+| `report.mjs [--days n] [--json]` | The cohort report: sections started and finished by lesson, the steps where learners get stuck | main, or `--url`/`--namespace` with the test token |
+| `check-portal.mjs [--file f]` | The Vantiq Academy courses against LearnDash's published ones (`content/portal/learndash.txt`, refreshed with `learndash-export.js` in the browser) | local |
 | `test-engine.mjs` | When a step ticks, waits or moves on, against a pretend IDE | local |
-| `test-labs.mjs` | Paths, Continue, Start and Resume, the lab after a finished one | local |
+| `test-labs.mjs` | Paths, lessons, Continue, Start and Resume, the lesson after a finished one | local |
 | `test-placement.mjs` | Where callouts go | local |
 | `test-keys.mjs` | Keys and tokens kept away from the model | local |
 | `test-policy.mjs [--local]` | Co-pilot rules in the browser and on the server | local + main |
@@ -93,6 +94,7 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 |---|---|
 | `shell/src/engine/lesson.ts` or `verify.ts` | `node tools/test-engine.mjs` |
 | `shell/src/engine/labs.ts`, or paths in `courses.yaml` | `node tools/test-labs.mjs` |
+| A course file in `content/courses/`, or LearnDash changed | `node tools/check-portal.mjs` (refresh the export first when LearnDash changed) |
 | `shell/src/bridge/placement.ts` | `node tools/test-placement.mjs` |
 | `shell/src/coach/keys.ts` or `Inspect.resource` | `node tools/test-keys.mjs` |
 | `shell/src/copilot/policy.ts` or `Coach.policy` | `node tools/test-policy.mjs` |

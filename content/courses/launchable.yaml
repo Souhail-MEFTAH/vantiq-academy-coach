@@ -1,0 +1,31 @@
+# Mirrors the LearnDash course "launchable-clients" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Launchable Clients
+portal: launchable-clients
+group: UI Developer
+units:
+  - title: "Lesson 1: Types of Launchable Clients"
+    topics:
+      - video:
+          vimeo: 1226084473/bfac0ff814
+          title: 1.1 Public Client Features
+          seconds: 305
+          uri: vantiq://kr/client/context/142_LaunchClients_L1_1.1_CreatingPublic.txt
+      - lab: launchable-1
+      - video:
+          vimeo: 1226084522/9de20f7e30
+          title: 1.2 Non-Public Client Features
+          seconds: 139
+          uri: vantiq://kr/client/context/142_LaunchClients_L1_1.2_NonPublic.txt
+  - title: "Lesson 2: Launchable Client Features"
+    topics:
+      - video:
+          vimeo: 1226084545/dee230acaa
+          title: "2.1: Localization"
+          seconds: 213
+          uri: vantiq://kr/client/context/142_LaunchClients_L1_2.1_Localization.txt
+      - video:
+          vimeo: 1226084547/8c9a3b3b28
+          title: "2.2: Request Parameters & Localization Demonstration"
+          seconds: 191
+          uri: vantiq://kr/client/context/142_LaunchClients_L1_2.2_LocaleRequesParams.txt
+      - lab: launchable-2

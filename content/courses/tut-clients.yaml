@@ -1,0 +1,13 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: Clients
+group: Tutorials
+units:
+  - title: "Client Builder: an invoice form with a live total"
+    topics:
+      - lab: tut-client-builder
+  - title: "Client Components: a progress bar and a sensor gauge"
+    topics:
+      - lab: tut-client-components
+  - title: "Floor Plan: residents moving on two floors"
+    topics:
+      - lab: tut-floor-plan

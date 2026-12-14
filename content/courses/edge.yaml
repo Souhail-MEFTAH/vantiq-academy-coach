@@ -1,0 +1,28 @@
+# Mirrors the LearnDash course "vantiq-edge-2" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Vantiq Edge
+portal: vantiq-edge-2
+group: Server Developer
+units:
+  - title: "Lesson 1: Vantiq at the Edge"
+    topics:
+      - video:
+          youtube: 50tiLpDwWvM
+          title: "Lesson 1.1: Vantiq at the Edge"
+          seconds: 478
+          uri: vantiq://kr/deployment/context/145_Edge_L1_1.1_VantiqEdge.txt
+      - lab: edge-1
+  - title: "Lesson 2: Bootstrapping Edge Nodes"
+    topics:
+      - video:
+          youtube: "-KtnVnNHuos"
+          title: "Lesson 2.1: Bootstrapping Edge Nodes"
+          seconds: 566
+          uri: vantiq://kr/deployment/context/145_Edge_L2_2.1_Bootstrapping.txt
+  - title: "Lesson 3: Edge Tools"
+    topics:
+      - video:
+          youtube: fWSdEX5MUF4
+          title: "Lesson 3.1: Edge Tools"
+          seconds: 250
+          uri: vantiq://kr/deployment/context/145_Edge_L3_3.1_EdgeTools.txt
+      - lab: edge-3

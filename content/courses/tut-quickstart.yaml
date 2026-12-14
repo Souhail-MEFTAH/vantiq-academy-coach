@@ -1,0 +1,13 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: "Quickstart: build with Claude Code"
+group: Tutorials
+units:
+  - title: "Quickstart: build an app with Claude Code"
+    topics:
+      - video:
+          vimeo: 1226084915/e9cd182b01
+          title: The VIA and KB MCP Servers
+          seconds: 212
+          text: |
+            Look out for the VIA MCP server: it is what Claude Code talks to in this lab, with the access token the New Project wizard makes for you.
+      - lab: tut-quickstart

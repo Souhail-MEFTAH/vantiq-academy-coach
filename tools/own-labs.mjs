@@ -370,8 +370,12 @@ try {
     console.log(`\n${lab.title}`);
     await clean();
     const state = { got: [] };
-    // What the lab needs from another one (the learner's own OpenAI key) is there before it starts.
-    for (const id of lab.needs || []) for (const s of content.labs.find((l) => l.id === id).sections) for (const step of content.lessons.find((l) => l.id === s).steps) for (const p of step.proof || []) if (p.kind) await prove(p);
+    // What the lab needs from another one is there before it starts, as the learner leaves it: the learner's own
+    // OpenAI key, or the whole of a lab it continues (Integration Lab 2.2 works on what Lab 2.1 set up, the callback lab
+    // on the client of VAIL AI Lab 3.1). Its steps are done quietly.
+    for (const id of lab.needs || [])
+      for (const s of content.labs.find((l) => l.id === id).sections)
+        for (const step of content.lessons.find((l) => l.id === s).steps) await act(step, state);
     for (const id of lab.sections)
       for (const step of content.lessons.find((l) => l.id === id).steps) {
         const name = `${id} / ${step.id}`;

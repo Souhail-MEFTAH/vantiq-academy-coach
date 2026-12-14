@@ -92,7 +92,27 @@ export class LessonEngine {
     } catch {
       this.progress = {};
     }
+    // Until 2026-12-14 a lab's videos were one section "<lab>-video"; now every video is its own "v-<id>".
+    for (const [id, p] of Object.entries(this.progress)) {
+      if (!/-video$/.test(id) || this.lessonById(id)) continue;
+      this.carryVideos(p.completed || [], p.updatedAt || Date.now());
+      delete this.progress[id];
+    }
+    this.save();
     this.emit();
+  }
+
+  /** Videos watched in an old "<lab>-video" section (steps "watch-<id>") count as watched in their own sections. */
+  private carryVideos(completed: string[], at: number): boolean {
+    let changed = false;
+    for (const step of completed) {
+      const id = `v-${step.replace(/^watch-/, '')}`;
+      if (!/^watch-/.test(step) || this.progress[id] || !this.lessonById(id)) continue;
+      this.progress[id] = { step: 1, done: true, completed: [step], startedAt: at, finishedAt: at, updatedAt: at };
+      changed = true;
+      for (const fn of this.changeFns) fn(id);
+    }
+    return changed;
   }
 
   /** Persist locally; `changed` marks that lesson's progress as updated (for the server copy). */
@@ -134,6 +154,10 @@ export class LessonEngine {
     const seen = new Set<string>();
     let changed = false;
     for (const r of remote) {
+      if (r?.lessonId && /-video$/.test(r.lessonId) && !this.lessonById(r.lessonId) && r.startedAt) {
+        changed = this.carryVideos(r.completed || [], Date.parse(r.updatedAt || '') || Date.now()) || changed;
+        continue;
+      }
       if (!r || !r.lessonId || !this.lessonById(r.lessonId)) continue;
       seen.add(r.lessonId);
       if (this.lesson?.id === r.lessonId) continue;

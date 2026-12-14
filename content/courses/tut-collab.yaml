@@ -1,0 +1,34 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: Collaborations and conversations
+group: Tutorials
+units:
+  - title: "Collaboration: a heart-rate monitor that asks for help"
+    topics:
+      - video:
+          youtube: 2hCWgGOnzpQ
+          title: Service Collaborations
+          seconds: 220
+          uri: vantiq://kr/service/context/E_EDAFound_145_DCL1_L7_7.2_Collaborations.txt
+          text: |
+            Look out for what a collaboration keeps in its state: its **entity**, its **collaborators** and the results of its tasks.
+      - video:
+          vimeo: "1234496133"
+          title: Vantiq Mobile App Clients
+          seconds: 211
+          uri: vantiq://kr/client/context/E_EDAFound_144_DCL1_L7_7.3_MobileApp.txt
+          text: |
+            Look out for how a client gets into a **notification**, and what its buttons send back.
+      - lab: tut-collaboration
+  - title: "Advanced collaboration: the nearest first responder"
+    topics:
+      - lab: tut-collaboration-advanced
+  - title: "Conversation: a chat window that remembers"
+    topics:
+      - video:
+          youtube: 0W30IoegaNg
+          title: Conversation Management with Collaboration Activity Patterns
+          seconds: 308
+          uri: vantiq://kr/ai/context/145_AI_VEH_L2_2.1_VEHCollab.txt
+          text: |
+            Look out for **EstablishCollaboration** and for SubmitPrompt's **useConversation**: together they give each user a conversation of their own.
+      - lab: tut-conversation

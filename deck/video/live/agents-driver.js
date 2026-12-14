@@ -12,7 +12,7 @@
   const A = window.__coach;
   const W = 1745, H = 902, CAP = 80;
   const PKG = 'my.partner';
-  const LAB = 'Lab: Agents and skills';
+  const LAB = 'Multi-Agent Architecture'; // the course's one lesson; its first lab is Lab 1.1: Create Agents and Skills
   const NAVY = '#12324F', AMBER = '#F5A623';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const D = (window.__demo = { marks: [], log: [], state: 'loaded', t0: Date.now() });
@@ -227,7 +227,7 @@
   const ideModalOpen = () => [...document.querySelector('iframe').contentDocument.querySelectorAll('.modal')].some((m) => visible(m));
   const panel = () => document.getElementById('ac-panel');
   const button = (label, root = panel()) => [...root.querySelectorAll('button')].find((b) => (label instanceof RegExp ? label.test(b.textContent.trim()) : b.textContent.trim() === label) && visible(b) && !b.disabled);
-  // The lab's row on the home screen; Start lab is inside it once it is unfolded (its course may be folded too).
+  // The lesson's row on the home screen (a unit since 2026-12-14); Start is inside it once it is unfolded (its course may be folded too).
   const labCard = () => [...document.querySelectorAll('.ac-labrow')].find((c) => (c.querySelector('.ac-labrow-head')?.textContent || '').includes(LAB));
   const unfoldLab = async (course) => {
     if (!labCard()) {
@@ -330,7 +330,7 @@
       await pause(1000);
       await moveOver(card, 40, -20);
       await pause(2200);
-      await click(await waitFor(() => button('Start lab', labCard()) || button('Resume lab', labCard()), 4000, 'Start lab'), 1400);
+      await click(await waitFor(() => button('Start', labCard()) || button('Resume', labCard()), 4000, 'Start lab'), 1400);
     }],
     ['video', async () => {
       await caption('Learn', 'It opens with Vantiq’s own lecture on agents, played over the IDE.');

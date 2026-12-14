@@ -1,20 +1,11 @@
-title: "Lab: Enrich, join, transform"
+title: "Lab 3.2: Service & Visual Event Handler"
 summary: Add the pump to every reading, join the two streams per pump, and reduce the result to one clean event.
 # Shared by every learner in the namespace, and by all the Foundations labs: each builds on the one before.
 project: { name: PumpMonitorProject, package: com.vantiq.pumps }
-videos:
-  - youtube: "xMyI2_HUWqg"
-    title: "Service event handlers"
-    seconds: 295
-    uri: "vantiq://kr/service/context/E_EDAFound_145_DCL1_L3_3.1_ServiceEH.txt"
-    text: |
-      Look out for the three modes of the Service Builder: **Interface**, **Implement** and **Test**.
-  - youtube: "lclu58BxePU"
-    title: "Visual event handler activity patterns"
-    seconds: 233
-    uri: "vantiq://kr/service/context/E_EDAFound_145_DCL1_L3_3.2_ActivityPatterns.txt"
-    text: |
-      In this lab you use **Enrich**, which the video shows, and two more patterns: **Join** and **Transformation**.
+walkthrough:
+  - youtube: JGs25ZKql14
+    title: "Watch it done: Lab 3.2: Service & Visual Event Handler"
+    seconds: 144
 sections:
   - f32-enrich
   - f32-join

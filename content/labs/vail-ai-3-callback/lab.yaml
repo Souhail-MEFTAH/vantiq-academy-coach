@@ -1,0 +1,7 @@
+title: "Lab: Adding a Callback to a Conversation"
+summary: "Let a procedure ask the user something in the middle of its work."
+needs: [openai-key, vail-ai-3]
+sections:
+  - conv-callback
+links:
+  - { title: "Lab: Adding a Callback to a Conversation", url: "https://community.vantiq.com/courses/vail-ai/" }

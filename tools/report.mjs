@@ -26,12 +26,16 @@ if (url && !token) {
 }
 const c = v.createClient(url || v.VANTIQ_URL, token);
 
-// Lab, section and step titles from the content, in course order.
+// Lesson (unit), section and step titles from the content, in course order: a unit's lectures, then each lab's walkthroughs and sections.
 const content = loadContent();
 const lessons = new Map(content.lessons.map((l) => [l.id, l]));
-const groups = content.labs.map((lab) => ({ title: lab.title, ids: [...(lab.video ? [lab.video] : []), ...lab.sections] }));
-const title = (id) => lessons.get(id)?.title || id;
-const stepTitle = (lessonId, stepId) => lessons.get(lessonId)?.steps.find((s) => s.id === stepId)?.title || stepId;
+const labsById = new Map(content.labs.map((l) => [l.id, l]));
+const groups = content.courses.flatMap((course) =>
+  course.units.map((u) => ({ title: u.title === course.title ? u.title : `${course.title}: ${u.title}`, ids: u.topics.flatMap((t) => (t.kind === 'video' ? [t.section] : [...(labsById.get(t.lab)?.walkthrough || []), ...(labsById.get(t.lab)?.sections || [])])) })),
+);
+// Before 2026-12-14 a lab's videos were one section "<lab>-video" with a step "watch-<video id>" per video.
+const title = (id) => lessons.get(id)?.title || (/-video$/.test(id) ? `Videos of ${id.replace(/-video$/, '')} (before lessons)` : id);
+const stepTitle = (lessonId, stepId) => lessons.get(lessonId)?.steps.find((s) => s.id === stepId)?.title || lessons.get(`v-${stepId.replace(/^watch-/, '')}`)?.title || stepId;
 const pad = (s, n) => String(s ?? '').slice(0, n).padEnd(n);
 const num = (x, n = 4) => String(x ?? '–').padStart(n);
 const secs = (x) => (x == null ? '   –' : x >= 60 ? `${Math.floor(x / 60)}m${String(x % 60).padStart(2, '0')}`.padStart(5) : `${x}s`.padStart(5));
@@ -47,10 +51,10 @@ if (!r.lessons.length) {
   console.log('  No learner progress yet.');
   process.exit(0);
 }
-console.log(`  ${pad('Lab and section', 52)} Started  Done`);
+console.log(`  ${pad('Lesson and section', 52)} Started  Done`);
 const byLesson = new Map(r.lessons.map((l) => [l.lessonId, l]));
 const known = groups.flatMap((g) => g.ids);
-for (const g of [...groups, { title: 'No longer in a lab', ids: r.lessons.map((l) => l.lessonId).filter((id) => !known.includes(id)) }]) {
+for (const g of [...groups, { title: 'No longer in a lesson', ids: r.lessons.map((l) => l.lessonId).filter((id) => !known.includes(id)) }]) {
   const rows = g.ids.map((id) => byLesson.get(id)).filter(Boolean);
   if (rows.length) console.log(`  ${g.title}`);
   for (const l of rows) console.log(`    ${pad(title(l.lessonId), 50)} ${num(l.started, 7)} ${num(l.done, 5)}`);

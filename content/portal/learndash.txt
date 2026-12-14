@@ -1,0 +1,271 @@
+// LearnDash's published Vantiq Academy courses, exported on 2026-12-14 with tools/learndash-export.js (read-only). Checked by tools/check-portal.mjs.
+# ai-multi-agent-architecture | AI Multi-Agent Architecture | AI Developer
+L | Multi-Agent Architecture
+T | 1.1: Agents | V1226085000~144_AIA_L1_1.1_Agents
+T | Lab 1.1: Create Agents and Skills
+T | 1.2: LLM Planning Patterns | V1226085019~144_AIA_L1_1.2_LLMPlanning
+T | Lab 1.2: LLM Planning Patterns
+T | 1.3: Discussions | V1226085018~144_AIA_L1_1.3_DiscussionWidget
+T | Lab 1.3: Create and Use a Discussion Widget
+T | 1.4: A2A Protocol and Features | V1226085042~144_AIA_L1_1.4_A2AService
+T | 1.5: The Agent Service | V1226085049~144_AIA_L1_1.5_AgentService
+T | Lab 1.5: Using A2A Protocol and Agent Service Features
+# app-components | App & GenAI Components | AI Developer
+L | Lesson 1: Components
+T | 1.1: Components | YD8HEIXL8WGM~145_AppCom_L1_1.1_ComponentsIntro
+T | 1.2: Creating App Components | YwtRtI4yt7-w~145_AppCom_L1_1.2_CreateAC
+T | 1.3: Configuring & Consuming App Components | YpsiIJTiXlgg~145_AppCom_L1_1.3_ConfigureAC
+T | 1.4: GenAI Custom Components | YblrvTUcnZCw~145_AppCom_L1_1.4_GenAIComp
+T | App & GenAI Component Labs
+# applications-developer-level-1 | Applications Developer Foundations Course | Application Developer Foundations
+L | Introduction to Vantiq's Technical Certification Program | YY0hcWhCvxvM~143_DCL1_L0_0.0_Introduction
+L | Lesson 1: Introduction to the Vantiq Platform
+T | 1.1 Vantiq Applications | Yi-q6B5oxOj8~144_DCL1_L1_1.1_Applications
+T | 1.2 AI Orchestration | Y0rjd-K3sJXI~145_DCL1_L1_1.2_AIOrchestration
+T | 1.3 Vantiq Application Architecture | YjQArjm9QV4c~145_DCL1_L1_1.3_AppArch
+L | Lesson 2: Vantiq Project Resources
+T | 2.1 Service Sources | YDH3UGtZfk7E~145_DCL1_L2_2.1_SvcSources
+T | Lab 2.1: Services & Sources | Y_yeXdca4KE8~YouTube video player ; Yn808rkynQTw~YouTube video player
+T | Schema & Standard Types | YUEXD_4qYhEQ~142_DCL1_L2_2.2_Types
+T | 2.3 Simulating Events | YFv31JvJO7lY~145_DCL1_L2_2.3_EventGenerator
+T | Lab 2.3: Simulating Events | YkTeMt6embBg~YouTube video player
+L | Lesson 3: Services & Event Handlers
+T | 3.1 Service Event Handlers | YxMyI2_HUWqg~145_DCL1_L3_3.1_ServiceEH
+T | 3.2 Visual Event Handler Activity Patterns | Ylclu58BxePU~145_DCL1_L3_3.2_ActivityPatterns
+T | Lab 3.2: Service & Visual Event Handler | YJGs25ZKql14~YouTube video player
+T | 3.3 Design Model | YZsEid7n1o8o~145_DCL1_L3_3.3_DesignModel
+T | Lab 3.3: Design Model | YnM37gRlaniU~YouTube video player
+L | Lesson 4: VAIL
+T | VAIL Features | YE1moiavgGr8~144_DCL1_L4_4.1_VAILFeatures
+T | 4.2 App Builder VAIL | YkdOswPm4ULc~142_DCL1_L4_4.2_AppBldrVAIL
+T | Lab 4.2 VAIL Procedures | YAyOS2PVy3YY~YouTube video player
+L | Lesson 5: Stateful Services & Agents
+T | 5.1 State in Activity Patterns | YuoGms-cFb_k~142_DCL1_L5_5.1_SvcState
+T | Lab 5.1 Maintaining Statistics With State | Y3MZvg-llxEQ~YouTube video player
+T | 5.2: Generative Large Language Models | YDuXYVoAytRY~145_DCL1_L5_5.2_GenLLMS
+T | 5.3: Agents | YSj3otNzCxpY~145_DCL1_L5_5.3_AgentsIntro
+T | 5.4 GenAI Builder | YnJLrNWInt0s~145_DCL1_L5_5.4_GenAIBuilder
+T | 5.5: Prompt Templates | Y5q_dKjWqnsg~145_DCL1_L5_5.5_PromptTemplates
+T | Lab 5.5: Agents and Skills
+L | Lesson 6: Client Builder
+T | The Vantiq Client | YHlXUPzWf6_M~144_DCL1_L6_6.1_Client
+T | 6.2 Client Builder Widgets | YWS-bOBPtKpk~142_DCL1_L6_6.2_ClientWidgets
+T | Lab 6.2 Building a Real Time Dashboard | Y9z4yjHWeQzo~YouTube video player
+L | Lesson 7: System Distribution & Collaboration
+T | 7.1 Application System Catalog Architecture | YUgbvdhPW4pw~145_DCL1_L7_7.1_DistCatalog
+T | Lab 7.1: The Service Catalog | Y5VPWbIkZpzg~YouTube video player
+T | 7.2: Service Collaborations | Y2hCWgGOnzpQ~145_DCL1_L7_7.2_Collaborations
+T | Lab 7.2: Service Collaborations | Yl_CJLg3pgKE~YouTube video player
+T | 7.3: Vantiq Mobile App Clients | YbxnmlQjLmAc~144_DCL1_L7_7.3_MobileApp
+T | Lab 7.3: Vantiq Mobile App Clients | Y60xeTT_daNk~YouTube video player
+L | Lesson 8: Orchestrating AI & Where to Go From Here
+T | 8.1 Semantic Searches | Y_XuZkp1HRZ0~144_DCL1_L8_8.1_EmbLLM_SI
+T | 8.2: LLM Playground | Y-EPRVkGGunQ~144_DCL1_L8_8.2_Playground
+T | Lab 8.2: Building an AI Chat Window
+T | 8.3 Continuing Your Learning Journey | YjSyMnGF0DjI~144_DCL1_L8_8.3_LearningJourney
+# 1-34-vantiq-assemblies | Assemblies | Electives
+L | Lesson 1: Vantiq Assemblies
+T | 1.1: Creating Assemblies | V1228424192~142_Assembly_L1_1.1_CreateAssembly
+T | 1.2: Resource Visibility & Interface | V1226084212~142_Assembly_L1_1.2_ResourceVisInterface
+T | 1.3 Assembly Configuration | V1226084236~142_Assembly_L1_1.3_ConfigureAssemblies
+T | 1.4 Consuming Assemblies | V1226084238~142_Assembly_L1_1.4_ConsumeAssembly
+T | Lab: Creating and Consuming Assemblies
+# client-developer-best-practices | Client Developer Best Practices | Electives
+L | Lesson 1: Client Development Best Practices
+T | 1.1: Naming Conventions | V1226084380~142_ClientDevBest_L1_1.1_Conventions
+T | 1.2: Coding Standards | V1226084381~142_ClientDevBest_L1_1.2_CodingStandards
+# client-layouts-templates-components | Client Layouts, Templates & Components | Electives
+L | Lesson 1: Client Layouts
+T | 1.1: Widget Containers | V1226084291~142_CliCom_L1_1.1_Containers
+T | 1.2: Directional Layout Widgets | V1226084298~142_CliCom_L1_1.2_DirectionalLayout
+T | 1.3: General Layout Widgets | V1226084306~142_CliCom_L1_1.3_GeneralLayout
+T | Lab 1.3: Build Your Own Client Page
+L | Lesson 2: Theme & Templates
+T | 2.1: Theme | V1226084333~142_CliCom_L2_2.1_Themes
+T | 2.2: Client Templates | V1226084338~142_CliCom_L2_2.2_ClientTemplate
+T | 2.3: Page Templates | V1226084348~142_CliCom_L2_2.3_PageTemplate
+T | Lab 2.3: Build Your Own Client Template
+L | Lesson 3: Client Components
+T | 3.1 Client Components | V1226084366~142_CliCom_L3_3.1_Component
+T | 3.2: Configuring Client Components | V1226084329~142_CliCom_L1_3.2_ConfigureConsume
+T | Lab 3.2: Create Your Own Client Component
+# distributed-deployment | Distributed Deployment | Electives
+L | Lesson 1: Distributed Deployment
+T | 1.1: Terminology & Concepts | V1228591995~136_Deploy_L1_1.1_Terms
+T | 1.2: Nodes | V1228591994~136_Deploy_L1_1.2_Nodes
+T | 1.3: Deployment Steps | V1228591997~136_Deploy_L1_1.3_Steps
+T | 1.4: Deployment | V1228591996~136_Deploy_L1_1.4_Deploy
+T | 1.4.1 Deployment Lab | V1229013598~vimeo-player
+# dynamic-client-content | Dynamic Client Content | Electives
+L | Lesson 1: Dynamic Appearance
+T | 1.1: Widget Visibility & Appearance | V1226084398~142_CltDyn_L1_1.1_Visibility
+T | 1.2: Widget Sizing & Position | V1226084406~142_CltDyn_L1_1.2_SizePosition
+L | Lesson 2: Dynamic Widgets & Events
+T | 2.1: Dynamic Widgets | V1226084422~142_CltDyn_L2_2.1_NewWidgets
+T | Lab 2.1: Dynamic Widgets
+T | 2.2: Coding Event Handlers | V1226084429~142_CltDyn_L2_2.2_EventHandlers
+L | Lesson 3: Dynamic Data
+T | 3.1: Data Objects | V1226084431~142_CltDyn_L3_3.1_DataObj
+T | 3.2: Datastreams | V1226084435~142_CltDyn_L3_3.2_DataStreams
+T | Lab 3.2: Dynamic Event Handling & Datastreams
+T | 3.3: DynamicMapViewer | V1228588091~143_ClientDyn_L3_3.3_dynMapViewer
+# advanced-genai-applications | GenAI Builder | AI Developer
+L | Lesson 1: GenAI Builder Basics
+T | 1.1: GenAI Builder | YfmjMpvGYRXc~145_GAB_L1_1.1_GenAIBuilder
+T | 1.2: GenAI Resource Components | YCRJ7zcFQTA4~145_GAB_L1_1.2_GenAIResource
+T | 1.3: GenAI Fundamentals | Y0UQArDf8fHE~145_GAB_L1_1.3_GenFundamental
+T | 1.4: GenAI Code Components | YSlvxQOvWa-A~145_GAB_L1_1.4_GenAICode
+T | 1.5: GenAI Iteration Components | Yv-_JPqyQHWA~145_GAB_L1_1.5_GenAIIterators
+T | 1.6: GenAI MCP Components | Y_djIVq81G6E~145_GAB_L1_1.6_GenAIMCP
+L | Lesson 2: RAG Management
+T | 2.1: Document Management Components | YkcJa_hyJHvU~145_GAB_L2_2.1_DocMgmt
+T | 2.2: Document Retrieval Components | YaWx2uTpBYV4~145_GAB_L2_2.2_DocRetriev
+L | Lesson 3: Guardrails
+T | 3.1: Guardrails | Yquwtk79L6hU~145_GAB_L3_3.1_Guardrails
+L | Lesson 4: Conversation Management
+T | 4.1: Collaborations | YZT6uLi8rIM8~145_GAB_L4_4.1_Collaborations
+T | 4.2: Conversations in the Client | YlfWtvGFAK-c~145_GAB_L4_4.2_AICollabClientConvo
+T | GenAI Builder Class Labs
+# getting-started-with-agentic-coding-vantiq-applications | Getting Started with Agentic Coding Vantiq Applications | Application Developer Foundations
+L | The VIA and KB MCP Servers | V1226084915~144_AI_DEV_L1_1.1_AIDevAsst
+# vantiq-integration | Integration | Electives
+L | Lesson 1: Integration Tools and Concepts
+T | 1.1: Vantiq Integration | V1233518159~145_Integration_L1_1.1_Concepts
+L | Lesson 2: The Vantiq API
+T | 2.1 REST/HTTPS & The Vantiq API | V1233798932~145_Integration_L2_2.1_HTTP
+T | Lab 2.1: REST/HTTPS & The Vantiq API
+T | 2.2: Websockets, VAIL & The Vantiq API | V1237658665~145_Integration_L2_2.2_WSS
+T | Lab 2.2: Websockets, VAIL & The Vantiq API
+T | 2.3: Vantiq SDKs | YmUml1wVG3e8~145_Integration_L2_2.3_SDK
+L | Lesson 3: Extension Sources & Camel Assemblies
+T | 3.1: Extension Sources | V1233902619~145_Integration_L3_3.1_ExtensionSources
+T | 3.2: Camel Assemblies | YMsMwpENttLw~145_Integration_L3_3.2_Camel
+T | 3.3: Using a Camel Assembly (Demonstration) | V1230547272~139_Integration_L2_2.2_ACDemo
+L | Lesson 4: Python Integration
+T | 4.1: Setting Up a Python Service | Y-jD4yCBFqUQ~145_Integration_L4_4.1_SettingUpPythonServices
+T | 4.2: Using a Python Service | YJakdAZnu8Sk~145_Integration_L4_4.2_UsingPythonServices
+L | Lesson 5: MCP Servers
+T | 4.1: Vantiq MCP Servers | V1234462036~145_Integration_L5_5.1_MCPServers
+# launchable-clients | Launchable Clients | Electives
+L | Lesson 1: Types of Launchable Clients
+T | 1.1 Public Client Features | V1226084473~142_LaunchClients_L1_1.1_CreatingPublic
+T | Lab 1.1: Make A Client Public
+T | 1.2 Non-Public Client Features | V1226084522~142_LaunchClients_L1_1.2_NonPublic
+L | Lesson 2: Launchable Client Features
+T | 2.1: Localization | V1226084545~142_LaunchClients_L1_2.1_Localization
+T | 2.2: Request Parameters & Localization Demonstration | V1226084547~142_LaunchClients_L1_2.2_LocaleRequesParams
+T | Lab 2.2: Localization & Request Parameters
+# organization-namespace-administration | Organization & Namespace Administration | Administrator
+L | Lesson 1: Administration Tasks
+T | 1.1: Organization Administration | V1235617308~140_OrgAdmin_L1_1.1_OrgAdmin
+T | 1.2: Namespace Administration | V1235617216~140_OrgAdmin_L1_1.2_NSAdmin
+L | Lesson 2: Grafana
+T | 2.1: Grafana | V1235617218~140_OrgAdmin_L2_2.1_Grafana
+T | 2.2: Grafana for Namespaces | Y25aEgXyJUDs~145_OrgAdmin_L2_2.2_NSGrafana
+T | Lab 2.2: Grafana for Namespaces
+T | 2.3: Grafana for Organizations | V1235617217~140_OrgAdmin_L2_2.3_OrgGrafana
+# server-developer-best-practices | Server Developer Best Practices | Architect
+L | Lesson 1: Server Development Best Practices
+T | 1.1: Development Conventions | V1226084552~142_ServDevBest_L1_1.1_Conventions
+T | 1.2: Optimal Service Architecture | YwUdmyO1IuJ4~145_ServDevBest_L1_1.2_Architecture
+T | 1.3: Platform Resources Best Practices | V1226084569~142_ServDevBest_L1_1.3_Resources
+# vantiq-system-administration | System Administration | Administrator
+L | Lesson 1: New Orgs & Users
+T | 1.1: Creating New Orgs & Setting Quotas | V1230724927~140_SysAdmin_L1_1.1_NewOrgs
+L | Lesson 2: Quotas & Credits
+T | 2.1: Limit & Execution Quotas | V1230724928~140_SysAdmin_L2_2.1_ExecutionQuotas
+T | 2.2: Limit & Frequency Quotas | V1230725078~140_SysAdmin_L2_2.2_RestofQuotas
+L | Lesson 3: Ensuring System Health
+T | 3.1: System Maintenance | V1230724929~140_SysAdmin_L3_3.1_SystemMaint
+T | 3.2: System Monitoring with Grafana | V1230724926~140_SysAdmin_L3_3.2_SystemMonitor
+# system-modeler-2 | System Model | Architect
+L | Lesson 1: The Vantiq System Model Tool
+T | 1.1 Capturing Business Requirements | YJk0NSagVVCk~145_SysMod_L1_1.1_BusReq
+T | 1.2: System Model | YRbJ0751RpfA~145_SysMod_L1_1.2_SysMod
+# vantiqs-testing-tools | Testing Tools | Electives
+L | Lesson 1: Vantiq's Testing Tools
+T | 1.1: The Testing Process | V1230730424~134_Testing_L1_1.1_Steps
+T | 1.2: Unit Testing | V1230730426~134_Testing_L1_1.2_Unit
+T | 1.3: Imitating Source Events & Migrating Data | V1230730423~134_Testing_L1_1.3_Mocking
+T | 1.4: Integration Tests | V1230730425~134_Testing_L1_1.4_Integration
+T | Lab 1.4: Integration Tests
+# the-vantiq-catalog | The Vantiq Catalog | Electives
+L | Lesson 1: The Vantiq Catalog
+T | 1.1: The Vantiq Catalog (Introduction) | V1230734472~142_Catalog_L1_1.1_Intro
+L | Lesson 2: Publishing & Subscribing
+T | 2.1: Non-Service Events & The Catalog | V1226084243~142_Catalog_L2_2.1_Topics
+T | 2.2: Services & the Catalog | YvFrUNW9td2k~145_Catalog_L2_2.2_SvcAssbly
+T | 2.3: Semantic Indexes & the Catalog | V1226084717~143_Catalog_L2_2.3_SI
+L | Lesson 3: Public Catalogs
+T | 3.1: Public Catalogs | V1226084279~142_Catalog_L3_3.1_Public
+# vail-ai | VAIL AI | AI Developer
+L | Lesson 1: Tools
+T | 1.1: AI Tools | V1226084816~143_VAIL_AI_L1_1.1_AITools
+T | 1.2: LLM Service | V1226084822~143_VAIL_AI_L1_1.2_LLMSvc
+T | Lab 1.2: Build Your Own AI Tools
+L | Lesson 2: Prompt Management
+T | 2.1: Template Service | V1226084821~143_VAIL_AI_L2_2.1_TemplateSvc
+T | Lab 2.1: Building & Using a Prompt Template
+L | Lesson 3: VAIL Conversation Management
+T | 3.1: ChatMessage and ConversationMemory Services | V1226084843~143_VAIL_AI_L3_3.1_ChatConvoSvcs
+T | Lab 3.1: VAIL Conversation Management
+T | Callback Service | V1226084887~143_VAIL_AI_L3_3.2_CallbackSvc
+T | Lab: Adding a Callback to a Conversation
+L | Lesson 4: Retrieval-Augmented Generative AI
+T | 4.1: SemanticSearch Service | V1226084886~143_VAIL_AI_L4_4.1_SemanticSearchSvc
+T | Lab 4.1: Performing Semantic Searches
+# vail-dml | VAIL DML | Electives
+L | VAIL DML
+T | 1.1: Vantiq & Persistent Data | V1242697642~145_DML_L1_1.1_V&amp;PD
+T | 1.2: The VAIL SELECT Query | V1242697558~145_DML_L1_1.2_Select
+T | 1.3: Database Writes in VAIL | V1242697559~145_DML_L1_1.3_DBWrites
+T | 1.4: CREATE, ALTER & DROP | V1242697554~145_DML_L1_1.4_CAD
+T | 1.5: VAIL DML Lab
+# vail-procedures | VAIL Procedures, Tools & Skills | AI Developer
+L | Lesson 1: VAIL Procedure Language
+T | 1.1: Procedures, Tools & Skills | V1226085069~144_PROC_L1_1.1_ToolsSkills
+T | 1.2: Procedure Declarations | V1226085078~144_PROC_L1_1.2_Declarations
+T | 1.3: The WITH Clause & Dynamic Procedure Calls | V1226085115~144_PROC_L1_1.3_WITHDYN
+T | 1.4: Stateful Service Procedures | V1226085135~144_PROC_L1_1.4_ServProcState
+T | 1.5: Remote Processing | V1226085134~144_PROC_L1_1.5_RemoteExec
+T | 1.6: Tracing & Autopsies | V1226085133~144_PROC_L1_1.6_TraceAutopsy
+# vail-rules | VAIL Rules | Electives
+L | Lesson 1: VAIL Rules
+T | 1.1 VAIL Rules | V1230766483~140_RULES_L1_1.1_WhatRules
+T | 1.2: Event Binding | V1226085211~144_RULES_L1_1.2_EvtBind
+T | 1.3: Rule Versioning, Expected Events, Merging, Activation | V1230766482~134_RULES_L1_1.3_MissMrgVers
+# vantiq-command-line-interface-2 | Vantiq Command Line Interface | Administrator
+L | Lesson 1: The CLI
+T | 1.1: Command Line Interface Installation | YtYRBLFj-qPQ~145_CLI_L1_1.1_Install
+T | 1.2: CLI DML | Y65yzkh0YuAo~145_CLI_L1_1.2_DML
+T | 1.3: CLI Maintenance Commands | Y_RMKfWEYm7U~145_CLI_L1_1.3_Maintenance
+# vantiq-edge-2 | Vantiq Edge | Electives
+L | Lesson 1: Vantiq at the Edge
+T | Lesson 1.1: Vantiq at the Edge | Y50tiLpDwWvM~145_Edge_L1_1.1_VantiqEdge
+T | Lesson 1 Lab: Vantiq at the Edge
+L | Lesson 2: Bootstrapping Edge Nodes
+T | Lesson 2.1: Bootstrapping Edge Nodes | Y-KtnVnNHuos~145_Edge_L2_2.1_Bootstrapping
+L | Lesson 3: Edge Tools
+T | Lesson 3.1: Edge Tools | YfWSdEX5MUF4~145_Edge_L3_3.1_EdgeTools
+T | Lesson 3 Lab: Bootstrapping and Edge Tools
+# vantiq-deployment-system-administration | Vantiq Server Deployment | Administrator
+L | Lesson 1: Pre-Deployment Tasks
+T | 1.1: Provisioning Resources | V1226084468~142_InstallAdmin_L1_1.1_ProvRes 1
+T | 1.2: Cluster Access Configurations | V1231150419~140_InstallAdmin_L1_1.2_ClusterAccess
+T | 1.3: Deployment Configurations | V1231150417~140_InstallAdmin_L1_1.3_DeployConfig
+L | Lesson 2: Deployment Steps
+T | 2.1: Vantiq Platform Deployment | V1226084469~142_InstallAdmin_L2_2.1_Deploy
+T | 2.2: Vantiq Platform Users | V1231150418~140_InstallAdmin_L2_2.2_Users
+T | 2.3: Integrated Software Set Up | V1226084470~142_InstallAdmin_L2_2.3_IntegrateSW
+# vantiq-version-control-system | Version Control System | AI Developer
+L | Lesson 1: The Vantiq VCS | V1231159427~134_VCS_L1_1.1_VCS_Long
+T | Lab 1.1: Using Vantiq's VCS
+# visual-event-handler-ai-features | Visual Event Handler AI Features | AI Developer
+L | Lesson 1: AI Activity Patterns
+T | 1.1: SubmitPrompt | Y0YdoEY_4Y8Y~145_AI_VEH_L1_1.1_SubmitPrompt
+T | 1.2: AnswerQuestion | YghPoK34Jr-E~145_AI_VEH_L1_1.2_AnswerQuestion
+T | Lab 1.2: Build Your Own RAG Application
+T | 1.3: GenAIFlow | YR_OAGVFttWg~145_AI_VEH_L1_1.3_GenAIFlow
+L | Lesson 2: Conversation Management in VEH Collaborations
+T | 2.1: Conversation Management with Collaboration Activity Patterns | Y0W30IoegaNg~145_AI_VEH_L2_2.1_VEHCollab
+T | Lab 2.1: Manage a Conversation with a VEH Collaboration

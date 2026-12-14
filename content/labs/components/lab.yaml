@@ -1,22 +1,5 @@
-title: "Lab: Build and use an App Component"
+title: "App & GenAI Component Labs"
 summary: Turn three tasks into a task of your own, and use it for other data.
-videos:
-  - youtube: "D8HEIXL8WGM"
-    title: "Components"
-    seconds: 224
-    uri: "vantiq://kr/service/context/145_AppCom_L1_1.1_ComponentsIntro.txt"
-  - youtube: "wtRtI4yt7-w"
-    title: "Creating App Components"
-    seconds: 313
-    uri: "vantiq://kr/service/context/145_AppCom_L1_1.2_CreateAC.txt"
-  - youtube: "psiIJTiXlgg"
-    title: "Configuring & Consuming App Components"
-    seconds: 353
-    uri: "vantiq://kr/service/context/145_AppCom_L1_1.3_ConfigureAC.txt"
-  - youtube: "blrvTUcnZCw"
-    title: "GenAI Custom Components"
-    seconds: 336
-    uri: "vantiq://kr/ai/context/145_AppCom_L1_1.4_GenAIComp.txt"
 sections:
   - comp-setup
   - comp-app

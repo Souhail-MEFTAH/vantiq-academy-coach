@@ -1,0 +1,28 @@
+# Mirrors the LearnDash course "app-components" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: App & GenAI Components
+portal: app-components
+group: Server Developer
+units:
+  - title: "Lesson 1: Components"
+    topics:
+      - video:
+          youtube: D8HEIXL8WGM
+          title: "1.1: Components"
+          seconds: 224
+          uri: vantiq://kr/service/context/145_AppCom_L1_1.1_ComponentsIntro.txt
+      - video:
+          youtube: wtRtI4yt7-w
+          title: "1.2: Creating App Components"
+          seconds: 313
+          uri: vantiq://kr/service/context/145_AppCom_L1_1.2_CreateAC.txt
+      - video:
+          youtube: psiIJTiXlgg
+          title: "1.3: Configuring & Consuming App Components"
+          seconds: 353
+          uri: vantiq://kr/service/context/145_AppCom_L1_1.3_ConfigureAC.txt
+      - video:
+          youtube: blrvTUcnZCw
+          title: "1.4: GenAI Custom Components"
+          seconds: 336
+          uri: vantiq://kr/ai/context/145_AppCom_L1_1.4_GenAIComp.txt
+      - lab: components

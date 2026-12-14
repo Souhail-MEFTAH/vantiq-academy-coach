@@ -1,0 +1,17 @@
+# Mirrors the LearnDash course "client-developer-best-practices" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Client Developer Best Practices
+portal: client-developer-best-practices
+group: UI Developer
+units:
+  - title: "Lesson 1: Client Development Best Practices"
+    topics:
+      - video:
+          vimeo: 1226084380/ec95ea8851
+          title: "1.1: Naming Conventions"
+          seconds: 149
+          uri: vantiq://kr/client/context/142_ClientDevBest_L1_1.1_Conventions.txt
+      - video:
+          vimeo: 1226084381/1858fd51d4
+          title: "1.2: Coding Standards"
+          seconds: 332
+          uri: vantiq://kr/client/context/142_ClientDevBest_L1_1.2_CodingStandards.txt

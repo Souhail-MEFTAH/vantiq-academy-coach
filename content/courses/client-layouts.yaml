@@ -1,0 +1,53 @@
+# Mirrors the LearnDash course "client-layouts-templates-components" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Client Layouts, Templates & Components
+portal: client-layouts-templates-components
+group: UI Developer
+units:
+  - title: "Lesson 1: Client Layouts"
+    topics:
+      - video:
+          vimeo: 1226084291/065a024d50
+          title: "1.1: Widget Containers"
+          seconds: 280
+          uri: vantiq://kr/client/context/142_CliCom_L1_1.1_Containers.txt
+      - video:
+          vimeo: 1226084298/d9f519e009
+          title: "1.2: Directional Layout Widgets"
+          seconds: 205
+          uri: vantiq://kr/client/context/142_CliCom_L1_1.2_DirectionalLayout.txt
+      - video:
+          vimeo: 1226084306/561acbfeae
+          title: "1.3: General Layout Widgets"
+          seconds: 236
+          uri: vantiq://kr/client/context/142_CliCom_L1_1.3_GeneralLayout.txt
+      - lab: client-layouts-1
+  - title: "Lesson 2: Theme & Templates"
+    topics:
+      - video:
+          vimeo: 1226084333/1c1d06b82f
+          title: "2.1: Theme"
+          seconds: 166
+          uri: vantiq://kr/client/context/142_CliCom_L2_2.1_Themes.txt
+      - video:
+          vimeo: 1226084338/da65607fef
+          title: "2.2: Client Templates"
+          seconds: 153
+          uri: vantiq://kr/client/context/142_CliCom_L2_2.2_ClientTemplate.txt
+      - video:
+          vimeo: 1226084348/0a283ad6ba
+          title: "2.3: Page Templates"
+          seconds: 127
+          uri: vantiq://kr/client/context/142_CliCom_L2_2.3_PageTemplate.txt
+      - lab: client-layouts-2
+  - title: "Lesson 3: Client Components"
+    topics:
+      - video:
+          vimeo: 1226084366/58be410a8c
+          title: 3.1 Client Components
+          seconds: 292
+          uri: vantiq://kr/client/context/142_CliCom_L3_3.1_Component.txt
+      - video:
+          vimeo: 1226084329/3f41e9d304
+          title: "3.2: Configuring Client Components"
+          seconds: 370
+      - lab: client-layouts-3

@@ -1,0 +1,7 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: Before the AI labs
+group: AI Developer
+units:
+  - title: Your own OpenAI key
+    topics:
+      - lab: openai-key

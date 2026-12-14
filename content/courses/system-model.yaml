@@ -1,0 +1,17 @@
+# Mirrors the LearnDash course "system-modeler-2" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: System Model
+portal: system-modeler-2
+group: Architect
+units:
+  - title: "Lesson 1: The Vantiq System Model Tool"
+    topics:
+      - video:
+          youtube: Jk0NSagVVCk
+          title: 1.1 Capturing Business Requirements
+          seconds: 167
+          uri: vantiq://kr/designmodel/context/145_SysMod_L1_1.1_BusReq.txt
+      - video:
+          youtube: RbJ0751RpfA
+          title: "1.2: System Model"
+          seconds: 240
+          uri: vantiq://kr/designmodel/context/145_SysMod_L1_1.2_SysMod.txt

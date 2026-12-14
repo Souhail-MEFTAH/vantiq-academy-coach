@@ -1,0 +1,33 @@
+# Mirrors the LearnDash course "visual-event-handler-ai-features" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Visual Event Handler AI Features
+portal: visual-event-handler-ai-features
+group: Server Developer
+units:
+  - title: "Lesson 1: AI Activity Patterns"
+    topics:
+      - video:
+          youtube: 0YdoEY_4Y8Y
+          title: "1.1: SubmitPrompt"
+          seconds: 220
+          uri: vantiq://kr/ai/context/145_AI_VEH_L1_1.1_SubmitPrompt.txt
+      - video:
+          youtube: ghPoK34Jr-E
+          title: "1.2: AnswerQuestion"
+          seconds: 153
+          uri: vantiq://kr/ai/context/145_AI_VEH_L1_1.2_AnswerQuestion.txt
+      - lab: veh-ai-1
+      - video:
+          youtube: R_OAGVFttWg
+          title: "1.3: GenAIFlow"
+          seconds: 160
+          uri: vantiq://kr/ai/context/145_AI_VEH_L1_1.3_GenAIFlow.txt
+  - title: "Lesson 2: Conversation Management in VEH Collaborations"
+    topics:
+      - video:
+          youtube: 0W30IoegaNg
+          title: "2.1: Conversation Management with Collaboration Activity Patterns"
+          seconds: 308
+          uri: vantiq://kr/ai/context/145_AI_VEH_L2_2.1_VEHCollab.txt
+          text: |
+            Look out for **EstablishCollaboration** and for SubmitPrompt's **useConversation**: together they give each user a conversation of their own.
+      - lab: veh-ai-2

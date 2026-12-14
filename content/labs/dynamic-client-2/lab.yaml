@@ -1,14 +1,5 @@
-title: "Lab: Widgets made in code"
+title: "Lab 2.1: Dynamic Widgets"
 summary: Make a heading, a table and buttons while a client runs.
-videos:
-  - vimeo: "1226084422/8067f03af9"
-    title: "Dynamic Widgets"
-    seconds: 271
-    uri: "vantiq://kr/client/context/142_CltDyn_L2_2.1_NewWidgets.txt"
-  - vimeo: "1226084429/6b9301c149"
-    title: "Coding Event Handlers"
-    seconds: 230
-    uri: "vantiq://kr/client/context/142_CltDyn_L2_2.2_EventHandlers.txt"
 sections:
   - dyn-setup
   - dyn-widgets

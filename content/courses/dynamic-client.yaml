@@ -1,0 +1,47 @@
+# Mirrors the LearnDash course "dynamic-client-content" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Dynamic Client Content
+portal: dynamic-client-content
+group: UI Developer
+units:
+  - title: "Lesson 1: Dynamic Appearance"
+    topics:
+      - video:
+          vimeo: 1226084398/04c094d534
+          title: "1.1: Widget Visibility & Appearance"
+          seconds: 187
+          uri: vantiq://kr/client/context/142_CltDyn_L1_1.1_Visibility.txt
+      - video:
+          vimeo: 1226084406/f9765e244d
+          title: "1.2: Widget Sizing & Position"
+          seconds: 224
+          uri: vantiq://kr/client/context/142_CltDyn_L1_1.2_SizePosition.txt
+  - title: "Lesson 2: Dynamic Widgets & Events"
+    topics:
+      - video:
+          vimeo: 1226084422/8067f03af9
+          title: "2.1: Dynamic Widgets"
+          seconds: 271
+          uri: vantiq://kr/client/context/142_CltDyn_L2_2.1_NewWidgets.txt
+      - lab: dynamic-client-2
+      - video:
+          vimeo: 1226084429/6b9301c149
+          title: "2.2: Coding Event Handlers"
+          seconds: 230
+          uri: vantiq://kr/client/context/142_CltDyn_L2_2.2_EventHandlers.txt
+  - title: "Lesson 3: Dynamic Data"
+    topics:
+      - video:
+          vimeo: 1226084431/811960891e
+          title: "3.1: Data Objects"
+          seconds: 142
+          uri: vantiq://kr/client/context/142_CltDyn_L3_3.1_DataObj.txt
+      - video:
+          vimeo: 1226084435/c08abd9a07
+          title: "3.2: Datastreams"
+          seconds: 152
+          uri: vantiq://kr/client/context/142_CltDyn_L3_3.2_DataStreams.txt
+      - lab: dynamic-client-3
+      - video:
+          vimeo: 1228588091/faf52c8f22
+          title: "3.3: DynamicMapViewer"
+          seconds: 299

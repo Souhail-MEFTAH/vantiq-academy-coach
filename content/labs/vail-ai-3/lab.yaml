@@ -1,19 +1,8 @@
-title: "Lab: A conversation with a memory"
-summary: "Keep a conversation on the server, and let a procedure ask the user something in the middle of its work."
-videos:
-  - vimeo: "1226084843/d983d84177"
-    title: "ChatMessage and ConversationMemory Services"
-    seconds: 318
-    uri: "vantiq://kr/ai/context/143_VAIL_AI_L3_3.1_ChatConvoSvcs.txt"
-  - vimeo: "1226084887/a6658b5dbe"
-    title: "Callback Service"
-    seconds: 195
-    uri: "vantiq://kr/ai/context/143_VAIL_AI_L3_3.2_CallbackSvc.txt"
+title: "Lab 3.1: VAIL Conversation Management"
+summary: "Keep a conversation on the server, so the model remembers what was said."
 needs: [openai-key]
 sections:
   - conv-setup
   - conv-memory
-  - conv-callback
 links:
   - { title: "Lab 3.1: VAIL Conversation Management", url: "https://community.vantiq.com/courses/vail-ai/" }
-  - { title: "Lab: Adding a Callback to a Conversation", url: "https://community.vantiq.com/courses/vail-ai/" }

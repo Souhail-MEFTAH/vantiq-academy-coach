@@ -88,7 +88,7 @@ To change the model, edit `com.vantiq.academy.TutorLLM` (`modelName`) or re-run 
 
 The coach's home screen follows the training paths of Vantiq's course portal. Under one **Continue** button come *Getting started* and *Before the AI labs*, then a folded category per path (Server Developer, UI Developer, AI Developer, Architect, Administrator, each with all its courses and short videos in order), then *Tutorials*. The learner's own path is marked and opens by itself; it is set with **Make this my path** inside a category, or on its own when the learner starts a lab that only one path has, and kept in their browser.
 
-To send a cohort straight to their path, add `?path=<id>` to the coach's address, for example `…/coach/index.html?path=ai`. The ids are `server`, `ui`, `ai`, `architect` and `admin`. Which courses a path has is set in `content/courses.yaml` (see [AUTHORING.md](AUTHORING.md#adding-a-lab)).
+To send a cohort straight to their path, add `?path=<id>` to the coach's address, for example `…/coach/index.html?path=ai`. The ids are `server`, `ui`, `ai`, `architect` and `admin`. Which courses a path has is set in `content/courses.yaml` (see [AUTHORING.md](AUTHORING.md#adding-a-course)).
 
 ## Modes
 

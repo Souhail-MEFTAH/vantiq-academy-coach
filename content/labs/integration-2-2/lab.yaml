@@ -1,0 +1,7 @@
+title: "Lab 2.2: Websockets, VAIL & The Vantiq API"
+summary: "Do the same over a WebSocket."
+needs: [integration-2-1]
+sections:
+  - api-ws
+links:
+  - { title: "Lab 2.2: Websockets, VAIL & The Vantiq API", url: "https://community.vantiq.com/courses/vantiq-integration/" }

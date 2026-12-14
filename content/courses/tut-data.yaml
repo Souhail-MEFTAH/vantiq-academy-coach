@@ -1,0 +1,44 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: Sources, rules and debugging
+group: Tutorials
+units:
+  - title: "Sources: weather from a REST API"
+    topics:
+      - video:
+          youtube: cGVCnBtXK5Y
+          title: Creating a source
+          seconds: 112
+          uri: vantiq://kr/source/context/144_MV_SourceIntro.txt
+          text: |
+            A short tour of the source pane. In this lab the source asks a web service for the weather every 15 seconds.
+      - lab: tut-sources
+  - title: "Testing the Sources lab: a rule and a mocked source"
+    topics:
+      - video:
+          vimeo: 1230730423/887a158c4c
+          title: Imitating Source Events & Migrating Data
+          seconds: 300
+          uri: vantiq://kr/test/context/134_Testing_L1_1.3_Mocking.txt
+          text: |
+            Look out for source mocking: in this lab a procedure of yours answers in place of OpenWeatherMap while a test runs.
+      - lab: tut-sources-testing
+  - title: "Debugging: trace a rule and read its autopsies"
+    topics:
+      - video:
+          vimeo: 1226085133/4db16e7647
+          title: Tracing & Autopsies
+          seconds: 187
+          uri: vantiq://kr/vail/context/144_PROC_L1_1.6_TraceAutopsy.txt
+          text: |
+            Why Vantiq looks at code after it ran instead of stopping it while it runs. In this lab you trace a rule and step through two of its runs.
+      - lab: tut-debugging
+  - title: "Testing the Debugging lab: tests made from autopsies"
+    topics:
+      - video:
+          vimeo: 1230730426/79f326b647
+          title: Unit Testing
+          seconds: 424
+          uri: vantiq://kr/test/context/134_Testing_L1_1.2_Unit.txt
+          text: |
+            Look out for setup and cleanup procedures, and for outputs that must not come: this lab has one of each.
+      - lab: tut-debugging-testing

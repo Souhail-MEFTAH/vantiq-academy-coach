@@ -1,0 +1,7 @@
+title: "Lab 2.1: REST/HTTPS & The Vantiq API"
+summary: "Set up an access token, then read, send and change with the REST API."
+sections:
+  - api-setup
+  - api-rest
+links:
+  - { title: "Lab 2.1: REST/HTTPS & The Vantiq API", url: "https://community.vantiq.com/courses/vantiq-integration/" }

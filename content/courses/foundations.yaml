@@ -1,0 +1,194 @@
+# Mirrors the LearnDash course "applications-developer-level-1" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Applications Developer Foundations Course
+portal: applications-developer-level-1
+group: Start here
+units:
+  - title: Introduction to Vantiq's Technical Certification Program
+    topics:
+      - video:
+          youtube: Y0hcWhCvxvM
+          title: Introduction to Vantiq's Technical Certification Program
+          seconds: 161
+  - title: "Lesson 1: Introduction to the Vantiq Platform"
+    topics:
+      - video:
+          youtube: i-q6B5oxOj8
+          title: 1.1 Vantiq Applications
+          seconds: 260
+          uri: vantiq://kr/gettingstarted/context/E_EDAFound_144_DCL1_L1_1.1_Applications.txt
+      - video:
+          youtube: 0rjd-K3sJXI
+          title: 1.2 AI Orchestration
+          seconds: 207
+          uri: vantiq://kr/ai/context/E_EDAFound_145_DCL1_L1_1.2_AIOrchestration.txt
+      - video:
+          youtube: jQArjm9QV4c
+          title: 1.3 Vantiq Application Architecture
+          seconds: 348
+          uri: vantiq://kr/gettingstarted/context/E_EDAFound_145_DCL1_L1_1.3_AppArch.txt
+          text: |
+            The video builds a small pump monitor. You'll build the same kind of application for an engine. Look out for:
+            - the five parts: **outside entities**, **schema**, **services**, **clients** and **data**;
+            - how a line drawn in the **Design Model** becomes an event or a data stream;
+            - the event handler that takes sensor readings in, and the widget that shows them.
+
+            You don't need to remember the clicks: the lab takes you through each one.
+  - title: "Lesson 2: Vantiq Project Resources"
+    topics:
+      - video:
+          youtube: DH3UGtZfk7E
+          title: 2.1 Service Sources
+          seconds: 262
+          uri: vantiq://kr/source/context/E_EDAFound_145_DCL1_L2_2.1_SvcSources.txt
+          text: |
+            Look out for:
+            - what a **source** does, and which kinds there are;
+            - how events from a source get into a **service**.
+      - lab: foundations-2-1
+      - video:
+          youtube: UEXD_4qYhEQ
+          title: Schema & Standard Types
+          seconds: 297
+          uri: vantiq://kr/type/context/E_EDAFound_142_DCL1_L2_2.2_Types.txt
+          text: |
+            Look out for what a **standard** type has that a **schema** type has not.
+      - video:
+          youtube: Fv31JvJO7lY
+          title: 2.3 Simulating Events
+          seconds: 182
+          uri: vantiq://kr/test/context/E_EDAFound_145_DCL1_L2_2.3_EventGenerator.txt
+          text: |
+            Look out for the two ways to get events without the real sensors: a **capture** and a **generator**.
+      - lab: foundations-2-3
+  - title: "Lesson 3: Services & Event Handlers"
+    topics:
+      - video:
+          youtube: xMyI2_HUWqg
+          title: 3.1 Service Event Handlers
+          seconds: 295
+          uri: vantiq://kr/service/context/E_EDAFound_145_DCL1_L3_3.1_ServiceEH.txt
+          text: |
+            Look out for the three modes of the Service Builder: **Interface**, **Implement** and **Test**.
+      - video:
+          youtube: lclu58BxePU
+          title: 3.2 Visual Event Handler Activity Patterns
+          seconds: 233
+          uri: vantiq://kr/service/context/E_EDAFound_145_DCL1_L3_3.2_ActivityPatterns.txt
+          text: |
+            In this lab you use **Enrich**, which the video shows, and two more patterns: **Join** and **Transformation**.
+      - lab: foundations-3-2
+      - video:
+          youtube: ZsEid7n1o8o
+          title: 3.3 Design Model
+          seconds: 221
+          uri: vantiq://kr/designmodel/context/E_EDAFound_145_DCL1_L3_3.3_DesignModel.txt
+          text: |
+            Look out for what a line between two services makes: an **outbound** event on one and an **inbound** event on the other.
+      - lab: foundations-3-3
+  - title: "Lesson 4: VAIL"
+    topics:
+      - video:
+          youtube: E1moiavgGr8
+          title: VAIL Features
+          seconds: 180
+          uri: vantiq://kr/vail/context/E_EDAFound_144_DCL1_L4_4.1_VAILFeatures.txt
+      - video:
+          youtube: kdOswPm4ULc
+          title: 4.2 App Builder VAIL
+          seconds: 157
+          uri: vantiq://kr/service/context/E_EDAFound_142_DCL1_L4_4.2_AppBldrVAIL.txt
+          text: |
+            Look out for the ways an event handler runs code of your own: in this lab it calls two procedures you write.
+      - lab: foundations-4-2
+  - title: "Lesson 5: Stateful Services & Agents"
+    topics:
+      - video:
+          youtube: uoGms-cFb_k
+          title: 5.1 State in Activity Patterns
+          seconds: 255
+          uri: vantiq://kr/service/context/E_EDAFound_142_DCL1_L5_5.1_SvcState.txt
+          text: |
+            Look out for the two kinds of service state, **global** and **partitioned**, and the activity patterns that keep state for you.
+      - lab: foundations-5-1
+      - video:
+          youtube: DuXYVoAytRY
+          title: "5.2: Generative Large Language Models"
+          seconds: 298
+          uri: vantiq://kr/ai/context/E_EDAFound_145_DCL1_L5_5.2_GenLLMS.txt
+      - video:
+          youtube: Sj3otNzCxpY
+          title: "5.3: Agents"
+          seconds: 254
+          uri: vantiq://kr/ai/context/E_EDAFound_145_DCL1_L5_5.3_AgentsIntro.txt
+          text: |
+            The video puts an OpenAI key into the secret `VANTIQ_A2A_SECRET`. In this lab the agent uses your own model, `Gpt`, from the lab *Your own OpenAI key*, so you do not need that secret.
+      - video:
+          youtube: nJLrNWInt0s
+          title: 5.4 GenAI Builder
+          seconds: 208
+          uri: vantiq://kr/ai/context/E_EDAFound_145_DCL1_L5_5.4_GenAIBuilder.txt
+      - video:
+          youtube: 5q_dKjWqnsg
+          title: "5.5: Prompt Templates"
+          seconds: 208
+          uri: vantiq://kr/ai/context/E_EDAFound_145_DCL1_L5_5.5_PromptTemplates.txt
+      - lab: foundations-5-5
+  - title: "Lesson 6: Client Builder"
+    topics:
+      - video:
+          youtube: HlXUPzWf6_M
+          title: The Vantiq Client
+          seconds: 311
+          uri: vantiq://kr/client/context/E_EDAFound_144_DCL1_L6_6.1_Client.txt
+      - video:
+          youtube: WS-bOBPtKpk
+          title: 6.2 Client Builder Widgets
+          seconds: 226
+          uri: vantiq://kr/client/context/E_EDAFound_142_DCL1_L6_6.2_ClientWidgets.txt
+          text: |
+            Look out for how a widget gets its data from a **data stream**.
+      - lab: foundations-6-2
+  - title: "Lesson 7: System Distribution & Collaboration"
+    topics:
+      - video:
+          youtube: UgbvdhPW4pw
+          title: 7.1 Application System Catalog Architecture
+          seconds: 422
+          uri: vantiq://kr/catalog/context/E_EDAFound_145_DCL1_L7_7.1_DistCatalog.txt
+      - lab: foundations-7
+      - video:
+          youtube: 2hCWgGOnzpQ
+          title: "7.2: Service Collaborations"
+          seconds: 220
+          uri: vantiq://kr/service/context/E_EDAFound_145_DCL1_L7_7.2_Collaborations.txt
+          text: |
+            Look out for what a collaboration keeps in its state: its **entity**, its **collaborators** and, for AI, the **conversation**.
+      - lab: foundations-7-2
+      - video:
+          youtube: bxnmlQjLmAc
+          title: "7.3: Vantiq Mobile App Clients"
+          seconds: 211
+          uri: vantiq://kr/client/context/E_EDAFound_144_DCL1_L7_7.3_MobileApp.txt
+          text: |
+            Look out for how a client gets into a **notification**, and what its button sends back.
+      - lab: foundations-7-3
+  - title: "Lesson 8: Orchestrating AI & Where to Go From Here"
+    topics:
+      - video:
+          youtube: _XuZkp1HRZ0
+          title: 8.1 Semantic Searches
+          seconds: 437
+          uri: vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.1_EmbLLM_SI.txt
+      - video:
+          youtube: "-EPRVkGGunQ"
+          title: "8.2: LLM Playground"
+          seconds: 259
+          uri: vantiq://kr/ai/context/E_EDAFound_144_DCL1_L8_8.2_Playground.txt
+          text: |
+            You try your index in the **LLM Playground** in this lab.
+      - lab: foundations-8-2
+      - video:
+          youtube: jSyMnGF0DjI
+          title: 8.3 Continuing Your Learning Journey
+          seconds: 147
+          uri: vantiq://kr/gettingstarted/context/E_EDAFound_143_DCL1_L8_8.3_LearningJourney.txt

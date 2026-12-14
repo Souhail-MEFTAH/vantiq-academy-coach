@@ -1,0 +1,10 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: Inference and administration
+group: Tutorials
+units:
+  - title: "Open Inference: call models on an inference server"
+    topics:
+      - lab: tut-open-inference
+  - title: User and namespace administration
+    topics:
+      - lab: tut-admin

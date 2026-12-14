@@ -129,6 +129,10 @@ code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; font-size: 12.
 .ac-dot.done { border-color: var(--ac-green); background: var(--ac-green); }
 .ac-dot.play { border: 0; background: #e5eaf0; color: var(--ac-muted); font-size: 7px; padding-left: 1px; }
 .ac-labrow.next .ac-dot:not(.done) { border-color: var(--ac-blue); }
+.ac-topic-lab { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 2px; padding: 0 4px; font-size: 13px; font-weight: 600; }
+.ac-topic-lab .ac-kicker { flex: none; font-size: 10.5px; }
+.ac-walk { color: var(--ac-muted); font-style: italic; }
+.ac-course-name { margin-bottom: 2px; }
 .ac-home-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin: 10px 0 6px; }
 .ac-outline { list-style: none; margin: 8px 0 4px; padding: 0; }
 .ac-sec { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 4px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; font-size: 13px; line-height: 1.35; text-align: left; }

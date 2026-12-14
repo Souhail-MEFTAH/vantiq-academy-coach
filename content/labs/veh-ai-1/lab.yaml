@@ -1,18 +1,5 @@
-title: "Lab: Answers in an event handler"
+title: "Lab 1.2: Build Your Own RAG Application"
 summary: "Let an event handler answer questions, first with a model alone, then from a handbook."
-videos:
-  - youtube: "0YdoEY_4Y8Y"
-    title: "SubmitPrompt"
-    seconds: 220
-    uri: "vantiq://kr/ai/context/145_AI_VEH_L1_1.1_SubmitPrompt.txt"
-  - youtube: "ghPoK34Jr-E"
-    title: "AnswerQuestion"
-    seconds: 153
-    uri: "vantiq://kr/ai/context/145_AI_VEH_L1_1.2_AnswerQuestion.txt"
-  - youtube: "R_OAGVFttWg"
-    title: "GenAIFlow"
-    seconds: 160
-    uri: "vantiq://kr/ai/context/145_AI_VEH_L1_1.3_GenAIFlow.txt"
 needs: [openai-key]
 sections:
   - vra-setup

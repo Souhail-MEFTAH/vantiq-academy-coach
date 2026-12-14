@@ -1,0 +1,37 @@
+# Mirrors the LearnDash course "vail-procedures" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: VAIL Procedures, Tools & Skills
+portal: vail-procedures
+group: Server Developer
+units:
+  - title: "Lesson 1: VAIL Procedure Language"
+    topics:
+      - video:
+          vimeo: 1226085069/3e62d77586
+          title: "1.1: Procedures, Tools & Skills"
+          seconds: 168
+          uri: vantiq://kr/vail/context/144_PROC_L1_1.1_ToolsSkills.txt
+      - video:
+          vimeo: 1226085078/b495bed45f
+          title: "1.2: Procedure Declarations"
+          seconds: 294
+          uri: vantiq://kr/vail/context/144_PROC_L1_1.2_Declarations.txt
+      - video:
+          vimeo: 1226085115/dac402b278
+          title: "1.3: The WITH Clause & Dynamic Procedure Calls"
+          seconds: 289
+          uri: vantiq://kr/vail/context/144_PROC_L1_1.3_WITHDYN.txt
+      - video:
+          vimeo: 1226085135/505b1cb089
+          title: "1.4: Stateful Service Procedures"
+          seconds: 447
+          uri: vantiq://kr/service/context/144_PROC_L1_1.4_ServProcState.txt
+      - video:
+          vimeo: 1226085134/241213a309
+          title: "1.5: Remote Processing"
+          seconds: 382
+          uri: vantiq://kr/vail/context/144_PROC_L1_1.5_RemoteExec.txt
+      - video:
+          vimeo: 1226085133/4db16e7647
+          title: "1.6: Tracing & Autopsies"
+          seconds: 187
+          uri: vantiq://kr/vail/context/144_PROC_L1_1.6_TraceAutopsy.txt

@@ -1,0 +1,21 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: "Short videos: generative AI"
+group: Short videos
+units:
+  - title: Generative AI
+    topics:
+      - video:
+          youtube: RtE_hFFFGzo
+          title: Generative AI in event-driven applications
+          seconds: 74
+          uri: vantiq://kr/ai/context/GenAIIntro.txt
+      - video:
+          youtube: MeQGRk-YjNY
+          title: The LLM Playground
+          seconds: 41
+          uri: vantiq://kr/ai/context/LLMPlayground.txt
+      - video:
+          youtube: 3wLlbbhagJc
+          title: Asking a model about a picture
+          seconds: 31
+          uri: vantiq://kr/ai/context/LLM_PicDesc.txt

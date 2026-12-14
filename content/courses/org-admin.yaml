@@ -1,0 +1,35 @@
+# Mirrors the LearnDash course "organization-namespace-administration" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: Organization & Namespace Administration
+portal: organization-namespace-administration
+group: Administrator
+units:
+  - title: "Lesson 1: Administration Tasks"
+    topics:
+      - video:
+          vimeo: 1235617308/fd923a7920
+          title: "1.1: Organization Administration"
+          seconds: 303
+          uri: vantiq://kr/administration/context/140_OrgAdmin_L1_1.1_OrgAdmin.txt
+      - video:
+          vimeo: 1235617216/e83786970d
+          title: "1.2: Namespace Administration"
+          seconds: 162
+          uri: vantiq://kr/administration/context/140_OrgAdmin_L1_1.2_NSAdmin.txt
+  - title: "Lesson 2: Grafana"
+    topics:
+      - video:
+          vimeo: 1235617218/138c5320d3
+          title: "2.1: Grafana"
+          seconds: 129
+          uri: vantiq://kr/administration/context/140_OrgAdmin_L2_2.1_Grafana.txt
+      - video:
+          youtube: 25aEgXyJUDs
+          title: "2.2: Grafana for Namespaces"
+          seconds: 360
+          uri: vantiq://kr/administration/context/145_OrgAdmin_L2_2.2_NSGrafana.txt
+      - lab: org-admin-2
+      - video:
+          vimeo: 1235617217/48e501d5f1
+          title: "2.3: Grafana for Organizations"
+          seconds: 166
+          uri: vantiq://kr/administration/context/140_OrgAdmin_L2_2.3_OrgGrafana.txt

@@ -1,11 +1,6 @@
-title: "Lab: Bootstrap an Edge server"
+title: "Lesson 3 Lab: Bootstrapping and Edge Tools"
 summary: Move a small pump application from the cloud to your Edge server with a bootstrap, and let the Edge send its results back.
 needs: [edge-1]
-videos:
-  - youtube: "fWSdEX5MUF4"
-    title: "Edge Tools"
-    seconds: 250
-    uri: "vantiq://kr/deployment/context/145_Edge_L3_3.1_EdgeTools.txt"
 sections:
   - edge-app
   - edge-boot

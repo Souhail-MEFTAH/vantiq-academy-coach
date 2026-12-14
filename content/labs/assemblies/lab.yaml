@@ -1,23 +1,6 @@
-title: "Lab: Share an application as an assembly"
+title: "Lab: Creating and Consuming Assemblies"
 summary: Turn a small application into an assembly with settings of its own, publish it to a catalog, and install, configure and update it in another namespace.
 needs: [openai-key]
-videos:
-  - vimeo: "1228424192/c6c8cc8ae4"
-    title: "Creating Assemblies"
-    seconds: 205
-    uri: "vantiq://kr/catalog/context/142_Assembly_L1_1.1_CreateAssembly.txt"
-  - vimeo: "1226084212/0f09226fe4"
-    title: "Resource Visibility & Interface"
-    seconds: 254
-    uri: "vantiq://kr/catalog/context/142_Assembly_L1_1.2_ResourceVisInterface.txt"
-  - vimeo: "1226084236/d26520b3a7"
-    title: "Assembly Configuration"
-    seconds: 363
-    uri: "vantiq://kr/catalog/context/142_Assembly_L1_1.3_ConfigureAssemblies.txt"
-  - vimeo: "1226084238/4b4d11c3f6"
-    title: "Consuming Assemblies"
-    seconds: 189
-    uri: "vantiq://kr/catalog/context/142_Assembly_L1_1.4_ConsumeAssembly.txt"
 sections:
   - asm-app
   - asm-build

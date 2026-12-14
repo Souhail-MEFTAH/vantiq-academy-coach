@@ -1,18 +1,5 @@
-title: "Lab: Make a client template"
+title: "Lab 2.3: Build Your Own Client Template"
 summary: "Save a theme, a sidebar and an About page as a template, and start a client from it."
-videos:
-  - vimeo: "1226084333/1c1d06b82f"
-    title: "Theme"
-    seconds: 166
-    uri: "vantiq://kr/client/context/142_CliCom_L2_2.1_Themes.txt"
-  - vimeo: "1226084338/da65607fef"
-    title: "Client Templates"
-    seconds: 153
-    uri: "vantiq://kr/client/context/142_CliCom_L2_2.2_ClientTemplate.txt"
-  - vimeo: "1226084348/0a283ad6ba"
-    title: "Page Templates"
-    seconds: 127
-    uri: "vantiq://kr/client/context/142_CliCom_L2_2.3_PageTemplate.txt"
 sections:
   - template-look
 links:

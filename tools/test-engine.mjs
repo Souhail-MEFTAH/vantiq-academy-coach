@@ -144,6 +144,19 @@ await Promise.all([
   })(),
 ]);
 
+// Videos watched before 2026-12-14 (a lab's "<lab>-video" section, steps "watch-<id>") count in their own sections "v-<id>".
+{
+  const videos = ['v-111', 'v-222', 'v-333'].map((id) => ({ id, kind: 'video', title: id, steps: [{ id: `watch-${id.slice(2)}`, text: '' }] }));
+  const ctx = { sensor: { state: { menus: [], modals: [], panes: [], unsaved: [] }, onEvent: () => undefined }, locator: { visible: () => false }, platform: { get: async () => null }, vars: {}, clicks: new Set(), watched: new Set() };
+  store.set('vantiqAcademy.v1.progress.test.old', JSON.stringify({ 'lab-video': { step: 2, done: false, completed: ['watch-111', 'watch-222'], startedAt: 1, updatedAt: 5 }, s1: { step: 1, done: true, completed: [], startedAt: 1 } }));
+  const engine = new LessonEngine({ lessons: [...videos, { id: 's1', title: 's1', steps: [read('x')] }], labs: [], courses: [] }, ctx);
+  engine.bindLearner('test', 'old');
+  is('videos watched in an old video section stay watched', ['v-111', 'v-222', 'v-333'].map((id) => !!engine.progressOf(id)?.done), [true, true, false]);
+  is('the old section goes, other progress stays', [engine.progressOf('lab-video'), engine.progressOf('s1')?.done], [undefined, true]);
+  engine.mergeRemote([{ lessonId: 'other-video', step: 1, done: true, completed: ['watch-333'], startedAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }]);
+  is('and so do those of another browser', !!engine.progressOf('v-333')?.done, true);
+}
+
 // What a lab needs from another one (shell/src/engine/solutions.ts).
 const sol = await esbuild.build({ entryPoints: [path.join(REPO_ROOT, 'shell', 'src', 'engine', 'solutions.ts')], bundle: true, format: 'esm', write: false, logLevel: 'error' });
 const { unfinished } = await import(`data:text/javascript;base64,${Buffer.from(sol.outputFiles[0].text).toString('base64')}`);

@@ -27,7 +27,7 @@ Browser: coach page (dist/coach.html, one file, strict CSP)
   engine/
     lesson.ts     runs a section's steps: status, Next/Back, events; checks every 400 ms and after IDE events
     verify.ts     conditions: UI ones from the sensor, server ones through the platform (throttled)
-    labs.ts       paths, labs, what Continue / Start / Resume open (pure, tested)
+    labs.ts       paths, courses, lessons and their topics, what Continue / Start / Resume open (pure, tested)
     solutions.ts  known-good end states: Catch me up, Finish this section for me, Start this section over
     progressSync.ts  progress and events to the server in batches; merge on bind
   coach/
@@ -38,7 +38,7 @@ Browser: coach page (dist/coach.html, one file, strict CSP)
     apply.ts      Apply and Undo of a proposal, with its guards
     diff.ts       line diff for the proposal cards
   ui/
-    panel.ts      home (Continue, paths, courses, labs), lab view, step card, Show me / Do it, rescue cards, chat
+    panel.ts      home (Continue, paths, courses, lessons), lesson view, video and step cards, Show me / Do it, rescue cards, chat
     player.ts     Vimeo and YouTube player over the IDE, without their libraries (postMessage only)
     markdown.ts   escape-first markdown for lab text and replies
   author/
@@ -57,7 +57,7 @@ Vantiq namespace: package com.vantiq.academy, project VantiqAcademy (VantiqAcade
 
 `npm run build` (`shell/build.mjs`):
 
-1. **Read the content.** `tools/content.mjs` reads `content/courses.yaml` (start courses, paths, courses), every `content/labs/<lab>/` (`lab.yaml`, one file per section, `solution.json`) and every `content/ui-map/*.yaml`. A lab's videos become a generated first section `<lab>-video`.
+1. **Read the content.** `tools/content.mjs` reads `content/courses.yaml` (start courses, paths, the order of courses), every `content/courses/<course>.yaml` (lessons, and in each its lectures and labs in order), every `content/labs/<lab>/` (`lab.yaml`, one file per section, `solution.json`) and every `content/ui-map/*.yaml`. Every lecture and walkthrough video becomes a generated one-step section `v-<video id>`; a video used in two places is one section.
 2. **Validate.** Every anchor a step or demo names must exist; conditions, actions and keys must be known; ids are unique; paths name real courses; and more. The build stops on any error.
 3. **Bundle.** It writes `shell/src/generated/content.json` and bundles `shell/src/main.ts` with esbuild (IIFE, minified).
 4. **Inline.** The CSS (normalized to LF, because browsers hash it after turning CRLF into LF) and the script are inlined into `shell/index.html`. The Content Security Policy allows exactly those two blocks by their sha256 hashes: no other script, no inline `style` attributes (styles are set through CSSOM), `connect-src 'self'`, and frames only from the same origin, `player.vimeo.com` and `www.youtube-nocookie.com`.
@@ -77,6 +77,10 @@ The result, `dist/coach.html` (about 2.6 MB), is uploaded as the document `publi
 - the IDE is in another namespace than the kit's (**Switch for me**; labs that work across namespaces lift this for their own namespaces).
 
 A section that needs to create resources also shows a card when the learner has no Developer rights in the namespace.
+
+### A lesson
+
+A course is a list of lessons, mirroring LearnDash's (`tools/check-portal.mjs` keeps them identical), and a lesson is a list of topics: lectures and labs. The panel shows one lesson at a time: the current topic (a video card, or a lab section's step card) with folds for the topics before and after it. When a section or video is done, the next one is what `nextIn` (`engine/labs.ts`) picks: the topic in progress, else the first not done after the last one done, so a lecture placed after a lab follows it; a video section ends straight into the next topic. After the last topic, the lesson's done card offers the next lesson of the course or of the learner's path.
 
 ### A step
 

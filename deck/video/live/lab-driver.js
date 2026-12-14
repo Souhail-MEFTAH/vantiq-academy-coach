@@ -214,7 +214,7 @@
   }
   const panel = () => document.getElementById('ac-panel');
   const button = (label, root = panel()) => [...root.querySelectorAll('button')].find((b) => (label instanceof RegExp ? label.test(b.textContent.trim()) : b.textContent.trim() === label) && visible(b) && !b.disabled);
-  // The lab's row on the home screen; Start lab is inside it once it is unfolded (its course may be folded too).
+  // The lesson's row on the home screen (a unit since 2026-12-14); Start is inside it once it is unfolded (its course may be folded too).
   const labCard = () => [...document.querySelectorAll('.ac-labrow')].find((c) => (c.querySelector('.ac-labrow-head')?.textContent || '').includes(LAB));
   const unfoldLab = async (course) => {
     if (!labCard()) {
@@ -311,7 +311,7 @@
       await pause(900);
       await moveOver(card, 40, -20);
       await pause(1800);
-      await click(await waitFor(() => button('Start lab', labCard()) || button('Resume lab', labCard()), 4000, 'Start lab'), 1400);
+      await click(await waitFor(() => button('Start', labCard()) || button('Resume', labCard()), 4000, 'Start lab'), 1400);
     }],
     ['video', async () => {
       await caption('Learn', "Each lab opens with Vantiq's own short lecture, played right over the IDE.");

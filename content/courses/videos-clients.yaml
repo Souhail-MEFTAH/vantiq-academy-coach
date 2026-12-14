@@ -1,0 +1,16 @@
+# A course of the coach (not on the course portal): each lab is a unit, its videos first.
+title: "Short videos: clients"
+group: Short videos
+units:
+  - title: Clients
+    topics:
+      - video:
+          youtube: GErOKERPEzg
+          title: Arranging widgets
+          seconds: 52
+          uri: vantiq://kr/client/context/ClientLayout.txt
+      - video:
+          youtube: Mn8LBmxBCgc
+          title: Your own CSS for widgets
+          seconds: 98
+          uri: vantiq://kr/client/context/ClientCSS.txt

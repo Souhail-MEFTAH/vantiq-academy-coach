@@ -1,0 +1,28 @@
+# Mirrors the LearnDash course "vail-dml" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: VAIL DML
+portal: vail-dml
+group: Server Developer
+units:
+  - title: VAIL DML
+    topics:
+      - video:
+          vimeo: "1242697642"
+          title: "1.1: Vantiq & Persistent Data"
+          seconds: 237
+          uri: vantiq://kr/vail/context/145_DML_L1_1.1_V&PD.txt
+      - video:
+          vimeo: "1242697558"
+          title: "1.2: The VAIL SELECT Query"
+          seconds: 350
+          uri: vantiq://kr/vail/context/145_DML_L1_1.2_Select.txt
+      - video:
+          vimeo: "1242697559"
+          title: "1.3: Database Writes in VAIL"
+          seconds: 284
+          uri: vantiq://kr/vail/context/145_DML_L1_1.3_DBWrites.txt
+      - video:
+          vimeo: "1242697554"
+          title: "1.4: CREATE, ALTER & DROP"
+          seconds: 183
+          uri: vantiq://kr/vail/context/145_DML_L1_1.4_CAD.txt
+      - lab: dml

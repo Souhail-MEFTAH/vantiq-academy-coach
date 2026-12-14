@@ -1,0 +1,36 @@
+# Mirrors the LearnDash course "vantiq-system-administration" on community.vantiq.com (lessons = units, topics in its order, quizzes left out).
+title: System Administration
+portal: vantiq-system-administration
+group: Administrator
+units:
+  - title: "Lesson 1: New Orgs & Users"
+    topics:
+      - video:
+          vimeo: 1230724927/e4b87e5233
+          title: "1.1: Creating New Orgs & Setting Quotas"
+          seconds: 212
+          uri: vantiq://kr/administration/context/140_SysAdmin_L1_1.1_NewOrgs.txt
+  - title: "Lesson 2: Quotas & Credits"
+    topics:
+      - video:
+          vimeo: 1230724928/e6b802a8f8
+          title: "2.1: Limit & Execution Quotas"
+          seconds: 320
+          uri: vantiq://kr/administration/context/140_SysAdmin_L2_2.1_ExecutionQuotas.txt
+      - video:
+          vimeo: 1230725078/b448359fa5
+          title: "2.2: Limit & Frequency Quotas"
+          seconds: 231
+          uri: vantiq://kr/administration/context/140_SysAdmin_L2_2.2_RestofQuotas.txt
+  - title: "Lesson 3: Ensuring System Health"
+    topics:
+      - video:
+          vimeo: 1230724929/f90a22ac0d
+          title: "3.1: System Maintenance"
+          seconds: 131
+          uri: vantiq://kr/administration/context/140_SysAdmin_L3_3.1_SystemMaint.txt
+      - video:
+          vimeo: 1230724926/b57e9b2b81
+          title: "3.2: System Monitoring with Grafana"
+          seconds: 261
+          uri: vantiq://kr/administration/context/140_SysAdmin_L3_3.2_SystemMonitor.txt

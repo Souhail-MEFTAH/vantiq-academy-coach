@@ -2,14 +2,16 @@
 
 How to write labs, point them at IDE controls, check the learner's work, and test the result. Labs are data (YAML) compiled into the coach page; nothing of them runs on the server.
 
-A **course** holds **labs**. A lab is what the learner starts: a training video or two, then hands-on **sections** made of **steps**. The panel shows it as one thing, with the finished and the coming sections folded up around the current one. In the code a section is a `Lesson`. [CURRICULUM.md](CURRICULUM.md) maps Vantiq's courses to labs.
+A **course** holds **lessons** (`units` in the content and the code), and a lesson holds **topics** in order: lectures (videos) and **labs**. A lab is hands-on work: **sections** made of **steps**, and optionally *walkthrough* videos of the lab being done. The courses of the Vantiq Academy have exactly the structure they have in LearnDash on community.vantiq.com (see *Mirroring LearnDash* below). The panel shows a lesson as one thing, with the finished and the coming topics folded up around the current one. In the code a section is a `Lesson`, and every video is a generated one-step section. [CURRICULUM.md](CURRICULUM.md) maps Vantiq's courses to labs.
 
 ## Where things live
 
 | Path | What |
 |---|---|
-| `content/courses.yaml` | The home screen: the start courses, the training paths, and every course with its labs in order |
-| `content/labs/<lab>/lab.yaml` | A lab: title, summary, videos, order of its sections, shared project |
+| `content/courses.yaml` | The home screen: the start courses, the training paths, and the order of all courses |
+| `content/courses/<course>.yaml` | A course: its title, its LearnDash slug, and its lessons with their lectures and labs in order |
+| `content/portal/learndash.txt` | LearnDash's published courses, exported (the ground truth of `tools/check-portal.mjs`) |
+| `content/labs/<lab>/lab.yaml` | A lab: title, summary, walkthrough videos, order of its sections, shared project |
 | `content/labs/<lab>/<section id>.yaml` | One section per file |
 | `content/labs/<lab>/solution.json` | The finished state of each section, generated (see *Solutions*) |
 | `content/ui-map/*.yaml` | The UI map: named anchors for IDE controls (`ide.yaml`, plus one file per group of labs) |
@@ -24,14 +26,10 @@ Workflow: edit YAML, run `npm run build` (it validates every section against the
    ```yaml
    title: Build a real-time engine monitor
    summary: One or two sentences for the lab's card.
-   videos:                              # optional; watched before the hands-on part
-     - vimeo: 1234475151                # the number in the player's address on the course page
-                                        # or youtube: i-q6B5oxOj8 (its id) for a video only YouTube has
-       title: The parts of a Vantiq application
-       seconds: 346
-       uri: vantiq://kr/gettingstarted/context/…   # its transcript, so the AI coach can answer questions about it
-       text: |
-         What to look out for, as it matters in this lab.
+   walkthrough:                         # optional: recordings of the lab being done (LearnDash shows them on the lab's page)
+     - youtube: n808rkynQTw             # same fields as a lecture (see "Adding a course")
+       title: "Watch it done: Lab 2.1: Services & Sources"
+       seconds: 179
    project: { name: EngineMonitorProject, package: com.vantiq.engines }   # only for a lab in a shared project
    needs: [openai-key]                  # optional: labs whose results this one uses
    namespaces: ["${learnerTag}_Catalog"]   # optional: namespaces the learner makes during the lab (see below)
@@ -42,27 +40,62 @@ Workflow: edit YAML, run `npm run build` (it validates every section against the
    ```
 
 2. Write each section (next chapter), and list its id under `sections`. A section takes 5 to 20 minutes.
-3. Add the lab's folder name to a course in `content/courses.yaml`. New course: an entry with `id`, `title`, `group` and `labs`, and its id in the `courses` of every path it belongs to. A course in no path shows in a category named after its `group` (today only *Tutorials*).
+3. Put the lab in a lesson of a course: a topic `- lab: <folder>` in `content/courses/<course>.yaml`, where it belongs among the lectures. Every lab is in exactly one lesson; the build refuses a lab in none or in two.
 4. If sections create resources, list them under `reset`. If co-pilot should be able to fix resources outside `${learnerPkg}`, list their names under `writes`.
 5. Build, check, deploy, walk it.
 
-**A video lesson** is a lab without `sections`: its videos are all of it, and it needs no `summary`.
+**Referring to another section**: write `{{section:t1-5-clean-model}}`. The build turns it into "section 5", so texts stay right when sections move. Never type a section number.
 
-**The home screen** is folded categories: the `start` courses (Getting started, the OpenAI key) in a card of their own, then a category per training path (`paths`: `id`, `title`, a one-line `summary`, and all its `courses` in the order a learner takes them, the start ones included), then the courses of no path by `group` (Tutorials). A course may be in several paths; the short how-to videos are four courses (`videos-*`) placed in the paths they serve. The learner's path opens by itself: set with *Make this my path*, by `?path=<id>` on the page, or on its own when the learner starts a lab that only one path has. *Continue* and the lab after a finished one follow that path (`pathLabs`, `pathNext`, `labAfter` in `engine/labs.ts`, tested by `node tools/test-labs.mjs`). The build refuses an unknown course in `start` or a path, a course listed twice in a path, and a path without a summary.
+## Adding a course
+
+A course is a file `content/courses/<course>.yaml`, and its id goes into `courses` of `content/courses.yaml` (the order of the search and of the courses in no path) and into the `courses` of every path it belongs to.
+
+```yaml
+title: Applications Developer Foundations Course   # LearnDash's title, verbatim
+portal: applications-developer-level-1              # LearnDash's slug; only for a course that mirrors one
+group: Start here                                   # heading of a course in no path (Tutorials)
+units:                                              # the lessons, in order
+  - title: "Lesson 2: Vantiq Project Resources"
+    topics:                                         # in order: lectures and labs, as LearnDash has them
+      - video:
+          youtube: DH3UGtZfk7E                      # or vimeo: 1234475151 (the number in the player's address)
+          title: 2.1 Service Sources
+          seconds: 262
+          uri: vantiq://kr/source/context/…         # its transcript, so the AI coach can answer questions about it
+          text: |                                   # optional: what to look out for
+            …
+      - lab: foundations-2-1
+      - video: { youtube: UEXD_4qYhEQ, title: "Schema & Standard Types", seconds: 297 }
+```
+
+- **A lecture is a section of its own**, `v-<video id>`, with one step `watch-<video id>`. The same video in two places is one section: watched once, it counts in both. Walkthroughs are optional and never count towards a lesson being done.
+- **A lesson is done** when every section of its labs is done; a lesson without a lab when every lecture is watched.
+- **What comes next** in a lesson (`nextIn` in `engine/labs.ts`): the topic in progress; else the first one not done after the last one done, so a lecture placed after a lab comes after it; else the first unfinished lab section. After a lesson, the next one of the course, then of the learner's path (`unitAfter`).
+- **A course the portal does not have** (Getting started, the tutorials, the short videos): one lesson per lab, its lectures first. Leave out `portal`.
+
+**The home screen** is folded categories: the `start` courses (Getting started, agentic coding, the OpenAI key) in a card of their own, then a category per training path (`paths`: `id`, `title`, a one-line `summary`, and all its `courses` in the order a learner takes them, the start ones included), then the courses of no path by `group` (Tutorials). A course may be in several paths; the short how-to videos are four courses (`videos-*`) placed in the paths they serve. A course unfolds into its lessons, a lesson into its topics. The learner's path opens by itself: set with *Make this my path*, by `?path=<id>` on the page, or on its own when the learner starts a lesson that only one path has. *Continue* and the lesson after a finished one follow that path (`pathUnits`, `pathNext`, `unitAfter` in `engine/labs.ts`, tested by `node tools/test-labs.mjs`). The build refuses an unknown course in `start` or a path, a course listed twice in a path, and a path without a summary.
+
+**Progress from before lessons** (2026-12-14): a lab's videos used to be a section `<lab>-video`. The engine turns every watched `watch-<id>` there into a done `v-<id>`, in the browser and in rows merged from the server (`carryVideos` in `engine/lesson.ts`, tested by `node tools/test-engine.mjs`).
 
 **Unlisted videos** play only with a code. Write `vimeo: "1226084149/207b25e728"` (number/code, as in the player's address after `h=`). The page can be read by anyone, so the build keeps codes out of it: they go to `dist/video-codes.json`, which the installer uploads as the document `coach/video-codes.json`. Only signed-in users of the namespace can read that. The build stops if a code would end up in the page. After adding one: `node tools/deploy.mjs doc coach/video-codes.json dist/video-codes.json application/json`.
 
-**Videos** play from Vimeo or YouTube, large, over the IDE. The step ticks itself when the video ends or the learner clicks **I've watched it**; **Skip the video** is always there, and a lab counts as done without it. Closing the player keeps the place. Use Vantiq's own recordings: open the lecture on the course portal and take the number from the player's address (`player.vimeo.com/video/<number>`); `https://vimeo.com/api/oembed.json?url=https://vimeo.com/<number>` gives its `duration`, and an error when embedding is not allowed. Watch it once inside the coach page: a video restricted to the course site does not play here.
+**Videos** play from Vimeo or YouTube, large, over the IDE. The step ticks itself when the video ends or the learner clicks **I've watched it**; **Skip the video** is always there, and a lesson with a lab counts as done without its videos. Closing the player keeps the place. Use Vantiq's own recordings: open the lecture on the course portal and take the number from the player's address (`player.vimeo.com/video/<number>`); `https://vimeo.com/api/oembed.json?url=https://vimeo.com/<number>` gives its `duration`, and an error when embedding is not allowed. Watch it once inside the coach page: a video restricted to the course site does not play here.
 
-**YouTube** is for lectures whose newest recording, or only copy, is on Vantiq's training channel (`vantiq_training`, mostly unlisted): `youtube: <id>`, the 11 characters after `youtu.be/`. The knowledge base lists every one it knows in its video indexes (`vantiq://kr/<subject>/context/videos.md`), with the transcript that goes in `uri`. Take the newest edition (the number in front of the file name, `145_…` for 1.45), wherever it is; between two copies of the same edition, the one the portal plays. Vantiq replaces YouTube copies when it re-records a lecture (the old id then gives 404): check with `https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=<id>` (401: embedding not allowed). The player uses `youtube-nocookie.com`; unlisted YouTube videos need no code.
-
-**Referring to another section**: write `{{section:t1-5-clean-model}}`. The build turns it into "section 5", so texts stay right when sections move. Never type a section number.
+**YouTube** is for lectures whose newest recording, or only copy, is on Vantiq's training channel (`vantiq_training`, mostly unlisted): `youtube: <id>`, the 11 characters after `youtu.be/`. The knowledge base lists every one it knows in its video indexes (`vantiq://kr/<subject>/context/videos.md`), with the transcript that goes in `uri`. Take the newest edition (the number in front of the file name, `145_…` for 1.45), wherever it is; between two copies of the same edition, the one the portal plays. In a course that mirrors LearnDash, always the video LearnDash plays (`check-portal.mjs` holds you to it). Vantiq replaces YouTube copies when it re-records a lecture (the old id then gives 404): check with `https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=<id>` (401: embedding not allowed). The player uses `youtube-nocookie.com`; unlisted YouTube videos need no code.
 
 **`needs`** names labs that have to be done first (also a lab of a shared project, as long as this lab is not in one itself: there course order covers it). Before each section the coach looks at the `resource` checks of those labs. If one does not hold, a card offers the missing section, with a way back afterwards, *Check again* and *Continue anyway*. All AI labs need `openai-key`.
 
 **Ids are for good.** Section and step ids are the keys of learners' progress and of the cohort report. Folder names of labs are too, for their videos. Change titles freely.
 
 **A shared `project`** is one the whole namespace works in. Several labs may name the same one (the Foundations labs do): their sections then build on each other in course order, across labs. The coach then checks, before each section, that it exists, is open in the IDE, and has the earlier sections' work. "Start this lab over" in its first section removes it. "Reset all labs" offers to remove each of them. The package needs at least three parts and cannot be the coach's own.
+
+## Mirroring LearnDash
+
+The Vantiq Academy courses (`portal:` set) have the structure of the published courses in LearnDash: the same course and lesson titles, and the same topics in the same order, quizzes left out. A lab topic of LearnDash ("Lab 2.1: …", "GenAI Builder Class Labs") is a lab of ours with that title, and the videos on its page are the lab's `walkthrough`. A lesson's own video (LearnDash's *Introduction to …* lessons) is a lecture with the lesson's title.
+
+- `node tools/check-portal.mjs` compares every mirrored course with `content/portal/learndash.txt`: titles, lessons, topics and video ids. It exits 1 on any difference and lists LearnDash courses that no course mirrors. Run it after changing a course file.
+- To refresh the export: sign in to community.vantiq.com with a role that may read LearnDash's REST API (an administrator or course editor), open the browser's console there, paste `tools/learndash-export.js` and save what it prints as `content/portal/learndash.txt`. It only reads. Then run the check and change the course files until it passes; new lectures need their `seconds` (and `uri` where the knowledge base has the transcript).
+- Unpublished courses, lessons and topics are left out, and so are the Japanese and Korean copies of English courses (they play the same videos).
 
 ## Record a section first
 
@@ -126,7 +159,7 @@ Rules of thumb:
 
 ### Labs in the learner's own package
 
-Not every lab needs a shared project. For exercises on data, tests or a small client, work in `${learnerPkg}`: learners do not get in each other's way, no `project` and no `solution.json` are needed, and **Reset section** (`reset:`) deletes what a section made. `content/labs/dml`, `integration-2`, `testing`, `components`, `launchable-1` and `-2`, `client-layouts-1` to `-3`, `dynamic-client-2` and `-3` are examples.
+Not every lab needs a shared project. For exercises on data, tests or a small client, work in `${learnerPkg}`: learners do not get in each other's way, no `project` and no `solution.json` are needed, and **Reset section** (`reset:`) deletes what a section made. `content/labs/dml`, `integration-2-1`, `testing`, `components`, `launchable-1` and `-2`, `client-layouts-1` to `-3`, `dynamic-client-2` and `-3` are examples.
 
 - `provide:` in a step is a list of operations (`{ kind, id, create }`, or `{ kind: records, id, rows }`), all in `${learnerPkg}`. Topics are named `/${learnerPkg}/…`, documents `${learnerPkg}/…` or `public/${learnerPkg}/…` (a text document such as an SVG is `create: { fileType, content }`). The card shows **Set it up for me**: the coach creates what is missing, lists it in the open project and reloads the IDE. The step needs a `verify` that says when it is all there, and a step before it that asks for an open project of the learner's own.
 - It may also create embedding LLMs, semantic indexes (their entries are the learner's step), and GenAI procedures (`kind: genaiflows`, id `<service>:<name>`). Never secrets.
@@ -369,7 +402,8 @@ The tutorial labs *App Components* and *Stateful Services* share a copy of the f
 
 ## Testing
 
-- `npm run build`: content validation (unknown anchors, conditions, actions, duplicate ids, labs, sections, videos).
+- `npm run build`: content validation (unknown anchors, conditions, actions, duplicate ids, courses, lessons, labs, sections, videos).
+- `node tools/check-portal.mjs`: the Vantiq Academy courses against LearnDash's (titles, lessons, topics, video ids in order).
 - `node tools/check-lessons.mjs`: server checks against the namespace.
 - `node tools/own-labs.mjs`: the labs in the learner's own package, in the test namespace.
 - Walk every lab with **Do it** in the coach page (scratchpad `walk.js`, loaded into a hidden same-origin frame so that it survives IDE reloads). A step whose check passes is not proof that the right control was used: look at what was saved (a label on the footer's Submit instead of a new button passed a loose check once).
@@ -377,7 +411,7 @@ The tutorial labs *App Components* and *Stateful Services* share a copy of the f
 - Walk the section in the coach page with both buttons: **Show me** (every highlight lands) and **Do it** (every demo runs). Then do it wrong on purpose, and check that the final verification stays pending.
 - Walk it once more with `?locale=ja` on the coach page URL: the framed IDE opens in Japanese for that tab only (nobody's settings change). Anchors never use text, so they should all still resolve; check that the step text shows the IDE's own labels.
 - `node tools/test-engine.mjs`: when a step ticks, waits or is passed over (run it after changing `shell/src/engine/lesson.ts` or `verify.ts`).
-- `node tools/test-labs.mjs`: which section Start, Resume and Continue go to (run it after changing `shell/src/engine/labs.ts`).
+- `node tools/test-labs.mjs`: which topic Start, Resume and Continue go to in a lesson, and which lesson comes after (run it after changing `shell/src/engine/labs.ts`).
 - `node tools/test-placement.mjs`: where callouts go, so they never cover a control (run it after changing `shell/src/bridge/placement.ts`).
 - `node tools/test-keys.mjs`: API keys and tokens that must never reach the AI coach (run it after changing `shell/src/coach/keys.ts`; `Inspect.resource` on the server has the same patterns).
 - `node tools/test-policy.mjs`: co-pilot rules, in the browser and on the server (run it after changing either).
