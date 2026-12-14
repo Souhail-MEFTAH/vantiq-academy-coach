@@ -29,6 +29,7 @@ export type Mode = CoachMode;
 const CONSENT_KEY = `${STORAGE_PREFIX}.copilotConsent`;
 /** The learner's training path (an id of content/courses.yaml `paths`). `?path=<id>` on the page sets it, for links sent to a cohort. */
 const PATH_KEY = `${STORAGE_PREFIX}.path`;
+const SHOWN_KEY = `${STORAGE_PREFIX}.pathsShown`; // other paths the learner brought back onto the home screen
 
 /** "45 min", "2.5 h". */
 const hours = (min: number) => (min < 60 ? `${min} min` : `${Math.round((min / 60) * 2) / 2} h`);
@@ -1052,6 +1053,7 @@ export class Panel {
   private setPath(id: string): void {
     this.pathId = id;
     localStorage.setItem(PATH_KEY, id);
+    this.saveShown(this.shownPaths().filter((x) => x !== id));
     if (this.subEl) this.subEl.textContent = this.subtitle();
   }
 
@@ -1061,6 +1063,29 @@ export class Panel {
     this.catOpen.clear();
     this.courseOpen.clear();
     this.openUnit = null;
+    this.renderMain(this.d.engine.view());
+  }
+
+  /** The other paths the learner chose to see besides their own (everyone takes one path; the others are optional). */
+  private shownPaths(): string[] {
+    let ids: unknown = [];
+    try {
+      ids = JSON.parse(localStorage.getItem(SHOWN_KEY) || '[]');
+    } catch {
+      ids = [];
+    }
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string' && id !== this.pathId && this.d.content.paths.some((p) => p.id === id)) : [];
+  }
+
+  private saveShown(ids: string[]): void {
+    localStorage.setItem(SHOWN_KEY, JSON.stringify([...new Set(ids)]));
+  }
+
+  /** Bring another path back onto the home screen (open, so the learner sees what came), or put it away again. */
+  private showPath(id: string, on: boolean): void {
+    this.saveShown(on ? [...this.shownPaths(), id] : this.shownPaths().filter((x) => x !== id));
+    this.catOpen.set(`path:${id}`, on);
+    if (on) this.catOpen.set('others', false);
     this.renderMain(this.d.engine.view());
   }
 
@@ -1162,16 +1187,70 @@ export class Panel {
     const c = this.d.content;
     const start = new Set(c.start);
     const out: HTMLElement[] = [h('section', { class: 'ac-cat ac-start' }, h('ol', { class: 'ac-route' }, ...c.start.map((id) => this.courseRow(id, v, 0, focus))))];
-    for (const p of c.paths) out.push(this.category(`path:${p.id}`, p.title, p.courses.filter((id) => !start.has(id)), v, focus, p, p.id === path?.id));
+    const pathCat = (p: Path, shown: boolean) => this.category(`path:${p.id}`, p.title, p.courses.filter((id) => !start.has(id)), v, focus, p, p.id === path?.id, shown);
+    // A learner follows one path. Without one they see all five and pick; with one, only theirs and the ones they brought back.
+    const shown = path ? this.shownPaths() : [];
+    if (!path) {
+      out.push(h('div', { class: 'ac-cat-hint', html: renderMarkdown('**Pick your training path.** Open one and choose *Make this my path*: the other paths then move out of the way, and you can bring any of them back.') }));
+      for (const p of c.paths) out.push(pathCat(p, false));
+    } else {
+      out.push(pathCat(path, false));
+      for (const p of c.paths) if (shown.includes(p.id)) out.push(pathCat(p, true));
+    }
     const placed = new Set([...c.start, ...c.paths.flatMap((p) => p.courses)]);
     const groups = new Map<string, string[]>();
     for (const course of c.courses) if (!placed.has(course.id)) groups.set(course.group || 'More', [...(groups.get(course.group || 'More') || []), course.id]);
-    for (const [g, ids] of groups) out.push(this.category(`group:${g}`, g, ids, v, focus, null, false));
+    for (const [g, ids] of groups) out.push(this.category(`group:${g}`, g, ids, v, focus, null, false, false));
+    const hidden = path ? c.paths.filter((p) => p.id !== path.id && !shown.includes(p.id)) : [];
+    if (path && hidden.length) out.push(this.otherPaths(hidden, path, v));
     return out;
   }
 
+  /** The paths the learner does not follow, folded into one row: each can be shown again, or become their path. */
+  private otherPaths(hidden: Path[], path: Path, v: EngineView): HTMLElement {
+    const c = this.d.content;
+    const open = this.catOpen.get('others') ?? false;
+    const mine = new Set(pathUnits(c, path));
+    const worked = (p: Path) => pathUnits(c, p).some((u) => !mine.has(u) && unitState(c, u, v.progress).started);
+    const block = h(
+      'section',
+      { class: `ac-cat ac-others${open ? ' open' : ''}` },
+      h(
+        'button',
+        {
+          class: 'ac-cat-head',
+          'aria-expanded': String(open),
+          onclick: () => {
+            this.catOpen.set('others', !open);
+            this.renderMain(this.d.engine.view());
+          },
+        },
+        h('span', { class: 'ac-chev' }, open ? '▾' : '▸'),
+        h('span', { class: 'ac-grow' }, 'Other training paths'),
+        h('span', { class: 'ac-meta' }, `${hidden.length} hidden`),
+      ),
+    );
+    if (open)
+      block.append(
+        h('p', { class: 'ac-cat-sum' }, `You follow ${path.title}. The other paths are optional: show one here when you want it.`),
+        h(
+          'ul',
+          { class: 'ac-others-list' },
+          ...hidden.map((p) =>
+            h(
+              'li',
+              {},
+              h('div', { class: 'ac-grow' }, h('div', { class: 'ac-other-title' }, p.title, worked(p) ? h('span', { class: 'ac-pill' }, 'Started') : null), h('div', { class: 'ac-meta' }, p.summary)),
+              h('div', { class: 'ac-other-acts' }, h('button', { class: 'ac-link', onclick: () => this.showPath(p.id, true) }, 'Show'), h('button', { class: 'ac-link', onclick: () => this.choosePath(p.id) }, 'Make it my path')),
+            ),
+          ),
+        ),
+      );
+    return block;
+  }
+
   /** A category: a heading that folds its courses. Open at first: the learner's path, or the one with the unit they work in. */
-  private category(key: string, title: string, ids: string[], v: EngineView, focus: Unit | null, p: Path | null, mine: boolean): HTMLElement {
+  private category(key: string, title: string, ids: string[], v: EngineView, focus: Unit | null, p: Path | null, mine: boolean, shown: boolean): HTMLElement {
     const c = this.d.content;
     const units = [...new Set(ids.flatMap((id) => c.courses.find((x) => x.id === id)?.units || []))];
     const states = units.map((u) => unitState(c, u, v.progress));
@@ -1198,7 +1277,15 @@ export class Panel {
     if (open) {
       if (p) block.append(h('p', { class: 'ac-cat-sum' }, p.summary));
       block.append(h('ol', { class: 'ac-route' }, ...ids.map((id, i) => this.courseRow(id, v, p ? i + 1 : 0, focus))));
-      if (p && !mine) block.append(h('button', { class: 'ac-link ac-cat-pick', onclick: () => this.choosePath(p.id) }, 'Make this my path'));
+      if (p && !mine)
+        block.append(
+          h(
+            'div',
+            { class: 'ac-cat-acts' },
+            h('button', { class: 'ac-link', onclick: () => this.choosePath(p.id) }, 'Make this my path'),
+            shown ? h('button', { class: 'ac-link', onclick: () => this.showPath(p.id, false) }, 'Hide this path') : null,
+          ),
+        );
     }
     return block;
   }
