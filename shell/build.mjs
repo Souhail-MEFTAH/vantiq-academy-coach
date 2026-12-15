@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import * as esbuild from 'esbuild';
 import { loadContent, loadUiMap } from '../tools/content.mjs';
+import { LANGS, buildPack, uiSources } from '../tools/i18n.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -217,3 +218,17 @@ fs.writeFileSync(path.join(DIST, 'coach.html'), html);
 // Not part of the page: it is public, and these codes are what keeps the unlisted videos unlisted.
 fs.writeFileSync(path.join(DIST, 'video-codes.json'), JSON.stringify(videoCodes));
 console.log(`  ✓ dist/coach.html ${(html.length / 1024).toFixed(1)} KB (version ${content.version})`);
+
+// ---------- language packs ----------
+// The page loads dist/lang-<lang>.json (deployed next to it) when the learner reads it in that language.
+const { problems: trProblems } = uiSources();
+if (trProblems.length) {
+  console.error(`The page's text cannot all be translated:\n  ${trProblems.join('\n  ')}`);
+  process.exit(1);
+}
+for (const lang of LANGS) {
+  const r = await buildPack(lang, content, content.version);
+  fs.writeFileSync(path.join(DIST, `lang-${lang}.json`), JSON.stringify(r.pack));
+  const pct = (a) => `${Math.floor((a[0] / (a[1] || 1)) * 100)}%`;
+  console.log(`  ✓ dist/lang-${lang}.json: page ${r.ui[0]} of ${r.ui[1]} (${pct(r.ui)}), training ${r.text[0]} of ${r.text[1]} texts (${pct(r.text)}) translated`);
+}

@@ -1,0 +1,47 @@
+// LearnDash's Japanese Foundations course, exported on 2026-12-15 (read-only): the titles the coach uses in that language.
+# applications-developer-foundations-jp | Applications Developer Foundations コース（日本語）
+L | Vantiq テクニカル認定プログラムの紹介 | YY0hcWhCvxvM
+L | レッスン 1：Vantiq プラットフォームの紹介
+T | 1.1 Vantiq アプリケーション | Yi-q6B5oxOj8
+T | 1.2 AI オーケストレーション | Y0rjd-K3sJXI
+T | 1.3 Vantiq アプリケーションアーキテクチャ | YjQArjm9QV4c
+L | レッスン 2：Vantiq プロジェクトのリソース
+T | 2.1 サービスとソース | YDH3UGtZfk7E
+T | ラボ 2.1：サービスとソース | Y_yeXdca4KE8 ; Yn808rkynQTw
+T | 2.2 スキーマと標準タイプ | YUEXD_4qYhEQ
+T | 2.3 イベントのシミュレーション | YFv31JvJO7lY
+T | ラボ 2.3：イベントのシミュレーション | YkTeMt6embBg
+L | レッスン 3：サービスとイベントハンドラ
+T | 3.1 サービスイベントハンドラ | YxMyI2_HUWqg
+T | 3.2 ビジュアルイベントハンドラのアクティビティパターン | Ylclu58BxePU
+T | ラボ 3.2：サービスとビジュアルイベントハンドラ | YJGs25ZKql14
+T | 3.3 デザインモデル | YZsEid7n1o8o
+T | ラボ 3.3：デザインモデル | YnM37gRlaniU
+L | レッスン 4：VAIL
+T | 4.1 VAIL の特徴 | YE1moiavgGr8
+T | 4.2 App Builder と VAIL | YkdOswPm4ULc
+T | ラボ 4.2：VAIL プロシージャ | YAyOS2PVy3YY
+L | レッスン 5：ステートフルサービスとエージェント
+T | 5.1 アクティビティパターンにおけるステート | YuoGms-cFb_k
+T | ラボ 5.1：ステートによる統計の維持 | Y3MZvg-llxEQ
+T | 5.2 生成大規模言語モデル | YDuXYVoAytRY
+T | 5.3 エージェント | YSj3otNzCxpY
+T | 5.4 GenAI Builder | YnJLrNWInt0s
+T | 5.5 プロンプトテンプレート | Y5q_dKjWqnsg
+T | ラボ 5.5：エージェントとスキル
+L | レッスン 6：Client Builder
+T | 6.1 Vantiq クライアント | YHlXUPzWf6_M
+T | 6.2 Client Builder のウィジェット | YWS-bOBPtKpk
+T | ラボ 6.2：リアルタイムダッシュボードの作成 | Y9z4yjHWeQzo
+L | レッスン 7：システムの分散とコラボレーション
+T | 7.1 アプリケーションシステムとカタログのアーキテクチャ | YUgbvdhPW4pw
+T | ラボ 7.1：サービスカタログ | Y5VPWbIkZpzg
+T | 7.2 サービスのコラボレーション | Y2hCWgGOnzpQ
+T | ラボ 7.2：サービスのコラボレーション | Yl_CJLg3pgKE
+T | 7.3 Vantiq モバイルアプリのクライアント | YbxnmlQjLmAc
+T | ラボ 7.3：Vantiq モバイルアプリのクライアント | Y60xeTT_daNk
+L | レッスン 8：AI のオーケストレーションと今後の学習
+T | 8.1 セマンティック検索 | Y_XuZkp1HRZ0
+T | 8.2 LLM Playground | Y-EPRVkGGunQ
+T | ラボ 8.2：AI チャットウィンドウの作成
+T | 8.3 学習の旅を続けよう | YjSyMnGF0DjI

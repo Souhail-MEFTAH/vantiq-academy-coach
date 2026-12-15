@@ -9,7 +9,7 @@
   --ac-line: #dfe5ec;
   --ac-bg: #f6f8fa;
   --ac-panel-w: 380px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Yu Gothic UI", Meiryo, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK JP", "Noto Sans CJK KR", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ac-ink); }
@@ -53,6 +53,10 @@ body.ac-collapsed .ac-head { flex-direction: column; gap: 8px; padding: 8px 6px;
 .ac-seg { border: 0; background: transparent; color: #dbe6f3; font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 5px; cursor: pointer; }
 .ac-seg.on { background: #fff; color: var(--ac-navy); font-weight: 600; }
 .ac-icon { border: 0; background: transparent; color: #fff; font-size: 16px; cursor: pointer; padding: 2px 4px; }
+.ac-lang { border: 0; border-radius: 6px; background: rgba(255,255,255,.12); color: #fff; font: inherit; font-size: 12px; padding: 3px 4px; cursor: pointer; }
+.ac-lang option { color: #1a2433; }
+body.ac-collapsed .ac-lang { display: none; }
+.ac-mt { margin-top: 6px; font-size: 11.5px; color: var(--ac-muted); }
 
 .ac-gate { display: none; padding: 12px 12px 0; }
 .ac-gate.on { display: block; }

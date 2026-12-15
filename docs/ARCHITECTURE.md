@@ -63,7 +63,11 @@ Vantiq namespace: package com.vantiq.academy, project VantiqAcademy (VantiqAcade
 4. **Inline.** The CSS (normalized to LF, because browsers hash it after turning CRLF into LF) and the script are inlined into `shell/index.html`. The Content Security Policy allows exactly those two blocks by their sha256 hashes: no other script, no inline `style` attributes (styles are set through CSSOM), `connect-src 'self'`, and frames only from the same origin, `player.vimeo.com` and `www.youtube-nocookie.com`.
 5. **Split out the video codes.** Codes of unlisted Vimeo videos go to `dist/video-codes.json`, never into the page. That file becomes the document `coach/video-codes.json`, which only signed-in users of the namespace can read. The build fails if a code would end up in the page.
 
-The result, `dist/coach.html` (about 2.6 MB), is uploaded as the document `public/coach/index.html`. Documents named `public/…` are served without sign-in, which is how a learner reaches the page before the IDE has signed them in.
+6. **Language packs.** For Japanese and Korean, `tools/i18n.mjs` writes `dist/lang-ja.json` and `lang-ko.json`: the translations of the page's own text (every `tr()` source) and of the training's texts (`textFields()`), the latter keyed by a 53-bit hash of their English, so a translation applies only to the English it was made from.
+
+The result, `dist/coach.html` (about 2.7 MB), is uploaded as the document `public/coach/index.html`, and the packs next to it. Documents named `public/…` are served without sign-in, which is how a learner reaches the page before the IDE has signed them in.
+
+**Languages at run time** (`shell/src/i18n.ts`). The page picks its language (`?lang=`, then the learner's choice, then the browser's), starts the IDE with `?locale=` in it, and fetches that language's pack before it draws the panel; it puts the pack's texts into the content in memory and keeps the English for **Show English**. Changing the language reloads the page. Every request to the AI coach carries `lang`, and `Coach.turn` adds a `<language>` block to the question (not to the cached system prompt).
 
 ## At run time
 

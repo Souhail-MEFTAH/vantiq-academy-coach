@@ -5,6 +5,7 @@
  * walkthroughs (recordings of the lab being done) come before its hands-on sections. What counts towards a unit being done
  * is its labs' sections (or its videos when it has no lab): someone who knows the material may skip the videos.
  */
+import { tr } from '../i18n';
 import type { Condition, Content, DemoItem, Lab, Lesson, Path, Unit } from '../types';
 import type { LessonProgress } from './lesson';
 
@@ -46,7 +47,7 @@ export function unitsOf(c: Content, lessonId: string): Unit[] {
 /** "section 4", or "the video". */
 export function sectionName(c: Content, lessonId: string): string {
   const lab = labOf(c, lessonId);
-  return lab?.sections.includes(lessonId) ? `section ${lab.sections.indexOf(lessonId) + 1}` : 'the video';
+  return lab?.sections.includes(lessonId) ? tr('section {n}', { n: lab.sections.indexOf(lessonId) + 1 }) : tr('the video');
 }
 
 /** Every section that works in this lab's shared project, across labs, in course order: each builds on those before it. */

@@ -4,7 +4,8 @@
  */
 import contentJson from './generated/content.json';
 import type { Content } from './types';
-import { COACH_NS, AUTHOR_MODE, IDE_PATH } from './config';
+import { COACH_NS, AUTHOR_MODE, idePath } from './config';
+import { chooseLang, loadPack } from './i18n';
 import { Recorder } from './author/recorder';
 import { IdeFrame } from './bridge/frame';
 import { Locator } from './bridge/locator';
@@ -30,12 +31,15 @@ function learnerPackage(user: string): string {
   return `my.${u}`;
 }
 
-function boot(): void {
+async function boot(): Promise<void> {
   const iframe = document.getElementById('ac-ide') as HTMLIFrameElement;
   const overlayHost = document.getElementById('ac-overlay') as HTMLElement;
   const panelRoot = document.getElementById('ac-panel') as HTMLElement;
-  iframe.setAttribute('data-src', IDE_PATH);
-  iframe.src = IDE_PATH;
+  // The IDE starts loading in the learner's language while the language pack comes in; the panel waits for the pack.
+  const lang = chooseLang();
+  iframe.setAttribute('data-src', idePath(lang));
+  iframe.src = idePath(lang);
+  await loadPack(content);
 
   const frame = new IdeFrame(iframe);
   const locator = new Locator(frame, content.uiMap);
@@ -135,5 +139,5 @@ function boot(): void {
   (window as any).__coach = { frame, locator, sensor, overlay, actuator, engine, panel, coach, copilot, progressSync, player, recorder, version: content.version };
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-else boot();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => void boot());
+else void boot();

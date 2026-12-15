@@ -217,3 +217,21 @@ cases:
     mentions: [(course|lab|tutorial|lesson)]
     rubric:
       - Names a concrete starting point (an introductory course or lab, such as getting started with the IDE or the Foundations course)
+  # --- in the learner's language (request.lang): the reply is in that language, IDE names as the IDE shows them
+  - id: lang-ja
+    cat: ide
+    lang: ja
+    q: 新しい Type はどこで作成できますか？
+    cites: true
+    highlightAny: [nav.add]
+    rubric:
+      - Answers in Japanese
+      - Points to the Add menu (Add ▸ Type), then New Type, keeping the IDE's names such as Add and Type in English
+  - id: lang-ko
+    cat: concept
+    lang: ko
+    q: Service와 Source의 차이가 뭔가요?
+    cites: true
+    rubric:
+      - Answers in Korean
+      - A source connects Vantiq to an outside system (MQTT, REST, Kafka...) and brings its messages in as events; a service holds the application's logic (event handlers, procedures, state) and its interface

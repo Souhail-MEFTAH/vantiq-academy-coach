@@ -6,6 +6,7 @@
 import type { Locator } from './locator';
 import { isVisible } from './locator';
 import { COST, choose, measure, type Box, type Spot } from './placement';
+import { tr } from '../i18n';
 
 const CONTROL = 'input, select, textarea, button, a[href], a[vn-click], a[ng-click], [vn-click], [ng-click], [contenteditable], [role="button"], [role="tab"], [role="menuitem"], .btn, .dropdown-item, .cbpcSpan, [class*="icon-add"]'; // the last two: the IDE's "+" links, clickable through jQuery
 const SETTLE_MS = 140; // place the callout once the target has stopped moving (dialogs slide in)
@@ -112,12 +113,12 @@ export class Overlay {
       if (a) el = this.locator.resolve(a);
       else if (sub) {
         el = sub.entry;
-        note = `Open ${(sub.entry.textContent || '').replace(/[▸\s]+$/, '').trim()} first`;
+        note = tr('Open {name} first', { name: (sub.entry.textContent || '').replace(/[▸\s]+$/, '').trim() });
       } else {
         const parent = t.anchors.map((x) => this.locator.anchor(x)?.parent).find((p) => p && this.locator.visible(p));
         if (parent) {
           el = this.locator.resolve(parent);
-          note = `Open ${this.locator.label(parent)} first`;
+          note = tr('Open {label} first', { label: this.locator.label(parent) });
         }
       }
     }

@@ -99,6 +99,16 @@ The coach's home screen follows the training paths of Vantiq's course portal (Se
 
 To send a cohort straight to their path, add `?path=<id>` to the coach's address, for example `…/coach/index.html?path=ai`. The ids are `server`, `ui`, `ai`, `architect` and `admin`. Which courses a path has is set in `content/courses.yaml` (see [AUTHORING.md](AUTHORING.md#adding-a-course)).
 
+## Languages
+
+Learners read the coach in English, Japanese or Korean, chosen in the menu at the top of the coach (日本語, 한국어). The first visit takes the browser's language; `?lang=ja` or `?lang=ko` on the address sets it, for links sent to a cohort.
+
+- **Everything learners read is translated:** the page itself, every course, lesson, lab and step, the callouts of Show me and Do it, and the AI coach's answers. Lab text was translated by machine (marked under each translated step, with **Show English** to read the original); the titles of the Foundations course are LearnDash's own Japanese and Korean ones.
+- **The IDE follows the language.** Vantiq ships the IDE in Japanese, so a Japanese learner gets a Japanese IDE; there is no Korean IDE, so a Korean learner sees it in English. Step text names IDE controls and resources the way the IDE shows them (Service, Project, **Save**).
+- **Videos stay English.** YouTube videos show captions, in the learner's language where the video has them.
+- Changing the language reloads the page and the IDE; the menu refuses while the IDE has unsaved work.
+- The translations are two documents next to the page, `public/coach/lang-ja.json` and `lang-ko.json`, installed with it. Without them (an older kit), the page stays in English.
+
 ## Modes
 
 - **Guide** (the default, and the only mode when co-pilot is off): every step has **Show me**, which points at the controls, and, where the coach can, **Do it**, which clicks, types and opens panes in the IDE to do the step. It types each value a character at a time so the learner can follow (at once when the browser asks for reduced motion). From the chat, the coach may point at controls and, when the learner asks, do a step the same way.

@@ -7,6 +7,7 @@ import type { Locator } from './locator';
 import { isVisible } from './locator';
 import type { Overlay } from './overlay';
 import type { IdeFrame } from './frame';
+import { tr } from '../i18n';
 
 /** Resource kind -> the IDE's ResourceType name, and the project-key prefix seen in the IDE as a fallback. */
 const KINDS: Record<string, { type: string; prefix?: string }> = {
@@ -163,7 +164,7 @@ export class Actuator {
       await sleep(1000);
     }
     const entry = shown();
-    if (!entry) return `the handler of ${name} is not listed on its service's Implement tab`;
+    if (!entry) return tr('the handler of {name} is not listed on its service\'s Implement tab', { name });
     this.press(entry);
     await sleep(2500);
     return null;
@@ -194,7 +195,7 @@ export class Actuator {
     const M = this.frame.modeloscope();
     const root = this.frame.rootScope();
     const scope = M?.project?.controllerScope;
-    if (!k || !w || !root || !scope || typeof scope.newPaneFromKey !== 'function') return 'the IDE has no open project';
+    if (!k || !w || !root || !scope || typeof scope.newPaneFromKey !== 'function') return tr('the IDE has no open project');
     let key: string | null = null;
     try {
       // The IDE's Project class is a top-level class declaration: a global binding, but not a window property.
@@ -204,7 +205,7 @@ export class Actuator {
       key = null;
     }
     if (!key && k.prefix) key = `${k.prefix}/${id}`;
-    if (!key) return `cannot open ${kind}`;
+    if (!key) return tr('cannot open {kind}', { kind });
     // The IDE opens a resource that is not in the open project from what it has cached. For these kinds that is an
     // empty, unsaved canvas with a Save button, which could overwrite the real one.
     if (NEEDS_PROJECT.has(kind) && typeof M.project.getResourceByKey === 'function' && !M.project.getResourceByKey(key)) {
@@ -215,7 +216,7 @@ export class Actuator {
         this.handlerInService = id;
         return this.openResource('services', service);
       }
-      return `${id} is not in the open project (${M.project.name || 'none'})`;
+      return tr('{id} is not in the open project ({name})', { id, name: M.project.name || 'none' });
     }
     root.$evalAsync(() => scope.newPaneFromKey(key));
     return null;
@@ -280,13 +281,13 @@ export class Actuator {
     const top = this.locator.openModals().slice(-1)[0];
     if (!top || top.contains(el)) return null;
     const text = ((top as HTMLElement).innerText || '').split('\n').map((t) => t.trim()).filter(Boolean);
-    return `the IDE is showing a message: "${text.slice(0, 2).join(': ').slice(0, 140)}"`;
+    return tr('the IDE is showing a message: "{text}"', { text: text.slice(0, 2).join(': ').slice(0, 140) });
   }
 
   /** The title of an open IDE question with a button that loses unsaved work ("Leave Project"), or null. */
   private unsavedQuestion(): string | null {
     for (const m of this.locator.openModals()) {
-      if (this.leaveButton(m)) return (m.querySelector('.modal-title')?.textContent || '').trim() || 'unsaved changes';
+      if (this.leaveButton(m)) return (m.querySelector('.modal-title')?.textContent || '').trim() || tr('unsaved changes');
     }
     return null;
   }
@@ -409,16 +410,16 @@ export class Actuator {
               const leave = m && this.leaveButton(m);
               if (leave) {
                 leave.click();
-                this.overlay.toast(`The IDE asked about unsaved changes (“${q}”), but only the view of a Design Model had changed (it was fitted to the window), so I went on without saving it.`, 7000);
+                this.overlay.toast(tr('The IDE asked about unsaved changes (“{q}”), but only the view of a Design Model had changed (it was fitted to the window), so I went on without saving it.', { q }), 7000);
                 await sleep(1200);
               }
             }
             if (this.unsavedQuestion()) {
-              this.overlay.toast(`The IDE asks what to do with your unsaved changes (“${q}”). That is your choice; I go on once you have answered.`, ASK_WAIT);
+              this.overlay.toast(tr('The IDE asks what to do with your unsaved changes (“{q}”). That is your choice; I go on once you have answered.', { q }), ASK_WAIT);
               const end = Date.now() + ASK_WAIT;
               while (this.unsavedQuestion() && Date.now() < end) await sleep(400);
               if (this.unsavedQuestion()) return { ok: false, action, error: `the IDE still asks what to do with unsaved changes (“${q}”). Answer it, then press Do it again` };
-              this.overlay.toast('Thanks. Going on.', 2500);
+              this.overlay.toast(tr('Thanks. Going on.'), 2500);
               await sleep(1200);
             }
           } else if (!(await this.settle())) {
@@ -454,7 +455,7 @@ export class Actuator {
         case 'pause': {
           // Some steps need time to pass in the IDE (a capture collecting events): say so, then wait.
           const s = Math.max(1, Math.min(120, action.seconds ?? 5));
-          this.overlay.toast(action.text || `Waiting ${s} seconds…`, s * 1000);
+          this.overlay.toast(action.text || tr('Waiting {s} seconds…', { s }), s * 1000);
           await sleep(s * 1000);
           return { ok: true, action };
         }

@@ -28,6 +28,7 @@ Nothing is installed on the learner's computer and the IDE is not modified. The 
   - **Finish this section for me** writes the section's known-good result;
   - **Start this section over** sets its work back.
 - **Progress and a cohort report.** Progress follows the learner from browser to browser. `tools/report.mjs` shows administrators where learners get stuck.
+- **English, Japanese and Korean.** Learners choose their language in the coach. Everything they read is translated (lab text by machine, marked so, with the English a click away), the AI coach answers in that language, and the IDE follows it where Vantiq ships it (Japanese).
 - **One-command install** into a namespace on any Vantiq server with GenAI support, with upgrade and uninstall.
 
 ## How it works
@@ -94,7 +95,7 @@ node tools/deploy.mjs doc public/coach/index.html dist/coach.html text/html
 | Path | What |
 |---|---|
 | `shell/` | The coach page: TypeScript in `shell/src/`, the page template `index.html`, and `build.mjs`, which bundles everything into one self-contained `dist/coach.html` |
-| `content/` | The training, as data: `courses.yaml` (paths and the order of courses), `courses/<course>.yaml` (lessons with their lectures and labs), `labs/<lab>/` (a `lab.yaml`, one YAML file per section, `solution.json`), `portal/learndash.txt` (LearnDash's courses, for the check), `ui-map/` (named anchors for IDE controls) |
+| `content/` | The training, as data: `courses.yaml` (paths and the order of courses), `courses/<course>.yaml` (lessons with their lectures and labs), `labs/<lab>/` (a `lab.yaml`, one YAML file per section, `solution.json`), `portal/learndash.txt` (LearnDash's courses, for the check), `i18n/` (the Japanese and Korean translations), `ui-map/` (named anchors for IDE controls) |
 | `VantiqAcademy/` | The backend's resources in the VIA project-files layout: procedures as `.vail`, everything else JSON |
 | `tools/` | Node tooling: install, deploy, sync, drift check, tests, the cohort report, and generators for the labs' known-good solutions |
 | `evals/` | The AI coach's golden questions and red-team cases (`node tools/verify.mjs evals`) |

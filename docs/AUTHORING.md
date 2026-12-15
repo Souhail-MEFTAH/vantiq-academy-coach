@@ -11,13 +11,15 @@ A **course** holds **lessons** (`units` in the content and the code), and a less
 | `content/courses.yaml` | The home screen: the start courses, the training paths, and the order of all courses |
 | `content/courses/<course>.yaml` | A course: its title, its LearnDash slug, and its lessons with their lectures and labs in order |
 | `content/portal/learndash.txt` | LearnDash's published courses, exported (the ground truth of `tools/check-portal.mjs`) |
+| `content/portal/learndash-ja.txt`, `-ko.txt` | LearnDash's Japanese and Korean Foundations courses: their titles are the coach's in those languages |
+| `content/i18n/ja.yaml`, `ko.yaml` | The translations: pairs of English and Japanese or Korean (see *Translations*) |
 | `content/labs/<lab>/lab.yaml` | A lab: title, summary, walkthrough videos, order of its sections, shared project |
 | `content/labs/<lab>/<section id>.yaml` | One section per file |
 | `content/labs/<lab>/solution.json` | The finished state of each section, generated (see *Solutions*) |
 | `content/ui-map/*.yaml` | The UI map: named anchors for IDE controls (`ide.yaml`, plus one file per group of labs) |
 | `shell/` | The coach page (TypeScript). `npm run build` compiles content and code into `dist/coach.html` |
 
-Workflow: edit YAML, run `npm run build` (it validates every section against the UI map and stops on errors), run `npx tsc -p tsconfig.json` if you touched code, deploy with `node tools/deploy.mjs doc public/coach/index.html dist/coach.html text/html` (or re-run `tools/install.mjs`), reload the coach page.
+Workflow: edit YAML, run `npm run build` (it validates every section against the UI map and stops on errors), run `npx tsc -p tsconfig.json` if you touched code, translate what changed (*Translations*), deploy with `node tools/deploy.mjs doc public/coach/index.html dist/coach.html text/html` and the language packs (`… doc public/coach/lang-ja.json dist/lang-ja.json application/json`, the same for `ko`), or re-run `tools/install.mjs`, then reload the coach page.
 
 ## Adding a lab
 
@@ -96,6 +98,21 @@ The Vantiq Academy courses (`portal:` set) have the structure of the published c
 - `node tools/check-portal.mjs` compares every mirrored course with `content/portal/learndash.txt`: titles, lessons, topics and video ids. It exits 1 on any difference and lists LearnDash courses that no course mirrors. Run it after changing a course file.
 - To refresh the export: sign in to community.vantiq.com with a role that may read LearnDash's REST API (an administrator or course editor), open the browser's console there, paste `tools/learndash-export.js` and save what it prints as `content/portal/learndash.txt`. It only reads. Then run the check and change the course files until it passes; new lectures need their `seconds` (and `uri` where the knowledge base has the transcript). The weekly checks (DEVELOPMENT.md) read LearnDash every Monday and report when it no longer matches this export.
 - Unpublished courses, lessons and topics are left out, and so are the Japanese and Korean copies of English courses (they play the same videos).
+
+## Translations
+
+The coach is written in English and shown in Japanese or Korean from `content/i18n/ja.yaml` and `ko.yaml`: pairs of English and translation, in the order learners meet them. A reviewer may edit any translation there.
+
+- **The page's own text** is every `tr('…')` and `trParts('…')` in `shell/src`: the English is written at the call, as a literal (the build stops otherwise), with `{name}` for values: `tr('Step {n} of {count}', { n, count })`. Write whole sentences: never build one from English pieces, and give singular and plural their own sentences.
+- **The training's text** is what `textFields()` in `shell/src/i18n.ts` lists: titles and summaries of paths, courses, lessons, topics, labs and sections, step titles and text, source chip notes, the `text` and `note` of demo actions, and solution summaries. Hints and coach notes go to the AI coach only and stay English.
+- **A translation belongs to its English.** When you change an English text, its translation no longer applies and learners see your new English until it is translated again. Run, after a build:
+  - `node tools/translate.mjs status`: what is missing in each language, and what translating it would cost;
+  - `node tools/translate.mjs run`: translate what is missing, by machine (the coach's own model, in the namespace of the `.mcp.json` token; it costs money);
+  - `node tools/translate.mjs check`: every translation keeps its English's `{placeholders}`, `{{tokens}}`, `${variables}`, code and links (`run` refuses translations that do not);
+  - `node tools/translate.mjs prune`: drop translations whose English is gone.
+  Then build and deploy the page with its language packs.
+- **The machine's rules** (in `tools/translate.mjs`): IDE resource names stay in English inside the translation, as Vantiq's Japanese IDE shows them (Service, Project, Design Model), and names of IDE controls in bold stay as they are, except the coach's own buttons (**Next**, **Set it up for me**...), which get the names the page shows (`translate.mjs buttons`, also done by `run`); the titles of the Foundations course come from LearnDash's Japanese and Korean courses (`content/portal/learndash-ja.txt`, `-ko.txt`, put in with `translate.mjs seed`, marked `from: learndash`, never changed by the machine).
+- **Write English that translates:** keep code, names and values in backticks or `{{…}}`, and use `{{label:<anchor>}}` for IDE control names in step text: the learner sees them in the IDE's own language. Step titles and callouts do not expand labels, so "The Add menu" stays "Add メニュー" beside a Japanese IDE's 追加: name controls there only when it matters.
 
 ## Record a section first
 

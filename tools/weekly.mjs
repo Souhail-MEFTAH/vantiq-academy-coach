@@ -2,8 +2,9 @@
 /**
  * The weekly checks of the Vantiq Coach: one Markdown report and one exit code (1 when a check fails).
  *
- *   node tools/weekly.mjs --public                  no sign-in needed: build and tests, the IDE anchors and Vantiq
- *                                                   version, every video still online, the live coach pages.
+ *   node tools/weekly.mjs --public                  no sign-in needed: build and tests, how much is translated, the
+ *                                                   IDE anchors and Vantiq version, every video still online, the
+ *                                                   live coach pages.
  *                                                   GitHub Actions runs this every Monday (.github/workflows/weekly.yml).
  *   node tools/weekly.mjs --server                  with the token in .mcp.json: the kit compiles, the knowledge base
  *                                                   and the videos' transcripts, one real AI coach answer (about $0.03),
@@ -95,6 +96,7 @@ function buildAndTests() {
     ['Callout placement tests', ['tools/test-placement.mjs']],
     ['Key screening tests', ['tools/test-keys.mjs']],
     ['Co-pilot policy tests (page side)', ['tools/test-policy.mjs', '--local']],
+    ['Language tests', ['tools/test-i18n.mjs']],
     ['Courses against the saved LearnDash export', ['tools/check-portal.mjs']],
   ];
   const details = [];
@@ -108,6 +110,20 @@ function buildAndTests() {
     }
   }
   add('Build and tests', failed ? 'fail' : 'pass', failed ? `${failed} of ${steps.length} failed` : `all ${steps.length} pass`, details);
+}
+
+/** How much of the coach is translated: English edited since its last translation shows in English until translated. */
+function translations() {
+  const r = node(['tools/translate.mjs', 'status']);
+  const rows = [...r.out.matchAll(/^(\w+): page (\d+) of (\d+), training (\d+) of (\d+) texts translated; ([\d,]+) characters missing/gm)];
+  if (!r.ok || !rows.length) return add('Translations', 'fail', `the status did not finish (exit ${r.code})`, [{ code: r.tail(10) }]);
+  const missing = rows.filter((m) => m[2] !== m[3] || m[4] !== m[5]);
+  add(
+    'Translations',
+    missing.length ? 'warn' : 'pass',
+    rows.map((m) => `${m[1]} ${Math.floor(((+m[2] + +m[4]) / (+m[3] + +m[5])) * 100)}%`).join(', '),
+    missing.length ? [...missing.map((m) => `${m[1]}: ${+m[3] - +m[2]} page texts and ${+m[5] - +m[4]} training texts show in English (${m[6]} characters).`), 'Translate them with `node tools/translate.mjs run` (it costs money: `status` estimates it), then rebuild and deploy the language packs.'] : [],
+  );
 }
 
 function ideAnchors() {
@@ -399,6 +415,7 @@ if (has('public')) {
   groups.push('public');
   const content = loadContent((where, msg) => console.error(`${where}: ${msg}`));
   buildAndTests();
+  translations();
   ideAnchors();
   await videos(content);
   await pages();

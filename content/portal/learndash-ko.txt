@@ -1,0 +1,47 @@
+// LearnDash's Korean Foundations course, exported on 2026-12-15 (read-only): the titles the coach uses in that language.
+# applications-developer-foundations-ko | Applications Developer Foundations 과정 (한국어)
+L | Vantiq 기술 인증 프로그램 소개 | YY0hcWhCvxvM
+L | 레슨 1: Vantiq 플랫폼 소개
+T | 1.1 Vantiq 애플리케이션 | Yi-q6B5oxOj8
+T | 1.2 AI 오케스트레이션 | Y0rjd-K3sJXI
+T | 1.3 Vantiq 애플리케이션 아키텍처 | YjQArjm9QV4c
+L | 레슨 2: Vantiq 프로젝트 리소스
+T | 2.1 서비스와 소스 | YDH3UGtZfk7E
+T | 실습 2.1: 서비스와 소스 | Y_yeXdca4KE8 ; Yn808rkynQTw
+T | 2.2 스키마와 표준 타입 | YUEXD_4qYhEQ
+T | 2.3 이벤트 시뮬레이션 | YFv31JvJO7lY
+T | 실습 2.3: 이벤트 시뮬레이션 | YkTeMt6embBg
+L | 레슨 3: 서비스와 이벤트 핸들러
+T | 3.1 서비스 이벤트 핸들러 | YxMyI2_HUWqg
+T | 3.2 비주얼 이벤트 핸들러의 액티비티 패턴 | Ylclu58BxePU
+T | 실습 3.2: 서비스와 비주얼 이벤트 핸들러 | YJGs25ZKql14
+T | 3.3 디자인 모델 | YZsEid7n1o8o
+T | 실습 3.3: 디자인 모델 | YnM37gRlaniU
+L | 레슨 4: VAIL
+T | 4.1 VAIL의 특징 | YE1moiavgGr8
+T | 4.2 App Builder와 VAIL | YkdOswPm4ULc
+T | 실습 4.2: VAIL 프로시저 | YAyOS2PVy3YY
+L | 레슨 5: 상태 기반 서비스와 에이전트
+T | 5.1 액티비티 패턴의 상태 | YuoGms-cFb_k
+T | 실습 5.1: 상태를 이용한 통계 유지 | Y3MZvg-llxEQ
+T | 5.2 생성형 대규모 언어 모델 | YDuXYVoAytRY
+T | 5.3 에이전트 | YSj3otNzCxpY
+T | 5.4 GenAI Builder | YnJLrNWInt0s
+T | 5.5 프롬프트 템플릿 | Y5q_dKjWqnsg
+T | 실습 5.5: 에이전트와 스킬
+L | 레슨 6: Client Builder
+T | 6.1 Vantiq 클라이언트 | YHlXUPzWf6_M
+T | 6.2 Client Builder 위젯 | YWS-bOBPtKpk
+T | 실습 6.2: 실시간 대시보드 만들기 | Y9z4yjHWeQzo
+L | 레슨 7: 시스템 분산과 협업
+T | 7.1 애플리케이션 시스템과 카탈로그 아키텍처 | YUgbvdhPW4pw
+T | 실습 7.1: 서비스 카탈로그 | Y5VPWbIkZpzg
+T | 7.2 서비스 협업 | Y2hCWgGOnzpQ
+T | 실습 7.2: 서비스 협업 | Yl_CJLg3pgKE
+T | 7.3 Vantiq 모바일 앱 클라이언트 | YbxnmlQjLmAc
+T | 실습 7.3: Vantiq 모바일 앱 클라이언트 | Y60xeTT_daNk
+L | 레슨 8: AI 오케스트레이션과 다음 학습 단계
+T | 8.1 시맨틱 검색 | Y_XuZkp1HRZ0
+T | 8.2 LLM Playground | Y-EPRVkGGunQ
+T | 실습 8.2: AI 채팅 창 만들기
+T | 8.3 학습 여정 이어가기 | YjSyMnGF0DjI

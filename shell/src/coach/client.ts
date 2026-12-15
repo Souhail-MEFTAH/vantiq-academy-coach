@@ -8,6 +8,7 @@ import { PlatformError, type Platform } from '../bridge/platform';
 import type { UiAction } from '../types';
 import type { AuditEntry, Proposal } from '../copilot/apply';
 import { hideKeys } from './keys';
+import { lang, tr } from '../i18n';
 
 export interface CoachReply {
   say: string | null;
@@ -78,7 +79,7 @@ export class CoachClient {
       this.history = [];
     }
     // A proposal that was mid-apply when the page went away is shown as failed, never re-run.
-    for (const t of this.history) for (const p of t.proposals || []) if (p.status === 'applying') Object.assign(p, { status: 'failed', message: 'The page was reloaded while this was being applied. Check the resource in the IDE.' });
+    for (const t of this.history) for (const p of t.proposals || []) if (p.status === 'applying') Object.assign(p, { status: 'failed', message: tr('The page was reloaded while this was being applied. Check the resource in the IDE.') });
     return true;
   }
 
@@ -104,7 +105,7 @@ export class CoachClient {
    */
   async turn(message: string, snapshot: Record<string, unknown>, lesson: unknown, mode: string, scope: string[], turnId?: string): Promise<CoachReply> {
     const history = this.history.slice(-12).map((h) => ({ role: h.role, text: h.text }));
-    const request = { message, history, snapshot, lesson, mode, scope, sessionId: this.sessionId, turnId, stream: !!turnId };
+    const request = { message, history, snapshot, lesson, mode, scope, lang: lang(), sessionId: this.sessionId, turnId, stream: !!turnId };
     return (await this.platform.execute(COACH_PROC, { request: JSON.parse(hideKeys(JSON.stringify(request))) }, COACH_NS || undefined)) as CoachReply;
   }
 

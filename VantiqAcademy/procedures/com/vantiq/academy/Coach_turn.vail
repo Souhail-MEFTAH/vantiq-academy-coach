@@ -4,7 +4,7 @@
 // Stateless: the browser keeps the transcript and sends it back each turn. Co-pilot proposals outside the request's scope are dropped here as well as in the shell.
 package com.vantiq.academy
 
-STATELESS PROCEDURE Coach.turn(request Object REQUIRED DESCRIPTION "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], sessionId, turnId (progress for Coach.progress), stream (with turnId: the reply text grows in Coach.progress while it is written), debug}"): Object
+STATELESS PROCEDURE Coach.turn(request Object REQUIRED DESCRIPTION "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], lang: en|ja|ko (the language the learner reads the coach in), sessionId, turnId (progress for Coach.progress), stream (with turnId: the reply text grows in Coach.progress while it is written), debug}"): Object
 
 var started = getTime(now())
 var cfg = Coach.config()
@@ -94,6 +94,16 @@ if (runModel) {
             scopeText = stringify(request.scope)
         }
         human = human + "<scope>\n" + scopeText + "\n</scope>\n"
+    }
+    // The learner's language goes here, not into the system prompt, so the cached prompt stays the same for everyone.
+    if (request.lang == "ja" || request.lang == "ko") {
+        var languageName = "Japanese (日本語)"
+        var ideNote = "Vantiq's Japanese IDE keeps the names of its resources in English (Service, Project, Source, Type...)"
+        if (request.lang == "ko") {
+            languageName = "Korean (한국어)"
+            ideNote = "This learner sees the IDE in English"
+        }
+        human = human + "<language>\nThe learner reads the coach in " + languageName + ". Write your reply in natural " + languageName + ". " + ideNote + ": keep the names of IDE controls and resource kinds as the IDE shows them, and keep code, resource names and anchor ids unchanged. The coach block stays as specified.\n</language>\n"
     }
     human = human + "<transcript>\n" + transcriptLines.join("\n") + "\n</transcript>\n"
     human = human + "<learner_message>\n" + message + "\n</learner_message>"

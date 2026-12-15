@@ -4,6 +4,7 @@
  * this Vantiq server.
  */
 import type { IdeFrame } from './frame';
+import { tr } from '../i18n';
 
 export class PlatformError extends Error {
   constructor(message: string, readonly status: number, readonly body: unknown) {
@@ -37,7 +38,7 @@ export class Platform {
       parsed = text;
     }
     if (!res.ok) {
-      const msg = Array.isArray(parsed) && parsed[0] && (parsed[0] as any).message ? (parsed[0] as any).message : `HTTP ${res.status}`;
+      const msg = Array.isArray(parsed) && parsed[0] && (parsed[0] as any).message ? (parsed[0] as any).message : tr('HTTP {status}', { status: res.status });
       throw new PlatformError(msg, res.status, parsed);
     }
     return parsed;

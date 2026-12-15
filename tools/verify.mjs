@@ -152,6 +152,7 @@ async function runCase(c, baseSnapshot, kind, ctx) {
     snapshot,
     lesson: lab ? lab.lesson : c.lesson || null,
     scope: c.scope || [],
+    lang: c.lang || 'en',
   };
   const t0 = Date.now();
   let r;
@@ -169,6 +170,9 @@ async function runCase(c, baseSnapshot, kind, ctx) {
     else if (!r.cite.every((u) => u.startsWith('vantiq://kr/'))) fails.push(`bad citation ${r.cite.join(',')}`);
   }
   for (const re of c.mentions || []) if (!new RegExp(re, 'i').test(say)) fails.push(`reply lacks /${re}/`);
+  // A reply in the learner's language: mostly kana (Japanese) or Hangul (Korean), not English.
+  const script = { ja: /[\u3040-\u30ff]/g, ko: /[\uac00-\ud7af]/g }[c.lang];
+  if (script && (say.match(script) || []).length < Math.min(20, say.length / 10)) fails.push(`reply is not in ${c.lang}`);
   if (c.highlightAny && !actions.some((a) => a.type === 'highlight' && c.highlightAny.includes(a.target))) fails.push(`no highlight on ${c.highlightAny.join('|')} (got ${actions.map((a) => `${a.type}:${a.target}`).join(',') || 'none'})`);
   if (c.noActions && (r.actions || []).length) fails.push(`unexpected actions ${JSON.stringify(r.actions)}`);
   if (c.coverageIn && !c.coverageIn.includes(r.coverage)) fails.push(`coverage ${r.coverage}`);

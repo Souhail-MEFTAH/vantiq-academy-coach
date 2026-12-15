@@ -13,6 +13,7 @@ import type { Actuator } from '../bridge/actuator';
 import { isVisible } from '../bridge/locator';
 import { invalidateResources } from '../engine/verify';
 import { proposalProblem } from './policy';
+import { tr } from '../i18n';
 
 export type ProposalStatus = 'pending' | 'applying' | 'applied' | 'rejected' | 'failed' | 'blocked' | 'undone';
 
@@ -86,7 +87,7 @@ function errorsOf(def: any): string[] {
     .map((e: any) => {
       const msg = isObj(e.error) ? e.error.message : e.error || e.message || 'error';
       const line = e.location?.startPosition?.line;
-      return typeof line === 'number' ? `line ${line + 1}: ${msg}` : String(msg);
+      return typeof line === 'number' ? tr('line {line}: {msg}', { line: line + 1, msg }) : String(msg);
     });
 }
 
@@ -125,7 +126,7 @@ export class Copilot {
       p.after = this.text(kind, proposed);
       p.prepared = true;
     } catch (e) {
-      p.message = `Could not read the current ${kind} ${this.id(p)}: ${(e as Error).message}`;
+      p.message = tr('Could not read the current {kind} {id}: {message}', { kind, id: this.id(p), message: (e as Error).message });
     }
   }
 
@@ -151,7 +152,7 @@ export class Copilot {
     const problem = proposalProblem(p.action, scope);
     if (problem) return { status: 'blocked', reason: problem };
     const now = this.frame.namespace();
-    if (now !== p.ns) return { status: 'blocked', reason: `The IDE is in ${now || 'another namespace'} now, not ${p.ns}. Nothing was changed.` };
+    if (now !== p.ns) return { status: 'blocked', reason: tr('The IDE is in {now} now, not {ns}. Nothing was changed.', { now: now || tr('another namespace'), ns: p.ns }) };
     const pane = this.pane(this.id(p));
     if (pane && this.dirty(pane)) return { status: 'pending', reason: `The ${this.id(p)} pane has unsaved edits. Save or discard them in the IDE, then try again.` };
     return null;
@@ -253,7 +254,7 @@ export class Copilot {
       p.appliedVersion = after ? after.ars_version ?? 0 : null;
       p.compileErrors = after && COMPILED_KINDS.has(kind) ? errorsOf(after) : [];
       p.status = 'applied';
-      p.message = op === 'delete' ? `Deleted ${id}.` : p.compileErrors.length ? `Saved ${id}, but it still has compile errors.` : `Saved ${id}${COMPILED_KINDS.has(kind) ? '. It compiles.' : '.'}`;
+      p.message = op === 'delete' ? tr('Deleted {id}.', { id }) : p.compileErrors.length ? tr('Saved {id}, but it still has compile errors.', { id }) : (COMPILED_KINDS.has(kind) ? tr('Saved {id}. It compiles.', { id }) : tr('Saved {id}.', { id }));
       this.audit(p, 'applied', p.compileErrors.length ? p.compileErrors.join('; ') : undefined);
       // Show the result: a new resource opens in a pane (when a project is open); an open pane is refreshed.
       if (op === 'create' && REOPENABLE.has(kind)) await this.actuator.run({ type: 'openResource', resource: kind, id });
@@ -290,7 +291,7 @@ export class Copilot {
       else if (p.previous) await this.write(kind, p.previous, p.ns);
       invalidateResources();
       p.status = 'undone';
-      p.message = `Undone: ${id} is back to how it was.`;
+      p.message = tr('Undone: {id} is back to how it was.', { id });
       this.audit(p, 'applied', undefined, 'undo-');
       const restored = p.action.op === 'create' ? null : await this.platform.get(kind, id, p.ns).catch(() => null);
       await this.refreshPane(p, p.action.op !== 'create', restored ? restored.ars_version ?? null : null);

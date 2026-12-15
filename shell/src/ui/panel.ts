@@ -24,6 +24,7 @@ import type { Recorder } from '../author/recorder';
 import { screen, type CoachMode } from '../copilot/policy';
 import type { Copilot, Proposal } from '../copilot/apply';
 import { diffStats, hunks, lineDiff } from '../copilot/diff';
+import { englishOf, lang, LANGUAGES, switchLang, tr, trParts, type Lang } from '../i18n';
 
 export type Mode = CoachMode;
 const CONSENT_KEY = `${STORAGE_PREFIX}.copilotConsent`;
@@ -32,7 +33,7 @@ const PATH_KEY = `${STORAGE_PREFIX}.path`;
 const SHOWN_KEY = `${STORAGE_PREFIX}.pathsShown`; // other paths the learner brought back onto the home screen
 
 /** "45 min", "2.5 h". */
-const hours = (min: number) => (min < 60 ? `${min} min` : `${Math.round((min / 60) * 2) / 2} h`);
+const hours = (min: number) => (min < 60 ? tr('{n} min', { n: min }) : tr('{n} h', { n: Math.round((min / 60) * 2) / 2 }));
 
 export interface Gate {
   kind: 'loading' | 'login' | 'unreachable' | 'namespace' | 'notDeveloper';
@@ -109,9 +110,9 @@ const kindName = (kind: string) => ({ collaborationtypes: 'event handler', desig
 /** How long the IDE may take to open a project after it has loaded. */
 const PROJECT_GRACE = 5000;
 
-/** Starter questions while the chat is empty. */
-const STARTERS = ['What is a schema type?', 'Where do I create a service?', 'What should I learn next?'];
-const DIALOG_QUESTION = 'What do the fields in this dialog mean?';
+/** Starter questions while the chat is empty (a function: the language pack is loaded after this module). */
+const starters = () => [tr('What is a schema type?'), tr('Where do I create a service?'), tr('What should I learn next?')];
+const dialogQuestion = () => tr('What do the fields in this dialog mean?');
 
 export interface PanelDeps {
   content: Content;
@@ -190,11 +191,11 @@ export class Panel {
     this.mainEl = h('section', { class: 'ac-main' });
     this.chatLog = h('div', { class: 'ac-chat-log', 'aria-live': 'polite' });
     this.pathId = this.initialPath();
-    this.chatInput = h('textarea', { class: 'ac-chat-input', rows: '1', placeholder: 'Ask the coach anything…', 'aria-label': 'Ask the coach' }) as HTMLTextAreaElement;
+    this.chatInput = h('textarea', { class: 'ac-chat-input', rows: '1', placeholder: tr('Ask the coach anything…'), 'aria-label': tr('Ask the coach') }) as HTMLTextAreaElement;
     this.chatHead = h('div', { class: 'ac-chat-head' });
-    this.chatSend = h('button', { class: 'ac-btn ac-primary', onclick: () => void this.send() }, 'Ask') as HTMLButtonElement;
+    this.chatSend = h('button', { class: 'ac-btn ac-primary', onclick: () => void this.send() }, tr('Ask')) as HTMLButtonElement;
     this.chatNote = h('div', { class: 'ac-chat-note' });
-    this.suggestEl = h('div', { class: 'ac-suggest', 'aria-label': 'Suggested questions' });
+    this.suggestEl = h('div', { class: 'ac-suggest', 'aria-label': tr('Suggested questions') });
     // A chip must not take the focus from the box: the chips beyond the first show only while the box has it.
     this.suggestEl.addEventListener('mousedown', (e) => {
       if ((e.target as Element | null)?.closest('.ac-q')) e.preventDefault();
@@ -206,8 +207,8 @@ export class Panel {
       if (!b || !el) return;
       void navigator.clipboard.writeText(el.textContent || '').then(
         () => {
-          b.textContent = 'Copied';
-          setTimeout(() => (b.textContent = 'Copy'), 1500);
+          b.textContent = tr('Copied');
+          setTimeout(() => (b.textContent = tr('Copy')), 1500);
         },
         () => {
           // No clipboard access (browser policy): select the code so Ctrl+C copies it.
@@ -215,7 +216,7 @@ export class Panel {
           range.selectNodeContents(el);
           document.getSelection()?.removeAllRanges();
           document.getSelection()?.addRange(range);
-          this.d.overlay.toast('Code selected: press Ctrl+C to copy it.');
+          this.d.overlay.toast(tr('Code selected: press Ctrl+C to copy it.'));
         },
       );
     });
@@ -269,27 +270,47 @@ export class Panel {
   private header(): HTMLElement {
     const seg = (m: Mode, label: string, title: string) =>
       h('button', { class: `ac-seg${this.mode === m ? ' on' : ''}`, 'data-mode': m, title, onclick: () => this.setMode(m) }, label);
-    this.copilotSeg = seg('copilot', 'Co-pilot', 'The coach may also propose changes to your resources; you approve each one');
+    this.copilotSeg = seg('copilot', tr('Co-pilot'), tr('The coach may also propose changes to your resources; you approve each one'));
     // With Co-pilot off there is nothing to choose, so the switch shows only where Co-pilot is available.
     this.modesEl = h(
       'div',
-      { class: 'ac-modes', role: 'group', 'aria-label': 'Coach mode' },
-      seg('demonstrate', 'Guide', 'The coach guides you: Show me points, Do it does the step, and the chat answers your questions'),
+      { class: 'ac-modes', role: 'group', 'aria-label': tr('Coach mode') },
+      seg('demonstrate', tr('Guide'), tr('The coach guides you: Show me points, Do it does the step, and the chat answers your questions')),
       this.copilotSeg,
     );
     this.modesEl.hidden = true;
     return h(
       'header',
       { class: 'ac-head' },
-      (this.brandEl = h('div', { class: 'ac-brand' }, h('span', { class: 'ac-logo' }, 'V'), h('div', {}, h('div', { class: 'ac-title' }, 'Vantiq Coach'), (this.subEl = h('div', { class: 'ac-sub' }, this.subtitle()))))),
+      (this.brandEl = h('div', { class: 'ac-brand' }, h('span', { class: 'ac-logo' }, 'V'), h('div', {}, h('div', { class: 'ac-title' }, tr('Vantiq Coach')), (this.subEl = h('div', { class: 'ac-sub' }, this.subtitle()))))),
       this.modesEl,
-      h('button', { class: 'ac-icon', title: 'Collapse the coach', onclick: () => document.body.classList.toggle('ac-collapsed') }, '⇥'),
+      this.languageMenu(),
+      h('button', { class: 'ac-icon', title: tr('Collapse the coach'), onclick: () => document.body.classList.toggle('ac-collapsed') }, '⇥'),
     );
+  }
+
+  /** The page's language: each in its own name. Changing it reloads the page (and the IDE), after an unsaved-work check. */
+  private languageMenu(): HTMLElement {
+    const menu = h(
+      'select',
+      { class: 'ac-lang', 'aria-label': tr('Language'), title: tr('Language of the coach and the IDE') },
+      ...LANGUAGES.map((l) => h('option', { value: l.id, selected: l.id === lang() ? 'selected' : false }, l.name)),
+    ) as HTMLSelectElement;
+    menu.addEventListener('change', () => {
+      const unsaved = this.d.sensor.state.project ? this.unsavedInIde() : null;
+      if (unsaved) {
+        menu.value = lang();
+        this.d.overlay.toast(tr('The page reloads in the new language, IDE included. {unsaved}', { unsaved }), 9000);
+        return;
+      }
+      switchLang(menu.value as Lang);
+    });
+    return menu;
   }
 
   private subtitle(): string {
     const p = this.path();
-    return p ? `${p.title} path` : 'Hands-on training';
+    return p ? tr('{title} path', { title: p.title }) : tr('Hands-on training');
   }
 
   private copilotAvailable(): boolean {
@@ -322,18 +343,18 @@ export class Panel {
     return h(
       'div',
       { class: 'ac-card ac-consent' },
-      h('h3', {}, 'Turn on Co-pilot?'),
+      h('h3', {}, tr('Turn on Co-pilot?')),
       h(
         'div',
         {
           html: renderMarkdown(
             [
-              'In Co-pilot mode the coach can also **propose changes to your own resources**, for example fixing a procedure that does not compile.',
+              tr('In Co-pilot mode the coach can also **propose changes to your own resources**, for example fixing a procedure that does not compile.'),
               '',
-              '- You see every change as a diff, and nothing is written until you click **Apply**. You can undo an applied change.',
-              `- The coach can only change resources named \`${this.d.vars.learnerPkg}.*\` and those of the lab you are in, never the coach itself, secrets or users.`,
-              '- Every change you apply or reject is logged in this namespace.',
-              '- To answer you, your question, what the IDE shows and the resources the coach looks at are sent to Anthropic’s Claude model.',
+              tr('- You see every change as a diff, and nothing is written until you click **Apply**. You can undo an applied change.'),
+              tr('- The coach can only change resources named `{learnerPkg}.*` and those of the lab you are in, never the coach itself, secrets or users.', { learnerPkg: this.d.vars.learnerPkg }),
+              tr('- Every change you apply or reject is logged in this namespace.'),
+              tr('- To answer you, your question, what the IDE shows and the resources the coach looks at are sent to Anthropic’s Claude model.'),
             ].join('\n'),
           ),
         },
@@ -344,11 +365,11 @@ export class Panel {
         h('button', { class: 'ac-btn ac-primary', onclick: () => {
           localStorage.setItem(CONSENT_KEY, new Date().toISOString());
           this.setMode('copilot');
-        } }, 'Turn on Co-pilot'),
+        } }, tr('Turn on Co-pilot')),
         h('button', { class: 'ac-btn', onclick: () => {
           this.consenting = false;
           this.renderMain(this.d.engine.view());
-        } }, 'Not now'),
+        } }, tr('Not now')),
       ),
     );
   }
@@ -382,22 +403,22 @@ export class Panel {
   private gateCard(g: Gate): HTMLElement {
     switch (g.kind) {
       case 'loading':
-        return h('div', { class: 'ac-card' }, h('div', { class: 'ac-spinner' }), h('p', {}, 'Loading the Vantiq IDE…'));
+        return h('div', { class: 'ac-card' }, h('div', { class: 'ac-spinner' }), h('p', {}, tr('Loading the Vantiq IDE…')));
       case 'login':
         return h(
           'div',
           { class: 'ac-card' },
-          h('h3', {}, 'Sign in to Vantiq'),
-          h('p', {}, 'Sign in with the form on the left. If you use Google, Microsoft, GitHub or Apple and the button does nothing inside this page, sign in in a separate tab instead; this page picks it up automatically.'),
-          h('div', { class: 'ac-row' }, h('a', { class: 'ac-btn', href: '/ui/ide/index.html', target: '_blank', rel: 'noopener' }, 'Open the IDE in a new tab'), h('button', { class: 'ac-btn', onclick: () => this.d.reloadIde() }, 'I signed in')),
+          h('h3', {}, tr('Sign in to Vantiq')),
+          h('p', {}, tr('Sign in with the form on the left. If you use Google, Microsoft, GitHub or Apple and the button does nothing inside this page, sign in in a separate tab instead; this page picks it up automatically.')),
+          h('div', { class: 'ac-row' }, h('a', { class: 'ac-btn', href: '/ui/ide/index.html', target: '_blank', rel: 'noopener' }, tr('Open the IDE in a new tab')), h('button', { class: 'ac-btn', onclick: () => this.d.reloadIde() }, tr('I signed in'))),
         );
       case 'unreachable':
         return h(
           'div',
           { class: 'ac-card' },
-          h('h3', {}, 'The IDE left this page'),
-          h('p', {}, 'The frame moved to another site, usually an external sign-in page that cannot run inside this page.'),
-          h('div', { class: 'ac-row' }, h('a', { class: 'ac-btn', href: '/ui/ide/index.html', target: '_blank', rel: 'noopener' }, 'Sign in in a new tab'), h('button', { class: 'ac-btn ac-primary', onclick: () => this.d.reloadIde() }, 'Reload the IDE')),
+          h('h3', {}, tr('The IDE left this page')),
+          h('p', {}, tr('The frame moved to another site, usually an external sign-in page that cannot run inside this page.')),
+          h('div', { class: 'ac-row' }, h('a', { class: 'ac-btn', href: '/ui/ide/index.html', target: '_blank', rel: 'noopener' }, tr('Sign in in a new tab')), h('button', { class: 'ac-btn ac-primary', onclick: () => this.d.reloadIde() }, tr('Reload the IDE'))),
         );
       case 'namespace': {
         // A lab that has the learner work in this namespace too can go on here (after a reload, nothing is open yet).
@@ -409,18 +430,18 @@ export class Panel {
         return h(
           'div',
           { class: 'ac-card' },
-          h('h3', {}, here ? 'Go on with your lab here' : 'Switch namespace'),
-          h('p', { html: renderMarkdown(here ? `Your IDE is in **${g.ns}**, one of the namespaces of “${lab!.title}”. Go on with it here, or switch back to **${COACH_NS}**.` : `Vantiq Coach is installed in **${COACH_NS}**, and your IDE is in **${g.ns || 'another namespace'}**. Click the namespace name in the top-right corner of the IDE (highlighted) and switch to **${COACH_NS}**.`) }),
+          h('h3', {}, here ? tr('Go on with your lab here') : tr('Switch namespace')),
+          h('p', { html: renderMarkdown(here ? tr('Your IDE is in **{ns}**, one of the namespaces of “{title}”. Go on with it here, or switch back to **{COACH_NS}**.', { ns: g.ns, title: lab!.title, COACH_NS }) : tr('Vantiq Coach is installed in **{COACH_NS}**, and your IDE is in **{ns}**. Click the namespace name in the top-right corner of the IDE (highlighted) and switch to **{COACH_NS}**.', { COACH_NS, ns: g.ns || tr('another namespace') })) }),
           h(
             'div',
             { class: 'ac-row' },
-            here ? h('button', { class: 'ac-btn ac-primary', onclick: () => this.startIn(unit!, next!) }, 'Go on here') : null,
-            h('button', { class: here ? 'ac-btn' : 'ac-btn ac-primary', onclick: () => this.switchNamespace() }, 'Switch for me'),
+            here ? h('button', { class: 'ac-btn ac-primary', onclick: () => this.startIn(unit!, next!) }, tr('Go on here')) : null,
+            h('button', { class: here ? 'ac-btn' : 'ac-btn ac-primary', onclick: () => this.switchNamespace() }, tr('Switch for me')),
           ),
         );
       }
       case 'notDeveloper':
-        return h('div', { class: 'ac-card' }, h('h3', {}, 'Developer access needed'), h('p', {}, `You can read this namespace but not create resources in it. Ask an administrator of ${COACH_NS} to give you Developer access.`));
+        return h('div', { class: 'ac-card' }, h('h3', {}, tr('Developer access needed')), h('p', {}, tr('You can read this namespace but not create resources in it. Ask an administrator of {COACH_NS} to give you Developer access.', { COACH_NS })));
     }
   }
 
@@ -577,16 +598,22 @@ export class Panel {
     return h(
       'div',
       { class: 'ac-card ac-prior' },
-      h('h3', {}, 'This section’s work is already here'),
-      h('p', {}, `It is in ${project ? project.name : 'this namespace'} from an earlier run${project ? ', or a colleague did it' : ''}. Do you want to do it yourself, or read through how it is done?`),
+      h('h3', {}, tr('This section’s work is already here')),
+      h(
+        'p',
+        {},
+        project
+          ? tr('It is in {project} from an earlier run, or a colleague did it. Do you want to do it yourself, or read through how it is done?', { project: project.name })
+          : tr('It is in this namespace from an earlier run. Do you want to do it yourself, or read through how it is done?'),
+      ),
       h(
         'div',
         { class: 'ac-row' },
-        h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate || this.busy, onclick: () => this.redo(l) }, 'Do it myself…'),
+        h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate || this.busy, onclick: () => this.redo(l) }, tr('Do it myself…')),
         h('button', { class: 'ac-btn', onclick: () => {
           if (this.prior) this.prior.found = false;
           this.renderMain(this.d.engine.view());
-        } }, 'Read through it'),
+        } }, tr('Read through it')),
       ),
     );
   }
@@ -618,63 +645,63 @@ export class Panel {
     const locked = !!this.gate || this.busy;
     const card = h('div', { class: 'ac-card ac-blocker' });
     const missing = this.ready?.earlier || [];
-    if (why === 'checking') card.append(h('div', { class: 'ac-row' }, h('div', { class: 'ac-spinner sm' }), h('span', {}, `Checking ${p?.name || 'what this lab needs'}…`)));
+    if (why === 'checking') card.append(h('div', { class: 'ac-row' }, h('div', { class: 'ac-spinner sm' }), h('span', {}, tr('Checking {name}…', { name: p?.name || tr('what this lab needs') }))));
     if (why === 'needs') {
       const first = this.ready!.needs[0];
       const other = labOf(this.d.content, first.lesson.id)!;
       card.append(
-        h('h3', {}, `First: ${other.title}`),
-        h('p', {}, `${other.summary} You do it once, for all the labs that need it. It takes about ${labState(this.d.content, other, this.d.engine.view().progress).minutes} minutes, and I bring you back here afterwards.`),
-        h('div', { class: 'ac-meta', title: first.why }, `Not done: ${first.lesson.steps.find((x) => x.id === first.stepId)?.title || first.stepId}`),
+        h('h3', {}, tr('First: {title}', { title: other.title })),
+        h('p', {}, tr('{summary} You do it once, for all the labs that need it. It takes about {minutes} minutes, and I bring you back here afterwards.', { summary: other.summary, minutes: labState(this.d.content, other, this.d.engine.view().progress).minutes })),
+        h('div', { class: 'ac-meta', title: first.why }, tr('Not done: {title}', { title: first.lesson.steps.find((x) => x.id === first.stepId)?.title || first.stepId })),
         h(
           'div',
           { class: 'ac-row' },
           h('button', { class: 'ac-btn ac-primary', disabled: locked, onclick: () => {
             this.comeBack = l.id;
             this.d.engine.start(first.lesson.id, true);
-          } }, 'Do it now'),
-          h('button', { class: 'ac-btn', onclick: () => this.checkReady(l, true) }, 'Check again'),
+          } }, tr('Do it now')),
+          h('button', { class: 'ac-btn', onclick: () => this.checkReady(l, true) }, tr('Check again')),
           h('button', { class: 'ac-btn ac-ghost', onclick: () => {
             this.ready!.goOn = true;
             this.goOnWithout.add(lab.id); // not asked again at the lab's next section
             this.renderMain(this.d.engine.view());
-          } }, 'Continue anyway'),
+          } }, tr('Continue anyway')),
         ),
       );
     }
     if (why === 'noProject')
       card.append(
-        h('h3', {}, `${p.name} is not in this namespace yet`),
-        h('p', {}, this.ready?.partial ? 'Some of its resources are here, but the project itself is missing. I can put the project back and leave everything that exists as it is.' : 'The lab’s first section brings it in. Do that first, or let me create it and bring you to this section.'),
+        h('h3', {}, tr('{name} is not in this namespace yet', { name: p.name })),
+        h('p', {}, this.ready?.partial ? tr('Some of its resources are here, but the project itself is missing. I can put the project back and leave everything that exists as it is.') : tr('The lab’s first section brings it in. Do that first, or let me create it and bring you to this section.')),
         h(
           'div',
           { class: 'ac-row' },
-          this.ready?.partial ? null : h('button', { class: 'ac-btn ac-primary', onclick: () => this.d.engine.start(chainOf(this.d.content, lab)[0]) }, 'Go to the first section'),
-          h('button', { class: `ac-btn${this.ready?.partial ? ' ac-primary' : ''}`, disabled: locked, onclick: () => void this.openRescue(l, false) }, this.ready?.partial ? 'Put it back…' : 'Catch me up…'),
+          this.ready?.partial ? null : h('button', { class: 'ac-btn ac-primary', onclick: () => this.d.engine.start(chainOf(this.d.content, lab)[0]) }, tr('Go to the first section')),
+          h('button', { class: `ac-btn${this.ready?.partial ? ' ac-primary' : ''}`, disabled: locked, onclick: () => void this.openRescue(l, false) }, this.ready?.partial ? tr('Put it back…') : tr('Catch me up…')),
         ),
       );
     if (why === 'otherProject') {
       const open = this.d.sensor.state.project;
       card.append(
-        h('h3', {}, `Open ${p.name}`),
-        h('p', { html: renderMarkdown(`This lab works in **${p.name}**, and your IDE has ${open ? `**${open}**` : 'no project'} open. From another project the lab's Design Model opens **empty**. If you see an empty canvas with a Save button, close it and answer **No**: saving it could replace your work.`) }),
-        h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: locked, onclick: () => this.openLabProject(p.name) }, 'Open it for me')),
+        h('h3', {}, tr('Open {name}', { name: p.name })),
+        h('p', { html: renderMarkdown(tr('This lab works in **{name}**, and your IDE has {project} open. From another project the lab\'s Design Model opens **empty**. If you see an empty canvas with a Save button, close it and answer **No**: saving it could replace your work.', { name: p.name, project: open ? `**${open}**` : tr('no project') })) }),
+        h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: locked, onclick: () => this.openLabProject(p.name) }, tr('Open it for me'))),
       );
     }
     if (why === 'earlier')
       card.append(
-        h('h3', {}, missing.length === 1 ? 'An earlier section is not finished' : `${missing.length} earlier sections are not finished`),
-        h('p', {}, 'This section builds on them, so its steps may not work yet:'),
-        h('ul', { class: 'ac-missing' }, ...missing.map((m) => h('li', {}, h('button', { class: 'ac-link', onclick: () => this.d.engine.start(m.lesson.id, true) }, m.lesson.title), h('div', { class: 'ac-meta', title: m.why }, `Not done: ${m.lesson.steps.find((x) => x.id === m.stepId)?.title || m.stepId}`)))),
+        h('h3', {}, missing.length === 1 ? tr('An earlier section is not finished') : tr('{count} earlier sections are not finished', { count: missing.length })),
+        h('p', {}, tr('This section builds on them, so its steps may not work yet:')),
+        h('ul', { class: 'ac-missing' }, ...missing.map((m) => h('li', {}, h('button', { class: 'ac-link', onclick: () => this.d.engine.start(m.lesson.id, true) }, m.lesson.title), h('div', { class: 'ac-meta', title: m.why }, tr('Not done: {title}', { title: m.lesson.steps.find((x) => x.id === m.stepId)?.title || m.stepId }))))),
         h(
           'div',
           { class: 'ac-row' },
-          h('button', { class: 'ac-btn ac-primary', disabled: locked, onclick: () => void this.openRescue(l, false) }, 'Catch me up…'),
-          h('button', { class: 'ac-btn', onclick: () => this.d.engine.start(missing[0].lesson.id, true) }, lab.sections.includes(missing[0].lesson.id) ? `Go to ${sectionName(this.d.content, missing[0].lesson.id)}` : 'Go to the first one'),
+          h('button', { class: 'ac-btn ac-primary', disabled: locked, onclick: () => void this.openRescue(l, false) }, tr('Catch me up…')),
+          h('button', { class: 'ac-btn', onclick: () => this.d.engine.start(missing[0].lesson.id, true) }, lab.sections.includes(missing[0].lesson.id) ? tr('Go to {sectionName}', { sectionName: sectionName(this.d.content, missing[0].lesson.id) }) : tr('Go to the first one')),
           h('button', { class: 'ac-btn ac-ghost', onclick: () => {
             if (this.ready) this.ready.goOn = true;
             this.renderMain(this.d.engine.view());
-          } }, 'Continue anyway'),
+          } }, tr('Continue anyway')),
         ),
       );
     return card;
@@ -696,7 +723,7 @@ export class Panel {
   private async openRescue(l: Lesson, finish: boolean): Promise<void> {
     const lab = labOf(this.d.content, l.id);
     if (!lab?.project || this.busy || this.gate) return;
-    const s: Rescue = { title: finish ? `Finish “${l.title}” for you?` : 'Catch up?', lessons: [], finish, changes: [], loading: true, working: '', error: '' };
+    const s: Rescue = { title: finish ? tr('Finish “{title}” for you?', { title: l.title }) : tr('Catch up?'), lessons: [], finish, changes: [], loading: true, working: '', error: '' };
     this.rescue = s;
     this.renderMain(this.d.engine.view());
     try {
@@ -706,9 +733,9 @@ export class Panel {
       const run = withFollowers(before, missing.map((m) => m.lesson.id), this.d.content.solutions);
       s.lessons = [...run.map((id) => lessonOf(this.d.content, id)), ...(finish ? [l] : [])].filter((x) => this.canFinish(x));
       s.changes = (await preview(api, s.lessons.map((x) => this.solution(x.id)))).map((c) => ({ kind: c.kind, id: c.id, what: c.create ? 'create' : 'change' }));
-      if (!s.lessons.length) s.error = 'Nothing is missing: the earlier sections are done.';
+      if (!s.lessons.length) s.error = tr('Nothing is missing: the earlier sections are done.');
     } catch (e) {
-      s.error = `I could not look at the project: ${(e as Error).message}`;
+      s.error = tr('I could not look at the project: {message}', { message: (e as Error).message });
     }
     s.loading = false;
     if (this.rescue === s) this.renderMain(this.d.engine.view());
@@ -718,7 +745,7 @@ export class Panel {
   private async openSetBack(l: Lesson): Promise<void> {
     const lab = labOf(this.d.content, l.id);
     if (!lab?.project || this.busy || this.gate) return;
-    const s: Rescue = { title: `Start “${l.title}” over?`, lessons: [], finish: false, changes: [], loading: true, working: '', error: '', back: { targets: [], later: [] } };
+    const s: Rescue = { title: tr('Start “{title}” over?', { title: l.title }), lessons: [], finish: false, changes: [], loading: true, working: '', error: '', back: { targets: [], later: [] } };
     this.rescue = s;
     this.renderMain(this.d.engine.view());
     try {
@@ -733,9 +760,9 @@ export class Panel {
       const after = chain.slice(at + 1).map((id) => lessonOf(this.d.content, id)).filter((x) => outcomes(x).length);
       const open = await unfinished(api, after, this.d.vars);
       s.back = { targets, later: after.filter((x) => !open.some((o) => o.lesson === x)) };
-      if (!s.changes.length) s.error = 'There is nothing to set back: the project is where this section starts.';
+      if (!s.changes.length) s.error = tr('There is nothing to set back: the project is where this section starts.');
     } catch (e) {
-      s.error = `I could not look at the project: ${(e as Error).message}`;
+      s.error = tr('I could not look at the project: {message}', { message: (e as Error).message });
     }
     s.loading = false;
     if (this.rescue === s) this.renderMain(this.d.engine.view());
@@ -749,30 +776,30 @@ export class Panel {
   private rescueCard(s: Rescue): HTMLElement {
     const p = this.projectOf(this.d.engine.view().lesson!);
     const card = h('div', { class: 'ac-card ac-rescue' }, h('h3', {}, s.title));
-    if (s.loading) card.append(h('p', { class: 'ac-meta' }, 'Looking at what is there…'));
+    if (s.loading) card.append(h('p', { class: 'ac-meta' }, tr('Looking at what is there…')));
     else if (s.lessons.length || s.changes.length) {
       if (s.back) {
-        card.append(h('p', {}, 'I will set the project back to where this section starts, so that you can do the work yourself.'));
-        if (s.back.later.length) card.append(h('p', {}, 'These later sections build on it, so their work goes back too:'), h('ul', { class: 'ac-missing' }, ...s.back.later.map((x) => h('li', {}, x.title))));
-      } else card.append(h('p', {}, 'I will bring these sections to their finished state:'), h('ul', { class: 'ac-missing' }, ...s.lessons.map((x) => h('li', {}, h('strong', {}, x.title), h('div', { class: 'ac-meta' }, this.d.content.solutions[x.id].summary)))));
+        card.append(h('p', {}, tr('I will set the project back to where this section starts, so that you can do the work yourself.')));
+        if (s.back.later.length) card.append(h('p', {}, tr('These later sections build on it, so their work goes back too:')), h('ul', { class: 'ac-missing' }, ...s.back.later.map((x) => h('li', {}, x.title))));
+      } else card.append(h('p', {}, tr('I will bring these sections to their finished state:')), h('ul', { class: 'ac-missing' }, ...s.lessons.map((x) => h('li', {}, h('strong', {}, x.title), h('div', { class: 'ac-meta' }, this.d.content.solutions[x.id].summary)))));
       const list = (title: string, items: Rescue['changes']) =>
         items.length ? [h('p', { class: 'ac-reset-head' }, title), h('ul', { class: 'ac-reset-list' }, ...items.map((c) => h('li', {}, h('code', {}, c.id), h('span', { class: 'ac-meta' }, ` ${kindName(c.kind)}`))))] : [];
       const of = (what: string) => s.changes.filter((c) => c.what === what);
-      card.append(...list(s.back ? 'Goes back to how it was:' : 'Changes or replaces:', of('change')), ...list('Creates:', of('create')), ...list('Deletes:', of('remove')));
-      card.append(h('p', { class: 'ac-meta' }, `${p?.name} is shared by everyone in this namespace, so they see these changes too. The IDE reloads afterwards. You can undo it.`));
+      card.append(...list(s.back ? tr('Goes back to how it was:') : tr('Changes or replaces:'), of('change')), ...list(tr('Creates:'), of('create')), ...list(tr('Deletes:'), of('remove')));
+      card.append(h('p', { class: 'ac-meta' }, tr('{name} is shared by everyone in this namespace, so they see these changes too. The IDE reloads afterwards. You can undo it.', { name: p?.name })));
     }
     if (s.error) card.append(h('p', { class: 'ac-reset-error' }, s.error));
     if (s.working) {
       card.append(h('div', { class: 'ac-row' }, h('div', { class: 'ac-spinner sm' }), h('span', {}, s.working)));
-      card.append(h('p', { class: 'ac-meta' }, 'This can take a minute or two. The IDE may ask whether to reload the project: leave that question, I reload it at the end.'));
+      card.append(h('p', { class: 'ac-meta' }, tr('This can take a minute or two. The IDE may ask whether to reload the project: leave that question, I reload it at the end.')));
     }
     card.append(
       h(
         'div',
         { class: 'ac-row' },
-        s.unsaved ? h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate || !!s.working, onclick: () => void this.saveThenRescue(s) }, 'Save and go on') : null,
-        (s.back ? s.changes.length : s.lessons.length) && !s.unsaved ? h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate || s.loading || !!s.working, onclick: () => void this.runRescue(s) }, s.back ? 'Set it back' : s.finish ? 'Finish it for me' : 'Catch me up') : null,
-        h('button', { class: 'ac-btn', disabled: !!s.working, onclick: () => this.closeRescue() }, 'Cancel'),
+        s.unsaved ? h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate || !!s.working, onclick: () => void this.saveThenRescue(s) }, tr('Save and go on')) : null,
+        (s.back ? s.changes.length : s.lessons.length) && !s.unsaved ? h('button', { class: 'ac-btn ac-primary', disabled: !!this.gate || s.loading || !!s.working, onclick: () => void this.runRescue(s) }, s.back ? tr('Set it back') : s.finish ? tr('Finish it for me') : tr('Catch me up')) : null,
+        h('button', { class: 'ac-btn', disabled: !!s.working, onclick: () => this.closeRescue() }, tr('Cancel')),
       ),
     );
     return card;
@@ -804,12 +831,12 @@ export class Panel {
     this.busy = true;
     let error = '';
     for (const key of [...this.d.sensor.state.unsaved]) {
-      s.working = `Saving ${key.split('/').pop()}…`;
+      s.working = tr('Saving {split}…', { split: key.split('/').pop() });
       this.renderMain(this.d.engine.view());
       const i = key.indexOf('/');
       let r = await this.d.actuator.run({ type: 'openResource', resource: key.slice(0, i), id: key.slice(i + 1) });
       if (r.ok) r = await this.d.actuator.run({ type: 'click', target: 'pane.save' });
-      if (!r.ok) error = `I could not save ${key.split('/').pop()}: ${r.error}. Nothing was changed.`;
+      if (!r.ok) error = tr('I could not save {split}: {error}. Nothing was changed.', { split: key.split('/').pop(), error: r.error });
       if (error) break;
     }
     await sleep(600);
@@ -829,7 +856,7 @@ export class Panel {
     await this.projectSaved();
     const unsaved = this.d.sensor.state.project ? this.unsavedInIde() : null;
     if (unsaved) {
-      s.error = `Nothing was changed. ${unsaved}`;
+      s.error = tr('Nothing was changed. {unsaved}', { unsaved });
       s.unsaved = this.canSaveOpen(project.name);
       return this.renderMain(this.d.engine.view());
     }
@@ -845,18 +872,18 @@ export class Panel {
     let failed = '';
     try {
       if (s.back) {
-        say('Setting the project back…');
+        say(tr('Setting the project back…'));
         await setBack(api, s.back.targets, written, project.name);
       }
       for (const x of s.lessons) {
-        say(`Working on ${x.title}…`);
+        say(tr('Working on {title}…', { title: x.title }));
         await applySolution(api, this.solution(x.id), written, project.name);
       }
-      say('Checking the result…');
+      say(tr('Checking the result…'));
       const still = await unfinished(api, s.lessons, this.d.vars);
-      if (still.length) failed = `Some of it is still not right: ${still.map((x) => `${x.lesson.title}, “${x.lesson.steps.find((y) => y.id === x.stepId)?.title}”`).join('; ')}.`;
+      if (still.length) failed = tr('Some of it is still not right: {list}.', { list: still.map((x) => `${x.lesson.title}, “${x.lesson.steps.find((y) => y.id === x.stepId)?.title}”`).join('; ') });
     } catch (e) {
-      failed = `I had to stop: ${(e as Error).message}`;
+      failed = tr('I had to stop: {message}', { message: (e as Error).message });
     }
     await sealWritten(api, written).catch(() => undefined);
     for (const w of written) this.d.coach.recordAction({ op: !w.before ? 'create' : w.after === '' ? 'delete' : 'update', kind: w.kind, resourceId: w.id, summary: s.back ? `Start this section over: ${l.id}` : `${s.finish ? 'Finish this section' : 'Catch me up'}: ${s.lessons.map((x) => x.id).join(', ')}`, status: 'applied' });
@@ -864,10 +891,10 @@ export class Panel {
     const from = s.finish || s.back ? this.d.engine.view().index : -1;
     // Work that was taken back is no longer done.
     const progress = s.back && !failed ? this.d.engine.restartSections(sections.slice(sections.indexOf(l.id))) : undefined;
-    const text = s.back ? `I set ${sectionName(this.d.content, l.id)} back to its start.` : `I finished ${s.lessons.map((x) => `“${x.title}”`).join(', ')} for you.`;
+    const text = s.back ? tr('I set {section} back to its start.', { section: sectionName(this.d.content, l.id) }) : tr('I finished {sections} for you.', { sections: s.lessons.map((x) => `“${x.title}”`).join(', ') });
     this.rescued = written.length ? { ns, project: project.name, lessonId: l.id, from, text, written, progress } : this.rescued;
     invalidateResources();
-    say('Reloading the IDE…');
+    say(tr('Reloading the IDE…'));
     this.d.openProject(ns, project.name);
     const back = await this.waitForProject(project.name);
     const open = s.lessons.length ? this.d.content.solutions[s.lessons[s.lessons.length - 1].id].open : undefined;
@@ -885,13 +912,13 @@ export class Panel {
     this.checkReady(l, true);
     this.renderMain(this.d.engine.view());
     this.renderChatAvailability();
-    this.d.overlay.toast(failed || (back ? (s.back ? 'The project is back at the start of this section. Now it is yours to do.' : 'Done. Have a look at what changed, then go on.') : `Done, but the IDE did not open ${project.name} again. Open it from the Projects menu.`), failed ? 12000 : 6000);
+    this.d.overlay.toast(failed || (back ? (s.back ? tr('The project is back at the start of this section. Now it is yours to do.') : tr('Done. Have a look at what changed, then go on.')) : tr('Done, but the IDE did not open {name} again. Open it from the Projects menu.', { name: project.name })), failed ? 12000 : 6000);
   }
 
   private async undoRescue(): Promise<void> {
     const r = this.rescued;
     if (!r || this.busy || this.gate) return;
-    if (this.d.sensor.state.namespace !== r.ns) return this.d.overlay.toast(`That was done in ${r.ns}. Switch there to undo it.`);
+    if (this.d.sensor.state.namespace !== r.ns) return this.d.overlay.toast(tr('That was done in {ns}. Switch there to undo it.', { ns: r.ns }));
     const unsaved = this.unsavedInIde();
     if (unsaved) return this.d.overlay.toast(unsaved, 9000);
     this.busy = true;
@@ -914,17 +941,17 @@ export class Panel {
     if (l) this.checkReady(l, true);
     this.renderMain(this.d.engine.view());
     this.renderChatAvailability();
-    this.d.overlay.toast(left.length ? `Undone, except ${left.join(', ')}: changed since, so I left it alone.` : 'Undone. Everything is as it was before.', 8000);
+    this.d.overlay.toast(left.length ? tr('Undone, except {left}: changed since, so I left it alone.', { left: left.join(', ') }) : tr('Undone. Everything is as it was before.'), 8000);
   }
 
   /** Below a section: "Finish this section for me", and Undo after a rescue. */
   private rescueFoot(l: Lesson, more: Node[] = []): HTMLElement | null {
     const links: Node[] = [];
-    if (this.canFinish(l) && this.d.engine.view().index < l.steps.length) links.push(h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => void this.openRescue(l, true) }, 'Finish this section for me…'));
+    if (this.canFinish(l) && this.d.engine.view().index < l.steps.length) links.push(h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => void this.openRescue(l, true) }, tr('Finish this section for me…')));
     const how = this.redoOf(l);
-    if (how === 'setBack' || how === 'startOver') links.push(h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => this.redo(l) }, how === 'setBack' ? 'Start this section over…' : 'Start this lab over…'));
+    if (how === 'setBack' || how === 'startOver') links.push(h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => this.redo(l) }, how === 'setBack' ? tr('Start this section over…') : tr('Start this lab over…')));
     // Only in the lab it was done in: "section 1" means nothing in another lab.
-    if (this.rescued && labOf(this.d.content, this.rescued.lessonId)?.id === labOf(this.d.content, l.id)?.id) links.push(h('span', {}, `${this.rescued.text} `, h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => void this.undoRescue() }, 'Undo')));
+    if (this.rescued && labOf(this.d.content, this.rescued.lessonId)?.id === labOf(this.d.content, l.id)?.id) links.push(h('span', {}, `${this.rescued.text} `, h('button', { class: 'ac-link', disabled: this.busy || !!this.gate, onclick: () => void this.undoRescue() }, tr('Undo'))));
     links.push(...more);
     return links.length ? h('div', { class: 'ac-foot ac-rescue-foot' }, ...links) : null;
   }
@@ -939,9 +966,9 @@ export class Panel {
     try {
       s.project = await this.findProject(s.ns, lab);
       if (s.project) s.project.checked = true;
-      else s.error = `${lab.project?.name} is not in this namespace, so there is nothing to remove. Start with the first section.`;
+      else s.error = tr('{name} is not in this namespace, so there is nothing to remove. Start with the first section.', { name: lab.project?.name });
     } catch (e) {
-      s.error = `I could not look at the project: ${(e as Error).message}`;
+      s.error = tr('I could not look at the project: {message}', { message: (e as Error).message });
     }
     s.loading = false;
     if (this.over === s) this.renderMain(this.d.engine.view());
@@ -949,17 +976,17 @@ export class Panel {
 
   private overCard(s: NonNullable<Panel['over']>): HTMLElement {
     const t = s.project;
-    const card = h('div', { class: 'ac-card ac-reset-all' }, h('h3', {}, `Start ${s.lab.project!.name} over?`));
-    if (s.loading) card.append(h('p', { class: 'ac-meta' }, 'Looking at what is there…'));
+    const card = h('div', { class: 'ac-card ac-reset-all' }, h('h3', {}, tr('Start {name} over?', { name: s.lab.project!.name })));
+    if (s.loading) card.append(h('p', { class: 'ac-meta' }, tr('Looking at what is there…')));
     const locked = () => !!this.gate || s.loading || s.working || !t || t.typed.trim() !== t.name;
-    const go = h('button', { class: 'ac-btn ac-danger', disabled: locked(), onclick: () => void this.startOver() }, s.working ? 'Removing… (about a minute)' : 'Remove the project and start over') as HTMLButtonElement;
-    if (t) card.append(h('p', {}, `The first section brings in ${t.name}. To do that yourself, the project has to go first. Your progress in the labs that use it goes back to the start.`), ...this.removalDetails(t, s.working, () => (go.disabled = locked())));
+    const go = h('button', { class: 'ac-btn ac-danger', disabled: locked(), onclick: () => void this.startOver() }, s.working ? tr('Removing… (about a minute)') : tr('Remove the project and start over')) as HTMLButtonElement;
+    if (t) card.append(h('p', {}, tr('The first section brings in {name}. To do that yourself, the project has to go first. Your progress in the labs that use it goes back to the start.', { name: t.name })), ...this.removalDetails(t, s.working, () => (go.disabled = locked())));
     if (s.error) card.append(h('p', { class: 'ac-reset-error' }, s.error));
     card.append(
       h('div', { class: 'ac-row' }, t ? go : null, h('button', { class: 'ac-btn', disabled: s.working, onclick: () => {
         this.over = null;
         this.renderMain(this.d.engine.view());
-      } }, 'Cancel')),
+      } }, tr('Cancel'))),
     );
     return card;
   }
@@ -969,7 +996,7 @@ export class Panel {
     const t = s?.project;
     if (!s || !t || s.working || this.busy || this.gate || t.typed.trim() !== t.name) return;
     // Everything was listed for one namespace; deleting by name in another would hit different resources.
-    if (this.d.sensor.state.namespace !== s.ns) s.error = `Nothing was removed: the IDE is no longer in ${s.ns}.`;
+    if (this.d.sensor.state.namespace !== s.ns) s.error = tr('Nothing was removed: the IDE is no longer in {ns}.', { ns: s.ns });
     else s.error = this.unsavedInIde() || '';
     if (s.error) return this.renderMain(this.d.engine.view());
     s.working = true;
@@ -986,7 +1013,7 @@ export class Panel {
     this.d.reloadIde();
     s.working = false;
     if (left.length) {
-      s.error = `Not everything could be removed: ${left.join(', ')}.`;
+      s.error = tr('Not everything could be removed: {left}.', { left: left.join(', ') });
       s.project = null;
       return this.renderMain(this.d.engine.view());
     }
@@ -997,7 +1024,7 @@ export class Panel {
     this.prior = { lessonId: chain[0], found: false };
     this.d.engine.start(chain[0], true);
     this.mainEl.scrollTop = 0;
-    this.d.overlay.toast(`${t.name} is removed. The first section brings it back.`, 8000);
+    this.d.overlay.toast(tr('{name} is removed. The first section brings it back.', { name: t.name }), 8000);
   }
 
   /** Author tools (?author=1): record a task in the IDE and get anchors plus a section skeleton as YAML. */
@@ -1008,7 +1035,7 @@ export class Panel {
     if (r.recording) {
       card.append(
         h('p', {}, `Recording: ${r.actions.length} action${r.actions.length === 1 ? '' : 's'}. Do the task in the IDE, then stop.`),
-        h('ol', { class: 'ac-rec-list' }, ...r.actions.slice(-6).map((a) => h('li', {}, `${a.kind === 'fill' ? `Fill ${a.anchor} = ${a.value}` : `Click ${a.anchor}`}${a.outcome.length ? ` → ${a.outcome.map((o) => Object.entries(o)[0].join(' ')).join(', ')}` : ''}`))),
+        h('ol', { class: 'ac-rec-list' }, ...r.actions.slice(-6).map((a) => h('li', {}, `${a.kind === 'fill' ? tr('Fill {anchor} = {value}', { anchor: a.anchor, value: a.value }) : tr('Click {anchor}', { anchor: a.anchor })}${a.outcome.length ? ` → ${a.outcome.map((o) => Object.entries(o)[0].join(' ')).join(', ')}` : ''}`))),
         h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', onclick: () => r.stop() }, 'Stop')),
       );
     } else if (r.actions.length) {
@@ -1022,7 +1049,7 @@ export class Panel {
         h(
           'div',
           { class: 'ac-row' },
-          h('button', { class: 'ac-btn ac-primary', onclick: () => void navigator.clipboard.writeText(yaml).then(() => this.d.overlay.toast('Copied the YAML')) }, 'Copy YAML'),
+          h('button', { class: 'ac-btn ac-primary', onclick: () => void navigator.clipboard.writeText(yaml).then(() => this.d.overlay.toast(tr('Copied the YAML'))) }, 'Copy YAML'),
           h('button', { class: 'ac-btn', onclick: () => r.start() }, 'Record again'),
         ),
       );
@@ -1099,7 +1126,7 @@ export class Panel {
   }
 
   private homeName(): string {
-    return 'All courses';
+    return tr('All courses');
   }
 
   /** The unit a section is shown in: the one it was opened from, else the first that has it in the learner's path, else the first. */
@@ -1141,13 +1168,13 @@ export class Panel {
     const unit = this.focusUnit(v, path);
     const next = unit && nextIn(c, unit, v.progress);
     if (!Object.keys(v.progress).length)
-      wrap.append(h('div', { class: 'ac-intro', html: renderMarkdown('Learn Vantiq by building real things in this IDE: each lab points at the control to use and checks your work as you go. Start with **Getting started**, then open your training path below.') }));
+      wrap.append(h('div', { class: 'ac-intro', html: renderMarkdown(tr('Learn Vantiq by building real things in this IDE: each lab points at the control to use and checks your work as you go. Start with **Getting started**, then open your training path below.')) }));
     if (unit && next) wrap.append(this.continueCard(v, unit, next));
-    else if (path) wrap.append(h('div', { class: 'ac-card ac-continue ac-done' }, h('h3', {}, 'Path complete ✓'), h('p', {}, `You finished every lab of the ${path.title} path. The tutorials below are there when you want more.`)));
-    else wrap.append(h('div', { class: 'ac-intro' }, 'Open your training path below and start its first lesson.'));
+    else if (path) wrap.append(h('div', { class: 'ac-card ac-continue ac-done' }, h('h3', {}, tr('Path complete ✓')), h('p', {}, tr('You finished every lab of the {title} path. The tutorials below are there when you want more.', { title: path.title }))));
+    else wrap.append(h('div', { class: 'ac-intro' }, tr('Open your training path below and start its first lesson.')));
     const list = h('div', {});
     const draw = () => list.replaceChildren(...(this.filter.trim() ? this.found(v, unit) : this.categories(v, path, unit)));
-    const box = h('input', { type: 'search', class: 'ac-find', placeholder: 'Find a course, lesson, lab or video…', 'aria-label': 'Find a course, lesson, lab or video', value: this.filter }) as HTMLInputElement;
+    const box = h('input', { type: 'search', class: 'ac-find', placeholder: tr('Find a course, lesson, lab or video…'), 'aria-label': tr('Find a course, lesson, lab or video'), value: this.filter }) as HTMLInputElement;
     box.addEventListener('input', () => {
       this.filter = box.value;
       draw();
@@ -1171,14 +1198,20 @@ export class Panel {
     const isVideo = lessonOf(c, next).kind === 'video';
     const labs = unit.topics.filter((t) => t.kind === 'lab').length;
     const videos = unit.topics.filter((t) => t.kind === 'video').length;
-    const what = [videos ? `${videos} video${videos === 1 ? '' : 's'}` : '', labs ? `${labs} lab${labs === 1 ? '' : 's'}` : '', hours(s.minutes)].filter(Boolean).join(' · ');
+    const what = [
+      videos ? (videos === 1 ? tr('1 video') : tr('{n} videos', { n: videos })) : '',
+      labs ? (labs === 1 ? tr('1 lab') : tr('{n} labs', { n: labs })) : '',
+      hours(s.minutes),
+    ]
+      .filter(Boolean)
+      .join(' · ');
     return h(
       'div',
       { class: 'ac-card ac-continue' },
-      h('div', { class: 'ac-kicker' }, s.started ? 'Pick up where you left off' : 'Up next'),
+      h('div', { class: 'ac-kicker' }, s.started ? tr('Pick up where you left off') : tr('Up next')),
       h('h3', {}, s.started ? this.itemTitle(unit, next) : unit.title),
       h('div', { class: 'ac-meta' }, s.started ? [course.title, unit.title !== course.title ? unit.title : '', lab && !isVideo && lab.title !== unit.title ? lab.title : ''].filter(Boolean).join(' · ') : `${course.title} · ${what}`),
-      h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: this.blocks(next), onclick: () => this.startIn(unit, next) }, s.started ? 'Resume' : isVideo ? 'Watch' : 'Start')),
+      h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: this.blocks(next), onclick: () => this.startIn(unit, next) }, s.started ? tr('Resume') : isVideo ? tr('Watch') : tr('Start'))),
     );
   }
 
@@ -1191,7 +1224,7 @@ export class Panel {
     // A learner follows one path. Without one they see all five and pick; with one, only theirs and the ones they brought back.
     const shown = path ? this.shownPaths() : [];
     if (!path) {
-      out.push(h('div', { class: 'ac-cat-hint', html: renderMarkdown('**Pick your training path.** Open one and choose *Make this my path*: the other paths then move out of the way, and you can bring any of them back.') }));
+      out.push(h('div', { class: 'ac-cat-hint', html: renderMarkdown(tr('**Pick your training path.** Open one and choose *Make this my path*: the other paths then move out of the way, and you can bring any of them back.')) }));
       for (const p of c.paths) out.push(pathCat(p, false));
     } else {
       out.push(pathCat(path, false));
@@ -1227,8 +1260,8 @@ export class Panel {
           },
         },
         h('span', { class: 'ac-chev' }, open ? '▾' : '▸'),
-        h('span', { class: 'ac-grow' }, 'Getting started'),
-        h('span', { class: 'ac-meta' }, done === units.length ? 'Done' : done ? `${done} of ${units.length} lessons done` : `${units.length} lessons · ${hours(states.reduce((n, x) => n + x.minutes, 0))}`),
+        h('span', { class: 'ac-grow' }, tr('Getting started')),
+        h('span', { class: 'ac-meta' }, done === units.length ? tr('Done') : done ? tr('{done} of {count} lessons done', { done, count: units.length }) : tr('{count} lessons · {hours}', { count: units.length, hours: hours(states.reduce((n, x) => n + x.minutes, 0)) })),
       ),
     );
     if (open) block.append(h('ul', { class: 'ac-labs' }, ...units.map((u) => this.unitRow(u, v, u === focus))));
@@ -1255,13 +1288,13 @@ export class Panel {
           },
         },
         h('span', { class: 'ac-chev' }, open ? '▾' : '▸'),
-        h('span', { class: 'ac-grow' }, 'Other training paths'),
-        h('span', { class: 'ac-meta' }, `${hidden.length} hidden`),
+        h('span', { class: 'ac-grow' }, tr('Other training paths')),
+        h('span', { class: 'ac-meta' }, tr('{count} hidden', { count: hidden.length })),
       ),
     );
     if (open)
       block.append(
-        h('p', { class: 'ac-cat-sum' }, `You follow ${path.title}. The other paths are optional: show one here when you want it.`),
+        h('p', { class: 'ac-cat-sum' }, tr('You follow {title}. The other paths are optional: show one here when you want it.', { title: path.title })),
         h(
           'ul',
           { class: 'ac-others-list' },
@@ -1269,8 +1302,8 @@ export class Panel {
             h(
               'li',
               {},
-              h('div', { class: 'ac-grow' }, h('div', { class: 'ac-other-title' }, p.title, worked(p) ? h('span', { class: 'ac-pill' }, 'Started') : null), h('div', { class: 'ac-meta' }, p.summary)),
-              h('div', { class: 'ac-other-acts' }, h('button', { class: 'ac-link', onclick: () => this.showPath(p.id, true) }, 'Show'), h('button', { class: 'ac-link', onclick: () => this.choosePath(p.id) }, 'Make it my path')),
+              h('div', { class: 'ac-grow' }, h('div', { class: 'ac-other-title' }, p.title, worked(p) ? h('span', { class: 'ac-pill' }, tr('Started')) : null), h('div', { class: 'ac-meta' }, p.summary)),
+              h('div', { class: 'ac-other-acts' }, h('button', { class: 'ac-link', onclick: () => this.showPath(p.id, true) }, tr('Show')), h('button', { class: 'ac-link', onclick: () => this.choosePath(p.id) }, tr('Make it my path'))),
             ),
           ),
         ),
@@ -1299,8 +1332,8 @@ export class Panel {
           },
         },
         h('span', { class: 'ac-chev' }, open ? '▾' : '▸'),
-        h('span', { class: 'ac-grow' }, title, mine ? h('span', { class: 'ac-pill' }, 'Your path') : null),
-        h('span', { class: 'ac-meta' }, done ? `${done} of ${units.length} lessons done` : `${ids.length} course${ids.length === 1 ? '' : 's'} · ${hours(states.reduce((n, x) => n + x.minutes, 0))}`),
+        h('span', { class: 'ac-grow' }, title, mine ? h('span', { class: 'ac-pill' }, tr('Your path')) : null),
+        h('span', { class: 'ac-meta' }, done ? tr('{done} of {count} lessons done', { done, count: units.length }) : ids.length === 1 ? tr('1 course · {hours}', { hours: hours(states.reduce((n, x) => n + x.minutes, 0)) }) : tr('{count} courses · {hours}', { count: ids.length, hours: hours(states.reduce((n, x) => n + x.minutes, 0)) })),
       ),
     );
     if (open) {
@@ -1311,8 +1344,8 @@ export class Panel {
           h(
             'div',
             { class: 'ac-cat-acts' },
-            h('button', { class: 'ac-link', onclick: () => this.choosePath(p.id) }, 'Make this my path'),
-            shown ? h('button', { class: 'ac-link', onclick: () => this.showPath(p.id, false) }, 'Hide this path') : null,
+            h('button', { class: 'ac-link', onclick: () => this.choosePath(p.id) }, tr('Make this my path')),
+            shown ? h('button', { class: 'ac-link', onclick: () => this.showPath(p.id, false) }, tr('Hide this path')) : null,
           ),
         );
     }
@@ -1340,13 +1373,13 @@ export class Panel {
       }
       ol.append(this.courseRow(course.id, v, 0, focus, units));
     }
-    return blocks.length ? blocks : [h('p', { class: 'ac-meta' }, 'Nothing found. Ask the coach below what covers it.')];
+    return blocks.length ? blocks : [h('p', { class: 'ac-meta' }, tr('Nothing found. Ask the coach below what covers it.'))];
   }
 
   /** Reset all labs, once there is something to reset. */
   private homeLinks(v: EngineView): HTMLElement[] {
     if (this.resetAllState) return [this.resetAllCard()];
-    return Object.keys(v.progress).length ? [h('div', { class: 'ac-home-links' }, h('button', { class: 'ac-link', disabled: !!this.gate, onclick: () => void this.openResetAll() }, 'Reset all labs…'))] : [];
+    return Object.keys(v.progress).length ? [h('div', { class: 'ac-home-links' }, h('button', { class: 'ac-link', disabled: !!this.gate, onclick: () => void this.openResetAll() }, tr('Reset all labs…')))] : [];
   }
 
   /**
@@ -1363,7 +1396,7 @@ export class Panel {
     const here = !!focus && units.includes(focus);
     const open = !!found || (this.courseOpen.get(id) ?? here);
     const mark = h('span', { class: `ac-sec-no${all ? ' done' : here ? ' now' : ''}${no ? '' : ' ring'}` }, all ? '✓' : no ? String(no) : '');
-    const meta = all ? 'Done' : states.some((x) => x.started) ? `${done} of ${units.length} done` : hours(states.reduce((n, x) => n + x.minutes, 0));
+    const meta = all ? tr('Done') : states.some((x) => x.started) ? tr('{done} of {count} done', { done, count: units.length }) : hours(states.reduce((n, x) => n + x.minutes, 0));
     const li = h(
       'li',
       { class: `ac-course-item${open ? ' open' : ''}` },
@@ -1403,7 +1436,7 @@ export class Panel {
         {
           class: 'ac-labrow-head',
           'aria-expanded': String(open),
-          title: s.finished ? 'Done' : undefined,
+          title: s.finished ? tr('Done') : undefined,
           onclick: () => {
             this.openUnit = open ? null : unit.id;
             this.renderMain(this.d.engine.view());
@@ -1411,7 +1444,7 @@ export class Panel {
         },
         icon,
         h('span', { class: 'ac-grow' }, unit.title),
-        h('span', { class: 'ac-meta' }, s.finished ? '' : s.started && !lectures ? `${s.done} of ${s.total}` : hours(s.minutes)),
+        h('span', { class: 'ac-meta' }, s.finished ? '' : s.started && !lectures ? tr('{done} of {total}', { done: s.done, total: s.total }) : hours(s.minutes)),
       ),
     );
     if (open) {
@@ -1422,7 +1455,7 @@ export class Panel {
           { class: 'ac-labrow-body' },
           this.unitOutline(unit, unitItems(c, unit), v),
           ...labs.filter((l) => l.links?.length).map((l) => this.portalLinks(l)),
-          next ? h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: this.blocks(next), onclick: () => this.startIn(unit, next) }, lectures ? 'Watch' : s.started ? 'Resume' : 'Start')) : null,
+          next ? h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', disabled: this.blocks(next), onclick: () => this.startIn(unit, next) }, lectures ? tr('Watch') : s.started ? tr('Resume') : tr('Start'))) : null,
         ),
       );
     }
@@ -1438,7 +1471,7 @@ export class Panel {
 
   /** The lab's page on the Vantiq course portal. */
   private portalLinks(lab: Lab): HTMLElement {
-    return h('div', { class: 'ac-portal' }, h('div', { class: 'ac-meta' }, 'On the Vantiq course portal:'), ...(lab.links || []).map((x) => h('a', { href: x.url, target: '_blank', rel: 'noopener' }, `${x.title} ↗`)));
+    return h('div', { class: 'ac-portal' }, h('div', { class: 'ac-meta' }, tr('On the Vantiq course portal:')), ...(lab.links || []).map((x) => h('a', { href: x.url, target: '_blank', rel: 'noopener' }, `${x.title} ↗`)));
   }
 
   /** A video of a unit as a row: it starts at once, with the player open. */
@@ -1452,7 +1485,7 @@ export class Panel {
         'button',
         {
           class: `ac-sec${walkthrough ? ' ac-walk' : ''}`,
-          title: walkthrough ? 'Optional: a recording of the lab being done' : undefined,
+          title: walkthrough ? tr('Optional: a recording of the lab being done') : undefined,
           onclick: () => {
             this.startIn(unit, id);
             this.d.player.open(video, () => this.d.engine.watched(video.id));
@@ -1481,7 +1514,7 @@ export class Panel {
       if (!lab) continue;
       const mine = [...(lab.walkthrough || []), ...lab.sections].filter((id) => ids.includes(id));
       if (!mine.length) continue;
-      if (lab.title !== unit.title) list.append(h('li', { class: 'ac-topic-lab' }, h('span', { class: 'ac-kicker' }, 'Lab'), h('span', {}, lab.title)));
+      if (lab.title !== unit.title) list.append(h('li', { class: 'ac-topic-lab' }, h('span', { class: 'ac-kicker' }, tr('Lab')), h('span', {}, lab.title)));
       for (const id of mine) {
         const l = lessonOf(c, id);
         if (lab.walkthrough?.includes(id)) {
@@ -1490,13 +1523,13 @@ export class Panel {
         }
         const p = v.progress[id];
         const no = h('span', { class: `ac-sec-no${p?.done ? ' done' : ''}` }, p?.done ? '✓' : String(lab.sections.indexOf(id) + 1));
-        const meta = h('span', { class: 'ac-meta' }, p && begun(p) ? `Step ${Math.min(p.step + 1, l.steps.length)} of ${l.steps.length}` : `${l.minutes} min`);
+        const meta = h('span', { class: 'ac-meta' }, p && begun(p) ? tr('Step {n} of {count}', { n: Math.min(p.step + 1, l.steps.length), count: l.steps.length }) : tr('{minutes} min', { minutes: l.minutes }));
         list.append(
           p?.done
-            ? h('li', { class: 'ac-sec' }, no, h('span', { class: 'ac-grow' }, l.title), h('button', { class: 'ac-link', disabled: !!this.gate, title: `Start “${l.title}” from its first step`, onclick: () => {
+            ? h('li', { class: 'ac-sec' }, no, h('span', { class: 'ac-grow' }, l.title), h('button', { class: 'ac-link', disabled: !!this.gate, title: tr('Start “{title}” from its first step', { title: l.title }), onclick: () => {
                 this.prior = null; // look again whether its work is there
                 this.startIn(unit, id, true);
-              } }, 'Do again'))
+              } }, tr('Do again')))
             : h('li', {}, h('button', { class: 'ac-sec', disabled: !!this.gate, title: l.summary, onclick: () => this.startIn(unit, id) }, no, h('span', { class: 'ac-grow' }, l.title), meta)),
         );
       }
@@ -1511,9 +1544,17 @@ export class Panel {
     if (!s) return h('div', {});
     const locked = !!this.gate || s.loading || s.working;
     const count = Object.keys(this.d.engine.view().progress).length;
-    const card = h('div', { class: 'ac-card ac-reset-all' }, h('h3', {}, 'Reset all labs?'));
-    card.append(h('p', {}, `Your progress in ${count} section${count === 1 ? '' : 's'} goes back to the start, in every browser you use.`));
-    if (s.loading) card.append(h('p', { class: 'ac-meta' }, 'Looking for what the labs created…'));
+    const card = h('div', { class: 'ac-card ac-reset-all' }, h('h3', {}, tr('Reset all labs?')));
+    card.append(
+      h(
+        'p',
+        {},
+        count === 1
+          ? tr('Your progress in 1 section goes back to the start, in every browser you use.')
+          : tr('Your progress in {count} sections goes back to the start, in every browser you use.', { count }),
+      ),
+    );
+    if (s.loading) card.append(h('p', { class: 'ac-meta' }, tr('Looking for what the labs created…')));
     else if (s.items.length) {
       const group = (title: string, items: ResetAll['items']) => {
         if (!items.length) return;
@@ -1523,22 +1564,22 @@ export class Panel {
           card.append(h('label', { class: 'ac-reset-item' }, box, h('span', {}, h('code', {}, it.id), h('span', { class: 'ac-meta' }, ` ${kindName(it.kind)}`))));
         }
       };
-      group('Also delete what you created:', s.items.filter((i) => i.own));
+      group(tr('Also delete what you created:'), s.items.filter((i) => i.own));
       // With the whole tutorial ticked, its resources are covered by that.
-      group('Shared by everyone in this namespace. Delete only if nobody else needs them:', s.items.filter((i) => !i.own && !s.projects.some((t) => t.checked && i.id.startsWith(`${t.pkg}.`))));
+      group(tr('Shared by everyone in this namespace. Delete only if nobody else needs them:'), s.items.filter((i) => !i.own && !s.projects.some((t) => t.checked && i.id.startsWith(`${t.pkg}.`))));
     }
     const going = s.projects.filter((t) => t.checked);
     const ready = () => going.every((t) => t.typed.trim() === t.name);
-    const go = h('button', { class: 'ac-btn ac-danger', disabled: locked || !ready(), onclick: () => void this.resetAll() }, s.working ? 'Resetting…' : going.length ? `Reset all and remove ${going.length === 1 ? 'the project' : `${going.length} projects`}` : 'Reset all') as HTMLButtonElement;
+    const go = h('button', { class: 'ac-btn ac-danger', disabled: locked || !ready(), onclick: () => void this.resetAll() }, s.working ? tr('Resetting…') : going.length ? (going.length === 1 ? tr('Reset all and remove the project') : tr('Reset all and remove {n} projects', { n: going.length })) : tr('Reset all')) as HTMLButtonElement;
     for (const t of s.projects) card.append(this.tutorialChoice(s, t, () => (go.disabled = locked || !ready())));
-    if (going.length < s.projects.length) card.append(h('p', { class: 'ac-meta' }, 'Work inside a project that stays is still there when you start again. The coach then offers to set it back.'));
+    if (going.length < s.projects.length) card.append(h('p', { class: 'ac-meta' }, tr('Work inside a project that stays is still there when you start again. The coach then offers to set it back.')));
     if (s.error) card.append(h('p', { class: 'ac-reset-error' }, s.error));
     card.append(
       h(
         'div',
         { class: 'ac-row' },
         go,
-        h('button', { class: 'ac-btn', disabled: s.working, onclick: () => this.closeResetAll() }, 'Cancel'),
+        h('button', { class: 'ac-btn', disabled: s.working, onclick: () => this.closeResetAll() }, tr('Cancel')),
       ),
     );
     return card;
@@ -1557,25 +1598,32 @@ export class Panel {
         this.renderMain(this.d.engine.view());
       },
     });
-    const wrap = h('div', { class: 'ac-reset-tutorial' }, h('label', { class: 'ac-reset-item' }, box, h('strong', {}, `Also remove ${t.name}, for everyone in this namespace`)));
+    const wrap = h('div', { class: 'ac-reset-tutorial' }, h('label', { class: 'ac-reset-item' }, box, h('strong', {}, tr('Also remove {name}, for everyone in this namespace', { name: t.name }))));
     if (t.checked) wrap.append(...this.removalDetails(t, s.working, changed));
     return wrap;
   }
 
   /** What goes with a shared project, who it affects, and its name to type. */
   private removalDetails(t: SharedProject, working: boolean, changed: () => void): HTMLElement[] {
-    const others = t.others === null ? 'I could not check whether other learners are using it.' : t.others ? `${t.others} other learner${t.others === 1 ? ' has' : 's have'} progress in this lab and would lose this project.` : 'No other learner has progress in this lab.';
-    const name = h('input', { type: 'text', class: 'ac-reset-name', value: t.typed, disabled: working, 'aria-label': `Type ${t.name} to confirm`, autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
+    const others =
+      t.others === null
+        ? tr('I could not check whether other learners are using it.')
+        : t.others === 1
+          ? tr('1 other learner has progress in this lab and would lose this project.')
+          : t.others
+            ? tr('{n} other learners have progress in this lab and would lose this project.', { n: t.others })
+            : tr('No other learner has progress in this lab.');
+    const name = h('input', { type: 'text', class: 'ac-reset-name', value: t.typed, disabled: working, 'aria-label': tr('Type {name} to confirm', { name: t.name }), autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
     name.addEventListener('input', () => {
       t.typed = name.value;
       changed();
     });
     return [
       h('p', { class: t.others === 0 ? '' : 'ac-reset-error' }, others),
-      h('p', {}, `This deletes the project and these ${t.resources.length} resources, with everything the server generated from them. It cannot be undone. The lab’s first section brings in a fresh copy.`),
+      h('p', {}, tr('This deletes the project and these {count} resources, with everything the server generated from them. It cannot be undone. The lab’s first section brings in a fresh copy.', { count: t.resources.length })),
       h('ul', { class: 'ac-reset-list' }, ...t.resources.map((r) => h('li', {}, h('code', {}, r.id), h('span', { class: 'ac-meta' }, ` ${kindName(r.kind)}`)))),
-      h('p', {}, 'Anything outside ', h('code', {}, `${t.pkg}.*`), ' stays, even if it was added to the project.'),
-      h('p', {}, 'Type ', h('code', {}, t.name), ' to confirm:'),
+      h('p', {}, ...trParts('Anything outside {pkg} stays, even if it was added to the project.', { pkg: h('code', {}, `${t.pkg}.*`) })),
+      h('p', {}, ...trParts('Type {name} to confirm:', { name: h('code', {}, t.name) })),
       name,
     ];
   }
@@ -1606,12 +1654,14 @@ export class Panel {
   /** Unsaved work in the IDE that removing the project would destroy, or null. */
   private unsavedInIde(): string | null {
     const s = this.d.sensor.state;
-    if (s.modals.length) return 'Close the open dialog in the IDE first.';
-    if (!s.unsaved.length) return this.d.sensor.projectSavePending() ? 'The IDE is still saving the open project. Try again in a few seconds.' : null;
+    if (s.modals.length) return tr('Close the open dialog in the IDE first.');
+    if (!s.unsaved.length) return this.d.sensor.projectSavePending() ? tr('The IDE is still saving the open project. Try again in a few seconds.') : null;
     // Panes behind other tabs count too. A Design Model opened from the wrong project is an empty canvas: not to be saved.
     const stray = !this.d.content.labs.some((x) => x.project?.name === s.project) && s.unsaved.some((u) => u.startsWith('designmodels/'));
     const what = s.unsaved.map((u) => (u.includes('/') ? `${u.split('/').pop()} (${kindName(u.split('/')[0])})` : u)).join(', ');
-    return `The IDE has unsaved edits in ${what}; its tab has a red dot. ${stray ? 'If that Design Model is an empty canvas, close it and answer No. Otherwise save or discard it' : 'Save or discard them'} first, then try again.`;
+    return stray
+      ? tr('The IDE has unsaved edits in {what}; its tab has a red dot. If that Design Model is an empty canvas, close it and answer No. Otherwise save or discard it first, then try again.', { what })
+      : tr('The IDE has unsaved edits in {what}; its tab has a red dot. Save or discard them first, then try again.', { what });
   }
 
   /**
@@ -1671,7 +1721,7 @@ export class Panel {
           // Ticked only when it is the learner's own: the tutorial's resources belong to everyone in the namespace.
           if (await this.d.platform.get(r.kind, id, s.ns)) s.items.push({ kind: r.kind, id, own: id.startsWith(own), checked: id.startsWith(own) });
         } catch (e) {
-          s.error = `Could not check ${id}: ${(e as Error).message}`;
+          s.error = tr('Could not check {id}: {message}', { id, message: (e as Error).message });
         }
       }
     try {
@@ -1683,7 +1733,7 @@ export class Panel {
         if (t) s.projects.push(t);
       }
     } catch (e) {
-      s.error = `Could not look up the labs’ projects: ${(e as Error).message}`;
+      s.error = tr('Could not look up the labs’ projects: {message}', { message: (e as Error).message });
     }
     s.loading = false;
     if (this.resetAllState !== s) return;
@@ -1700,7 +1750,7 @@ export class Panel {
     if (going.some((t) => t.typed.trim() !== t.name)) return;
     const unsaved = going.length ? this.unsavedInIde() : null;
     if (unsaved) {
-      s.error = `Nothing was reset. ${unsaved}`;
+      s.error = tr('Nothing was reset. {unsaved}', { unsaved });
       return this.renderMain(this.d.engine.view());
     }
     s.working = true;
@@ -1710,7 +1760,7 @@ export class Panel {
       await this.d.progressSync.resetAll();
     } catch (e) {
       s.working = false;
-      s.error = `Nothing was reset: the server did not accept it (${(e as Error).message}).`;
+      s.error = tr('Nothing was reset: the server did not accept it ({message}).', { message: (e as Error).message });
       return this.renderMain(this.d.engine.view());
     }
     const removed: string[] = [];
@@ -1731,13 +1781,16 @@ export class Panel {
         left = [`${t.name} (${(e as Error).message})`];
       }
       if (left.length) failed.push(...left);
-      else removed.push(`${t.name} and its resources`);
+      else removed.push(tr('{name} and its resources', { name: t.name }));
     }
     // The IDE may still hold a deleted project: load it afresh rather than let it save its old copy.
     if (going.length) this.d.reloadIde();
     this.closeResetAll();
     this.mainEl.scrollTop = 0;
-    this.d.overlay.toast(`All labs are back to the start.${removed.length ? ` Deleted ${removed.join(', ')}${going.length ? '' : '; close any pane still showing it'}.` : ''}${failed.length ? ` Could not delete ${failed.join(', ')}.` : ''}`, 9000);
+    const said = [tr('All labs are back to the start.')];
+    if (removed.length) said.push(going.length ? tr('Deleted {list}.', { list: removed.join(', ') }) : tr('Deleted {list}; close any pane still showing it.', { list: removed.join(', ') }));
+    if (failed.length) said.push(tr('Could not delete {list}.', { list: failed.join(', ') }));
+    this.d.overlay.toast(said.join(' '), 9000);
   }
 
   private text(s: string): string {
@@ -1763,7 +1816,7 @@ export class Panel {
     const wrap = h(
       'div',
       { class: 'ac-lesson-view' },
-      h('div', { class: 'ac-crumbs' }, h('button', { class: 'ac-link', onclick: () => this.d.engine.exit() }, `← ${this.homeName()}`), h('span', { class: 'ac-meta' }, `${s.done} of ${s.total} done`)),
+      h('div', { class: 'ac-crumbs' }, h('button', { class: 'ac-link', onclick: () => this.d.engine.exit() }, `← ${this.homeName()}`), h('span', { class: 'ac-meta' }, tr('{done} of {total} done', { done: s.done, total: s.total }))),
       unit.title !== course.title ? h('div', { class: 'ac-meta ac-course-name' }, course.title) : null,
       h('h2', { class: 'ac-lab-title' }, unit.title),
       this.bar((s.done + part) / Math.max(1, s.total)),
@@ -1790,16 +1843,24 @@ export class Panel {
     };
     const before = items.slice(0, Math.max(0, at));
     const doneBefore = before.filter((id) => v.progress[id]?.done).length;
-    fold('before', before, `Earlier in this lesson: ${before.length} item${before.length === 1 ? '' : 's'}, ${doneBefore} done`);
+    const itemCount = (n: number) => (n === 1 ? tr('1 item') : tr('{n} items', { n }));
+    fold('before', before, tr('Earlier in this lesson: {items}, {done} done', { items: itemCount(before.length), done: doneBefore }));
     const marker = isVideo ? '▶' : String((lab?.sections.indexOf(l.id) ?? 0) + 1);
-    if (lab && !isVideo && lab.title !== unit.title) wrap.append(h('div', { class: 'ac-topic-lab' }, h('span', { class: 'ac-kicker' }, 'Lab'), h('span', {}, lab.title)));
+    if (lab && !isVideo && lab.title !== unit.title) wrap.append(h('div', { class: 'ac-topic-lab' }, h('span', { class: 'ac-kicker' }, tr('Lab')), h('span', {}, lab.title)));
     wrap.append(
-      h('div', { class: 'ac-sec ac-now' }, h('span', { class: `ac-sec-no now${isVideo ? ' play' : ''}` }, marker), h('strong', { class: 'ac-grow' }, this.itemTitle(unit, l.id)), h('span', { class: 'ac-meta' }, `${l.minutes} min`)),
+      h('div', { class: 'ac-sec ac-now' }, h('span', { class: `ac-sec-no now${isVideo ? ' play' : ''}` }, marker), h('strong', { class: 'ac-grow' }, this.itemTitle(unit, l.id)), h('span', { class: 'ac-meta' }, tr('{minutes} min', { minutes: l.minutes }))),
       ...this.sectionBody(v, unit),
     );
     const after = items.slice(at + 1);
     const upNext = after.find((id) => !v.progress[id]?.done);
-    if (after.length) fold('after', after, `Later in this lesson: ${after.length} item${after.length === 1 ? '' : 's'}${upNext ? `, next: ${this.itemTitle(unit, upNext)}` : ', all done'}`);
+    if (after.length)
+      fold(
+        'after',
+        after,
+        upNext
+          ? tr('Later in this lesson: {items}, next: {next}', { items: itemCount(after.length), next: this.itemTitle(unit, upNext) })
+          : tr('Later in this lesson: {items}, all done', { items: itemCount(after.length) }),
+      );
     return wrap;
   }
 
@@ -1815,19 +1876,24 @@ export class Panel {
     const l = v.lesson!;
     const go = (u: Unit, id: string, label: string) => h('button', { class: 'ac-btn ac-primary', disabled: this.blocks(id), onclick: () => this.startIn(u, id) }, label);
     const home = h('button', { class: 'ac-btn', onclick: () => this.d.engine.exit() }, this.homeName());
-    if (!unit) return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Done ✓'), h('div', { class: 'ac-row' }, home));
+    if (!unit) return h('div', { class: 'ac-card ac-done' }, h('h3', {}, tr('Done ✓')), h('div', { class: 'ac-row' }, home));
     const lab = labOf(c, l.id);
     const labDone = !!lab && lab.sections.includes(l.id) && labState(c, lab, v.progress).finished;
     const back = this.comeBack ? labOf(c, this.comeBack) : undefined;
     const backUnit = this.comeBack ? this.unitFor(this.comeBack) : null;
     if (labDone && back?.needs?.includes(lab!.id) && backUnit)
-      return h('div', { class: 'ac-card ac-done' }, h('h3', {}, 'Done ✓'), h('p', {}, `“${back.title}” can use it now.`), h('div', { class: 'ac-row' }, go(backUnit, this.comeBack!, 'Back to that lab'), home));
+      return h('div', { class: 'ac-card ac-done' }, h('h3', {}, tr('Done ✓')), h('p', {}, tr('“{title}” can use it now.', { title: back.title })), h('div', { class: 'ac-row' }, go(backUnit, this.comeBack!, tr('Back to that lab')), home));
     const next = this.nextAfter(unit, l.id, v) || unitWork(c, unit).find((x) => x !== l.id && !v.progress[x]?.done) || null;
     if (next) {
       const n = lessonOf(c, next);
       const nlab = labOf(c, next);
-      const what = n.kind === 'video' ? `${n.walkthrough ? 'a recording of the lab being done' : 'the video'} “${this.itemTitle(unit, next)}”` : `${nlab && nlab !== lab ? `${nlab.title}, ` : ''}${sectionName(c, next)}: ${n.title}`;
-      return h('div', { class: 'ac-card ac-done' }, h('h3', {}, labDone ? `${lab!.title} done ✓` : 'Section done ✓'), h('p', {}, `Next: ${what} (${n.minutes} min).`), h('div', { class: 'ac-row' }, go(unit, next, 'Continue'), home));
+      const what =
+        n.kind === 'video'
+          ? n.walkthrough
+            ? tr('a recording of the lab being done, “{title}”', { title: this.itemTitle(unit, next) })
+            : tr('the video “{title}”', { title: this.itemTitle(unit, next) })
+          : `${nlab && nlab !== lab ? `${nlab.title}, ` : ''}${sectionName(c, next)}: ${n.title}`;
+      return h('div', { class: 'ac-card ac-done' }, h('h3', {}, labDone ? tr('{lab} done ✓', { lab: lab!.title }) : tr('Section done ✓')), h('p', {}, tr('Next: {what} ({minutes} min).', { what, minutes: n.minutes })), h('div', { class: 'ac-row' }, go(unit, next, tr('Continue')), home));
     }
     const path = this.path();
     const after = unitAfter(c, unit, v.progress, path ? pathUnits(c, path) : undefined);
@@ -1835,9 +1901,9 @@ export class Panel {
     return h(
       'div',
       { class: 'ac-card ac-done' },
-      h('h3', {}, 'Lesson complete ✓'),
-      h('p', {}, `You finished “${unit.title}”.${after ? ` Next: ${after.title} (${courseOf(c, after).title}).` : ''}`),
-      h('div', { class: 'ac-row' }, after && first ? go(after, first, 'Go on to it') : null, home),
+      h('h3', {}, tr('Lesson complete ✓')),
+      h('p', {}, after ? tr('You finished “{unit}”. Next: {next} ({course}).', { unit: unit.title, next: after.title, course: courseOf(c, after).title }) : tr('You finished “{unit}”.', { unit: unit.title })),
+      h('div', { class: 'ac-row' }, after && first ? go(after, first, tr('Go on to it')) : null, home),
     );
   }
 
@@ -1848,17 +1914,17 @@ export class Panel {
     return h(
       'div',
       { class: `ac-card ac-step${watched ? ' ok' : ''}` },
-      h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, v.lesson!.walkthrough ? 'Optional: the lab being done' : total > 1 ? `Video ${v.index + 1} of ${total}` : 'Video'), watched ? h('span', { class: 'ac-pill ok' }, '✓ Watched') : h('span', { class: 'ac-pill' }, clock(video.seconds))),
+      h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, v.lesson!.walkthrough ? tr('Optional: the lab being done') : total > 1 ? tr('Video {index} of {total}', { index: v.index + 1, total }) : tr('Video')), watched ? h('span', { class: 'ac-pill ok' }, tr('✓ Watched')) : h('span', { class: 'ac-pill' }, clock(video.seconds))),
       h('h3', {}, video.title),
-      h('button', { class: 'ac-play', onclick: () => this.d.player.open(video, () => this.d.engine.watched(video.id)) }, h('span', { class: 'ac-play-icon', 'aria-hidden': 'true' }, '▶'), h('span', {}, `Watch the video (${clock(video.seconds)})`)),
+      h('button', { class: 'ac-play', onclick: () => this.d.player.open(video, () => this.d.engine.watched(video.id)) }, h('span', { class: 'ac-play-icon', 'aria-hidden': 'true' }, '▶'), h('span', {}, tr('Watch the video ({clock})', { clock: clock(video.seconds) }))),
       step.text ? h('div', { class: 'ac-step-text', html: renderMarkdown(this.text(step.text)) }) : null,
-      h('div', { class: 'ac-meta' }, `Vantiq training, played from ${HOSTS[video.host]}.`),
+      h('div', { class: 'ac-meta' }, tr('Vantiq training, played from {host}.', { host: HOSTS[video.host] })),
       h(
         'div',
         { class: 'ac-row' },
         h('span', { class: 'ac-grow' }),
-        v.index > 0 ? h('button', { class: 'ac-btn ac-ghost', onclick: () => this.d.engine.back() }, 'Back') : null,
-        h('button', { class: `ac-btn ${watched ? 'ac-primary' : 'ac-ghost'}`, onclick: () => this.d.engine.next() }, watched ? 'Next' : 'Skip the video'),
+        v.index > 0 ? h('button', { class: 'ac-btn ac-ghost', onclick: () => this.d.engine.back() }, tr('Back')) : null,
+        h('button', { class: `ac-btn ${watched ? 'ac-primary' : 'ac-ghost'}`, onclick: () => this.d.engine.next() }, watched ? tr('Next') : tr('Skip the video')),
       ),
     );
   }
@@ -1875,7 +1941,7 @@ export class Panel {
       if (unit && next && this.autoNext !== l.id) {
         this.autoNext = l.id;
         setTimeout(() => this.startIn(unit, next), 0);
-        return [h('div', { class: 'ac-meta' }, 'On to the next item…')];
+        return [h('div', { class: 'ac-meta' }, tr('On to the next item…'))];
       }
       out.push(this.doneCard(v, unit));
       const foot = this.rescueFoot(l);
@@ -1893,12 +1959,36 @@ export class Panel {
     const already = v.status === 'already';
     const verified = v.status === 'verified' || already;
     const hasVerify = !!(step.verify && step.verify.length);
+    // A translated step says so, and can be read in the English it was translated from.
+    const at = `step:${v.lesson?.id}:${step.id}`;
+    const translatedStep = englishOf(`${at}:text`, step.text) !== step.text;
+    const inEnglish = translatedStep && this.englishSteps.has(at);
     const card = h(
       'div',
       { class: `ac-card ac-step${verified ? ' ok' : ''}` },
-      h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, `Step ${v.index + 1} of ${total}`), verified ? h('span', { class: 'ac-pill ok' }, already ? '✓ Already done' : '✓ Done') : hasVerify ? h('span', { class: 'ac-pill' }, 'Waiting for you') : null),
-      step.title ? h('h3', {}, step.title) : null,
-      h('div', { class: 'ac-step-text', html: renderMarkdown(this.text(step.text)) }),
+      h('div', { class: 'ac-step-head' }, h('span', { class: 'ac-meta' }, tr('Step {index} of {total}', { index: v.index + 1, total })), verified ? h('span', { class: 'ac-pill ok' }, already ? tr('✓ Already done') : tr('✓ Done')) : hasVerify ? h('span', { class: 'ac-pill' }, tr('Waiting for you')) : null),
+      step.title ? h('h3', {}, inEnglish ? englishOf(`${at}:title`, step.title) : step.title) : null,
+      h('div', { class: 'ac-step-text', html: renderMarkdown(this.text(inEnglish ? englishOf(`${at}:text`, step.text) : step.text)) }),
+      translatedStep
+        ? h(
+            'div',
+            { class: 'ac-mt' },
+            inEnglish ? tr('In English, as written.') : tr('Translated by machine from English.'),
+            ' ',
+            h(
+              'button',
+              {
+                class: 'ac-link',
+                onclick: () => {
+                  if (inEnglish) this.englishSteps.delete(at);
+                  else this.englishSteps.add(at);
+                  this.renderMain(this.d.engine.view());
+                },
+              },
+              inEnglish ? tr('Show the translation') : tr('Show English'),
+            ),
+          )
+        : null,
     );
     if (step.file) {
       const f = step.file;
@@ -1909,16 +1999,16 @@ export class Panel {
           a.download = f.name;
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-        } }, `Save ${f.name}`),
+        } }, tr('Save {name}', { name: f.name })),
       );
     }
-    if (step.provide && !verified) card.append(h('button', { class: 'ac-btn ac-primary ac-file', disabled: !!this.gate || this.busy, onclick: () => void this.provide(step) }, this.providing || 'Set it up for me'));
+    if (step.provide && !verified) card.append(h('button', { class: 'ac-btn ac-primary ac-file', disabled: !!this.gate || this.busy, onclick: () => void this.provide(step) }, this.providing || tr('Set it up for me')));
     if (step.kb?.length) {
-      card.append(h('div', { class: 'ac-sources' }, 'From the docs: ', ...step.kb.map((k) => h('span', { class: 'ac-chip', title: k.uri }, k.note || k.uri.split('/').pop() || k.uri))));
+      card.append(h('div', { class: 'ac-sources' }, tr('From the docs: '), ...step.kb.map((k) => h('span', { class: 'ac-chip', title: k.uri }, k.note || k.uri.split('/').pop() || k.uri))));
     }
     if (already) {
-      const note = h('div', { class: 'ac-already' }, h('p', {}, 'This was in place before you got here. Read how it is done, then press Next.'));
-      if (this.redoOf(l) && [...(step.verify || []), ...(step.already ? [step.already] : [])].some(isWork)) note.append(h('button', { class: 'ac-link', disabled: !!this.gate || this.busy, onclick: () => this.redo(l) }, 'I want to do it myself…'));
+      const note = h('div', { class: 'ac-already' }, h('p', {}, tr('This was in place before you got here. Read how it is done, then press Next.')));
+      if (this.redoOf(l) && [...(step.verify || []), ...(step.already ? [step.already] : [])].some(isWork)) note.append(h('button', { class: 'ac-link', disabled: !!this.gate || this.busy, onclick: () => this.redo(l) }, tr('I want to do it myself…')));
       card.append(note);
     }
     // "Show me" points at where the step is done; "Do it" does it in the IDE. Each only where the step allows it.
@@ -1930,11 +2020,11 @@ export class Panel {
       h(
         'div',
         { class: 'ac-row' },
-        canPoint ? h('button', { class: 'ac-btn', disabled: off, title: 'Point at where this step is done', onclick: () => void this.showMe(step, 'point') }, 'Show me') : null,
-        canDo ? h('button', { class: 'ac-btn', disabled: off, title: 'Let the coach do this step in the IDE', onclick: () => void this.showMe(step, 'do') }, 'Do it') : null,
+        canPoint ? h('button', { class: 'ac-btn', disabled: off, title: tr('Point at where this step is done'), onclick: () => void this.showMe(step, 'point') }, tr('Show me')) : null,
+        canDo ? h('button', { class: 'ac-btn', disabled: off, title: tr('Let the coach do this step in the IDE'), onclick: () => void this.showMe(step, 'do') }, tr('Do it')) : null,
         h('span', { class: 'ac-grow' }),
-        v.index > 0 ? h('button', { class: 'ac-btn ac-ghost', onclick: () => this.d.engine.back() }, 'Back') : null,
-        h('button', { class: `ac-btn ${hasVerify && !verified ? 'ac-ghost' : 'ac-primary'}`, onclick: () => this.d.engine.next() }, hasVerify && !verified ? 'Skip' : v.index + 1 >= total ? 'Finish' : 'Next'),
+        v.index > 0 ? h('button', { class: 'ac-btn ac-ghost', onclick: () => this.d.engine.back() }, tr('Back')) : null,
+        h('button', { class: `ac-btn ${hasVerify && !verified ? 'ac-ghost' : 'ac-primary'}`, onclick: () => this.d.engine.next() }, hasVerify && !verified ? tr('Skip') : v.index + 1 >= total ? tr('Finish') : tr('Next')),
       ),
     );
     out.push(card);
@@ -1942,8 +2032,8 @@ export class Panel {
       this.redoOf(l) !== 'reset'
         ? []
         : this.confirming
-          ? [h('span', { class: 'ac-confirm' }, 'Delete what this section created and start over? ', h('button', { class: 'ac-link danger', onclick: () => void this.resetLesson(l) }, 'Yes, reset'), ' ', h('button', { class: 'ac-link', onclick: () => this.cancelConfirm() }, 'Cancel'))]
-          : [h('button', { class: 'ac-link', onclick: () => this.askReset() }, 'Reset section')];
+          ? [h('span', { class: 'ac-confirm' }, tr('Delete what this section created and start over? '), h('button', { class: 'ac-link danger', onclick: () => void this.resetLesson(l) }, tr('Yes, reset')), ' ', h('button', { class: 'ac-link', onclick: () => this.cancelConfirm() }, tr('Cancel')))]
+          : [h('button', { class: 'ac-link', onclick: () => this.askReset() }, tr('Reset section'))];
     const foot = this.rescueFoot(l, reset);
     if (foot) out.push(foot);
     return out;
@@ -1970,10 +2060,10 @@ export class Panel {
           removed.push(id);
         }
       } catch (e) {
-        this.d.overlay.toast(`Could not delete ${id}: ${(e as Error).message}`);
+        this.d.overlay.toast(tr('Could not delete {id}: {message}', { id, message: (e as Error).message }));
       }
     }
-    this.d.overlay.toast(removed.length ? `Deleted ${removed.join(', ')}. Close any pane still showing it.` : 'Nothing to delete. Starting over.');
+    this.d.overlay.toast(removed.length ? tr('Deleted {removed}. Close any pane still showing it.', { removed: removed.join(', ') }) : tr('Nothing to delete. Starting over.'));
     this.d.engine.start(l.id, true);
   }
 
@@ -2013,18 +2103,20 @@ export class Panel {
         const note =
           a.note ||
           (a.type === 'fill'
-            ? `Type: ${a.value}`
+            ? tr('Type: {value}', { value: a.value })
             : a.type === 'drag' && a.to
-              ? `Drag it onto ${this.d.locator.label(a.to)}`
+              ? tr('Drag it onto {label}', { label: this.d.locator.label(a.to) })
               : a.type === 'click'
-                ? `${a.right ? 'Right-click' : 'Click'} ${this.d.locator.label(a.target)}`
+                ? a.right
+                  ? tr('Right-click {target}', { target: this.d.locator.label(a.target) })
+                  : tr('Click {target}', { target: this.d.locator.label(a.target) })
                 : undefined);
         this.d.overlay.spotlight(a.target, note);
         await sleep(1900);
         continue;
       }
       const r = await this.d.actuator.run(a);
-      if (!r.ok) return r.error || 'it did not work';
+      if (!r.ok) return r.error || tr('it did not work');
       this.lastDone = a;
     }
     return null;
@@ -2051,15 +2143,15 @@ export class Panel {
     if (isVisible(this.d.locator.resolve('dialog.execute.ok'))) await this.d.actuator.run({ type: 'click', target: 'dialog.execute.ok' });
     await this.projectSaved();
     const why = !project
-      ? 'Open a project first: the new resources are listed in it.'
+      ? tr('Open a project first: the new resources are listed in it.')
       : project === 'VantiqAcademy'
-        ? "This is the coach's own project. Open one of yours first."
+        ? tr("This is the coach's own project. Open one of yours first.")
         : ops.some((op) => ![`${this.d.vars.learnerPkg}.`, `/${this.d.vars.learnerPkg}/`, `${this.d.vars.learnerPkg}/`, `public/${this.d.vars.learnerPkg}/`, ...this.sharedPackage(step)].some((p) => op.id.startsWith(p)))
-          ? 'This step wants to write outside your package.'
+          ? tr('This step wants to write outside your package.')
           : this.unsavedInIde();
-    if (why) return this.d.overlay.toast(`Nothing was created. ${why}`, 9000);
+    if (why) return this.d.overlay.toast(tr('Nothing was created. {why}', { why }), 9000);
     this.busy = true;
-    this.providing = 'Setting it up… (this can take a minute)';
+    this.providing = tr('Setting it up… (this can take a minute)');
     this.renderMain(this.d.engine.view());
     const written: Written[] = [];
     let failed = '';
@@ -2080,7 +2172,7 @@ export class Panel {
     this.providing = '';
     this.renderMain(this.d.engine.view());
     this.renderChatAvailability();
-    this.d.overlay.toast(failed ? `I had to stop: ${failed}` : 'It is all there. Have a look, then go on.', failed ? 12000 : 6000);
+    this.d.overlay.toast(failed ? tr('I had to stop: {failed}', { failed }) : tr('It is all there. Have a look, then go on.'), failed ? 12000 : 6000);
   }
 
   /**
@@ -2093,17 +2185,17 @@ export class Panel {
     const at = v.lesson && resourceOf(v.lesson, v.index);
     if (this.d.overlay.canPoint(anchor)) return;
     if (this.d.locator.openModals().length) {
-      this.d.overlay.toast('A dialog is open in the IDE: finish or close it first, then ask me again.', 8000);
+      this.d.overlay.toast(tr('A dialog is open in the IDE: finish or close it first, then ask me again.'), 8000);
       return;
     }
     if (!at) {
-      this.d.overlay.toast('What this step needs is not on screen. Follow its text, or go Back to the step that opens it.', 8000);
+      this.d.overlay.toast(tr('What this step needs is not on screen. Follow its text, or go Back to the step that opens it.'), 8000);
       return;
     }
     const id = expand(at.id, this.d.vars);
     const parts = id.split('.');
     const name = parts[parts.length - 1];
-    const what = at.resource === 'collaborationtypes' ? `${parts[parts.length - 2]}, then its event handler ${name}` : name;
+    const what = at.resource === 'collaborationtypes' ? tr('{service}, then its event handler {name}', { service: parts[parts.length - 2], name }) : name;
     if (point && this.d.locator.visible('dock.projectContents')) {
       this.d.overlay.spotlight('dock.projectContents', `Open ${what}`);
       await sleep(4000);
@@ -2111,8 +2203,8 @@ export class Panel {
     }
     const r = await this.d.actuator.run({ type: 'openResource', resource: at.resource, id });
     for (const end = Date.now() + 6000; r.ok && Date.now() < end && !this.d.overlay.canPoint(anchor); ) await sleep(250);
-    if (!r.ok) this.d.overlay.toast(`I couldn't open ${name}: ${r.error}.`, 8000);
-    else this.d.overlay.toast(this.d.overlay.canPoint(anchor) ? `I opened ${name} for you.` : `I opened ${name}. The control itself is not on screen yet: follow the step's text.`, 6000);
+    if (!r.ok) this.d.overlay.toast(tr('I couldn\'t open {name}: {error}.', { name, error: r.error }), 8000);
+    else this.d.overlay.toast(this.d.overlay.canPoint(anchor) ? tr('I opened {name} for you.', { name }) : tr('I opened {name}. The control itself is not on screen yet: follow the step\'s text.', { name }), 6000);
   }
 
   /** "Show me": point at each target in turn. "Do it": perform the demo actions in the IDE. */
@@ -2137,15 +2229,15 @@ export class Panel {
       const last = this.lastDone as UiAction | undefined;
       handed = !point && !why && last?.type === 'callout' && last.target && this.d.locator.visible(last.target) ? last : undefined;
       const l = this.d.engine.view().lesson;
-      const rescue = l && this.canFinish(l) ? ' “Finish this section for me”, below, always works.' : '';
-      if (why) this.d.overlay.toast(`I couldn't do that step for you: ${why}. Try it yourself; the highlight shows where.${rescue}`, 10000);
-      else if (!point && step.handOver) this.d.overlay.toast('That was the beginning. The rest of the step is yours.', 7000);
+      const rescue = l && this.canFinish(l) ? tr(' “Finish this section for me”, below, always works.') : '';
+      if (why) this.d.overlay.toast(tr('I couldn\'t do that step for you: {why}. Try it yourself; the highlight shows where.{rescue}', { why, rescue }), 10000);
+      else if (!point && step.handOver) this.d.overlay.toast(tr('That was the beginning. The rest of the step is yours.'), 7000);
       else if (!handed && !point && this.actsIn(demo) && step.verify?.length) {
         // The work is done; give the check a moment, and say so if it still does not agree.
         const end = Date.now() + 8000;
         const waiting = () => this.d.engine.view().step === step && this.d.engine.view().status === 'active';
         while (waiting() && Date.now() < end) await sleep(300);
-        if (waiting()) this.d.overlay.toast(`I did my part, but the check does not pass yet. See whether the IDE shows a message.${rescue}`, 10000);
+        if (waiting()) this.d.overlay.toast(tr('I did my part, but the check does not pass yet. See whether the IDE shows a message.{rescue}', { rescue }), 10000);
       }
     } finally {
       this.busy = false;
@@ -2178,15 +2270,15 @@ export class Panel {
       h('button', { class: 'ac-chat-toggle', 'aria-expanded': String(this.chatShown), onclick: () => {
         this.chatShown = !this.chatShown;
         this.renderChat();
-      } }, h('span', { class: 'ac-chev' }, this.chatShown ? '▾' : '▸'), this.chatShown ? 'Your chat with the coach' : `Your chat with the coach (${said})`),
-      h('button', { class: 'ac-link', onclick: () => this.clearChat() }, 'Clear'),
+      } }, h('span', { class: 'ac-chev' }, this.chatShown ? '▾' : '▸'), this.chatShown ? tr('Your chat with the coach') : tr('Your chat with the coach ({said})', { said })),
+      h('button', { class: 'ac-link', onclick: () => this.clearChat() }, tr('Clear')),
     );
     for (const t of hist) {
       if (t.role === 'observed') continue;
       if (t.role === 'learner') this.chatLog.append(h('div', { class: 'ac-msg me' }, t.text));
       else {
         this.chatLog.append(
-          h('div', { class: 'ac-msg coach' }, h('div', { html: renderMarkdown(t.text) }), t.cite?.length ? h('div', { class: 'ac-sources' }, 'Sources: ', ...t.cite.map((u) => h('span', { class: 'ac-chip', title: u }, u.split('/').pop() || u))) : null),
+          h('div', { class: 'ac-msg coach' }, h('div', { html: renderMarkdown(t.text) }), t.cite?.length ? h('div', { class: 'ac-sources' }, tr('Sources: '), ...t.cite.map((u) => h('span', { class: 'ac-chip', title: u }, u.split('/').pop() || u))) : null),
         );
         if (t.rate) this.chatLog.append(this.feedbackRow(t));
         for (const p of t.proposals || []) this.chatLog.append(this.proposalCard(p));
@@ -2205,16 +2297,22 @@ export class Panel {
     // Not the questions the learner just asked.
     const asked = new Set(this.d.coach.history.filter((t) => t.role === 'learner').slice(-3).map((t) => t.text.trim()));
     const qs = ready ? this.contextQuestions().filter((q) => !asked.has(q)) : [];
-    if (ready && !this.d.coach.history.length) for (const q of STARTERS) if (qs.length < 3 && !qs.includes(q)) qs.push(q);
+    if (ready && !this.d.coach.history.length) for (const q of starters()) if (qs.length < 3 && !qs.includes(q)) qs.push(q);
     const shown = qs.slice(0, 3);
     // The first chip stays in view when it is about something on screen: a compile error, an open dialog.
-    const lead = !!shown[0] && (/^Why doesn't /.test(shown[0]) || shown[0] === DIALOG_QUESTION);
+    const lead = !!shown[0] && (shown[0] === this.compileQuestion || shown[0] === dialogQuestion());
     const key = `${lead}\n${shown.join('\n')}`;
     if (key === this.lastSuggest) return;
     this.lastSuggest = key;
     this.suggestEl.replaceChildren(...shown.map((q, i) => h('button', { class: `ac-chip ac-q${i === 0 && lead ? ' lead' : ''}`, onclick: () => void this.send(q) }, q)));
     this.suggestEl.hidden = !shown.length;
   }
+
+  /** Steps the learner reads in English for now ("Show English" under a translated step). */
+  private englishSteps = new Set<string>();
+
+  /** The compile-error chip of the open procedure, when there is one (it leads the chips). */
+  private compileQuestion = '';
 
   private contextQuestions(): string[] {
     const out: string[] = [];
@@ -2224,12 +2322,13 @@ export class Panel {
     const kind = m?.[1] || '';
     const name = m?.[2] || '';
     const short = name.split('.').pop() || name;
-    if (kind === 'Procedure' && name && this.compileErrorsOf(name) > 0) out.push(`Why doesn't ${short} compile?`);
-    if (this.d.sensor.state.modals.length) out.push(DIALOG_QUESTION);
+    this.compileQuestion = kind === 'Procedure' && name && this.compileErrorsOf(name) > 0 ? tr("Why doesn't {name} compile?", { name: short }) : '';
+    if (this.compileQuestion) out.push(this.compileQuestion);
+    if (this.d.sensor.state.modals.length) out.push(dialogQuestion());
     const v = this.d.engine.view();
-    if (v.step?.video) out.push(`Summarize the video “${v.step.video.title}”`);
-    else if (v.lesson && v.step && v.status !== 'verified') out.push('Explain this step another way');
-    if (name && !out.some((q) => q.includes(short))) out.push(`Explain ${short}`);
+    if (v.step?.video) out.push(tr('Summarize the video “{title}”', { title: v.step.video.title }));
+    else if (v.lesson && v.step && v.status !== 'verified') out.push(tr('Explain this step another way'));
+    if (name && !out.some((q) => q.includes(short))) out.push(tr('Explain {short}', { short }));
     return out;
   }
 
@@ -2255,7 +2354,7 @@ export class Panel {
   private proposalCard(p: Proposal): HTMLElement {
     const a = p.action;
     const op = a.op || 'update';
-    const verb = op === 'create' ? 'Create' : op === 'delete' ? 'Delete' : 'Change';
+    const verb = op === 'create' ? tr('Create') : op === 'delete' ? tr('Delete') : tr('Change');
     const card = h(
       'div',
       { class: `ac-proposal ${p.status}` },
@@ -2269,9 +2368,9 @@ export class Panel {
         const st = diffStats(lines);
         const pre = h('pre', { class: 'ac-diff' });
         for (const l of shown) pre.append(h('div', { class: l.kind === '+' ? 'add' : l.kind === '-' ? 'del' : l.kind === '…' ? 'gap' : 'ctx' }, `${l.kind === '…' ? '  ' : `${l.kind} `}${l.text}`));
-        card.append(h('div', { class: 'ac-meta' }, p.before ? `+${st.added} −${st.removed} lines` : 'New resource'), pre);
+        card.append(h('div', { class: 'ac-meta' }, p.before ? tr('+{added} −{removed} lines', { added: st.added, removed: st.removed }) : tr('New resource')), pre);
       } else card.append(h('pre', { class: 'ac-diff' }, p.after || ''));
-    } else if (!p.prepared && p.status === 'pending' && !p.message) card.append(h('div', { class: 'ac-meta' }, 'Loading the current version…'));
+    } else if (!p.prepared && p.status === 'pending' && !p.message) card.append(h('div', { class: 'ac-meta' }, tr('Loading the current version…')));
     const statusText: Record<string, string> = { applying: 'Applying…', applied: 'Applied ✓', rejected: 'Rejected', failed: 'Not applied', blocked: 'Blocked', undone: 'Undone' };
     if (p.status !== 'pending') card.append(h('div', { class: `ac-proposal-status ${p.status}` }, statusText[p.status] || p.status));
     if (p.message) card.append(h('div', { class: 'ac-proposal-msg' }, p.message));
@@ -2282,17 +2381,17 @@ export class Panel {
         h(
           'div',
           { class: 'ac-row' },
-          h('button', { class: `ac-btn ${op === 'delete' ? 'ac-danger' : 'ac-primary'}`, disabled: locked || !p.prepared, onclick: () => void this.applyProposal(p) }, op === 'delete' ? 'Delete' : 'Apply'),
-          h('button', { class: 'ac-btn', disabled: locked, onclick: () => this.rejectProposal(p) }, 'Reject'),
+          h('button', { class: `ac-btn ${op === 'delete' ? 'ac-danger' : 'ac-primary'}`, disabled: locked || !p.prepared, onclick: () => void this.applyProposal(p) }, op === 'delete' ? tr('Delete') : tr('Apply')),
+          h('button', { class: 'ac-btn', disabled: locked, onclick: () => this.rejectProposal(p) }, tr('Reject')),
         ),
       );
-    if (p.status === 'applied') card.append(h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-ghost', disabled: locked, onclick: () => void this.undoProposal(p) }, 'Undo')));
+    if (p.status === 'applied') card.append(h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-ghost', disabled: locked, onclick: () => void this.undoProposal(p) }, tr('Undo'))));
     return card;
   }
 
   /** Tell the coach what happened, so its next turn knows (replayed as an "observed" transcript line). */
   private observe(p: Proposal, what: string): void {
-    const errs = p.compileErrors?.length ? ` Remaining compile errors: ${p.compileErrors.join('; ')}.` : '';
+    const errs = p.compileErrors?.length ? tr(' Remaining compile errors: {compileErrors}.', { compileErrors: p.compileErrors.join('; ') }) : '';
     this.d.coach.add({ role: 'observed', text: `Learner ${what} the proposed ${p.action.op || 'update'} of ${p.action.resource} ${p.action.id}.${p.message ? ` ${p.message}` : ''}${errs}` });
   }
 
@@ -2351,10 +2450,10 @@ export class Panel {
     this.chatNote.textContent = ok
       ? ''
       : s.frame !== 'ready'
-        ? 'The coach is available once the IDE is signed in.'
+        ? tr('The coach is available once the IDE is signed in.')
         : s.namespace !== COACH_NS
-          ? `The coach runs in ${COACH_NS}; switch the IDE there to chat.`
-          : 'The AI coach is turned off by your administrator. The labs still work.';
+          ? tr('The coach runs in {COACH_NS}; switch the IDE there to chat.', { COACH_NS })
+          : tr('The AI coach is turned off by your administrator. The labs still work.');
     this.renderSuggestions();
   }
 
@@ -2370,7 +2469,7 @@ export class Panel {
     this.chatInput.value = '';
     if (hasKey(message)) {
       // Neither sent nor kept: the transcript goes along with the next question.
-      this.d.coach.add({ role: 'coach', text: `That looks like a key or a token, so I did not send your message, and it is not kept in this chat. A key belongs in a secret and nowhere else: **${this.d.locator.label('nav.admin')} ▸ ${this.d.locator.label('nav.admin.advanced')} ▸ ${this.d.locator.label('nav.admin.secrets')}**. If it went anywhere else, revoke it at its provider and make a new one.` });
+      this.d.coach.add({ role: 'coach', text: tr('That looks like a key or a token, so I did not send your message, and it is not kept in this chat. A key belongs in a secret and nowhere else: **{label} ▸ {label2} ▸ {label3}**. If it went anywhere else, revoke it at its provider and make a new one.', { label: this.d.locator.label('nav.admin'), label2: this.d.locator.label('nav.admin.advanced'), label3: this.d.locator.label('nav.admin.secrets') }) });
       return this.renderChat();
     }
     this.busy = true;
@@ -2399,7 +2498,7 @@ export class Panel {
         think.follow(turnId);
         const reply = await this.d.coach.turn(msg, this.d.sensor.snapshot({ mode }), lesson, mode, scope, turnId);
         if (this.d.sensor.state.namespace !== startNs) {
-          this.d.coach.add({ role: 'coach', text: `You switched to ${this.d.sensor.state.namespace || 'another namespace'}, so I stopped here and changed nothing.` });
+          this.d.coach.add({ role: 'coach', text: tr('You switched to {namespace}, so I stopped here and changed nothing.', { namespace: this.d.sensor.state.namespace || tr('another namespace') }) });
           break;
         }
         // The server already screened the reply; screen again here with the same rules before anything runs.
@@ -2409,7 +2508,7 @@ export class Panel {
           .filter((a) => a.type === 'proposeChange')
           .map((a) => ({ pid: crypto.randomUUID(), action: a, ns: startNs, status: 'pending' }));
         let turn: Turn | null = null;
-        if (reply.say || proposals.length) turn = this.d.coach.add({ role: 'coach', text: reply.say || 'Here is what I propose:', cite: reply.cite, proposals: proposals.length ? proposals : undefined, rate: { turnId, q: message, lessonId: lesson?.id, mode } });
+        if (reply.say || proposals.length) turn = this.d.coach.add({ role: 'coach', text: reply.say || tr('Here is what I propose:'), cite: reply.cite, proposals: proposals.length ? proposals : undefined, rate: { turnId, q: message, lessonId: lesson?.id, mode } });
         this.renderChat();
         this.chatLog.append(thinking);
         const did: string[] = [...dropped, ...(reply.droppedActions || [])].map((a) => `${a.type} ${a.target || a.id || ''}: blocked (${a.droppedBecause})`);
@@ -2432,7 +2531,7 @@ export class Panel {
         msg = '';
       }
     } catch (e) {
-      this.d.coach.add({ role: 'coach', text: `Sorry, I couldn't reach the coach (${(e as Error).message}). The labs still work without it.` });
+      this.d.coach.add({ role: 'coach', text: tr('Sorry, I couldn\'t reach the coach ({message}). The labs still work without it.', { message: (e as Error).message }) });
     } finally {
       think.stop();
       thinking.remove();
@@ -2448,10 +2547,10 @@ export class Panel {
   /** Under an answer: was it helpful? Thumbs down opens an optional box for what was wrong. */
   private feedbackRow(t: Turn): HTMLElement {
     const r = t.rate!;
-    if (r.given) return h('div', { class: 'ac-fb done' }, r.given === 'up' ? 'Thanks!' : 'Thanks, that helps us improve the coach.');
+    if (r.given) return h('div', { class: 'ac-fb done' }, r.given === 'up' ? tr('Thanks!') : tr('Thanks, that helps us improve the coach.'));
     const send = async (rating: 'up' | 'down', comment?: string) => {
       if (comment && hasKey(comment)) {
-        this.fbError = 'That looks like a key or a token, so it was not sent. A key belongs in a secret and nowhere else.';
+        this.fbError = tr('That looks like a key or a token, so it was not sent. A key belongs in a secret and nowhere else.');
         return this.renderChat();
       }
       try {
@@ -2461,30 +2560,30 @@ export class Panel {
         this.fbError = '';
         this.d.coach.save();
       } catch {
-        this.fbError = 'The rating could not be sent. Try again later.';
+        this.fbError = tr('The rating could not be sent. Try again later.');
       }
       this.renderChat();
     };
     if (this.fbOpen === r.turnId) {
-      const box = h('textarea', { class: 'ac-fb-text', rows: '2', maxlength: '1000', placeholder: 'What was wrong or missing? (optional)', 'aria-label': 'What was wrong or missing' }) as HTMLTextAreaElement;
+      const box = h('textarea', { class: 'ac-fb-text', rows: '2', maxlength: '1000', placeholder: tr('What was wrong or missing? (optional)'), 'aria-label': tr('What was wrong or missing') }) as HTMLTextAreaElement;
       return h(
         'div',
         { class: 'ac-fb open' },
         box,
         this.fbError ? h('div', { class: 'ac-fb-error' }, this.fbError) : null,
-        h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', onclick: () => void send('down', box.value.trim()) }, 'Send'), h('button', { class: 'ac-link', onclick: () => {
+        h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', onclick: () => void send('down', box.value.trim()) }, tr('Send')), h('button', { class: 'ac-link', onclick: () => {
           this.fbOpen = '';
           this.fbError = '';
           this.renderChat();
-        } }, 'Cancel')),
+        } }, tr('Cancel'))),
       );
     }
     return h(
       'div',
       { class: 'ac-fb' },
-      h('span', {}, 'Helpful?'),
-      h('button', { class: 'ac-fb-btn', title: 'Helpful', 'aria-label': 'Helpful', onclick: () => void send('up') }, '👍'),
-      h('button', { class: 'ac-fb-btn', title: 'Not helpful', 'aria-label': 'Not helpful', onclick: () => {
+      h('span', {}, tr('Helpful?')),
+      h('button', { class: 'ac-fb-btn', title: tr('Helpful'), 'aria-label': tr('Helpful'), onclick: () => void send('up') }, '👍'),
+      h('button', { class: 'ac-fb-btn', title: tr('Not helpful'), 'aria-label': tr('Not helpful'), onclick: () => {
         this.fbOpen = r.turnId;
         this.fbError = '';
         this.renderChat();
@@ -2500,7 +2599,7 @@ export class Panel {
   private thinkingBubble(): { el: HTMLElement; follow: (turnId: string) => void; stop: () => void } {
     const time = h('span', { class: 'ac-think-time' });
     const list = h('ol', { class: 'ac-think-steps' });
-    const label = h('span', {}, 'Looking into it…');
+    const label = h('span', {}, tr('Looking into it…'));
     const answer = h('div', { class: 'ac-think-answer' });
     const el = h('div', { class: 'ac-msg coach thinking' }, h('div', { class: 'ac-think-head' }, h('div', { class: 'ac-spinner sm' }), label, time), list, answer);
     let shown = '';
@@ -2534,7 +2633,7 @@ export class Panel {
               const atBottom = this.chatLog.scrollHeight - this.chatLog.scrollTop - this.chatLog.clientHeight < 40;
               answer.innerHTML = text ? renderMarkdown(text) : '';
               el.classList.toggle('answering', !!text);
-              label.textContent = text ? 'Answering…' : 'Looking into it…';
+              label.textContent = text ? tr('Answering…') : tr('Looking into it…');
               if (atBottom) this.chatLog.scrollTop = this.chatLog.scrollHeight;
             }
           }
@@ -2548,7 +2647,7 @@ export class Panel {
         current = [];
         shown = '';
         answer.replaceChildren();
-        label.textContent = 'Looking into it…';
+        label.textContent = tr('Looking into it…');
         el.classList.remove('answering');
         turnId = id;
       },
@@ -2561,7 +2660,7 @@ export class Panel {
 
   private renderStatus(): void {
     const s = this.d.sensor.state;
-    const parts = [s.namespace || '—', s.user, s.project ? `project ${s.project}` : 'no project open', this.d.sensor.ideVersion ? `IDE ${this.d.sensor.ideVersion}` : ''].filter(Boolean);
+    const parts = [s.namespace || '—', s.user, s.project ? tr('project {project}', { project: s.project }) : tr('no project open'), this.d.sensor.ideVersion ? tr('IDE {ideVersion}', { ideVersion: this.d.sensor.ideVersion }) : ''].filter(Boolean);
     if (this.brandEl) this.brandEl.title = parts.join(' · ');
   }
 }

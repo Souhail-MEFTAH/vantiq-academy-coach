@@ -38,6 +38,8 @@ const PAGE_DOC = 'public/coach/index.html';
 const OLD_PAGE_DOC = 'public/academy/coach/index.html'; // the first address: redirects, so old links keep working
 const PAGE_FILE = path.join(v.REPO_ROOT, 'dist', 'coach.html');
 const CODES_DOC = 'coach/video-codes.json'; // not public: only signed-in users of the namespace can read it
+// The page in Japanese and Korean: language packs next to the page (public, like it), loaded by learners who read it so.
+const LANG_DOCS = ['ja', 'ko'].map((l) => ({ doc: `public/coach/lang-${l}.json`, file: path.join(v.REPO_ROOT, 'dist', `lang-${l}.json`) }));
 const REDIRECT_FILE = path.join(v.REPO_ROOT, 'shell', 'redirect.html');
 const DEFAULT_MODEL = 'anthropic/claude-opus-5-5';
 const DEFAULT_KB = 'https://dev.vantiq.com/mcp/com.vantiq.KB.KB';
@@ -154,7 +156,7 @@ async function plan() {
   for (const x of kit.services) rows.push(['services', x.name, (await exists('services', x.name)) ? 'update' : 'create']);
   for (const p of kit.procedures) rows.push(['procedures', procName(p.file), (await exists('procedures', procName(p.file))) ? 'update' : 'create']);
   for (const f of kit.flows) rows.push(['genaiflows', flowId(f), (await exists('genaiflows', flowId(f))) ? 'update' : 'create']);
-  for (const doc of [PAGE_DOC, OLD_PAGE_DOC, CODES_DOC]) rows.push(['documents', doc, (await exists('documents', doc)) ? 'replace' : 'create']);
+  for (const doc of [PAGE_DOC, OLD_PAGE_DOC, CODES_DOC, ...LANG_DOCS.map((x) => x.doc)]) rows.push(['documents', doc, (await exists('documents', doc)) ? 'replace' : 'create']);
   rows.push(['projects', v.PROJECT_NAME, (await exists('projects', v.PROJECT_NAME)) ? 'update' : 'create']);
   for (const [k, id, what] of rows) info(`${what.padEnd(24)} ${k} ${id}`);
   return rows;
@@ -226,7 +228,8 @@ async function install(pre) {
   await c.uploadDocument(PAGE_DOC, fs.readFileSync(PAGE_FILE), 'text/html');
   await c.uploadDocument(OLD_PAGE_DOC, fs.readFileSync(REDIRECT_FILE), 'text/html');
   await c.uploadDocument(CODES_DOC, fs.readFileSync(path.join(v.REPO_ROOT, 'dist', 'video-codes.json')), 'application/json');
-  ok(`coach page ${PAGE_DOC} (${OLD_PAGE_DOC} redirects to it)`);
+  for (const x of LANG_DOCS) if (fs.existsSync(x.file)) await c.uploadDocument(x.doc, fs.readFileSync(x.file), 'application/json');
+  ok(`coach page ${PAGE_DOC} (${OLD_PAGE_DOC} redirects to it), in English, Japanese and Korean`);
 
   // Project: the manifest's resource list; entries the IDE added (positions, folders) are kept.
   const existing = await c.selectOne('projects', v.PROJECT_NAME);
@@ -333,6 +336,7 @@ async function uninstall() {
     ['documents', PAGE_DOC],
     ['documents', OLD_PAGE_DOC],
     ['documents', CODES_DOC],
+    ...LANG_DOCS.map((x) => ['documents', x.doc]),
     ...kit.flows.map((f) => ['genaiflows', flowId(f)]),
     ...kit.procedures.map((p) => ['procedures', procName(p.file)]),
     ...kit.services.map((s) => ['services', s.name]),

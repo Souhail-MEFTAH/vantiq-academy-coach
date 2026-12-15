@@ -3,6 +3,8 @@
  * markup in the result is what this function generates. Links must be http(s) and open in a new tab;
  * images are never rendered (no exfiltration through image URLs).
  */
+import { tr } from '../i18n';
+
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
@@ -19,10 +21,11 @@ function inline(s: string): string {
 
 /** A fenced code block. The Copy button is wired by one delegated listener in the panel (the CSP allows no inline handlers). */
 function codeBlock(lines: string[]): string {
-  return `<div class="ac-code"><button type="button" class="ac-copy" title="Copy to the clipboard">Copy</button><pre><code>${esc(lines.join('\n'))}</code></pre></div>`;
+  return `<div class="ac-code"><button type="button" class="ac-copy" title="${esc(tr('Copy to the clipboard'))}">${esc(tr('Copy'))}</button><pre><code>${esc(lines.join('\n'))}</code></pre></div>`;
 }
 
 const FENCE = /^\s*```/;
+
 
 export function renderMarkdown(src: string): string {
   const lines = src.replace(/\r\n/g, '\n').split('\n');

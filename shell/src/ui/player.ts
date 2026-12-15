@@ -5,6 +5,7 @@
  */
 import type { Video } from '../types';
 import { STORAGE_PREFIX } from '../config';
+import { lang, tr } from '../i18n';
 
 /** Where each host's player is served from (also the origin its messages come from). Keep in step with frame-src. */
 const PLAYERS: Record<Video['host'], string> = { vimeo: 'https://player.vimeo.com', youtube: 'https://www.youtube-nocookie.com' };
@@ -21,9 +22,12 @@ export const videoUrl = (v: Video, code?: string, at = 0) =>
 /** The address to play it at, from `at` seconds. */
 function playerSrc(v: Video, at: number, code?: string): string {
   const from = Math.floor(at);
+  // A learner who reads the coach in Japanese or Korean gets the YouTube player in that language, with captions on
+  // (in that language where the video has them; the recordings are in English).
+  const captions = lang() === 'en' ? '' : `&hl=${lang()}&cc_lang_pref=${lang()}&cc_load_policy=1`;
   if (v.host === 'youtube')
     // enablejsapi + origin: the player talks to this page. youtube-nocookie: no cookies until the learner presses play.
-    return `${PLAYERS.youtube}/embed/${v.id}?enablejsapi=1&origin=${encodeURIComponent(location.origin)}&autoplay=1&rel=0&playsinline=1&iv_load_policy=3${from > 10 ? `&start=${from}` : ''}`;
+    return `${PLAYERS.youtube}/embed/${v.id}?enablejsapi=1&origin=${encodeURIComponent(location.origin)}&autoplay=1&rel=0&playsinline=1&iv_load_policy=3${captions}${from > 10 ? `&start=${from}` : ''}`;
   return `${PLAYERS.vimeo}/video/${v.id}?${code ? `h=${code}&` : ''}dnt=1&autoplay=1&title=0&byline=0&portrait=0${from > 10 ? `#t=${from}s` : ''}`; // dnt: no tracking cookies
 }
 
@@ -71,7 +75,7 @@ export class Player {
 
     const head = el('div', 'ac-theatre-head');
     const close = el('button', 'ac-icon', '✕');
-    close.title = 'Close the video';
+    close.title = tr('Close the video');
     close.setAttribute('aria-label', 'Close the video');
     close.addEventListener('click', () => this.close());
     head.append(el('strong', '', video.title), close);
@@ -88,10 +92,10 @@ export class Player {
 
     const foot = el('div', 'ac-theatre-foot');
     const note = (this.note = el('span', 'ac-theatre-note'));
-    const link = el('a', 'ac-btn', `Open on ${site}`) as HTMLAnchorElement;
+    const link = el('a', 'ac-btn', tr('Open on {site}', { site })) as HTMLAnchorElement;
     link.target = '_blank';
     link.rel = 'noopener';
-    const done = el('button', 'ac-btn ac-primary', 'I’ve watched it');
+    const done = el('button', 'ac-btn ac-primary', tr('I’ve watched it'));
     done.addEventListener('click', () => this.finish());
     foot.append(note, link, done);
     const play = (code?: string) => {
@@ -102,8 +106,8 @@ export class Player {
     if (!video.unlisted) play();
     else
       void this.codes().then(
-        (c) => (c[video.id] ? play(c[video.id]) : (note.textContent = 'This video is not set up in this namespace. Ask your administrator to run the installer again, or go on without it.')),
-        () => (note.textContent = 'Sign in to the IDE to watch this video.'),
+        (c) => (c[video.id] ? play(c[video.id]) : (note.textContent = tr('This video is not set up in this namespace. Ask your administrator to run the installer again, or go on without it.'))),
+        () => (note.textContent = tr('Sign in to the IDE to watch this video.')),
       );
 
     inner.append(head, this.frame, foot);
@@ -117,7 +121,7 @@ export class Player {
         if (!this.heard) this.subscribe();
       }, 500),
       window.setTimeout(() => {
-        if (!this.heard) note.textContent = `Nothing playing? Your network may block ${site}. Try it in a new tab, or go on without the video.`;
+        if (!this.heard) note.textContent = tr('Nothing playing? Your network may block {site}. Try it in a new tab, or go on without the video.', { site });
       }, SILENT_MS),
     );
   }
@@ -171,7 +175,7 @@ export class Player {
     }
     const info = m.info && typeof m.info === 'object' ? m.info : {};
     if (m.event === 'infoDelivery' || m.event === 'initialDelivery') this.at(Number(info.currentTime));
-    if (m.event === 'onError' && this.note) this.note.textContent = `This video does not play here (YouTube error ${Number(m.info) || '?'}). Open it on YouTube, or go on without it.`;
+    if (m.event === 'onError' && this.note) this.note.textContent = tr('This video does not play here (YouTube error {code}). Open it on YouTube, or go on without it.', { code: Number(m.info) || '?' });
     if ((m.event === 'infoDelivery' && info.playerState === 0) || (m.event === 'onStateChange' && m.info === 0)) this.finish();
   }
 

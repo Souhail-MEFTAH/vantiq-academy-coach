@@ -82,6 +82,8 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 | `engine-tutorial.mjs build` | Solutions of the App Components and Stateful Services tutorials | local files |
 | `report.mjs [--days n] [--json]` | The cohort report: sections started and finished by lesson, the steps where learners get stuck | main, or `--url`/`--namespace` with the test token |
 | `feedback.mjs [--days n] [--down] [--yaml]` | The learners' ratings of the AI coach's answers; `--yaml` prints each thumbs down as a draft case for `evals/questions.yaml` | main, or `--url`/`--namespace` with the test token |
+| `translate.mjs status \| seed \| run \| check \| buttons \| prune` | The Japanese and Korean translations in `content/i18n/` (AUTHORING.md, *Translations*); `run` costs money | main (`run`), local |
+| `test-i18n.mjs` | Language choice, `tr()`, language packs, text ids, the translator's protected parts, LearnDash's Japanese and Korean titles | local |
 | `check-portal.mjs [--file f]` | The Vantiq Academy courses against LearnDash's published ones (`content/portal/learndash.txt`, refreshed with `learndash-export.js` in the browser) | local |
 | `weekly.mjs [--public] [--server] [--learndash f\|sha256:<hex>] [--github] [--out f [--append]]` | The weekly checks in one Markdown report; exit 1 when a check fails (see *Weekly checks*) | `--public`: no token; the rest: main |
 | `test-engine.mjs` | When a step ticks, waits or moves on, against a pretend IDE | local |
@@ -89,7 +91,7 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 | `test-placement.mjs` | Where callouts go | local |
 | `test-keys.mjs` | Keys and tokens kept away from the model | local |
 | `test-policy.mjs [--local]` | Co-pilot rules in the browser and on the server | local + main |
-| `vantiq.mjs`, `content.mjs`, `pricing.mjs` | Shared modules: the REST and MCP client, the content loader, and what a coach turn costs | |
+| `vantiq.mjs`, `content.mjs`, `pricing.mjs`, `i18n.mjs` | Shared modules: the REST and MCP client, the content loader, what a coach turn costs, and what there is to translate | |
 
 ## What to test when
 
@@ -102,6 +104,7 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 | `shell/src/coach/keys.ts` or `Inspect.resource` | `node tools/test-keys.mjs` |
 | `shell/src/copilot/policy.ts` or `Coach.policy` | `node tools/test-policy.mjs` |
 | The UI map | `node tools/drift.mjs` |
+| Text learners read (a step, a title, a `tr()` in the page) | `npm run build`, `node tools/translate.mjs status`, then `run` for what is missing, and `node tools/test-i18n.mjs` |
 | A lab in the learner's own package | `npm run build`, `node tools/own-labs.mjs <lab>`, then a live walk |
 | A lab with a shared project (Engine Monitor, Foundations, the engine tutorials) | the generator of its solutions, then `node tools/tutorial.mjs test [EngineMonitorProject \| PumpMonitorProject \| EngineTutorialProject]`, then a live walk |
 | A backend procedure | `node tools/deploy.mjs proc …`, run it, `node tools/verify.mjs compile` |
@@ -122,7 +125,7 @@ Walk in the test namespace, with a project of the lab's own open, never inside `
 
 | Where | When | What | Alert |
 |---|---|---|---|
-| GitHub Actions, `.github/workflows/weekly.yml` | Mondays 05:23 UTC, or **Run workflow** under Actions | `--public`: the build, the type check, the shell test suites and the courses against the saved LearnDash export; the IDE anchors and internals on dev, and the Vantiq version it runs; every training video still online and embeddable (oEmbed); the coach page in the main namespace | The report on the run's page. On a failure, an issue labelled `weekly-check`: later failures comment on it, the next passing run closes it. GitHub emails you about both. |
+| GitHub Actions, `.github/workflows/weekly.yml` | Mondays 05:23 UTC, or **Run workflow** under Actions | `--public`: the build, the type check, the shell test suites and the courses against the saved LearnDash export; how much is translated (a warning when English changed since); the IDE anchors and internals on dev, and the Vantiq version it runs; every training video still online and embeddable (oEmbed); the coach page in the main namespace | The report on the run's page. On a failure, an issue labelled `weekly-check`: later failures comment on it, the next passing run closes it. GitHub emails you about both. |
 | The scheduled task *Vantiq Coach weekly check* in the Claude desktop app (**Scheduled** in the sidebar) | Mondays about 9:11 local time; a run missed while the app was closed happens at its next launch | `--server --github`: the kit compiles in the main namespace; the knowledge base answers and holds every video's transcript; one real AI coach answer; the latest GitHub run. Then LearnDash, read with the portal session of the app's browser pane and compared by fingerprint (`--learndash sha256:…`), so nothing is copied when nothing changed. And a private digest of the week: questions, learners, speed and cost, ratings with the thumbs-down comments, the cohort report | The run's desktop notification, and the report in `reports/weekly-<date>.md` |
 
 - **Privacy.** `reports/` is git-ignored: the digest holds learners' questions and comments. Never paste a `--server` report into an issue or a commit.
@@ -160,7 +163,7 @@ What to do when a check fails:
 ## Release checklist
 
 1. `npm run build` and `npx tsc -p tsconfig.json`.
-2. `node tools/test-engine.mjs`, `test-labs.mjs`, `test-placement.mjs`, `test-keys.mjs`, `test-policy.mjs`.
+2. `node tools/test-engine.mjs`, `test-labs.mjs`, `test-placement.mjs`, `test-keys.mjs`, `test-policy.mjs`, `test-i18n.mjs`, and `node tools/translate.mjs status` (nothing missing).
 3. `node tools/drift.mjs`, plus every server you will install on.
 4. `node tools/verify.mjs compile`.
 5. Regressions of the lab content:

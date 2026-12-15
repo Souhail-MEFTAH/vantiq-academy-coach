@@ -1,5 +1,9 @@
 /** Line diff for proposal cards: LCS over the lines that differ, then hunks with a little context. */
 
+import { tr } from '../i18n';
+
+const unchanged = (n: number) => (n === 1 ? tr('1 unchanged line') : tr('{n} unchanged lines', { n }));
+
 export interface DiffLine {
   kind: ' ' | '+' | '-' | '…';
   text: string;
@@ -48,12 +52,12 @@ export function hunks(lines: DiffLine[], ctx = 2): DiffLine[] {
   let skipped = 0;
   lines.forEach((l, i) => {
     if (keep[i]) {
-      if (skipped) out.push({ kind: '…', text: `${skipped} unchanged line${skipped > 1 ? 's' : ''}` });
+      if (skipped) out.push({ kind: '…', text: unchanged(skipped) });
       skipped = 0;
       out.push(l);
     } else skipped++;
   });
-  if (skipped) out.push({ kind: '…', text: `${skipped} unchanged line${skipped > 1 ? 's' : ''}` });
+  if (skipped) out.push({ kind: '…', text: unchanged(skipped) });
   return out;
 }
 
