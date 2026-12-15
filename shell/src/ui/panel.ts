@@ -1186,7 +1186,7 @@ export class Panel {
   private categories(v: EngineView, path: Path | null, focus: Unit | null): HTMLElement[] {
     const c = this.d.content;
     const start = new Set(c.start);
-    const out: HTMLElement[] = [h('section', { class: 'ac-cat ac-start' }, h('ol', { class: 'ac-route' }, ...c.start.map((id) => this.courseRow(id, v, 0, focus))))];
+    const out: HTMLElement[] = [this.startCategory(v, focus)];
     const pathCat = (p: Path, shown: boolean) => this.category(`path:${p.id}`, p.title, p.courses.filter((id) => !start.has(id)), v, focus, p, p.id === path?.id, shown);
     // A learner follows one path. Without one they see all five and pick; with one, only theirs and the ones they brought back.
     const shown = path ? this.shownPaths() : [];
@@ -1204,6 +1204,35 @@ export class Panel {
     const hidden = path ? c.paths.filter((p) => p.id !== path.id && !shown.includes(p.id)) : [];
     if (path && hidden.length) out.push(this.otherPaths(hidden, path, v));
     return out;
+  }
+
+  /** Getting started: the lessons of the start courses (the IDE tour, agentic coding, the OpenAI key) under one heading, open while Continue points into it. */
+  private startCategory(v: EngineView, focus: Unit | null): HTMLElement {
+    const c = this.d.content;
+    const units = c.start.flatMap((id) => c.courses.find((x) => x.id === id)?.units || []);
+    const states = units.map((u) => unitState(c, u, v.progress));
+    const done = states.filter((x) => x.finished).length;
+    const open = this.catOpen.get('start') ?? (!!focus && units.includes(focus));
+    const block = h(
+      'section',
+      { class: `ac-cat ac-start${open ? ' open' : ''}` },
+      h(
+        'button',
+        {
+          class: 'ac-cat-head',
+          'aria-expanded': String(open),
+          onclick: () => {
+            this.catOpen.set('start', !open);
+            this.renderMain(this.d.engine.view());
+          },
+        },
+        h('span', { class: 'ac-chev' }, open ? '▾' : '▸'),
+        h('span', { class: 'ac-grow' }, 'Getting started'),
+        h('span', { class: 'ac-meta' }, done === units.length ? 'Done' : done ? `${done} of ${units.length} lessons done` : `${units.length} lessons · ${hours(states.reduce((n, x) => n + x.minutes, 0))}`),
+      ),
+    );
+    if (open) block.append(h('ul', { class: 'ac-labs' }, ...units.map((u) => this.unitRow(u, v, u === focus))));
+    return block;
   }
 
   /** The paths the learner does not follow, folded into one row: each can be shown again, or become their path. */

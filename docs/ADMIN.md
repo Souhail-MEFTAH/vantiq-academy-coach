@@ -86,7 +86,7 @@ To change the model, edit `com.vantiq.academy.TutorLLM` (`modelName`) or re-run 
 
 ## Training paths
 
-The coach's home screen follows the training paths of Vantiq's course portal (Server Developer, UI Developer, AI Developer, Architect, Administrator), and a learner is expected to take one. Under one **Continue** button come *Getting started* and *Before the AI labs*, then the paths, then *Tutorials*.
+The coach's home screen follows the training paths of Vantiq's course portal (Server Developer, UI Developer, AI Developer, Architect, Administrator), and a learner is expected to take one. Under one **Continue** button come *Getting started* (one heading with three lessons: the IDE tour, agentic coding, and the learner's own OpenAI key), then the paths, then *Tutorials*.
 
 - **Before a learner has a path**, all five are there as folded categories, with a line asking them to pick one.
 - **Once they have one**, the home screen shows only that path, open, and the other four fold into one row, *Other training paths*. From there a learner can **Show** a path (it comes back as a category, with **Hide this path** to put it away again) or **Make it my path**. Search still finds everything.

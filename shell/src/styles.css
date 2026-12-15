@@ -125,6 +125,7 @@ code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; font-size: 12.
 .ac-sec-no.ring { background: none; border: 2px solid #d3dbe4; width: 18px; height: 18px; margin: 2px; }
 .ac-sec-no.ring.done { border: 0; background: #e3f5eb; width: 22px; height: 22px; margin: 0; }
 .ac-labs { list-style: none; margin: 0 0 8px 32px; padding: 0; }
+.ac-start > .ac-labs { margin: 0 8px 8px 22px; }
 .ac-labrow { border-radius: 8px; }
 .ac-labrow.open { background: #fff; border: 1px solid var(--ac-line); margin: 4px 0; }
 .ac-labrow-head { display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; }
