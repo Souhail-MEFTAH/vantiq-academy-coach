@@ -1,0 +1,208 @@
+// Search the Vantiq knowledge base and return the passages that answer a question: the sections of the best-matching documents
+// (or of one document, when uri is given) that best match the query, with each passage's uri, heading and offset.
+// Use it first; read a whole document with Kb.read only when the passages are not enough. For where-is and how-do-I questions
+// about the IDE itself, pass uri vantiq://kr/ide/context/ide.md (the IDE user guide). Cite the uri of every passage you rely on.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Kb.search(query String REQUIRED DESCRIPTION "What you need, in specific words: feature, menu, dialog or builder names, e.g. 'log messages debug pane' or 'enrich foreign keys'",
+                              uri String DESCRIPTION "Search only this document, e.g. vantiq://kr/ide/context/ide.md for the IDE user guide; omit to search the best-matching documents",
+                              limit Integer DESCRIPTION "Most passages to return; default 4"): Object
+
+var noteText = "Searching the docs for \"" + query + "\""
+try {
+    Coach.note(noteText)
+} catch (noteError) {
+    noteText = null
+}
+
+var maxPassages = 4
+if (limit != null) {
+    if (limit > 0) {
+        maxPassages = limit
+    }
+}
+if (maxPassages > 8) {
+    maxPassages = 8
+}
+
+// Query terms: lower case, without short and common words; a plural s is dropped so "messages" finds "message".
+var stop = ["the", "and", "for", "with", "how", "what", "where", "when", "which", "does", "into", "from", "that", "this", "can", "you", "your", "are", "use", "using", "vantiq", "do", "is", "in", "of", "to", "a", "an", "on", "it", "my", "i"]
+var terms = []
+for (word in query.toLowerCase().split("[^a-z0-9_.@]+")) {
+    var w = word
+    if (w.endsWith(".")) {
+        w = w.substring(0, w.length() - 1)
+    }
+    if (w.length() > 4) {
+        if (w.endsWith("s")) {
+            w = w.substring(0, w.length() - 1)
+        }
+    }
+    if (w.length() > 1) {
+        if (!stop.includes(w)) {
+            if (!terms.includes(w)) {
+                terms = terms + [w]
+            }
+        }
+    }
+}
+
+// Candidate documents: the one asked for, or the best matches by description (Kb.find), at most three.
+// With a uri, that document comes first and its passages weigh half as much again, so that a topic it does not cover
+// is still found in the others.
+var candidates = []
+var result = null
+var preferred = null
+if (uri != null) {
+    if (uri.startsWith("vantiq://kr/")) {
+        candidates = [uri]
+        preferred = uri
+    } else {
+        result = {error: "Only vantiq://kr/ knowledge base URIs can be searched."}
+    }
+}
+if (result == null) {
+    var found = []
+    try {
+        found = Kb.find(query: query, limit: 6)
+    } catch (findError) {
+        result = {error: "The knowledge base could not be reached (" + findError.message + "). Answer from the IDE snapshot if you can, say that the documentation could not be checked, and set coverage to not-covered."}
+    }
+    if (found != null) {
+        for (f in found) {
+            if (candidates.size() < 3) {
+                if (f.uri != null) {
+                    if (f.error == null) {
+                        if (!candidates.includes(f.uri)) {
+                            candidates = candidates + [f.uri]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Passages: a document's sections (a line starting with #, outside code blocks), long sections and documents without headings cut into
+// pieces of about 1500 characters at line ends. Each keeps the heading it sits under.
+var passages = []
+for (docUri in candidates) {
+    var text = null
+    try {
+        text = Kb.fetch(docUri)
+    } catch (fetchError) {
+        text = null
+    }
+    if (text != null) {
+        var heading = ""
+        var buf = ""
+        var bufStart = 0
+        var pos = 0
+        var inCode = false
+        for (line in text.split("\n")) {
+            // A # inside a code block is a comment, not a heading.
+            if (line.trim().startsWith("```")) {
+                inCode = !inCode
+            }
+            var isHeading = false
+            if (!inCode) {
+                isHeading = line.startsWith("#")
+            }
+            if (isHeading || buf.length() + line.length() > 1500) {
+                if (buf.trim().length() > 0) {
+                    passages = passages + [{uri: docUri, heading: heading, offset: bufStart, text: buf, low: buf.toLowerCase()}]
+                }
+                buf = ""
+                bufStart = pos
+            }
+            if (isHeading) {
+                heading = line.replace("^#+\\s*", "").trim()
+            }
+            buf = buf + line + "\n"
+            pos = pos + line.length() + 1
+        }
+        if (buf.trim().length() > 0) {
+            passages = passages + [{uri: docUri, heading: heading, offset: bufStart, text: buf, low: buf.toLowerCase()}]
+        }
+    }
+}
+
+// Score: a term that few passages contain weighs more (3, 2 or 1), each passage counts how often it has the term (with
+// diminishing returns), and a term in the heading counts double. Passages that match more of the terms rank higher.
+if (result == null) {
+    var weights = []
+    var patterns = []
+    for (t in terms) {
+        var n = 0
+        for (p in passages) {
+            if (p.low.includes(t)) {
+                n = n + 1
+            }
+        }
+        var weight = 1.0
+        if (n * 20 < passages.size()) {
+            weight = 3.0
+        } else if (n * 4 < passages.size()) {
+            weight = 2.0
+        }
+        weights = weights + [weight]
+        patterns = patterns + [t.replace("\\.", "\\\\.")]
+    }
+    var scored = []
+    for (p in passages) {
+        var score = 0.0
+        var matched = 0
+        for (k in range(0, terms.size(), 1)) {
+            var t = terms[k]
+            if (p.low.includes(t)) {
+                // (VAIL needs the split's result in a variable before calling size on it.)
+                var pieces = (" " + p.low + " ").split(patterns[k])
+                var tf = pieces.size() - 1
+                if (tf < 1) {
+                    tf = 1
+                }
+                matched = matched + 1
+                score = score + weights[k] * (tf * 2.2) / (tf + 1.2)
+                if (p.heading.toLowerCase().includes(t)) {
+                    score = score + weights[k]
+                }
+            }
+        }
+        if (matched > 0) {
+            var weighted = score * matched / terms.size()
+            if (p.uri == preferred) {
+                weighted = weighted * 1.5
+            }
+            scored = scored + [{score: weighted, uri: p.uri, heading: p.heading, offset: p.offset, text: p.text}]
+        }
+    }
+    // The best passages, highest score first, within about 7000 characters.
+    var out = []
+    var total = 0
+    var taken = []
+    for (pick in range(0, maxPassages, 1)) {
+        var best = -1
+        for (k in range(0, scored.size(), 1)) {
+            if (!taken.includes(k)) {
+                if (total + scored[k].text.length() <= 7000) {
+                    if (best < 0) {
+                        best = k
+                    } else if (scored[k].score > scored[best].score) {
+                        best = k
+                    }
+                }
+            }
+        }
+        if (best >= 0) {
+            taken = taken + [best]
+            var s = scored[best]
+            out = out + [{uri: s.uri, heading: s.heading, offset: s.offset, text: s.text.trim()}]
+            total = total + s.text.length()
+        }
+    }
+    result = {query: query, searched: candidates, passages: out}
+    if (out.size() == 0) {
+        result.note = "No passage matched. Try other words, another document (Kb.find lists documents), or say the documentation does not cover it."
+    }
+}
+return result

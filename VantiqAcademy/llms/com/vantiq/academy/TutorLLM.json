@@ -2,10 +2,15 @@
   "name": "com.vantiq.academy.TutorLLM",
   "type": "generative",
   "modelName": "anthropic/claude-opus-5-5",
-  "description": "Reasoning model for the Vantiq Academy coach (Coach.reason). Model id is configuration; change modelName to switch models.",
+  "description": "Reasoning model for the Vantiq Coach (Coach.reason). Model id is configuration; change modelName to switch models. model_kwargs.cache_control turns on Anthropic's automatic prompt caching, so each model call of a question reads the earlier ones from the cache.",
   "config": {
     "apiKeySecret": "AcademyAnthropicKey",
-    "max_tokens": 8000
+    "max_tokens": 8000,
+    "model_kwargs": {
+      "cache_control": {
+        "type": "ephemeral"
+      }
+    }
   },
   "distanceFunction": "Cosine",
   "ars_version": 1

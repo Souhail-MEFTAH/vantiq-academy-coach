@@ -1,0 +1,56 @@
+// Internal: run one tool call the coach model asked for (Coach.turn's tool loop) and return its result as text for the model.
+// Every tool is one of the coach's read-only procedures; anything else gets an error the model can read.
+package com.vantiq.academy
+
+PRIVATE STATELESS PROCEDURE Coach.runTool(name String REQUIRED, args Object): String
+
+var a = {}
+if (args != null) {
+    a = args
+}
+var result = null
+try {
+    if (name == "Kb_search") {
+        var searchUri = a.uri
+        if (searchUri == "") {
+            searchUri = null
+        }
+        result = Kb.search(query: a.query, uri: searchUri, limit: a.limit)
+    } else if (name == "Kb_find") {
+        result = Kb.find(query: a.query, limit: a.limit)
+    } else if (name == "Kb_read") {
+        result = Kb.read(uri: a.uri, offset: a.offset, maxChars: a.maxChars)
+    } else if (name == "Kb_recommendTraining") {
+        result = Kb.recommendTraining(topic: a.topic, maxResults: a.maxResults)
+    } else if (name == "Inspect_problems") {
+        var namePrefix = a.namePrefix
+        if (namePrefix == "") {
+            namePrefix = null
+        }
+        result = Inspect.problems(namePrefix: namePrefix)
+    } else if (name == "Inspect_resource") {
+        result = Inspect.resource(kind: a.kind, id: a.id)
+    } else if (name == "Inspect_list") {
+        var prefix = a.prefix
+        if (prefix == "") {
+            prefix = null
+        }
+        result = Inspect.list(kind: a.kind, prefix: prefix)
+    } else {
+        result = {error: "There is no tool named " + name + ". Use one of the tools you were given, or call respond."}
+    }
+} catch (e) {
+    result = {error: e.message}
+}
+var text = ""
+if (result != null) {
+    if (typeOf(result) == "String") {
+        text = result
+    } else {
+        text = stringify(result)
+    }
+}
+if (text.length() > 30000) {
+    text = text.substring(0, 30000) + "...(truncated)"
+}
+return text

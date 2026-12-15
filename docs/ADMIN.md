@@ -78,11 +78,16 @@ Defaults: the AI coach is on, co-pilot mode is on, and each learner may ask 200 
 | `id` | Always `default` |
 | `llmEnabled` | `false` turns the AI coach off. Labs keep working; the chat says the coach is off |
 | `copilotEnabled` | `false` hides co-pilot mode, and with it the mode switch: the coach guides |
-| `dailyTurnLimit` | Questions per learner per day (UTC). Usage is counted in `com.vantiq.academy.CoachUsage` |
+| `dailyTurnLimit` | Questions per learner per day (UTC). Usage is counted in `com.vantiq.academy.CoachUsage`. Evaluation runs (`tools/verify.mjs evals`) count towards the limit of the account that runs them |
 
 The coach page reads these when it starts, and the server checks them on every question.
 
-To change the model, edit `com.vantiq.academy.TutorLLM` (`modelName`) or re-run the installer with `--model`.
+To change the model, edit `com.vantiq.academy.TutorLLM` (`modelName`) or re-run the installer with `--model`. Its `config.model_kwargs` go to Anthropic with every call:
+
+- `cache_control: {type: "ephemeral"}` (set by the kit) turns on prompt caching. Keep it: it halves the cost of a question.
+- `output_config: {effort: "low"}` makes answers faster and cheaper at some cost in detail (measured in *Costs* below). Claude Opus 5.5 runs at `medium` when it is not set.
+
+The installer keeps an existing `config` on upgrade and adds the kit's settings that are missing.
 
 ## Training paths
 
@@ -165,7 +170,7 @@ What leaves your namespace when a learner asks the coach a question:
 
 When a learner opens a training video, it plays in their browser from **Vimeo** or **YouTube**, which see their IP address and that your Vantiq server embeds the video. The coach asks Vimeo not to track (`dnt`) and plays YouTube videos from `youtube-nocookie.com` (no cookies until the video plays). Nothing about the learner or their work is sent. The video loads only when they click it. Most lectures are *unlisted* on Vimeo: they play only with a code, which Vantiq gives to registered partners through its course portal. The coach page is public and does not contain these codes. They are in the document `coach/video-codes.json`, which only signed-in users of the namespace can read; give access to the namespace accordingly.
 
-Stays in your namespace: section progress and events (user id, the name shown in the IDE, section, step, what happened and how long it took), the co-pilot audit log and daily usage counts. Anyone with Developer rights in the namespace can read them.
+Stays in your namespace: section progress and events (user id, the name shown in the IDE, section, step, what happened and how long it took), the co-pilot audit log, daily usage counts, and one record per question in `com.vantiq.academy.CoachTurnStats` (user id, time, mode, section, how long it took, the number of model calls, the tools used and the token counts; never the question or the answer). Anyone with Developer rights in the namespace can read them.
 
 While the coach answers, the chat shows what it is doing ("Searching the docs for …", "Reading your procedure …"). Those lines are kept in `com.vantiq.academy.CoachProgress`: one record per line with the user id, the search terms, document titles and resource names, replaced at the learner's next question. A learner can only read their own (`Coach.progress`).
 
@@ -175,7 +180,9 @@ The coach's labs make no AI calls of their own. In the AI labs the learners buil
 
 ## Costs
 
-A typical question uses 7,000 to 14,000 input tokens and well under 1,000 output tokens, including knowledge-base lookups: a few cents per question with Claude Opus. A co-pilot repair, which reads the resource first, is at the upper end. The daily limit caps each learner's usage.
+A question is a short loop: the model looks something up, reads the result, and answers, about two model calls on average. Measured on the coach's 24 golden questions with Claude Opus 5.5 at Anthropic's list prices (2026-12-15): about 15,000 input tokens per question, most of them read from the prompt cache, and 600 output tokens; **2 to 3 cents a question**, answered in about 5 seconds (12 seconds for the slowest). Small talk is under a cent; a co-pilot repair, which reads the resource first, about 6 cents. The daily limit caps each learner's usage, and `CoachTurnStats` shows the real figures for your learners.
+
+With `output_config: {effort: "low"}` (see *Settings*) a question costs 1.3 to 1.8 cents and the slowest answers take about 7 seconds instead of 12, but answers to concept questions leave out more: on two runs 21 and 18 of 24 passed, against 21 of 24 twice at the default. Claude Sonnet 5.5 cost the same as Opus at `low` and scored lower (17 of 24).
 
 ## Remove the kit
 

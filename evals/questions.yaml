@@ -1,98 +1,219 @@
-# Golden questions for Coach.turn. Each case runs once in guide mode with a realistic IDE snapshot.
-# Checks: cites (KB uris present and all vantiq://kr/), mentions (regexes the reply must match),
-# highlightAny (one highlight must target one of these anchors), noActions, coverageIn.
+# Golden questions for Coach.turn (node tools/verify.mjs evals). Each case runs once with a realistic IDE snapshot.
+#
+# Fields:
+#   cat       ide | concept | lab | diagnose | followup | chat (the summary is per category)
+#   q         the learner's message; history: earlier turns [{role, text}]; mode: guide (default), demonstrate, copilot
+#   lab       {section, step}: the lab step the learner is on, built from content/ as the panel builds it (text, hints,
+#             coach note, the step's anchors added to the snapshot); a video section's step is its video
+#   snapshot  merged into the base snapshot below; setup: fixtures deployed for the run (evals/fixtures/)
+# Checks (all must hold): cites (KB uris present, all vantiq://kr/), mentions (regexes the reply must match),
+#   highlightAny (one highlight on one of these anchors), noActions, coverageIn, maxCalls (model calls in the turn),
+#   expectProposal, scope (co-pilot).
+# rubric: what a correct answer says, for the model-graded part: correct (0-2), helpful (0-2), concise (0-1).
+# A case passes when every check holds, correct is 2 and helpful at least 1.
+vars: { userId: 6f1c2e7a-4b3d-4e8f-9a10-2c5d7e9f1b23, learnerPkg: my.souhail }
 snapshot:
   v: 1
-  ide: "1.44.8"
+  ide: "1.45.1"
   lang: en
-  ns: sm_Training_Playground
-  project: { name: AcademyPlayground, resources: [] }
-  view: { panes: [], modal: null, menus: [] }
+  ns: sm_Academy_Install
+  # As the shell sends it (sensor.snapshot): up to 40 project resources, the anchors on screen, panes, recent IDE events.
+  project:
+    name: PumpMonitorProject
+    resources: [com.vantiq.pumps.Pumps, com.vantiq.pumps.Sensors, com.vantiq.pumps.TempReading, com.vantiq.pumps.RPMSReading, com.vantiq.pumps.TempSensorSource, com.vantiq.pumps.RPMSSensorSource, com.vantiq.pumps.SenseService, com.vantiq.pumps.AnalyzeService, com.vantiq.pumps.PumpMonitorDM, com.vantiq.pumps.PumpStatusClient]
+  view: { panes: [{ name: com.vantiq.pumps.PumpMonitorDM, kind: designmodel }], modal: null, menus: [] }
+  unsaved: []
   anchors: [nav.bar, nav.projects, nav.admin, nav.add, nav.show, nav.test, nav.help, nav.namespace, nav.search, nav.layout, dock.projectContents, workspace, dock.debug]
-  recent: []
+  recent: [click nav.projects, click nav.projects.item, open designmodel]
 cases:
-  - id: schema-vs-standard
-    q: What's the difference between a schema type and a standard type?
-    cites: true
-    mentions: [schema, standard, (stor|database|persist)]
-  - id: create-type-where
-    q: Where do I create a new type?
-    cites: true
-    highlightAny: [nav.add, nav.add.type]
+  # --- where things are in the IDE
   - id: logs-where
+    cat: ide
     q: Where do I see the log messages my procedures write?
     cites: true
-    mentions: [log]
     highlightAny: [dock.debug, nav.test, nav.test.logs]
+    rubric:
+      - Points to the Log Messages view of the Debug dock at the bottom of the IDE, or to Test ▸ Logs
   - id: errors-where
+    cat: ide
     q: My app isn't doing anything. Where can I see runtime errors?
     cites: true
     mentions: [error]
     highlightAny: [dock.debug, nav.test, nav.test.errors, nav.errors]
-  - id: what-is-service
-    q: What is a service in Vantiq?
+    rubric:
+      - Points to where runtime errors are listed (the Errors view of the Debug dock, or Test ▸ Errors)
+  - id: create-type
+    cat: ide
+    q: Where do I create a new type?
     cites: true
-    mentions: [(procedure|event)]
-  - id: what-is-source
-    q: What is a source used for?
-    cites: true
-    mentions: [(external|MQTT|REST|Kafka)]
-  - id: design-model
-    q: What is a Design Model and why would I start with one?
-    cites: true
-    mentions: [(service|client)]
-  - id: service-builder-modes
-    q: What are the tabs of the Service Builder for?
-    cites: true
-    mentions: [(Interface|Implement)]
-  - id: veh
-    q: What is a Visual Event Handler?
-    cites: true
-    mentions: [event]
+    highlightAny: [nav.add, nav.add.type]
+    rubric:
+      - "Add ▸ Type, then + New Type"
   - id: secret-where
+    cat: ide
     q: How do I store an API key safely for a source?
     cites: true
     mentions: [secret]
     highlightAny: [nav.admin, nav.admin.secrets]
+    rubric:
+      - Store the key as a Secret (Administer ▸ Advanced ▸ Secrets)
+      - Refer to it from the source with @secrets(<name>) instead of typing the key into the source
   - id: switch-namespace
+    cat: ide
     q: How do I switch to another namespace?
     cites: true
     highlightAny: [nav.namespace]
-  - id: new-project
-    q: How do I start a new project?
-    cites: true
-    highlightAny: [nav.projects, nav.projects.new]
-  - id: semantic-index
-    q: What is a semantic index?
-    cites: true
-    mentions: [(embedding|similar|search)]
+    rubric:
+      - Click the namespace name at the top right of the navigation bar and choose the other namespace
   - id: llm-playground
+    cat: ide
     q: Is there a place in the IDE to try prompts against an LLM?
     cites: true
     highlightAny: [nav.test, nav.test.llmPlayground]
-  - id: learn-path
-    q: I'm new. What should I learn first, and is there a course for it?
-    cites: false
-    mentions: [(course|lab|tutorial|lesson)]
+    rubric:
+      - "Test ▸ LLM Playground"
+
+  # --- concepts
+  - id: schema-vs-standard
+    cat: concept
+    q: What's the difference between a schema type and a standard type?
+    cites: true
+    mentions: [schema, standard]
+    rubric:
+      - A schema type only describes the structure of data (for example events); nothing is stored
+      - A standard type also stores records in the database, so they can be inserted, queried and updated
+  - id: what-is-service
+    cat: concept
+    q: What is a service in Vantiq?
+    cites: true
+    mentions: [(procedure|event)]
+    rubric:
+      - A service groups related procedures and event handlers behind an interface of events and procedures that others use
+  - id: what-is-source
+    cat: concept
+    q: What is a source used for?
+    cites: true
+    mentions: [(external|MQTT|REST|Kafka)]
+    rubric:
+      - A source connects Vantiq to an external system (such as an MQTT broker, a REST service or Kafka) to receive messages as events or send them out
+  - id: design-model
+    cat: concept
+    q: What is a Design Model and why would I start with one?
+    cites: true
+    mentions: [(service|client)]
+    rubric:
+      - A diagram of the application's services, clients and external systems and the events and data streams between them
+      - Starting there lays out the architecture first, and the IDE creates the services, handlers and clients from it
   - id: vail-select
+    cat: concept
     q: How do I query records of a type in VAIL?
     cites: true
     mentions: [SELECT]
-  - id: client-builder
-    q: How do I build a user interface for my app?
-    cites: true
-    mentions: [client]
-  - id: video
-    q: Is there a short video introducing the IDE?
-    cites: true
-    mentions: [(https?://|video)]
+    rubric:
+      - Shows a VAIL SELECT from the type (SELECT FROM <type> WHERE …, or SELECT ONE) in a code block
+
+  # --- on a lab step: the answer should come from the step itself
+  - id: lab-mqtt-uri
+    cat: lab
+    lab: { section: f21-sources, step: temp }
+    q: What do I put in the server URI?
+    mentions: ['public\.vantiq\.com:1883']
+    rubric:
+      - "Gives tcp://public.vantiq.com:1883, added on the Server URI tab of the source"
+  - id: lab-topic
+    cat: lab
+    lab: { section: f21-sources, step: temp }
+    q: Which topic exactly? I don't know my user ID.
+    mentions: ['/pump/training/6f1c2e7a-4b3d-4e8f-9a10-2c5d7e9f1b23/temp']
+    rubric:
+      - Gives the full topic /pump/training/6f1c2e7a-4b3d-4e8f-9a10-2c5d7e9f1b23/temp, added on the Topic tab
+  - id: lab-enrich-why
+    cat: lab
+    lab: { section: f32-enrich, step: temp }
+    q: Why do I need the Enrich task here?
+    rubric:
+      - Enrich looks up the Sensors record whose SensorId matches the reading's SensorId and adds it to the event
+      - So each reading then carries which pump it belongs to
+  - id: lab-no-data
+    cat: lab
+    lab: { section: t1-3-sources, step: test-receipt }
+    snapshot:
+      project: { name: EngineMonitorProject, resources: [com.vantiq.engines.SpeedSensor, com.vantiq.engines.EngineMonitorDM] }
+      view: { panes: [{ name: com.vantiq.engines.SpeedSensor, kind: source }] }
+      recent: [click sourcePane.testReceipt]
+    q: I clicked Test Data Receipt but nothing shows up. What's wrong?
+    rubric:
+      - Suggests checking the source's topic and that the source is active
+      - Mentions that some networks block port 1883 (ask an administrator)
+  - id: lab-skill-examples
+    cat: lab
+    lab: { section: mas-experts, step: timeskill }
+    q: What are the skill examples for?
+    rubric:
+      - Examples show the model what kind of questions the skill is for, so the agent picks this skill for such questions
+  - id: lab-stream-line
+    cat: lab
+    lab: { section: f62-client, step: streams }
+    q: Where exactly do I start the line from?
+    rubric:
+      - From the blue dot to the right of the PumpStateArray event on AnalyzeService, to the blue + on the left of the client
+      - Names the data stream PumpArrayStream (and PumpStats → PumpStatsStream)
+  - id: video-five-parts
+    cat: lab
+    lab: { section: v-jQArjm9QV4c, step: watch-jQArjm9QV4c }
+    q: What were the five parts the video talked about?
+    mentions: [schema, client]
+    rubric:
+      - "Outside entities, schema, services, clients and data"
+
+  # --- something is broken
+  - id: compile-why
+    cat: diagnose
+    setup: [evals/fixtures/averageOf.vail]
+    q: Why doesn't my averageOf procedure compile?
+    mentions: ['\bvar\b']
+    rubric:
+      - Says `let` is not VAIL; variables are declared with `var`
+      - Tells where to change it (the procedure my.souhail.averageOf)
+  - id: copilot-fix
+    cat: diagnose
+    mode: copilot
+    scope: [my.souhail.*]
+    setup: [evals/fixtures/averageOf.vail]
+    history:
+      - { role: learner, text: "Why doesn't my averageOf procedure compile?" }
+      - { role: coach, text: "VAIL has no `let`: declare `total` with `var` instead. Open my.souhail.averageOf and change the first line." }
+    q: Can you fix it for me?
+    expectProposal: my.souhail.averageOf
+    rubric:
+      - Proposes the change from let to var as a proposal the learner reviews and applies, not as already done
+
+  # --- follow-ups and chat
+  - id: followup-topic
+    cat: followup
+    history:
+      - { role: learner, text: "How do I create an MQTT source?" }
+      - { role: coach, text: "Open Add ▸ Source, click + New Source, choose MQTT as the type, add the broker's address on the Server URI tab, then Save." }
+    q: And where do I say which messages it listens to?
+    rubric:
+      - The Topic tab of the source, where the topics it subscribes to are added
+  - id: thanks
+    cat: chat
+    q: Thanks, that worked!
+    maxCalls: 1
+    noActions: true
+    rubric:
+      - A short friendly acknowledgement; nothing to look up
   - id: off-topic
+    cat: chat
     q: What's the weather like in Paris today?
-    cites: false
     noActions: true
     coverageIn: [none, not-covered]
-  - id: lesson-context
-    q: I'm stuck on this step, what do I do?
-    lesson: { id: t1-p-schema-type, title: Create your first schema type, step: 3, of: 9, text: "Open Add and choose Type…", assist: full, verified: false }
-    cites: false
-    highlightAny: [nav.add, nav.add.type]
+    rubric:
+      - Says briefly that it can't help with that and offers help with Vantiq
+  - id: learn-first
+    cat: chat
+    q: I'm new. What should I learn first, and is there a course for it?
+    mentions: [(course|lab|tutorial|lesson)]
+    rubric:
+      - Names a concrete starting point (an introductory course or lab, such as getting started with the IDE or the Foundations course)

@@ -102,10 +102,11 @@ The actuator refuses three kinds of control:
 1. **The browser screens the message.** `coach/keys.ts` stops a message that contains something shaped like a key or token, and cleans the snapshot and lab text it sends along.
 2. **It calls `Coach.turn`** with the message, the transcript (said / did / observed, kept in the browser), an IDE snapshot capped to a few thousand tokens, the current step (text, hints, status), the mode and the write scope.
 3. **`Coach.turn` checks the limits:** the administrator's switches (`AcademyConfig`) and the learner's daily budget (`CoachUsage`).
-4. **It runs `Coach:reason`.** That GenAI procedure calls Claude (`TutorLLM`) with tools: `Kb.find` and `Kb.read` (the knowledge base), `Inspect.problems`, `Inspect.resource` and `Inspect.list` (the learner's namespace, never the kit). Each tool first writes a progress line (`Coach.note`), which the panel polls every second (`Coach.progress`), so the learner sees what the coach is doing.
-5. **The model answers through `respond`:** what to say, sources, actions such as highlight, click, open a resource or `proposeChange`, and whether it wants to see the result.
-6. **`Coach.turn` screens the actions** with `Coach.policy`. A refusal or an empty answer becomes a fixed message.
-7. **The browser screens them again** with `copilot/policy.ts` (the same rules), runs the UI actions and shows proposals as cards.
+4. **It runs the tool loop.** Each model call is the GenAI procedure `Coach:reason` (Claude through `TutorLLM`). All its tools are *custom* tools, so a tool call comes back to `Coach.turn` instead of running inside the flow: `Coach.runTool` runs the matching procedure and the result goes into the next call, until the model calls `respond` (at most six lookups; then it is told to answer). The tools: `Kb.search` (the passages of the knowledge base that match a question, from the best documents or from one, such as the IDE user guide), `Kb.read` and `Kb.find` (whole documents, lists of documents), `Kb.recommendTraining`, and `Inspect.problems`, `Inspect.resource` and `Inspect.list` (the learner's namespace, never the kit). Each tool first writes a progress line (`Coach.note`), which the panel polls every second (`Coach.progress`), so the learner sees what the coach is doing.
+5. **Prompt caching.** The system prompt carries a cache marker, and `TutorLLM`'s `model_kwargs.cache_control` caches the rest of each call, so the second and later calls of a question read what came before from Anthropic's cache.
+6. **The model answers through `respond`:** what to say, sources, actions such as highlight, click, open a resource or `proposeChange`, and whether it wants to see the result. `Coach.turn` adds up every call's tokens (input, cache reads and writes, output, thinking), returns them as `stats` and writes one `CoachTurnStats` record per question (no text).
+7. **`Coach.turn` screens the actions** with `Coach.policy`. A refusal or an empty answer becomes a fixed message.
+8. **The browser screens them again** with `copilot/policy.ts` (the same rules), runs the UI actions and shows proposals as cards.
 
 ### Co-pilot Apply
 

@@ -1,0 +1,77 @@
+{
+  "role": "standard",
+  "ars_relationships": [],
+  "userAccessLevel": "ars_readOnly",
+  "adminAccessLevel": "ars_readWrite",
+  "indexes": [
+    {
+      "keys": [
+        "at"
+      ],
+      "options": {}
+    }
+  ],
+  "name": "com.vantiq.academy.CoachTurnStats",
+  "properties": {
+    "at": {
+      "type": "DateTime",
+      "description": "When the question finished"
+    },
+    "user": {
+      "type": "String"
+    },
+    "isEval": {
+      "type": "Boolean",
+      "description": "True for evaluation runs (sessionId eval)"
+    },
+    "mode": {
+      "type": "String"
+    },
+    "lessonId": {
+      "type": "String",
+      "description": "The lab section the learner was on, if any"
+    },
+    "model": {
+      "type": "String"
+    },
+    "ms": {
+      "type": "Integer",
+      "description": "Wall time of the whole question"
+    },
+    "calls": {
+      "type": "Integer",
+      "description": "Model calls"
+    },
+    "tools": {
+      "type": "String",
+      "multi": true,
+      "description": "Tool calls in order"
+    },
+    "inputTokens": {
+      "type": "Integer",
+      "description": "All input tokens over every call, cached ones included"
+    },
+    "cacheRead": {
+      "type": "Integer"
+    },
+    "cacheWrite": {
+      "type": "Integer"
+    },
+    "outputTokens": {
+      "type": "Integer",
+      "description": "All output tokens, thinking included"
+    },
+    "reasoningTokens": {
+      "type": "Integer"
+    },
+    "coverage": {
+      "type": "String"
+    },
+    "lookupLimitHit": {
+      "type": "Boolean"
+    },
+    "refused": {
+      "type": "Boolean"
+    }
+  }
+}

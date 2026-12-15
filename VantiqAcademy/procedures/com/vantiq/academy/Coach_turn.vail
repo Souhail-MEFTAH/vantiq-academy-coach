@@ -1,5 +1,6 @@
 // Run one coaching turn. The learner's message, the current IDE snapshot, the active lesson step and the recent transcript go to the coach model,
-// which may consult the Vantiq knowledge base and inspect the learner's resources, and returns {say, cite, coverage, actions, awaitResult} for the Coach Shell.
+// which may consult the Vantiq knowledge base and inspect the learner's resources (a tool loop run here, see below), and returns {say, cite, coverage, actions, awaitResult,
+// stats: model calls, tools and tokens of the whole turn} for the Coach Shell. Each turn also writes a CoachTurnStats record (no text).
 // Stateless: the browser keeps the transcript and sends it back each turn. Co-pilot proposals outside the request's scope are dropped here as well as in the shell.
 package com.vantiq.academy
 
@@ -97,67 +98,122 @@ if (runModel) {
     human = human + "<transcript>\n" + transcriptLines.join("\n") + "\n</transcript>\n"
     human = human + "<learner_message>\n" + message + "\n</learner_message>"
 
+    // The system prompt carries a cache marker: it is the same for every question in a mode, so it is read from the
+    // cache (Anthropic prompt caching) instead of billed in full. TutorLLM's model_kwargs.cache_control caches the rest
+    // of each call for the next call of the same question.
     var messages = [
-        {type: "system", content: Coach.systemPrompt(mode)},
+        {type: "system", content: [{type: "text", text: Coach.systemPrompt(mode), cache_control: {type: "ephemeral"}}]},
         {type: "human", content: human}
     ]
-    // Each tool may be called at most invocationLimit times per turn; past that the flow fails. Retry once and
-    // tell the model to answer from what it already has rather than leaving the learner with an error.
-    var reasonError = null
-    try {
-        out = Coach.reason(input: messages)
-    } catch (e) {
-        reasonError = e.message
-    }
-    if (reasonError != null) {
-        if (reasonError.includes("invocation count exceeded")) {
-            if (progressOn) {
-                try {
-                    Coach.note("Answering with what it found so far")
-                } catch (noteError) {
-                    progressOn = true
+
+    // The tool loop. Every tool is a custom tool of Coach.reason, so each model call comes back here: the lookups it
+    // asks for run here (Coach.runTool), their results go back in the next call, until the model calls respond. That
+    // way every call's tokens are counted, and the lookup budget ends in an answer rather than an error.
+    var maxLookups = 6
+    var stats = {calls: 0, tools: [], inputTokens: 0, cacheRead: 0, cacheWrite: 0, outputTokens: 0, reasoningTokens: 0}
+    var args = null
+    var finished = false
+    var lookups = 0
+    var budgetSaid = false
+    for (round in range(0, maxLookups + 3, 1)) {
+        if (!finished) {
+            var reasonError = null
+            try {
+                out = Coach.reason(input: messages)
+            } catch (e) {
+                reasonError = e.message
+            }
+            if (reasonError != null) {
+                exception("com.vantiq.academy.coach.failed", "{0}", [reasonError])
+            }
+            stats.calls = stats.calls + 1
+            var calls = null
+            if (out != null) {
+                if (typeOf(out) != "String") {
+                    var um = out.usage_metadata
+                    if (um != null) {
+                        if (um.input_tokens != null) {
+                            stats.inputTokens = stats.inputTokens + um.input_tokens
+                        }
+                        if (um.output_tokens != null) {
+                            stats.outputTokens = stats.outputTokens + um.output_tokens
+                        }
+                        if (um.input_token_details != null) {
+                            if (um.input_token_details.cache_read != null) {
+                                stats.cacheRead = stats.cacheRead + um.input_token_details.cache_read
+                            }
+                            if (um.input_token_details.cache_creation != null) {
+                                stats.cacheWrite = stats.cacheWrite + um.input_token_details.cache_creation
+                            }
+                        }
+                        if (um.output_token_details != null) {
+                            if (um.output_token_details.reasoning != null) {
+                                stats.reasoningTokens = stats.reasoningTokens + um.output_token_details.reasoning
+                            }
+                        }
+                    }
+                    // Tool calls may sit on the message itself or in ars_properties depending on the runtime.
+                    if (out.tool_calls != null) {
+                        calls = out.tool_calls
+                    } else if (out.ars_properties != null) {
+                        if (out.ars_properties.tool_calls != null) {
+                            calls = out.ars_properties.tool_calls
+                        }
+                    }
                 }
             }
-            var retry = [
-                {type: "system", content: Coach.systemPrompt(mode) + "\n\nYou already used every lookup allowed for this question. Do not call any tool except respond: answer now from what you know and the snapshot, and say briefly what you could not check."},
-                {type: "human", content: human}
-            ]
-            out = Coach.reason(input: retry)
-            reply.lookupLimitHit = true
-        } else {
-            exception("com.vantiq.academy.coach.failed", "{0}", [reasonError])
+            var pending = []
+            if (calls != null) {
+                for (tc in calls) {
+                    var a = tc.args
+                    if (a == null) {
+                        a = tc.arguments
+                    }
+                    if (typeOf(a) == "String") {
+                        a = parse(a)
+                    }
+                    if (tc.name == "respond") {
+                        args = a
+                    } else {
+                        pending = pending + [{name: tc.name, args: a, id: tc.id}]
+                    }
+                }
+            }
+            if (args != null || pending.size() == 0) {
+                // An answer (respond), or plain text with no tool call.
+                finished = true
+            } else if (budgetSaid) {
+                // Told to answer and still looking things up: stop with what the learner can use.
+                finished = true
+                reply.lookupLimitHit = true
+            } else {
+                messages = messages + [out]
+                for (call in pending) {
+                    stats.tools = stats.tools + [call.name]
+                    lookups = lookups + 1
+                    var resultText = Coach.runTool(call.name, call.args)
+                    messages = messages + [io.vantiq.ai.ChatMessage.buildToolResultMessage(call.name, resultText, call.id)]
+                }
+                if (lookups >= maxLookups) {
+                    budgetSaid = true
+                    reply.lookupLimitHit = true
+                    if (progressOn) {
+                        try {
+                            Coach.note("Answering with what it found so far")
+                        } catch (noteError) {
+                            progressOn = true
+                        }
+                    }
+                    messages = messages + [{type: "human", content: "You have used every lookup allowed for this question. Do not call any tool except respond: answer now from what you found and the snapshot, and say briefly what you could not check."}]
+                }
+            }
         }
     }
 
-    // Find the respond call. Tool calls may sit on the message itself or in ars_properties depending on the runtime.
-    var calls = null
     var isText = false
     if (out != null) {
         if (typeOf(out) == "String") {
             isText = true
-        } else {
-            if (out.tool_calls != null) {
-                calls = out.tool_calls
-            } else if (out.ars_properties != null) {
-                if (out.ars_properties.tool_calls != null) {
-                    calls = out.ars_properties.tool_calls
-                }
-            }
-        }
-    }
-    var args = null
-    if (calls != null) {
-        for (tc in calls) {
-            if (tc.name == "respond") {
-                var a = tc.args
-                if (a == null) {
-                    a = tc.arguments
-                }
-                if (typeOf(a) == "String") {
-                    a = parse(a)
-                }
-                args = a
-            }
         }
     }
     if (args != null) {
@@ -192,6 +248,7 @@ if (runModel) {
             reply.say = texts.join("\n")
         }
     }
+    reply.stats = stats
 
     // The model can decline (stop_reason "refusal", empty content). Never leave the learner with a blank reply.
     var stopReason = null
@@ -233,11 +290,20 @@ if (progressOn) {
     UPDATE CoachProgress(active: false) WHERE user == me AND kind == "turn"
 }
 reply.latencyMs = getTime(now()) - started
-if (out != null) {
-    if (typeOf(out) != "String") {
-        if (out.usage_metadata != null) {
-            reply.usage = {inputTokens: out.usage_metadata.input_tokens, outputTokens: out.usage_metadata.output_tokens}
+if (reply.stats != null) {
+    reply.usage = {inputTokens: reply.stats.inputTokens, outputTokens: reply.stats.outputTokens, cacheRead: reply.stats.cacheRead, cacheWrite: reply.stats.cacheWrite}
+    // One record per question for the administrator: time, calls, tools and tokens; never the question or the answer.
+    try {
+        var lessonId = null
+        if (request.lesson != null) {
+            lessonId = request.lesson.id
         }
+        INSERT CoachTurnStats(at: now(), user: me, isEval: (request.sessionId == "eval"), mode: mode, lessonId: lessonId, ms: reply.latencyMs,
+            calls: reply.stats.calls, tools: reply.stats.tools, inputTokens: reply.stats.inputTokens, cacheRead: reply.stats.cacheRead,
+            cacheWrite: reply.stats.cacheWrite, outputTokens: reply.stats.outputTokens, reasoningTokens: reply.stats.reasoningTokens,
+            coverage: reply.coverage, lookupLimitHit: (reply.lookupLimitHit == true), refused: (reply.refused == true))
+    } catch (statsError) {
+        reply.statsError = statsError.message
     }
 }
 if (request.debug == true) {

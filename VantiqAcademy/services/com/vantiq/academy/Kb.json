@@ -102,7 +102,7 @@
     },
     {
       "name": "recommendTraining",
-      "description": "Recommend Vantiq training classes (Academy courses, labs) for a subject the learner explicitly wants to LEARN, as opposed to an ordinary how-to question.\n Results are sorted best match first; always include each course's url when presenting them.",
+      "description": "Recommend Vantiq training classes (courses, labs) for a subject the learner explicitly wants to LEARN, as opposed to an ordinary how-to question.\n Results are sorted best match first; always include each course's url when presenting them.",
       "parameters": [
         {
           "name": "topic",
@@ -117,6 +117,37 @@
           "multi": false,
           "required": false,
           "description": "How many courses you intend to present; default 3"
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "search",
+      "description": "Search the Vantiq knowledge base and return the passages that answer a question: the sections of the best-matching documents\n (or of one document, when uri is given) that best match the query, with each passage's uri, heading and offset.\n Use it first; read a whole document with Kb.read only when the passages are not enough. For where-is and how-do-I questions\n about the IDE itself, pass uri vantiq://kr/ide/context/ide.md (the IDE user guide). Cite the uri of every passage you rely on.",
+      "parameters": [
+        {
+          "name": "query",
+          "type": "String",
+          "multi": false,
+          "required": true,
+          "description": "What you need, in specific words: feature, menu, dialog or builder names, e.g. 'log messages debug pane' or 'enrich foreign keys'"
+        },
+        {
+          "name": "uri",
+          "type": "String",
+          "multi": false,
+          "required": false,
+          "description": "Search only this document, e.g. vantiq://kr/ide/context/ide.md for the IDE user guide; omit to search the best-matching documents"
+        },
+        {
+          "name": "limit",
+          "type": "Integer",
+          "multi": false,
+          "required": false,
+          "description": "Most passages to return; default 4"
         }
       ],
       "returnType": {
