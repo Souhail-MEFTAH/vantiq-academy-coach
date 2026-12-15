@@ -74,7 +74,7 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 | `deploy.mjs` | `proc`, `res`, `iface` and `doc` uploads of single resources | main |
 | `sync.mjs` | `pull` the kit's resources to `VantiqAcademy/`; `project` writes the project list | main |
 | `verify.mjs` | `compile` checks the kit, and that the coach's tools are the same in the `Coach:reason` flow and in `Coach.tools`; `evals [ids] [--suite golden\|injection] [--no-judge] [--label name]` runs the AI coach's 24 golden questions (with lab context, graded by checks and by the model against a rubric) and 12 red-team cases through `Coach.turn`, and prints pass rate, quality, model calls, tokens, cost and latency per category (costs money: a full run is about $1 to $1.50, the grading included). Results go to `evals/results/` | main (or the namespace of `VANTIQ_TOKEN`) |
-| `drift.mjs [server]` | Checks every UI-map anchor and the IDE internals the shell uses against a server's public IDE files; exit 1 on a required miss | any server, no token |
+| `drift.mjs [server]` | Checks every UI-map anchor and the IDE internals the shell uses against a server's public IDE files; exit 1 on a required miss, or when a file could not be read after retries (it is named, since what it holds looks missing) | any server, no token |
 | `check-lessons.mjs [ids]` | Evaluates every step's server checks against the namespace with the shell's own `verify.ts` (needs `npm run build` first) | main |
 | `own-labs.mjs [labs] [--real] [--main] [--pkg my.<x>] [--one-ns] [--keep]` | Proves the labs in the learner's own package: follows the last hint of every step and runs its checks, in `my.coachtest`, and removes everything after. `--real` uses a real OpenAI key (secret `CoachTestOpenAIKey`, main namespace) for the AI labs | test (or main) |
 | `tutorial.mjs build \| test [project] \| clean` | The Engine Monitor's solutions from Vantiq's published projects. `test` proves every section of a lab project on a renamed copy (`GoldenTestProject`, package `com.vantiq.goldentest`): apply, check, set back, check again (about 5 minutes) | test |
@@ -137,6 +137,7 @@ What to do when a check fails:
 | Build and tests | A commit broke something: the report shows the failing lines. |
 | IDE anchors (fails) | A Vantiq release moved or renamed a control: fix its anchor in `content/ui-map/`, then walk the labs that use it. |
 | IDE anchors (warns: new version) | Every anchor is still there. Walk a few labs with Do it on the new version, then set `ide:` in `content/ui-map/ide.yaml`. |
+| IDE anchors (warns: files could not be read) | dev did not serve some IDE files, even after retries, so the anchors in them (marked `?`) only look missing. Run the check again. |
 | Videos | Vantiq deleted a recording (it deletes the old YouTube copy when it re-records) or made it private. Find the new copy in LearnDash or the knowledge base's video index, change the course file, and refresh the LearnDash export. |
 | Coach pages | Redeploy the page (`node tools/deploy.mjs doc …`), or check that the namespace still exists. |
 | Kit on the server | `node tools/verify.mjs compile` names the procedure; often a platform change. |

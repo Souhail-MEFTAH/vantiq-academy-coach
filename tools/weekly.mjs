@@ -111,24 +111,30 @@ function buildAndTests() {
 }
 
 function ideAnchors() {
-  const r = node(['tools/drift.mjs', SERVER], 300000);
+  const r = node(['tools/drift.mjs', SERVER], 900000); // every IDE file is time-limited and retried, so this is a backstop
   const m = r.out.match(/\(IDE ([^,]+), map authored for ([^)]+)\)/);
   if (!m) return add('IDE anchors', 'fail', `the check did not finish (exit ${r.code})`, [{ code: r.tail(15) }]);
   const [, live, map] = m;
   const required = (r.out.match(/(\d+) required anchors missing/) || [])[1];
   const internals = r.out.match(/(\d+) of (\d+) IDE internals missing/) || [];
   const changed = live !== '?' && live !== map;
+  // Files dev did not serve (after retries): what they hold looks missing, so the result is not a verdict.
+  const unread = Number((r.out.match(/(\d+) IDE files could not be read/) || [])[1] || 0);
   const details = r.out
     .split(/\r?\n/)
-    .filter((l) => /^\s*✗/.test(l) && !/anchors missing|internals missing/.test(l))
-    .map((l) => l.trim());
+    .filter((l) => /^\s*✗/.test(l) && !/anchors missing|internals missing|could not be read/.test(l))
+    .map((l) => l.trim().replace(/^✗/, unread ? '?' : '✗'));
+  if (unread)
+    details.unshift(
+      `${r.out.split(/\r?\n/).find((l) => /could not be read/.test(l)).trim().replace(/^✗\s*/, '')}. Run the check again; anchors marked ? may only look missing.`,
+    );
   if (changed && r.ok)
     details.push(`Vantiq changed version. Every anchor is still there; walk a few labs with Do it on ${live}, then set \`ide: "${live}"\` in content/ui-map/ide.yaml.`);
   const host = SERVER.replace(/^https?:\/\//, '');
   add(
     'IDE anchors',
-    !r.ok ? 'fail' : changed ? 'warn' : 'pass',
-    `${host} runs IDE ${live}${changed ? `, the UI map was written for ${map}` : ''}; ${plural(Number(required), 'required anchor')} missing, ${internals[1]} of ${internals[2]} IDE internals missing`,
+    unread ? 'warn' : !r.ok ? 'fail' : changed ? 'warn' : 'pass',
+    `${host} runs IDE ${live}${changed ? `, the UI map was written for ${map}` : ''}; ${plural(Number(required), 'required anchor')} missing, ${internals[1]} of ${internals[2]} IDE internals missing${unread ? `; ${plural(unread, 'IDE file')} could not be read, so this is not a verdict` : ''}`,
     details,
   );
 }

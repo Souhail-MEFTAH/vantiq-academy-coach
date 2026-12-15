@@ -21,11 +21,38 @@ import { loadUiMap } from './content.mjs';
 const base = (process.argv[2] || v.VANTIQ_URL || 'https://dev.vantiq.com').replace(/\/$/, '');
 const uiMap = loadUiMap((where, msg) => console.error(`${where}: ${msg}`));
 
+/**
+ * A public IDE file. A busy server, a dropped connection or a timeout is retried twice; a file that still cannot be read
+ * is listed in `unreadable`, because the anchors in it would otherwise look missing. Only a 404 means "no such file".
+ */
+const unreadable = [];
 async function text(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url} -> ${r.status}`);
-  return { body: await r.text(), version: r.headers.get('x-server-version') };
+  for (let attempt = 0; ; attempt++) {
+    let status = 0;
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(45000) }); // a connection left hanging used to stall the check
+      status = r.status;
+      if (r.ok) return { body: await r.text(), version: r.headers.get('x-server-version') };
+    } catch {
+      /* no answer */
+    }
+    if (status === 404 || attempt >= 2) {
+      const e = new Error(`${url} -> ${status || 'no answer'}`);
+      e.status = status;
+      throw e;
+    }
+    await new Promise((s) => setTimeout(s, 2000 * (attempt + 1)));
+  }
 }
+/** The file's text, '' when it does not exist (404), and '' plus an entry in `unreadable` when it could not be read. */
+const textOrNothing = (url) =>
+  text(url).then(
+    (r) => r.body,
+    (e) => {
+      if (e.status !== 404) unreadable.push(`${url.replace(base, '')} (${e.status || 'no answer'})`);
+      return '';
+    },
+  );
 
 const index = await text(`${base}/ui/ide/index.html`);
 const main = await text(`${base}/ui/ide/main-min.js`);
@@ -39,12 +66,8 @@ let next = 0;
 await Promise.all(
   Array.from({ length: 8 }, async () => {
     while (next < tplPaths.length) {
-      const p = tplPaths[next++];
-      try {
-        templates.push((await text(`${base}${p}`)).body);
-      } catch {
-        /* a template that 404s simply contributes nothing */
-      }
+      const body = await textOrNothing(`${base}${tplPaths[next++]}`);
+      if (body) templates.push(body); // a template that 404s simply contributes nothing
     }
   }),
 );
@@ -119,7 +142,7 @@ console.log(`  ${missingRequired ? '✗' : '✓'} ${missingRequired} required an
  * need a live look. Libraries (jQuery contextMenu, fancytree, bootbox) ship apart from main-min.js, under /ui/lib.
  */
 const libPaths = [...new Set([...index.body.matchAll(/src=["']([^"']*lib\/[^"']+\.js)[^"']*["']/g)].map((m) => new URL(m[1], `${base}/ui/ide/`).pathname))];
-const libs = (await Promise.all(libPaths.map((p) => text(`${base}${p}`).then((r) => r.body, () => '')))).join('\n');
+const libs = (await Promise.all(libPaths.map((p) => textOrNothing(`${base}${p}`)))).join('\n');
 const INTERNALS = [
   // Session
   ['MODELOSCOPE', 'projects, panes, opening resources'],
@@ -179,7 +202,7 @@ const INTERNALS = [
   ['fancytree-title', 'named tree anchors', libs],
 ];
 // The labels of the buttons that throw unsaved work away come from the IDE's message table (actuator.ts LOSES_WORK).
-const localized = await text(`${base}/ui/ide/localized.js`).then((r) => r.body, () => '');
+const localized = await textOrNothing(`${base}/ui/ide/localized.js`);
 const losesWork = (fs.readFileSync(new URL('../shell/src/bridge/actuator.ts', import.meta.url), 'utf8').match(/const LOSES_WORK = \[([^\]]*)\]/)?.[1] || '')
   .match(/'[^']+'/g)?.map((k) => k.slice(1, -1)) || [];
 INTERNALS.push(['LOCALE_MSG_HASH', 'labels of the buttons that lose unsaved work', localized]);
@@ -194,4 +217,6 @@ for (const [token, use, where = `${corpus}\n${libs}`] of INTERNALS) {
 const noDebug = /debugInfoEnabled\(\s*(!1|false)\s*\)/.test(js);
 if (noDebug) console.log('  ✗ Angular debug info is off: .scope() returns nothing (handler checks, co-pilot pane versions)');
 console.log(`  ${missingInternals || noDebug ? '✗' : '✓'} ${missingInternals} of ${INTERNALS.length} IDE internals missing (${libPaths.length} library files scanned)`);
-process.exitCode = missingRequired || missingInternals || noDebug ? 1 : 0;
+// Anchors and internals in files that could not be read look missing: say so, and fail, rather than pass on less.
+if (unreadable.length) console.log(`  ✗ ${unreadable.length} IDE files could not be read after retries, so what they hold may show as missing: ${unreadable.slice(0, 8).join(', ')}`);
+process.exitCode = missingRequired || missingInternals || noDebug || unreadable.length ? 1 : 0;
