@@ -47,7 +47,7 @@ for (word in query.toLowerCase().split("[^a-z0-9_.@]+")) {
     }
 }
 
-// Candidate documents: the one asked for, or the best matches by description (Kb.find), at most three.
+// Candidate documents: the one asked for, and the best matches by description (Kb.find), at most five.
 // With a uri, that document comes first and its passages weigh half as much again, so that a topic it does not cover
 // is still found in the others.
 var candidates = []
@@ -64,17 +64,20 @@ if (uri != null) {
 if (result == null) {
     var found = []
     try {
-        found = Kb.find(query: query, limit: 6)
+        found = Kb.find(query: query, limit: 10, quiet: true)
     } catch (findError) {
         result = {error: "The knowledge base could not be reached (" + findError.message + "). Answer from the IDE snapshot if you can, say that the documentation could not be checked, and set coverage to not-covered."}
     }
     if (found != null) {
+        // Up to five documents; manifests (lists of documents) are for Kb.find and Kb.read, not for passages.
         for (f in found) {
-            if (candidates.size() < 3) {
+            if (candidates.size() < 5) {
                 if (f.uri != null) {
                     if (f.error == null) {
-                        if (!candidates.includes(f.uri)) {
-                            candidates = candidates + [f.uri]
+                        if (!f.uri.endsWith("manifest.txt")) {
+                            if (!candidates.includes(f.uri)) {
+                                candidates = candidates + [f.uri]
+                            }
                         }
                     }
                 }

@@ -72,6 +72,10 @@
     },
     "refused": {
       "type": "Boolean"
+    },
+    "estimated": {
+      "type": "Boolean",
+      "description": "True when the token counts are estimates (streamed answers)"
     }
   }
 }

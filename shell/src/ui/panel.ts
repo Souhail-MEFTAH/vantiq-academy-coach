@@ -2188,6 +2188,7 @@ export class Panel {
         this.chatLog.append(
           h('div', { class: 'ac-msg coach' }, h('div', { html: renderMarkdown(t.text) }), t.cite?.length ? h('div', { class: 'ac-sources' }, 'Sources: ', ...t.cite.map((u) => h('span', { class: 'ac-chip', title: u }, u.split('/').pop() || u))) : null),
         );
+        if (t.rate) this.chatLog.append(this.feedbackRow(t));
         for (const p of t.proposals || []) this.chatLog.append(this.proposalCard(p));
       }
     }
@@ -2408,7 +2409,7 @@ export class Panel {
           .filter((a) => a.type === 'proposeChange')
           .map((a) => ({ pid: crypto.randomUUID(), action: a, ns: startNs, status: 'pending' }));
         let turn: Turn | null = null;
-        if (reply.say || proposals.length) turn = this.d.coach.add({ role: 'coach', text: reply.say || 'Here is what I propose:', cite: reply.cite, proposals: proposals.length ? proposals : undefined });
+        if (reply.say || proposals.length) turn = this.d.coach.add({ role: 'coach', text: reply.say || 'Here is what I propose:', cite: reply.cite, proposals: proposals.length ? proposals : undefined, rate: { turnId, q: message, lessonId: lesson?.id, mode } });
         this.renderChat();
         this.chatLog.append(thinking);
         const did: string[] = [...dropped, ...(reply.droppedActions || [])].map((a) => `${a.type} ${a.target || a.id || ''}: blocked (${a.droppedBecause})`);
@@ -2441,14 +2442,68 @@ export class Panel {
     }
   }
 
+  private fbOpen = ''; // the answer whose "what was wrong" box is open
+  private fbError = '';
+
+  /** Under an answer: was it helpful? Thumbs down opens an optional box for what was wrong. */
+  private feedbackRow(t: Turn): HTMLElement {
+    const r = t.rate!;
+    if (r.given) return h('div', { class: 'ac-fb done' }, r.given === 'up' ? 'Thanks!' : 'Thanks, that helps us improve the coach.');
+    const send = async (rating: 'up' | 'down', comment?: string) => {
+      if (comment && hasKey(comment)) {
+        this.fbError = 'That looks like a key or a token, so it was not sent. A key belongs in a secret and nowhere else.';
+        return this.renderChat();
+      }
+      try {
+        await this.d.coach.feedback({ turnId: r.turnId, rating, comment: comment || undefined, question: r.q, answer: t.text, cite: t.cite, lessonId: r.lessonId, mode: r.mode });
+        r.given = rating;
+        this.fbOpen = '';
+        this.fbError = '';
+        this.d.coach.save();
+      } catch {
+        this.fbError = 'The rating could not be sent. Try again later.';
+      }
+      this.renderChat();
+    };
+    if (this.fbOpen === r.turnId) {
+      const box = h('textarea', { class: 'ac-fb-text', rows: '2', maxlength: '1000', placeholder: 'What was wrong or missing? (optional)', 'aria-label': 'What was wrong or missing' }) as HTMLTextAreaElement;
+      return h(
+        'div',
+        { class: 'ac-fb open' },
+        box,
+        this.fbError ? h('div', { class: 'ac-fb-error' }, this.fbError) : null,
+        h('div', { class: 'ac-row' }, h('button', { class: 'ac-btn ac-primary', onclick: () => void send('down', box.value.trim()) }, 'Send'), h('button', { class: 'ac-link', onclick: () => {
+          this.fbOpen = '';
+          this.fbError = '';
+          this.renderChat();
+        } }, 'Cancel')),
+      );
+    }
+    return h(
+      'div',
+      { class: 'ac-fb' },
+      h('span', {}, 'Helpful?'),
+      h('button', { class: 'ac-fb-btn', title: 'Helpful', 'aria-label': 'Helpful', onclick: () => void send('up') }, '👍'),
+      h('button', { class: 'ac-fb-btn', title: 'Not helpful', 'aria-label': 'Not helpful', onclick: () => {
+        this.fbOpen = r.turnId;
+        this.fbError = '';
+        this.renderChat();
+      } }, '👎'),
+    );
+  }
+
   /**
    * The bubble shown while the coach works: elapsed time and what it is doing ("Searching the docs…", "Reading the
-   * IDE guide"), polled from Coach.progress once a second. Lines from earlier hops of the same question stay listed.
+   * IDE guide"), then the reply as the model writes it, polled from Coach.progress about three times a second. Lines
+   * from earlier hops of the same question stay listed.
    */
   private thinkingBubble(): { el: HTMLElement; follow: (turnId: string) => void; stop: () => void } {
     const time = h('span', { class: 'ac-think-time' });
     const list = h('ol', { class: 'ac-think-steps' });
-    const el = h('div', { class: 'ac-msg coach thinking' }, h('div', { class: 'ac-think-head' }, h('div', { class: 'ac-spinner sm' }), h('span', {}, 'Looking into it…'), time), list);
+    const label = h('span', {}, 'Looking into it…');
+    const answer = h('div', { class: 'ac-think-answer' });
+    const el = h('div', { class: 'ac-msg coach thinking' }, h('div', { class: 'ac-think-head' }, h('div', { class: 'ac-spinner sm' }), label, time), list, answer);
+    let shown = '';
     const started = Date.now();
     let turnId = '';
     let earlier: string[] = [];
@@ -2473,15 +2528,28 @@ export class Panel {
           if (p && id === turnId) {
             current = p.steps.map((x) => x.text);
             draw();
+            const text = p.answer || '';
+            if (text !== shown) {
+              shown = text;
+              const atBottom = this.chatLog.scrollHeight - this.chatLog.scrollTop - this.chatLog.clientHeight < 40;
+              answer.innerHTML = text ? renderMarkdown(text) : '';
+              el.classList.toggle('answering', !!text);
+              label.textContent = text ? 'Answering…' : 'Looking into it…';
+              if (atBottom) this.chatLog.scrollTop = this.chatLog.scrollHeight;
+            }
           }
         })
         .finally(() => (polling = false));
-    }, 1000);
+    }, 350);
     return {
       el,
       follow: (id) => {
         earlier = [...earlier, ...current];
         current = [];
+        shown = '';
+        answer.replaceChildren();
+        label.textContent = 'Looking into it…';
+        el.classList.remove('answering');
         turnId = id;
       },
       stop: () => {

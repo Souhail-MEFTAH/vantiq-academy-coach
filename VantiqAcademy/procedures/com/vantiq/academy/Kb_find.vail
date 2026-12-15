@@ -3,14 +3,17 @@
 package com.vantiq.academy
 
 STATELESS PROCEDURE Kb.find(query String REQUIRED DESCRIPTION "Keywords for what you need, e.g. 'schema type add property' or 'design model to do list'",
-                            limit Integer DESCRIPTION "Maximum number of results; default 6"): Object Array
+                            limit Integer DESCRIPTION "Maximum number of results; default 6",
+                            quiet Boolean DESCRIPTION "True when another tool (Kb.search) already shows what the coach is doing"): Object Array
 
 // Progress line for the learner while the coach works (Coach.note; no effect outside a coach turn).
 var noteText = "Searching the docs for \"" + query + "\""
-try {
-    Coach.note(noteText)
-} catch (noteError) {
-    noteText = null
+if (quiet != true) {
+    try {
+        Coach.note(noteText)
+    } catch (noteError) {
+        noteText = null
+    }
 }
 
 var maxResults = 6
@@ -79,10 +82,21 @@ if (terms.size() > 0 && failure == null) {
                     }
                 }
                 var hay = (docUri + " " + desc).toLowerCase()
-                var score = 0
+                var fileName = docUri.substring(docUri.lastIndexOf("/") + 1).toLowerCase()
+                var score = 0.0
                 for (term in terms) {
                     if (hay.includes(term)) {
                         score = score + 1
+                        // A word in the file name says what the document is about (services.md for "service").
+                        if (fileName.includes(term)) {
+                            score = score + 0.5
+                        }
+                    }
+                }
+                // Between equal matches, a reference guide (.md) explains more than a lecture transcript or a sample.
+                if (score > 0) {
+                    if (fileName.endsWith(".md")) {
+                        score = score + 0.25
                     }
                 }
                 if (score > 0) {

@@ -4,10 +4,27 @@
   "interface": [
     {
       "name": "config",
-      "description": "Academy settings the Coach Shell reads at start-up: whether the AI coach and co-pilot mode are on, and the daily per-learner turn limit.\n An administrator changes them by editing the AcademyConfig record with id \"default\".",
+      "description": "Settings the Coach Shell reads at start-up: whether the AI coach and co-pilot mode are on, and the daily per-learner turn limit.\n An administrator changes them by editing the AcademyConfig record with id \"default\".",
       "parameters": [],
       "returnType": {
         "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "feedback",
+      "description": "Keep a learner's rating of one of the coach's answers (the thumbs under each answer): up or down, an optional comment,\n and the question and answer it is about, so that administrators can see what the coach gets wrong (tools/feedback.mjs).\n The learner sends it by clicking; the browser has already blanked anything shaped like a key or token.",
+      "parameters": [
+        {
+          "name": "feedback",
+          "type": "Object",
+          "multi": false,
+          "required": true,
+          "description": "{turnId, rating: up|down, comment, question, answer, cite: [uri], lessonId, mode}"
+        }
+      ],
+      "returnType": {
+        "type": "Boolean",
         "multi": false
       }
     },
@@ -68,7 +85,7 @@
     },
     {
       "name": "progress",
-      "description": "What the coach has done so far in one of the learner's turns: {active, steps: [{ms, text}]}, ms counted from the\n start of the turn. The Coach Shell polls this while it waits for Coach.turn. Only the caller's own turn is visible.",
+      "description": "What the coach has done so far in one of the learner's turns: {active, steps: [{ms, text}], answer}, ms counted from\n the start of the turn; answer is the reply as far as it is written (streamed turns). The Coach Shell polls this while it waits for Coach.turn. Only the caller's own turn is visible.",
       "parameters": [
         {
           "name": "turnId",
@@ -85,7 +102,7 @@
     },
     {
       "name": "reason",
-      "description": "",
+      "description": "One model call of a coaching turn. Every tool (Kb_*, Inspect_*, and respond) is a custom tool: the call comes back to Coach.turn unexecuted, Coach.turn runs the matching procedure and calls this flow again with the result, so every model call's tokens are counted. The turn ends when the model calls respond.",
       "parameters": [
         {
           "name": "input",
@@ -137,14 +154,14 @@
     },
     {
       "name": "turn",
-      "description": "Run one coaching turn. The learner's message, the current IDE snapshot, the active lesson step and the recent transcript go to the coach model,\n which may consult the Vantiq knowledge base and inspect the learner's resources, and returns {say, cite, coverage, actions, awaitResult} for the Coach Shell.\n Stateless: the browser keeps the transcript and sends it back each turn. Co-pilot proposals outside the request's scope are dropped here as well as in the shell.",
+      "description": "Run one coaching turn. The learner's message, the current IDE snapshot, the active lesson step and the recent transcript go to the coach model,\n which may consult the Vantiq knowledge base and inspect the learner's resources (a tool loop run here, see below), and returns {say, cite, coverage, actions, awaitResult,\n stats: model calls, tools and tokens of the whole turn} for the Coach Shell. Each turn also writes a CoachTurnStats record (no text).\n Stateless: the browser keeps the transcript and sends it back each turn. Co-pilot proposals outside the request's scope are dropped here as well as in the shell.",
       "parameters": [
         {
           "name": "request",
           "type": "Object",
           "multi": false,
           "required": true,
-          "description": "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], sessionId, turnId (progress for Coach.progress), debug}"
+          "description": "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], sessionId, turnId (progress for Coach.progress), stream (with turnId: the reply text grows in Coach.progress while it is written), debug}"
         }
       ],
       "returnType": {

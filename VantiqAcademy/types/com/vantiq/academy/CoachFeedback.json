@@ -1,0 +1,52 @@
+{
+  "role": "standard",
+  "ars_relationships": [],
+  "userAccessLevel": "ars_readOnly",
+  "adminAccessLevel": "ars_readWrite",
+  "indexes": [
+    {
+      "keys": [
+        "at"
+      ],
+      "options": {}
+    }
+  ],
+  "name": "com.vantiq.academy.CoachFeedback",
+  "properties": {
+    "at": {
+      "type": "DateTime"
+    },
+    "user": {
+      "type": "String"
+    },
+    "rating": {
+      "type": "String",
+      "description": "up or down"
+    },
+    "comment": {
+      "type": "String",
+      "description": "What the learner wrote about a poor answer (optional)"
+    },
+    "question": {
+      "type": "String",
+      "description": "The learner's question the rated answer replied to"
+    },
+    "answer": {
+      "type": "String",
+      "description": "The rated answer"
+    },
+    "cite": {
+      "type": "String",
+      "multi": true
+    },
+    "lessonId": {
+      "type": "String"
+    },
+    "mode": {
+      "type": "String"
+    },
+    "turnId": {
+      "type": "String"
+    }
+  }
+}

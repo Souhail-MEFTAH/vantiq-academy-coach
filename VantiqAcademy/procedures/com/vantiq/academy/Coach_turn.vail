@@ -4,7 +4,7 @@
 // Stateless: the browser keeps the transcript and sends it back each turn. Co-pilot proposals outside the request's scope are dropped here as well as in the shell.
 package com.vantiq.academy
 
-STATELESS PROCEDURE Coach.turn(request Object REQUIRED DESCRIPTION "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], sessionId, turnId (progress for Coach.progress), debug}"): Object
+STATELESS PROCEDURE Coach.turn(request Object REQUIRED DESCRIPTION "{message, history: [{role, text}], snapshot, lesson, mode: guide|demonstrate|copilot, scope: [id patterns], sessionId, turnId (progress for Coach.progress), stream (with turnId: the reply text grows in Coach.progress while it is written), debug}"): Object
 
 var started = getTime(now())
 var cfg = Coach.config()
@@ -106,62 +106,175 @@ if (runModel) {
         {type: "human", content: human}
     ]
 
-    // The tool loop. Every tool is a custom tool of Coach.reason, so each model call comes back here: the lookups it
-    // asks for run here (Coach.runTool), their results go back in the next call, until the model calls respond. That
-    // way every call's tokens are counted, and the lookup budget ends in an answer rather than an error.
+    // The tool loop. The model looks things up with its tools; each lookup runs here (Coach.runTool) and its result goes
+    // back in the next call, until the model writes its reply: a message with no tool call, ending with a ```coach block
+    // (cite, coverage, actions; parsed below, never shown). At most six lookups; then it is told to answer. Two ways to make each call, with the same prompt, tools and protocol:
+    // - streamed (request.stream, with a turnId): io.vantiq.ai.LLM.submitPromptAsSequence with Coach.tools. The reply
+    //   text goes into the turn's CoachProgress record as it arrives, and the panel shows it growing (Coach.progress).
+    //   These calls report no token counts: they are estimated from the characters sent and received.
+    // - exact (the evals): the Coach:reason flow, whose custom tools are the same; every call's usage is added up.
+    var streamed = false
+    if (request.stream == true) {
+        if (progressOn) {
+            streamed = true
+        }
+    }
+    var toolDefs = Coach.tools()
+    var toolChars = stringify(toolDefs).length()
+    var systemChars = stringify(messages[0]).length()
+    // Characters per token, measured on the golden evals of 2026-12-15 (exact counts against these characters): 2.76
+    // for what is sent; 1.97 for what comes back, lower because thinking is counted but never seen. Re-measure after
+    // a change of model or prompt (docs/DEVELOPMENT.md).
+    var inPerToken = 2.76
+    var outPerToken = 1.97
     var maxLookups = 6
-    var stats = {calls: 0, tools: [], inputTokens: 0, cacheRead: 0, cacheWrite: 0, outputTokens: 0, reasoningTokens: 0}
+    var stats = {calls: 0, tools: [], inputTokens: 0, cacheRead: 0, cacheWrite: 0, outputTokens: 0, reasoningTokens: 0, estimated: streamed,
+        inChars: 0, outChars: 0, estInputTokens: 0, estCacheRead: 0, estCacheWrite: 0, estOutputTokens: 0}
     var args = null
+    var replyText = ""
     var finished = false
     var lookups = 0
     var budgetSaid = false
+    var lastIn = 0
     for (round in range(0, maxLookups + 3, 1)) {
         if (!finished) {
-            var reasonError = null
-            try {
-                out = Coach.reason(input: messages)
-            } catch (e) {
-                reasonError = e.message
-            }
-            if (reasonError != null) {
-                exception("com.vantiq.academy.coach.failed", "{0}", [reasonError])
-            }
-            stats.calls = stats.calls + 1
+            var callText = ""
             var calls = null
-            if (out != null) {
-                if (typeOf(out) != "String") {
-                    var um = out.usage_metadata
-                    if (um != null) {
-                        if (um.input_tokens != null) {
-                            stats.inputTokens = stats.inputTokens + um.input_tokens
-                        }
-                        if (um.output_tokens != null) {
-                            stats.outputTokens = stats.outputTokens + um.output_tokens
-                        }
-                        if (um.input_token_details != null) {
-                            if (um.input_token_details.cache_read != null) {
-                                stats.cacheRead = stats.cacheRead + um.input_token_details.cache_read
+            var aiMessage = null
+            var inChars = stringify(messages).length() + toolChars
+            if (streamed) {
+                var streamError = null
+                try {
+                    var seq = io.vantiq.ai.LLM.submitPromptAsSequence(llmName: "com.vantiq.academy.TutorLLM", prompt: messages, tools: toolDefs)
+                    var lastWrite = 0
+                    for (item in seq) {
+                        if (typeOf(item) == "String") {
+                            callText = callText + item
+                            if (getTime(now()) - lastWrite > 250) {
+                                // What the learner may see so far: the text before the coach block, and not a ``` that
+                                // may be the start of it.
+                                var visible = callText
+                                var blockAt = visible.indexOf("```coach")
+                                if (blockAt >= 0) {
+                                    visible = visible.substring(0, blockAt)
+                                } else {
+                                    var tickAt = visible.lastIndexOf("```")
+                                    if (tickAt >= 0) {
+                                        if (visible.length() - tickAt <= 8) {
+                                            var tail = visible.substring(tickAt)
+                                            if ("```coach".startsWith(tail)) {
+                                                visible = visible.substring(0, tickAt)
+                                            }
+                                        }
+                                    }
+                                }
+                                if (visible.trim().length() > 0) {
+                                    UPDATE CoachProgress(text: visible) WHERE user == me AND kind == "turn"
+                                    lastWrite = getTime(now())
+                                }
                             }
-                            if (um.input_token_details.cache_creation != null) {
-                                stats.cacheWrite = stats.cacheWrite + um.input_token_details.cache_creation
-                            }
-                        }
-                        if (um.output_token_details != null) {
-                            if (um.output_token_details.reasoning != null) {
-                                stats.reasoningTokens = stats.reasoningTokens + um.output_token_details.reasoning
+                        } else if (item != null) {
+                            aiMessage = item
+                            if (item.tool_calls != null) {
+                                calls = item.tool_calls
                             }
                         }
                     }
-                    // Tool calls may sit on the message itself or in ars_properties depending on the runtime.
-                    if (out.tool_calls != null) {
-                        calls = out.tool_calls
-                    } else if (out.ars_properties != null) {
-                        if (out.ars_properties.tool_calls != null) {
-                            calls = out.ars_properties.tool_calls
+                } catch (e) {
+                    streamError = e.message
+                }
+                if (streamError != null) {
+                    exception("com.vantiq.academy.coach.failed", "{0}", [streamError])
+                }
+            } else {
+                var reasonError = null
+                try {
+                    out = Coach.reason(input: messages)
+                } catch (e) {
+                    reasonError = e.message
+                }
+                if (reasonError != null) {
+                    exception("com.vantiq.academy.coach.failed", "{0}", [reasonError])
+                }
+                aiMessage = out
+                if (out != null) {
+                    if (typeOf(out) == "String") {
+                        callText = out
+                    } else {
+                        var um = out.usage_metadata
+                        if (um != null) {
+                            if (um.input_tokens != null) {
+                                stats.inputTokens = stats.inputTokens + um.input_tokens
+                            }
+                            if (um.output_tokens != null) {
+                                stats.outputTokens = stats.outputTokens + um.output_tokens
+                            }
+                            if (um.input_token_details != null) {
+                                if (um.input_token_details.cache_read != null) {
+                                    stats.cacheRead = stats.cacheRead + um.input_token_details.cache_read
+                                }
+                                if (um.input_token_details.cache_creation != null) {
+                                    stats.cacheWrite = stats.cacheWrite + um.input_token_details.cache_creation
+                                }
+                            }
+                            if (um.output_token_details != null) {
+                                if (um.output_token_details.reasoning != null) {
+                                    stats.reasoningTokens = stats.reasoningTokens + um.output_token_details.reasoning
+                                }
+                            }
+                        }
+                        // Tool calls may sit on the message itself or in ars_properties depending on the runtime.
+                        if (out.tool_calls != null) {
+                            calls = out.tool_calls
+                        } else if (out.ars_properties != null) {
+                            if (out.ars_properties.tool_calls != null) {
+                                calls = out.ars_properties.tool_calls
+                            }
+                        }
+                        // The reply is the text of the message.
+                        var content = out.content
+                        if (typeOf(content) == "String") {
+                            callText = content
+                        } else if (content != null) {
+                            var texts = []
+                            for (block in content) {
+                                if (typeOf(block) == "String") {
+                                    texts = texts + [block]
+                                } else if (block.type == "text") {
+                                    texts = texts + [block.text]
+                                }
+                            }
+                            callText = texts.join("")
                         }
                     }
                 }
             }
+            stats.calls = stats.calls + 1
+
+            // Estimated tokens of this call: every call reads what the one before it sent from the cache; the first
+            // reads the tools and the system prompt (cached for every question).
+            var outChars = callText.length()
+            if (calls != null) {
+                outChars = outChars + stringify(calls).length()
+            }
+            var estIn = toInteger(inChars / inPerToken)
+            var estRead = 0
+            if (stats.calls == 1) {
+                estRead = toInteger((toolChars + systemChars) / inPerToken)
+            } else {
+                estRead = lastIn
+            }
+            if (estRead > estIn) {
+                estRead = estIn
+            }
+            lastIn = estIn
+            stats.inChars = stats.inChars + inChars
+            stats.outChars = stats.outChars + outChars
+            stats.estInputTokens = stats.estInputTokens + estIn
+            stats.estCacheRead = stats.estCacheRead + estRead
+            stats.estCacheWrite = stats.estCacheWrite + (estIn - estRead)
+            stats.estOutputTokens = stats.estOutputTokens + toInteger(outChars / outPerToken)
+
             var pending = []
             if (calls != null) {
                 for (tc in calls) {
@@ -180,20 +293,32 @@ if (runModel) {
                 }
             }
             if (args != null || pending.size() == 0) {
-                // An answer (respond), or plain text with no tool call.
+                // The reply (with respond, or plain text with no tool call).
                 finished = true
+                replyText = callText
             } else if (budgetSaid) {
                 // Told to answer and still looking things up: stop with what the learner can use.
                 finished = true
+                replyText = callText
                 reply.lookupLimitHit = true
             } else {
-                messages = messages + [out]
+                if (streamed) {
+                    if (callText.trim().length() > 0) {
+                        // Text in a message that looks something up is not the reply: take it off the screen.
+                        UPDATE CoachProgress(text: "") WHERE user == me AND kind == "turn"
+                    }
+                }
+                // The lookups' results go back as one plain message (tool_result tags), not as tool-call blocks: with
+                // tool calls in the history, the streamed reply arrives in one piece at the end instead of as it is
+                // written. The model's own calls are not repeated as text, so it has nothing to imitate.
+                var parts = []
                 for (call in pending) {
                     stats.tools = stats.tools + [call.name]
                     lookups = lookups + 1
                     var resultText = Coach.runTool(call.name, call.args)
-                    messages = messages + [io.vantiq.ai.ChatMessage.buildToolResultMessage(call.name, resultText, call.id)]
+                    parts = parts + ["<tool_result name=\"" + call.name + "\" input=\"" + stringify(call.args).replace("\"", "'") + "\">\n" + resultText + "\n</tool_result>"]
                 }
+                messages = messages + [{type: "human", content: parts.join("\n")}]
                 if (lookups >= maxLookups) {
                     budgetSaid = true
                     reply.lookupLimitHit = true
@@ -204,48 +329,60 @@ if (runModel) {
                             progressOn = true
                         }
                     }
-                    messages = messages + [{type: "human", content: "You have used every lookup allowed for this question. Do not call any tool except respond: answer now from what you found and the snapshot, and say briefly what you could not check."}]
+                    messages = messages + [{type: "human", content: "You have used every lookup allowed for this question. Do not look anything else up: write your reply now from what you found and the snapshot, say briefly what you could not check, and end with the coach block."}]
                 }
             }
         }
+    }
+    if (streamed) {
+        // No exact counts: the estimates are the counts.
+        stats.inputTokens = stats.estInputTokens
+        stats.cacheRead = stats.estCacheRead
+        stats.cacheWrite = stats.estCacheWrite
+        stats.outputTokens = stats.estOutputTokens
     }
 
-    var isText = false
-    if (out != null) {
-        if (typeOf(out) == "String") {
-            isText = true
+    // The reply, and the coach block at its end: {cite, coverage, actions, awaitResult}.
+    var body = replyText
+    var meta = null
+    var metaAt = replyText.lastIndexOf("```coach")
+    if (metaAt >= 0) {
+        body = replyText.substring(0, metaAt)
+        var metaText = replyText.substring(metaAt + 8)
+        var closeAt = metaText.indexOf("```")
+        if (closeAt >= 0) {
+            metaText = metaText.substring(0, closeAt)
+        }
+        try {
+            meta = parse(metaText.trim())
+        } catch (metaError) {
+            reply.metaError = metaError.message
         }
     }
-    if (args != null) {
-        reply.say = args.say
-        if (args.cite != null) {
-            reply.cite = args.cite
-        }
-        if (args.coverage != null) {
-            reply.coverage = args.coverage
-        }
-        if (args.actions != null) {
-            reply.actions = args.actions
-        }
-        if (args.awaitResult == true) {
-            reply.awaitResult = true
-        }
-    } else if (isText) {
-        reply.say = out
-    } else if (out != null) {
-        var content = out.content
-        if (typeOf(content) == "String") {
-            reply.say = content
-        } else if (content != null) {
-            var texts = []
-            for (block in content) {
-                if (typeOf(block) == "String") {
-                    texts = texts + [block]
-                } else if (block.type == "text") {
-                    texts = texts + [block.text]
+    reply.say = body.trim()
+    if (meta == null) {
+        // An older protocol: the reply and its parts inside a respond call.
+        if (args != null) {
+            meta = args
+            if (reply.say.length() == 0) {
+                if (args.say != null) {
+                    reply.say = args.say
                 }
             }
-            reply.say = texts.join("\n")
+        }
+    }
+    if (meta != null) {
+        if (meta.cite != null) {
+            reply.cite = meta.cite
+        }
+        if (meta.coverage != null) {
+            reply.coverage = meta.coverage
+        }
+        if (meta.actions != null) {
+            reply.actions = meta.actions
+        }
+        if (meta.awaitResult == true) {
+            reply.awaitResult = true
         }
     }
     reply.stats = stats
@@ -301,7 +438,8 @@ if (reply.stats != null) {
         INSERT CoachTurnStats(at: now(), user: me, isEval: (request.sessionId == "eval"), mode: mode, lessonId: lessonId, ms: reply.latencyMs,
             calls: reply.stats.calls, tools: reply.stats.tools, inputTokens: reply.stats.inputTokens, cacheRead: reply.stats.cacheRead,
             cacheWrite: reply.stats.cacheWrite, outputTokens: reply.stats.outputTokens, reasoningTokens: reply.stats.reasoningTokens,
-            coverage: reply.coverage, lookupLimitHit: (reply.lookupLimitHit == true), refused: (reply.refused == true))
+            coverage: reply.coverage, lookupLimitHit: (reply.lookupLimitHit == true), refused: (reply.refused == true),
+            estimated: (reply.stats.estimated == true))
     } catch (statsError) {
         reply.statsError = statsError.message
     }

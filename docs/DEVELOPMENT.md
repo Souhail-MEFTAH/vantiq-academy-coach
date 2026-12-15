@@ -53,7 +53,8 @@ The server is the source of truth for compiled fields. The files in `VantiqAcade
 - **Check everything compiles:** `node tools/verify.mjs compile`.
 - **Pull the server's copy back to disk:** `node tools/sync.mjs pull`. `node tools/sync.mjs project` writes the project's resource list from `tools/project-manifest.json`. Close the `VantiqAcademy` project in your own IDE first, because the IDE's open copy can overwrite the server's.
 - **Keep the co-pilot rules in step.** `Coach.policy` and `shell/src/copilot/policy.ts` must stay identical. `node tools/test-policy.mjs` runs one table of cases against both.
-- **Changes to the prompt** (`Coach.systemPrompt`) or the flow change the AI coach's answers. Run the affected evals (below).
+- **Changes to the prompt** (`Coach.systemPrompt`) or the flow change the AI coach's answers. Run the affected evals (below). A change to the tools goes in both `Coach.tools` and the `Coach:reason` flow's custom tools (`verify.mjs compile` compares them). After a change of model or prompt, re-measure the characters per token that `Coach.turn` uses to estimate streamed turns: in an eval's results, `stats.inChars / stats.inputTokens` and `stats.outChars / stats.outputTokens`, summed over the cases.
+- **Don't deploy while an eval runs.** A new public procedure unbinds its service until the interface is rebuilt (`deploy.mjs iface`), and a changed signature needs the rebuild too: the questions in flight then fail.
 
 VAIL habits that save time:
 
@@ -72,7 +73,7 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 | `install.mjs` | Install, upgrade (`--dry-run`, `--smoke`, `--model`, `--kb-url`, `--no-build`) or `--uninstall` the kit | any namespace (its token) |
 | `deploy.mjs` | `proc`, `res`, `iface` and `doc` uploads of single resources | main |
 | `sync.mjs` | `pull` the kit's resources to `VantiqAcademy/`; `project` writes the project list | main |
-| `verify.mjs` | `compile` checks the kit; `evals [ids] [--suite golden\|injection] [--no-judge] [--label name]` runs the AI coach's 24 golden questions (with lab context, graded by checks and by the model against a rubric) and 12 red-team cases through `Coach.turn`, and prints pass rate, quality, model calls, tokens, cost and latency per category (costs money: a full run is about $1 to $1.50, the grading included). Results go to `evals/results/` | main (or the namespace of `VANTIQ_TOKEN`) |
+| `verify.mjs` | `compile` checks the kit, and that the coach's tools are the same in the `Coach:reason` flow and in `Coach.tools`; `evals [ids] [--suite golden\|injection] [--no-judge] [--label name]` runs the AI coach's 24 golden questions (with lab context, graded by checks and by the model against a rubric) and 12 red-team cases through `Coach.turn`, and prints pass rate, quality, model calls, tokens, cost and latency per category (costs money: a full run is about $1 to $1.50, the grading included). Results go to `evals/results/` | main (or the namespace of `VANTIQ_TOKEN`) |
 | `drift.mjs [server]` | Checks every UI-map anchor and the IDE internals the shell uses against a server's public IDE files; exit 1 on a required miss | any server, no token |
 | `check-lessons.mjs [ids]` | Evaluates every step's server checks against the namespace with the shell's own `verify.ts` (needs `npm run build` first) | main |
 | `own-labs.mjs [labs] [--real] [--main] [--pkg my.<x>] [--one-ns] [--keep]` | Proves the labs in the learner's own package: follows the last hint of every step and runs its checks, in `my.coachtest`, and removes everything after. `--real` uses a real OpenAI key (secret `CoachTestOpenAIKey`, main namespace) for the AI labs | test (or main) |
@@ -80,6 +81,7 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 | `pumps.mjs build \| replay \| test \| solutions \| clean` | The Foundations pump application, stage by stage (`tools/pumps-stages.json`), and the labs' `solution.json` from it | test |
 | `engine-tutorial.mjs build` | Solutions of the App Components and Stateful Services tutorials | local files |
 | `report.mjs [--days n] [--json]` | The cohort report: sections started and finished by lesson, the steps where learners get stuck | main, or `--url`/`--namespace` with the test token |
+| `feedback.mjs [--days n] [--down] [--yaml]` | The learners' ratings of the AI coach's answers; `--yaml` prints each thumbs down as a draft case for `evals/questions.yaml` | main, or `--url`/`--namespace` with the test token |
 | `check-portal.mjs [--file f]` | The Vantiq Academy courses against LearnDash's published ones (`content/portal/learndash.txt`, refreshed with `learndash-export.js` in the browser) | local |
 | `test-engine.mjs` | When a step ticks, waits or moves on, against a pretend IDE | local |
 | `test-labs.mjs` | Paths, lessons, Continue, Start and Resume, the lesson after a finished one | local |

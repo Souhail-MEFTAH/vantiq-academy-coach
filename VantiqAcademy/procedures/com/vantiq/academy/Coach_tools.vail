@@ -1,0 +1,68 @@
+// Internal: the coach model's tools, for streamed turns (io.vantiq.ai.LLM.submitPromptAsSequence). The same tools, with the
+// same names, descriptions and parameters, are the custom tools of the Coach:reason flow (exact token counts): keep the two
+// in step (node tools/verify.mjs compile checks it). Each lookup runs in Coach.runTool. The reply is the text of the
+// model's last message, ending with a ```coach block (Coach.systemPrompt).
+package com.vantiq.academy
+
+PRIVATE STATELESS PROCEDURE Coach.tools(): Object Array
+
+var kinds = "procedures, services, types, sources, collaborationtypes, clients, designmodels or rules"
+return [
+    {
+        name: "Kb_search",
+        description: "Search the Vantiq knowledge base and return the passages that answer a question: the sections of the best-matching documents (or of one document, when uri is given) that best match the query, each with its uri, heading and offset. Use it first; read a whole document with Kb_read only when the passages are not enough. For where-is and how-do-I questions about the IDE itself, pass uri vantiq://kr/ide/context/ide.md (the IDE user guide). Cite the uri of every passage you rely on.",
+        parameters: {type: "object", properties: {
+            query: {type: "string", description: "What you need, in specific words: feature, menu, dialog or builder names, e.g. 'log messages debug pane' or 'enrich foreign keys'"},
+            uri: {type: "string", description: "Search only this document, e.g. vantiq://kr/ide/context/ide.md for the IDE user guide; empty to search the best-matching documents"},
+            limit: {type: "integer", description: "Most passages to return; default 4"}
+        }, required: ["query"]}
+    },
+    {
+        name: "Kb_find",
+        description: "Find Vantiq knowledge base documents relevant to a question or task. Returns candidate documents (uri, subject, description, score), best match first. Then call Kb_read on the most relevant uri. Searches the document descriptions in every subject manifest, so use specific keywords (feature names, IDE menu or builder names).",
+        parameters: {type: "object", properties: {
+            query: {type: "string", description: "Keywords for what you need, e.g. 'schema type add property' or 'design model to do list'"},
+            limit: {type: "integer", description: "Maximum number of results; default 6"}
+        }, required: ["query"]}
+    },
+    {
+        name: "Kb_read",
+        description: "Read a document from the Vantiq knowledge base: product docs, the IDE user guide, labs with numbered IDE steps, tutorials, the glossary and video indexes. Pass a uri returned by Kb_find or listed in a manifest, for example vantiq://kr/ide/context/ide.md or vantiq://kr/lab/manifest.txt. Long documents come back in pages: pass the returned nextOffset as offset to continue. Cite the uri of every document you rely on.",
+        parameters: {type: "object", properties: {
+            uri: {type: "string", description: "A vantiq://kr/... URI from Kb_find or from a manifest"},
+            offset: {type: "integer", description: "Character offset to start reading from; 0 for the beginning"},
+            maxChars: {type: "integer", description: "Maximum characters to return; default 6000, at most 20000"}
+        }, required: ["uri"]}
+    },
+    {
+        name: "Kb_recommendTraining",
+        description: "Recommend Vantiq training classes (courses, labs) for a subject the learner explicitly wants to LEARN, as opposed to an ordinary how-to question. Results are sorted best match first; always include each course's url when presenting them.",
+        parameters: {type: "object", properties: {
+            topic: {type: "string", description: "What the learner wants to learn, in their own words"},
+            maxResults: {type: "integer", description: "How many courses you intend to present; default 3"}
+        }, required: ["topic"]}
+    },
+    {
+        name: "Inspect_problems",
+        description: "List what is broken in this namespace right now: resources that fail to compile (procedures, services, rules, event handlers) and the most recent runtime errors (last 24 hours). Use this first when the learner says something doesn't work, then Inspect_resource on the culprit.",
+        parameters: {type: "object", properties: {
+            namePrefix: {type: "string", description: "Only report resources whose name starts with this, e.g. com.vantiq.engines; empty for all"}
+        }, required: []}
+    },
+    {
+        name: "Inspect_resource",
+        description: "Read the current definition of one of the learner's resources so you can explain it or propose a fix. kind is one of: procedures, services, types, sources, collaborationtypes (visual event handlers), clients, designmodels, rules. id is the full name, e.g. com.vantiq.engines.EngineMonitor or my.app.Calc.add for a procedure. Credentials in sources and keys written in code are hidden.",
+        parameters: {type: "object", properties: {
+            kind: {type: "string", description: kinds},
+            id: {type: "string", description: "Full resource name; for a procedure, <service>.<procedure>"}
+        }, required: ["kind", "id"]}
+    },
+    {
+        name: "Inspect_list",
+        description: "List the names of the learner's resources of one kind whose name starts with a prefix, e.g. kind \"procedures\", prefix \"com.vantiq.engines\". Use it to find what exists before inspecting or proposing a change. At most 50 names.",
+        parameters: {type: "object", properties: {
+            kind: {type: "string", description: kinds},
+            prefix: {type: "string", description: "Name prefix, e.g. com.vantiq.engines or my.app; empty for all"}
+        }, required: ["kind"]}
+    }
+]

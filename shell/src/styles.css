@@ -212,6 +212,16 @@ button.ac-sec:disabled { cursor: default; opacity: .6; }
 .ac-think-steps li { position: relative; padding: 2px 0 2px 18px; color: var(--ac-ink); }
 .ac-think-steps li.done { color: var(--ac-muted); }
 .ac-think-steps li.done::before { content: "✓"; position: absolute; left: 2px; top: 2px; color: var(--ac-green); font-weight: 700; }
+.ac-think-answer { color: var(--ac-ink); }
+.ac-fb { display: flex; align-items: center; gap: 6px; margin: -2px 0 8px 4px; font-size: 12px; color: var(--ac-muted); }
+.ac-fb.done { font-style: italic; }
+.ac-fb.open { flex-direction: column; align-items: stretch; gap: 6px; }
+.ac-fb-btn { border: 0; background: none; cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 3px; border-radius: 5px; filter: grayscale(1); opacity: .75; }
+.ac-fb-btn:hover { background: var(--ac-blue-soft); filter: none; opacity: 1; }
+.ac-fb-text { width: 100%; box-sizing: border-box; font: inherit; font-size: 12.5px; padding: 6px 8px; border: 1px solid var(--ac-line); border-radius: 7px; resize: vertical; }
+.ac-fb-error { color: #c0392b; font-size: 12px; }
+.ac-think-answer:not(:empty) { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ac-line); }
+.ac-msg.thinking.answering .ac-think-steps { display: none; }
 .ac-think-steps li.now::before { content: ""; position: absolute; left: 3px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--ac-amber); animation: ac-think-dot .9s ease-in-out infinite alternate; }
 @keyframes ac-think-dot { from { opacity: .3; } to { opacity: 1; } }
 .ac-code { position: relative; margin: 6px 0; }

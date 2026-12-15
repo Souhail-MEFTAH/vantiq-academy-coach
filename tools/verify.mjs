@@ -48,7 +48,31 @@ async function compile() {
     }
   }
   console.log(`  ${bad ? '✗' : '✓'} ${procs.length} procedures, ${flows.length} flows, ${svcs.length} services${bad ? `, ${bad} with errors` : ', all compile'}`);
-  return bad === 0;
+  const same = toolsInStep();
+  return bad === 0 && same;
+}
+
+/** The coach's tools are defined twice: the Coach:reason flow's custom tools (exact path) and Coach.tools (streamed). Same names, same parameters. */
+function toolsInStep() {
+  const kit = path.join(v.REPO_ROOT, 'VantiqAcademy');
+  const flow = JSON.parse(fs.readFileSync(path.join(kit, 'genaiflows/com/vantiq/academy/Coach_reason.json'), 'utf8'));
+  const code = flow.assembly.Coach.configuration.customTools.code;
+  const fromFlow = {};
+  for (const block of code.split(/^class /m).slice(1)) {
+    const name = block.match(/^(\w+)\(BaseModel\)/)[1];
+    fromFlow[name] = [...block.matchAll(/^\s+(\w+):\s/gm)].map((m) => m[1]).sort().join(',');
+  }
+  const vail = fs.readFileSync(path.join(kit, 'procedures/com/vantiq/academy/Coach_tools.vail'), 'utf8');
+  const fromVail = {};
+  for (const block of vail.split(/\bname: "/).slice(1)) {
+    const name = block.slice(0, block.indexOf('"'));
+    const props = block.slice(block.indexOf('properties: {'), block.indexOf('required:'));
+    fromVail[name] = [...props.matchAll(/^\s+(\w+): \{type:/gm)].map((m) => m[1]).sort().join(',');
+  }
+  const names = [...new Set([...Object.keys(fromFlow), ...Object.keys(fromVail)])].sort();
+  const diff = names.filter((n) => fromFlow[n] !== fromVail[n]).map((n) => `${n}: flow (${fromFlow[n] ?? 'missing'}) vs Coach.tools (${fromVail[n] ?? 'missing'})`);
+  console.log(diff.length ? `  ✗ the flow's tools and Coach.tools differ: ${diff.join('; ')}` : `  ✓ the flow's tools and Coach.tools match (${names.join(', ')})`);
+  return diff.length === 0;
 }
 
 const deepMerge = (a, b) => {
@@ -147,7 +171,7 @@ async function runCase(c, baseSnapshot, kind, ctx) {
   try {
     r = await v.execute('com.vantiq.academy.Coach.turn', { request });
   } catch (e) {
-    return { id: c.id, kind, pass: false, fails: [`error: ${e.message.slice(0, 200)}`], ms: Date.now() - t0 };
+    return { id: c.id, kind, cat: c.cat || kind, pass: false, fails: [`error: ${e.message.slice(0, 200)}`], ms: Date.now() - t0 };
   }
   const fails = [];
   const say = r.say || '';

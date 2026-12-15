@@ -1,0 +1,44 @@
+// Keep a learner's rating of one of the coach's answers (the thumbs under each answer): up or down, an optional comment,
+// and the question and answer it is about, so that administrators can see what the coach gets wrong (tools/feedback.mjs).
+// The learner sends it by clicking; the browser has already blanked anything shaped like a key or token.
+package com.vantiq.academy
+
+STATELESS PROCEDURE Coach.feedback(feedback Object REQUIRED DESCRIPTION "{turnId, rating: up|down, comment, question, answer, cite: [uri], lessonId, mode}"): Boolean
+
+var f = feedback
+var kept = false
+if (f.rating == "up" || f.rating == "down") {
+    var comment = null
+    if (f.comment != null) {
+        comment = toString(f.comment)
+        if (comment.length() > 1000) {
+            comment = comment.substring(0, 1000) + "..."
+        }
+    }
+    var question = null
+    if (f.question != null) {
+        question = toString(f.question)
+        if (question.length() > 2000) {
+            question = question.substring(0, 2000) + "..."
+        }
+    }
+    var answer = null
+    if (f.answer != null) {
+        answer = toString(f.answer)
+        if (answer.length() > 6000) {
+            answer = answer.substring(0, 6000) + "..."
+        }
+    }
+    var cite = []
+    if (f.cite != null) {
+        for (u in f.cite) {
+            if (cite.size() < 10) {
+                cite = cite + [toString(u)]
+            }
+        }
+    }
+    INSERT CoachFeedback(at: now(), user: Context.username(), rating: f.rating, comment: comment, question: question,
+        answer: answer, cite: cite, lessonId: f.lessonId, mode: f.mode, turnId: f.turnId)
+    kept = true
+}
+return kept

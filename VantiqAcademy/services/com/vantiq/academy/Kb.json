@@ -24,6 +24,13 @@
           "multi": false,
           "required": false,
           "description": "Maximum number of results; default 6"
+        },
+        {
+          "name": "quiet",
+          "type": "Boolean",
+          "multi": false,
+          "required": false,
+          "description": "True when another tool (Kb.search) already shows what the coach is doing"
         }
       ],
       "returnType": {
