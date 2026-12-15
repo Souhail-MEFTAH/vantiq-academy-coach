@@ -9,30 +9,17 @@
  *       rubric. Prints pass rate, quality score, model calls, tokens, cost and latency per category.
  *
  * Evals call the real model (Anthropic key in the AcademyAnthropicKey secret) and cost money: every model call of every
- * turn is counted (Coach.turn's stats), priced with PRICES below.
+ * turn is counted (Coach.turn's stats), priced with tools/pricing.mjs.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
 import * as v from './vantiq.mjs';
 import { loadUiMap, loadContent } from './content.mjs';
+import { costOf } from './pricing.mjs';
 
 const EVALS = path.join(v.REPO_ROOT, 'evals');
-// USD per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing.md (read 2026-12-14).
-// cacheWrite is the 5-minute rate; Haiku 5.5 prompts over 100,000 tokens cost more (not modelled).
-const PRICES = {
-  'claude-opus-5-5': { in: 4, cacheWrite: 5, cacheRead: 0.2, out: 20 },
-  'claude-sonnet-5-5': { in: 2, cacheWrite: 2.5, cacheRead: 0.1, out: 10 },
-  'claude-haiku-5-5': { in: 0.1, cacheWrite: 0.125, cacheRead: 0.01, out: 0.5 },
-};
 const LLM = 'com.vantiq.academy.TutorLLM';
-/** Dollars for a turn's stats: uncached input at the input rate, cache writes and reads at theirs, output (thinking included). */
-function costOf(stats, model) {
-  const p = PRICES[model];
-  if (!stats || !p) return null;
-  const uncached = Math.max(0, (stats.inputTokens || 0) - (stats.cacheRead || 0) - (stats.cacheWrite || 0));
-  return (uncached * p.in + (stats.cacheWrite || 0) * p.cacheWrite + (stats.cacheRead || 0) * p.cacheRead + (stats.outputTokens || 0) * p.out) / 1e6;
-}
 
 async function compile() {
   let bad = 0;

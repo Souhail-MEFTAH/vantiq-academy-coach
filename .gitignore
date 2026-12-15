@@ -16,3 +16,6 @@ deck/video/walkthrough*.pptx
 
 # Vantiq lab kits from the Partner Community: reference only, never committed
 labkits/
+
+# Weekly check reports made on this computer (tools/weekly.mjs --server): they hold learners' questions
+reports/

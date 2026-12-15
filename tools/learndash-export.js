@@ -4,6 +4,9 @@
  * Run it in the browser's developer console on https://community.vantiq.com/ while signed in with a role that may read
  * LearnDash's REST API (an administrator or a course editor). It only reads (GET requests with the session's REST nonce).
  * It prints the text and, where the console has copy(), puts it on the clipboard: save it as content/portal/learndash.txt.
+ * It also keeps {text, sha256} in window.learndashExport. The SHA-256 covers what the coach mirrors: the course, lesson
+ * and topic lines with their video ids, not the videos' frame titles, blank lines or the "//" line with the export date.
+ * tools/weekly.mjs --learndash sha256:<hex> compares it with the saved export.
  *
  * Per course ("# slug | title | category"): its lessons ("L | title") and topics ("T | title") in builder order, with
  * their embedded videos (" | V<vimeo id>~<frame title> ; Y<youtube id>~<frame title>"). Quizzes, unpublished steps,
@@ -55,7 +58,14 @@
     }
   }
   const text = lines.join('\n') + '\n';
+  const body = text
+    .split('\n')
+    .filter((l) => l.trim() && !l.startsWith('//'))
+    .map((l) => l.replace(/~.*?(?= ; [VY][\w-]+~|$)/g, ''))
+    .join('\n');
+  const sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  window.learndashExport = { text, sha256 };
   if (typeof copy === 'function') copy(text);
   console.log(text);
-  return `${courses.length} courses, ${lines.length - 1} lines${typeof copy === 'function' ? ' (copied to the clipboard)' : ''}`;
+  return `${courses.length} courses, ${lines.length - 1} lines, sha256 ${sha256}${typeof copy === 'function' ? ' (copied to the clipboard)' : ''}`;
 })();

@@ -83,12 +83,13 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 | `report.mjs [--days n] [--json]` | The cohort report: sections started and finished by lesson, the steps where learners get stuck | main, or `--url`/`--namespace` with the test token |
 | `feedback.mjs [--days n] [--down] [--yaml]` | The learners' ratings of the AI coach's answers; `--yaml` prints each thumbs down as a draft case for `evals/questions.yaml` | main, or `--url`/`--namespace` with the test token |
 | `check-portal.mjs [--file f]` | The Vantiq Academy courses against LearnDash's published ones (`content/portal/learndash.txt`, refreshed with `learndash-export.js` in the browser) | local |
+| `weekly.mjs [--public] [--server] [--learndash f\|sha256:<hex>] [--github] [--out f [--append]]` | The weekly checks in one Markdown report; exit 1 when a check fails (see *Weekly checks*) | `--public`: no token; the rest: main |
 | `test-engine.mjs` | When a step ticks, waits or moves on, against a pretend IDE | local |
 | `test-labs.mjs` | Paths, lessons, Continue, Start and Resume, the lesson after a finished one | local |
 | `test-placement.mjs` | Where callouts go | local |
 | `test-keys.mjs` | Keys and tokens kept away from the model | local |
 | `test-policy.mjs [--local]` | Co-pilot rules in the browser and on the server | local + main |
-| `vantiq.mjs`, `content.mjs` | Shared modules: the REST and MCP client, and the content loader | |
+| `vantiq.mjs`, `content.mjs`, `pricing.mjs` | Shared modules: the REST and MCP client, the content loader, and what a coach turn costs | |
 
 ## What to test when
 
@@ -114,6 +115,34 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 3. Do the section wrong on purpose: the final check must stay pending.
 
 Walk in the test namespace, with a project of the lab's own open, never inside `VantiqAcademy`. Never let a collaboration's Notify reach your own user id. The walks recorded in CLAUDE.md were driven by a small script that presses Do it or Next step by step; that script is not in this repository yet.
+
+## Weekly checks
+
+`tools/weekly.mjs` catches what breaks without a commit here: a new Vantiq release, a video Vantiq deleted, a change in LearnDash, the server or the AI coach. It writes one Markdown report and exits 1 when a check fails. Warnings never fail it: a new Vantiq version whose anchors all still work, a video host that keeps refusing to answer, a missing transcript. The product owner's decision (2026-12-15): the checks that need no sign-in run on GitHub, the ones that need the accounts on the maintainer's computer, so no token goes to GitHub.
+
+| Where | When | What | Alert |
+|---|---|---|---|
+| GitHub Actions, `.github/workflows/weekly.yml` | Mondays 05:23 UTC, or **Run workflow** under Actions | `--public`: the build, the type check, the shell test suites and the courses against the saved LearnDash export; the IDE anchors and internals on dev, and the Vantiq version it runs; every training video still online and embeddable (oEmbed); the coach page in the main namespace | The report on the run's page. On a failure, an issue labelled `weekly-check`: later failures comment on it, the next passing run closes it. GitHub emails you about both. |
+| The scheduled task *Vantiq Coach weekly check* in the Claude desktop app (**Scheduled** in the sidebar) | Mondays about 9:11 local time; a run missed while the app was closed happens at its next launch | `--server --github`: the kit compiles in the main namespace; the knowledge base answers and holds every video's transcript; one real AI coach answer; the latest GitHub run. Then LearnDash, read with the portal session of the app's browser pane and compared by fingerprint (`--learndash sha256:…`), so nothing is copied when nothing changed. And a private digest of the week: questions, learners, speed and cost, ratings with the thumbs-down comments, the cohort report | The run's desktop notification, and the report in `reports/weekly-<date>.md` |
+
+- **Privacy.** `reports/` is git-ignored: the digest holds learners' questions and comments. Never paste a `--server` report into an issue or a commit.
+- **Cost.** The GitHub run is free (public repository). A run of the local task is a Claude session (about $1 to $2 of usage) plus one coach answer (about $0.04).
+- **By hand:** `node tools/weekly.mjs --public` (about a minute), `node tools/weekly.mjs --server --github` (seconds), `node tools/weekly.mjs --learndash <export.txt>` with an export saved from `learndash-export.js`.
+- **GitHub turns scheduled runs off after 60 days without a commit.** The local report warns when the last GitHub run is more than 8 days old; switch the workflow back on under Actions.
+
+What to do when a check fails:
+
+| Check | Likely cause and next step |
+|---|---|
+| Build and tests | A commit broke something: the report shows the failing lines. |
+| IDE anchors (fails) | A Vantiq release moved or renamed a control: fix its anchor in `content/ui-map/`, then walk the labs that use it. |
+| IDE anchors (warns: new version) | Every anchor is still there. Walk a few labs with Do it on the new version, then set `ide:` in `content/ui-map/ide.yaml`. |
+| Videos | Vantiq deleted a recording (it deletes the old YouTube copy when it re-records) or made it private. Find the new copy in LearnDash or the knowledge base's video index, change the course file, and refresh the LearnDash export. |
+| Coach pages | Redeploy the page (`node tools/deploy.mjs doc …`), or check that the namespace still exists. |
+| Kit on the server | `node tools/verify.mjs compile` names the procedure; often a platform change. |
+| Knowledge base | No subjects: the knowledge base token (`AcademyKbToken`) expired or KbSource needs reactivating (ADMIN.md). A missing transcript only warns: the coach cannot answer questions about that video. |
+| AI coach | The organization's GenAI Flow service connector stopped or ran short of memory, or the Anthropic key (`AcademyAnthropicKey`) stopped working (ADMIN.md, *Troubleshooting*). |
+| LearnDash | Changed: the report lists the changed lines and, when the coach no longer matches, the differences; follow AUTHORING.md, *Mirroring LearnDash*. Not checked: sign in to community.vantiq.com once in the app's browser pane. |
 
 ## Conventions
 

@@ -53,7 +53,7 @@ Five rules shape it:
 2. **Labs are data and run without AI.** Sections are YAML, compiled into the page. A lab works with the AI coach switched off.
 3. **The server only reads and answers.** Every change happens in the browser, with the learner's own session, and is checked again in the browser before it runs.
 4. **Everything read from the IDE or the knowledge base is untrusted data.** It can never authorize an action.
-5. **The IDE changes with every Vantiq release.** `tools/drift.mjs` checks every anchor the labs use against a server's IDE build before you install or upgrade.
+5. **The IDE changes with every Vantiq release.** `tools/drift.mjs` checks every anchor the labs use against a server's IDE build before you install or upgrade. Weekly checks run it against dev every Monday, along with the build and tests, every training video, LearnDash, the server and the AI coach.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the details.
 
@@ -98,6 +98,7 @@ node tools/deploy.mjs doc public/coach/index.html dist/coach.html text/html
 | `VantiqAcademy/` | The backend's resources in the VIA project-files layout: procedures as `.vail`, everything else JSON |
 | `tools/` | Node tooling: install, deploy, sync, drift check, tests, the cohort report, and generators for the labs' known-good solutions |
 | `evals/` | The AI coach's golden questions and red-team cases (`node tools/verify.mjs evals`) |
+| `.github/workflows/` | The weekly checks that need no sign-in, on GitHub Actions |
 | `docs/` | The guides below |
 | `deck/` | An executive deck, a walkthrough video and the drivers of the live demo recordings (screens predate the current name) |
 | `spike/` | The first feasibility probe, kept for reference |
@@ -112,7 +113,7 @@ Not in git: `.mcp.json` and `tools/.env` (tokens), `labkits/` (Vantiq's lab kits
 | [docs/ADMIN.md](docs/ADMIN.md) | Administrators | Requirements, install, upgrade, settings, training paths, modes and co-pilot limits, progress and the cohort report, learners' OpenAI keys, data and privacy, costs, removal, troubleshooting |
 | [docs/AUTHORING.md](docs/AUTHORING.md) | Lab authors | Adding a lab, sections and steps, conditions, Do it actions, the UI map, the recorder, solutions, testing a lab |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Developers | Components, the build, what happens at run time, the backend, the security model, how the coach depends on the IDE |
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Developers | Setup and credentials, the everyday loop, backend changes, every tool, what to test when, conventions, release checklist |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Developers | Setup and credentials, the everyday loop, backend changes, every tool, what to test when, the weekly checks, conventions, release checklist |
 | [docs/CURRICULUM.md](docs/CURRICULUM.md) | Everyone | Vantiq's courses and tutorials, and which are labs here |
 | [CLAUDE.md](CLAUDE.md) | Maintainers | The project's history and the IDE and platform facts learned on the way |
 

@@ -1,0 +1,66 @@
+# The weekly checks that need no sign-in (node tools/weekly.mjs --public): build and tests, the IDE anchors and the
+# Vantiq version on dev, every training video still online, the live coach page. The report is on the run's page.
+# A failure opens an issue labelled weekly-check (or comments on the open one); the next passing run closes it.
+# The checks that need the Vantiq token, LearnDash and the private digest run on the maintainer's computer
+# (docs/DEVELOPMENT.md, "Weekly checks"). GitHub turns scheduled runs off after 60 days without a commit.
+name: Weekly checks
+
+on:
+  schedule:
+    - cron: '23 5 * * 1' # Mondays 05:23 UTC (Sunday evening in California)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: weekly-checks
+  cancel-in-progress: false
+
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+
+      - name: Run the checks
+        id: checks
+        continue-on-error: true
+        run: node tools/weekly.mjs --public --out weekly-report.md
+
+      - name: Show the report on the run's page
+        if: always()
+        run: |
+          [ -f weekly-report.md ] || echo "The checks stopped before writing a report: see the log of the step Run the checks." > weekly-report.md
+          cat weekly-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open, update or close the issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.checks.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --label weekly-check --state open --json number --jq '.[0].number // empty')
+          if [ "$OUTCOME" = "failure" ]; then
+            { cat weekly-report.md; echo; echo "Run: $RUN_URL"; } > issue.md
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body-file issue.md
+            else
+              gh label create weekly-check --color D93F0B --description "A weekly check failed" --force
+              gh issue create --title "Weekly check failed" --label weekly-check --body-file issue.md
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "All weekly checks pass again: $RUN_URL"
+          fi
+
+      - name: Fail the run when a check failed
+        if: steps.checks.outcome == 'failure'
+        run: exit 1
