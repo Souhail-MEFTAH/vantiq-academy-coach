@@ -110,6 +110,24 @@ ui:
     ko: "{title} 경로"
   - en: Hands-on training
     ko: 실습형 트레이닝
+  - en: Turn on the AI coach
+    ko: AI 코치 켜기
+  - en: "The labs work now. The AI coach needs two secrets in this namespace: **AcademyAnthropicKey**, your Anthropic API key, and **AcademyKbToken**, the token for Vantiq's documentation server (`Bearer <token>`, from Vantiq). Add them under **{label} ▸ {label2} ▸ {label3}**, then press Check again."
+    ko: 이제 실습을 사용할 수 있습니다. AI 코치를 쓰려면 이 Namespace에 시크릿 두 개가 필요합니다. 하나는 Anthropic API 키인 **AcademyAnthropicKey**이고, 다른 하나는 Vantiq 문서 서버용 토큰인 **AcademyKbToken**(`Bearer <token>`, Vantiq에서 받음)입니다. **{label} ▸ {label2} ▸ {label3}**에서 추가한 다음 Check를 다시 누르세요.
+  - en: The labs work now. The AI coach needs your Anthropic API key in this namespace, as a secret named **AcademyAnthropicKey**. Do it opens the form and fills in the name; the key itself is yours to paste. Then press Check again.
+    ko: 이제 실습을 사용할 수 있습니다. AI 코치를 쓰려면 이 Namespace에 Anthropic API 키를 **AcademyAnthropicKey**라는 이름의 시크릿으로 추가해야 합니다. Do it을 누르면 양식이 열리고 이름이 채워집니다. 키는 직접 붙여 넣으세요. 그런 다음 Check를 다시 누르세요.
+  - en: Do it
+    ko: Do it
+  - en: Check again
+    ko: 다시 확인
+  - en: Paste your Anthropic API key here, then Save
+    ko: 여기에 Anthropic API 키를 붙여 넣고 Save를 누르세요
+  - en: "I couldn't do that step for you: {why}. Try it yourself; the highlight shows where.{rescue}"
+    ko: "이 단계를 대신 진행할 수 없었습니다: {why}. 직접 해 보세요. 하이라이트가 위치를 알려 줍니다.{rescue}"
+  - en: There is no secret named AcademyAnthropicKey in this namespace yet.
+    ko: 이 Namespace에는 아직 AcademyAnthropicKey라는 이름의 시크릿이 없습니다.
+  - en: "I could not read the settings: {message}"
+    ko: "설정을 읽을 수 없습니다: {message}"
   - en: Turn on Co-pilot?
     ko: Co-pilot을 켤까요?
   - en: In Co-pilot mode the coach can also **propose changes to your own resources**, for example fixing a procedure that does not compile.
@@ -182,8 +200,6 @@ ui:
     ko: "완료되지 않음: {title}"
   - en: Do it now
     ko: 지금 하기
-  - en: Check again
-    ko: 다시 확인
   - en: Continue anyway
     ko: 그래도 계속
   - en: "{name} is not in this namespace yet"
@@ -564,8 +580,6 @@ ui:
     ko: Show me
   - en: Let the coach do this step in the IDE
     ko: 코치가 IDE에서 이 단계를 대신 진행하게 하기
-  - en: Do it
-    ko: Do it
   - en: Skip
     ko: 건너뛰기
   - en: Finish
@@ -620,8 +634,6 @@ ui:
     ko: "{name}을(를) 열었습니다. 해당 컨트롤은 아직 화면에 없으니 단계 설명을 따르세요."
   - en: " “Finish this section for me”, below, always works."
     ko: " 아래의 “이 섹션을 대신 마쳐 주세요”는 언제든 사용할 수 있습니다."
-  - en: "I couldn't do that step for you: {why}. Try it yourself; the highlight shows where.{rescue}"
-    ko: "이 단계를 대신 진행할 수 없었습니다: {why}. 직접 해 보세요. 하이라이트가 위치를 알려 줍니다.{rescue}"
   - en: That was the beginning. The rest of the step is yours.
     ko: 여기까지가 시작 부분입니다. 나머지 단계는 직접 진행하세요.
   - en: I did my part, but the check does not pass yet. See whether the IDE shows a message.{rescue}

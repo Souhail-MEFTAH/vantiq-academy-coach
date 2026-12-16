@@ -110,6 +110,24 @@ ui:
     ja: "{title} パス"
   - en: Hands-on training
     ja: ハンズオントレーニング
+  - en: Turn on the AI coach
+    ja: AI コーチを有効にする
+  - en: "The labs work now. The AI coach needs two secrets in this namespace: **AcademyAnthropicKey**, your Anthropic API key, and **AcademyKbToken**, the token for Vantiq's documentation server (`Bearer <token>`, from Vantiq). Add them under **{label} ▸ {label2} ▸ {label3}**, then press Check again."
+    ja: ラボは使えるようになりました。AI コーチには、この Namespace に 2 つのシークレットが必要です。**AcademyAnthropicKey**（あなたの Anthropic API キー）と **AcademyKbToken**（Vantiq のドキュメントサーバー用トークン。`Bearer <token>` 形式で、Vantiq から提供されます）です。**{label} ▸ {label2} ▸ {label3}** で追加してから、もう一度 Check を押してください。
+  - en: The labs work now. The AI coach needs your Anthropic API key in this namespace, as a secret named **AcademyAnthropicKey**. Do it opens the form and fills in the name; the key itself is yours to paste. Then press Check again.
+    ja: ラボは使えるようになりました。AI コーチを使うには、この Namespace に Anthropic API キーを **AcademyAnthropicKey** という名前のシークレットとして登録する必要があります。Do it を押すとフォームが開き、名前が入力されます。キー自体はあなたが貼り付けてください。その後、もう一度 Check を押してください。
+  - en: Do it
+    ja: Do it
+  - en: Check again
+    ja: 再確認する
+  - en: Paste your Anthropic API key here, then Save
+    ja: ここに Anthropic API キーを貼り付けて、Save を押してください
+  - en: "I couldn't do that step for you: {why}. Try it yourself; the highlight shows where.{rescue}"
+    ja: "そのステップを代わりに実行できませんでした: {why}。自分で試してみてください。ハイライトが場所を示しています。{rescue}"
+  - en: There is no secret named AcademyAnthropicKey in this namespace yet.
+    ja: この Namespace には、AcademyAnthropicKey という名前のシークレットがまだありません。
+  - en: "I could not read the settings: {message}"
+    ja: 設定を読み込めませんでした：{message}
   - en: Turn on Co-pilot?
     ja: Co-pilot をオンにしますか？
   - en: In Co-pilot mode the coach can also **propose changes to your own resources**, for example fixing a procedure that does not compile.
@@ -182,8 +200,6 @@ ui:
     ja: 未完了：{title}
   - en: Do it now
     ja: 今すぐ行う
-  - en: Check again
-    ja: 再確認する
   - en: Continue anyway
     ja: このまま続ける
   - en: "{name} is not in this namespace yet"
@@ -564,8 +580,6 @@ ui:
     ja: Show me
   - en: Let the coach do this step in the IDE
     ja: コーチに IDE でこのステップを実行させる
-  - en: Do it
-    ja: Do it
   - en: Skip
     ja: スキップ
   - en: Finish
@@ -620,8 +634,6 @@ ui:
     ja: "{name} を開きました。ただし、操作するコントロールはまだ画面に表示されていません。ステップの説明に従ってください。"
   - en: " “Finish this section for me”, below, always works."
     ja: " 下の「このセクションを代わりに完了する」はいつでも使えます。"
-  - en: "I couldn't do that step for you: {why}. Try it yourself; the highlight shows where.{rescue}"
-    ja: "そのステップを代わりに実行できませんでした: {why}。自分で試してみてください。ハイライトが場所を示しています。{rescue}"
   - en: That was the beginning. The rest of the step is yours.
     ja: ここまでが最初の部分です。残りはあなたが進めてください。
   - en: I did my part, but the check does not pass yet. See whether the IDE shows a message.{rescue}

@@ -33,7 +33,20 @@ Everything the coach changes in the IDE, it changes in the learner's browser wit
 - For the engine monitor lab: the **IntroductoryStarter** contribution must be available to import on your server (section 1 imports it).
 - On the machine that runs the installer: Node.js 20 or later, and a clone of this repository with `npm install` done.
 
-## Install
+## Install as a contribution: one namespace per learner
+
+The coach is also a Vantiq contribution: a project zip that anyone imports into their own namespace from the IDE, with no token and no command line. This is the way for cohorts (the product owner's decision, 2026-12-16): each learner works in a namespace of their own, so labs that build one application step by step never collide.
+
+1. **Make or pick the namespace** (Administer ▸ Namespaces), and switch the IDE to it.
+2. **Import the coach:** **Projects ▸ Import**, *Select Import Type* **Project from URL (zip)**, and the address `https://raw.githubusercontent.com/Souhail-MEFTAH/vantiq-academy-coach/main/contribution/VantiqCoach.zip`. (Or download that zip and drop it on **Projects**.) The dialog shows what the coach is and what it brings: types, services, procedures, the GenAI flow, the LLM resource, the knowledge-base source, the page and its language packs. Press **Import**; it takes about ten seconds and ends with *Import finished successfully*.
+3. **Open the coach** at `https://<server>/ui/docs/NS/<namespace>/coach/index.html`. The labs work at once.
+4. **Turn on the AI coach.** It needs the learner's Anthropic API key as the secret `AcademyAnthropicKey`; the coach's chat shows a card whose **Do it** opens the form and fills in the name (the key itself is the learner's to paste). The token for Vantiq's documentation server comes with the contribution when it was built with one (secret `AcademyKbToken`); the page switches the knowledge-base source on by itself once that secret is there. Until a Vantiq-provided key is ready, learners use their own Anthropic key.
+
+To update, import the newer zip the same way: it replaces the kit's resources and keeps learners' progress and the secrets. The contribution is rebuilt with `node tools/contribution.mjs` (DEVELOPMENT.md); it will also be offered to Vantiq for the IDE's own **Contributions** list.
+
+**Who can read the knowledge-base token.** A contribution built with the token carries it in clear text in the zip, so anyone who has the zip can use it (the product owner's decision, 2026-12-16). Replacing it means a new zip, and revoking it stops the documentation lookups of every namespace that imported the old one until they import the new one.
+
+## Install with the installer: one namespace for a team
 
 1. **Create the namespace** learners will work in (Administer ▸ Namespaces), or pick an existing one. One namespace can serve a whole cohort: each learner's own resources go into the package `my.<username>`.
 2. **Create an access token** in that namespace (Administer ▸ Advanced ▸ Access Tokens).

@@ -337,6 +337,90 @@ export class Panel {
     if (this.modesEl) this.modesEl.hidden = !this.copilotAvailable();
     if (this.mode === 'copilot' && !this.copilotAvailable()) this.setMode('demonstrate');
     this.renderChatAvailability();
+    void this.ensureKb();
+  }
+
+  /**
+   * A coach imported as a contribution brings its knowledge-base source switched off (its secret may come in after it):
+   * once the token's secret is there, switch the source off and on with the learner's own session, which makes it read
+   * the secret. Best effort: a learner who may not change sources keeps the coach without documentation lookups.
+   */
+  private kbTried = false;
+  private async ensureKb(): Promise<void> {
+    const s = this.config?.setup;
+    if (this.kbTried || !s || s.kbToken !== true || s.kbActive !== false || !COACH_NS) return;
+    this.kbTried = true;
+    try {
+      const def = await this.d.platform.get('sources', 'com.vantiq.academy.KbSource', COACH_NS);
+      if (!def) return;
+      const portable = Object.fromEntries(Object.entries(def).filter(([k]) => k !== '_id' && !k.startsWith('ars_')));
+      await this.d.platform.upsert('sources', { ...portable, active: false }, COACH_NS);
+      await this.d.platform.upsert('sources', { ...portable, active: true }, COACH_NS);
+      this.config = { ...this.config!, setup: { ...s, kbActive: true } };
+    } catch {
+      /* not allowed here: the coach answers without the documentation */
+    }
+  }
+
+  /** The AI coach waits for the Anthropic key: the labs work, and this card says how to add it. */
+  private setupCard(): HTMLElement {
+    const s = this.config?.setup;
+    const needsKb = s?.kbToken === false;
+    return h(
+      'div',
+      { class: 'ac-setup' },
+      h('strong', {}, tr('Turn on the AI coach')),
+      h('div', {
+        html: renderMarkdown(
+          needsKb
+            ? tr('The labs work now. The AI coach needs two secrets in this namespace: **AcademyAnthropicKey**, your Anthropic API key, and **AcademyKbToken**, the token for Vantiq\'s documentation server (`Bearer <token>`, from Vantiq). Add them under **{label} ▸ {label2} ▸ {label3}**, then press Check again.', { label: this.d.locator.label('nav.admin'), label2: this.d.locator.label('nav.admin.advanced'), label3: this.d.locator.label('nav.admin.secrets') })
+            : tr('The labs work now. The AI coach needs your Anthropic API key in this namespace, as a secret named **AcademyAnthropicKey**. Do it opens the form and fills in the name; the key itself is yours to paste. Then press Check again.'),
+        ),
+      }),
+      h(
+        'div',
+        { class: 'ac-row' },
+        h('button', { class: 'ac-btn', disabled: this.busy, onclick: () => void this.addKeySecret() }, tr('Do it')),
+        h('button', { class: 'ac-btn ac-primary', disabled: this.busy, onclick: () => void this.checkSetup() }, tr('Check again')),
+      ),
+    );
+  }
+
+  /** Opens the secrets, a new one, and fills in its name; the value is the learner's (the actuator refuses secret fields). */
+  private async addKeySecret(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    this.renderChatAvailability();
+    try {
+      for (const a of [
+        { type: 'click', target: 'nav.admin.secrets' },
+        { type: 'click', target: 'secrets.new' },
+        { type: 'fill', target: 'secret.name', value: 'AcademyAnthropicKey' },
+        { type: 'callout', target: 'secret.value', text: tr('Paste your Anthropic API key here, then Save') },
+      ] as UiAction[]) {
+        const r = await this.d.actuator.run(a);
+        if (!r.ok) {
+          this.d.overlay.toast(tr('I couldn\'t do that step for you: {why}. Try it yourself; the highlight shows where.{rescue}', { why: r.error, rescue: '' }), 10000);
+          break;
+        }
+      }
+    } finally {
+      this.busy = false;
+      this.renderChatAvailability();
+    }
+  }
+
+  /** After the secrets were added: read the settings again, switch the knowledge-base source on, redraw. */
+  private async checkSetup(): Promise<void> {
+    try {
+      this.kbTried = false;
+      this.setConfig(await this.d.coach.config());
+      await this.ensureKb();
+      this.renderChatAvailability();
+      if (this.config?.setup?.anthropicKey === false) this.d.overlay.toast(tr('There is no secret named AcademyAnthropicKey in this namespace yet.'), 6000);
+    } catch (e) {
+      this.d.overlay.toast(tr('I could not read the settings: {message}', { message: (e as Error).message }), 8000);
+    }
   }
 
   private consentCard(): HTMLElement {
@@ -2444,9 +2528,16 @@ export class Panel {
   private renderChatAvailability(): void {
     const s = this.d.sensor.state;
     const off = this.config?.llmEnabled === false;
-    const ok = s.frame === 'ready' && s.namespace === COACH_NS && !off;
+    // An imported coach without its Anthropic key: the chat waits, the setup card says how to add the key.
+    const needsKey = !off && s.frame === 'ready' && s.namespace === COACH_NS && this.config?.setup?.anthropicKey === false;
+    const ok = s.frame === 'ready' && s.namespace === COACH_NS && !off && !needsKey;
     this.chatInput.disabled = !ok || this.busy;
     this.chatSend.disabled = !ok || this.busy;
+    if (needsKey) {
+      this.chatNote.replaceChildren(this.setupCard());
+      this.renderSuggestions();
+      return;
+    }
     this.chatNote.textContent = ok
       ? ''
       : s.frame !== 'ready'

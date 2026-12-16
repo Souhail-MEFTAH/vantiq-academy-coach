@@ -8,7 +8,8 @@
     "build": "node shell/build.mjs",
     "deploy": "node tools/deploy.mjs",
     "verify": "node tools/verify.mjs",
-    "drift": "node tools/drift.mjs"
+    "drift": "node tools/drift.mjs",
+    "contribution": "node tools/contribution.mjs"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",

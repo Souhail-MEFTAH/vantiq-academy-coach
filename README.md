@@ -60,7 +60,15 @@ Five rules shape it:
 
 ## Quick start
 
-**Learners** open the coach page of the namespace their administrator installed it in, and sign in to the IDE (in the page or in another tab):
+**Learners on their own** import the coach into their own namespace: in the IDE, **Projects ▸ Import ▸ Project from URL (zip)** with
+
+```
+https://raw.githubusercontent.com/Souhail-MEFTAH/vantiq-academy-coach/main/contribution/VantiqCoach.zip
+```
+
+then open the coach page of that namespace (below). The labs work at once; the coach's chat shows how to add an Anthropic key for the AI coach. Details: [docs/ADMIN.md](docs/ADMIN.md#install-as-a-contribution-one-namespace-per-learner).
+
+**Learners in a namespace someone installed it in** open its coach page, and sign in to the IDE (in the page or in another tab):
 
 ```
 https://<server>/ui/docs/NS/<namespace>/coach/index.html
@@ -100,6 +108,7 @@ node tools/deploy.mjs doc public/coach/index.html dist/coach.html text/html
 | `tools/` | Node tooling: install, deploy, sync, drift check, tests, the cohort report, and generators for the labs' known-good solutions |
 | `evals/` | The AI coach's golden questions and red-team cases (`node tools/verify.mjs evals`) |
 | `.github/workflows/` | The weekly checks that need no sign-in, on GitHub Actions |
+| `contribution/` | `VantiqCoach.zip`, the coach as a Vantiq contribution (built by `tools/contribution.mjs`) |
 | `docs/` | The guides below |
 | `deck/` | An executive deck, a walkthrough video and the drivers of the live demo recordings (screens predate the current name) |
 | `spike/` | The first feasibility probe, kept for reference |

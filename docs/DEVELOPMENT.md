@@ -85,6 +85,7 @@ All in `tools/`, run from the repository root. *Main* uses `.mcp.json`; *test* u
 | `translate.mjs status \| seed \| run \| check \| buttons \| prune` | The Japanese and Korean translations in `content/i18n/` (AUTHORING.md, *Translations*); `run` costs money | main (`run`), local |
 | `test-i18n.mjs` | Language choice, `tr()`, language packs, text ids, the translator's protected parts, LearnDash's Japanese and Korean titles | local |
 | `check-portal.mjs [--file f]` | The Vantiq Academy courses against LearnDash's published ones (`content/portal/learndash.txt`, refreshed with `learndash-export.js` in the browser) | local |
+| `contribution.mjs` | The coach as a Vantiq contribution: `contribution/VantiqCoach.zip` from `VantiqAcademy/` and `dist/` (run `npm run build` first), with the knowledge-base token baked in when `COACH_KB_TOKEN` is in `tools/.env`. Imported with **Projects ▸ Import ▸ Project from URL (zip)** from its `raw.githubusercontent.com` address (ADMIN.md) | local |
 | `weekly.mjs [--public] [--server] [--learndash f\|sha256:<hex>] [--github] [--out f [--append]]` | The weekly checks in one Markdown report; exit 1 when a check fails (see *Weekly checks*) | `--public`: no token; the rest: main |
 | `test-engine.mjs` | When a step ticks, waits or moves on, against a pretend IDE | local |
 | `test-labs.mjs` | Paths, lessons, Continue, Start and Resume, the lesson after a finished one | local |
@@ -166,11 +167,12 @@ What to do when a check fails:
 2. `node tools/test-engine.mjs`, `test-labs.mjs`, `test-placement.mjs`, `test-keys.mjs`, `test-policy.mjs`, `test-i18n.mjs`, and `node tools/translate.mjs status` (nothing missing).
 3. `node tools/drift.mjs`, plus every server you will install on.
 4. `node tools/verify.mjs compile`.
-5. Regressions of the lab content:
+5. `node tools/contribution.mjs`, and commit `contribution/VantiqCoach.zip` with the release: learners import that file.
+6. Regressions of the lab content:
    - `node tools/tutorial.mjs test`, `… test PumpMonitorProject`, `… test EngineTutorialProject`;
    - `node tools/own-labs.mjs`;
    - `--real --main` for the AI labs when the test key is set: it costs a few cents.
-6. After prompt changes: `node tools/verify.mjs evals` (all, or the affected cases).
-7. Upgrade the test namespace with the installer and walk what changed.
-8. Upgrade the main namespace and the installations you look after.
-9. Commit, with what was verified in the message.
+7. After prompt changes: `node tools/verify.mjs evals` (all, or the affected cases).
+8. Upgrade the test namespace with the installer and walk what changed.
+9. Upgrade the main namespace and the installations you look after.
+10. Commit, with what was verified in the message.

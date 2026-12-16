@@ -34,6 +34,8 @@ export interface AcademyConfig {
   llmEnabled: boolean;
   copilotEnabled: boolean;
   dailyTurnLimit: number;
+  /** What the AI coach still lacks here (a coach imported as a contribution starts without the Anthropic key); null = unknown. Older kits leave it out. */
+  setup?: { anthropicKey: boolean | null; kbToken: boolean | null; kbActive: boolean | null };
 }
 
 export interface Turn {

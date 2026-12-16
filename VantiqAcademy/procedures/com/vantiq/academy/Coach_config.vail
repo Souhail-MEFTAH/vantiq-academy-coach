@@ -1,5 +1,8 @@
 // Settings the Coach Shell reads at start-up: whether the AI coach and co-pilot mode are on, and the daily per-learner turn limit.
 // An administrator changes them by editing the AcademyConfig record with id "default".
+// `setup` says what the AI coach still lacks in this namespace (a coach imported as a contribution starts without the
+// Anthropic key): whether the secrets AcademyAnthropicKey and AcademyKbToken exist (never their values) and whether
+// KbSource is active; null where the caller may not read secrets or sources. The shell shows a setup card from it.
 package com.vantiq.academy
 
 STATELESS PROCEDURE Coach.config(): Object
@@ -17,4 +20,22 @@ if (c != null) {
         result.dailyTurnLimit = c.dailyTurnLimit
     }
 }
+var setup = {anthropicKey: null, kbToken: null, kbActive: null}
+try {
+    var key = SELECT ONE name FROM system.secrets WHERE name == "AcademyAnthropicKey"
+    setup.anthropicKey = (key != null)
+    var kbToken = SELECT ONE name FROM system.secrets WHERE name == "AcademyKbToken"
+    setup.kbToken = (kbToken != null)
+} catch (secretsError) {
+    // A learner who may not read secrets: unknown, and the shell shows no setup card.
+}
+try {
+    var source = SELECT ONE active FROM system.sources WHERE name == "com.vantiq.academy.KbSource"
+    if (source != null) {
+        setup.kbActive = (source.active == true)
+    }
+} catch (sourcesError) {
+    // unknown
+}
+result.setup = setup
 return result
